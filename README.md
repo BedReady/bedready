@@ -142,6 +142,33 @@ input 3MF, G-code and slicer log of any failing case, goes to `slicer-golden-out
 uploads the failing cases as an artifact. It is not triggered by pull requests and does not gate
 merges; run it on a branch with `gh workflow run slicer-golden.yml --ref <branch>`.
 
+### What Snapmaker Orca refuses, and what guards it
+
+Each of these reached users before a test did. The golden case named after each one fails without
+its fix.
+
+- **Paint states past 17 (#148).** A painted triangle's filament is `11` plus `(state − 3)` in 4-bit
+  chunks, where `1111` means "15 more, another chunk follows" (Orca's `TriangleSelector`). Writing
+  one chunk turned state 18 into a "continue" marker that swallowed the next triangle's bits. Full
+  Spectrum files with 18+ states (4 heads + 14 mixes, or a source painted in 18+ colours) crashed
+  Snapmaker Orca on import on some systems and showed wrong or missing colours on others. It
+  tolerated the corrupt file on our Mac (2.4.1 and 2.4.2), so a GUI check here is not enough.
+  `paint.ts` `pushState`/`readState`; golden `u1-fullspectrum-22-states` re-saves through Orca and
+  compares the states it reads.
+- **A process that names other printers (#137).** `print_compatible_printers` must name the target,
+  or the CLI stops with "process not compatible with printer". Golden `u1-preserve-objects-2`.
+- **Bambu text (#145).** Orca discards Bambu's `<text_info>`; a text part stays editable only with
+  `<slic3rpe:shape>` and `<slic3rpe:text>` beside it. Golden `u1-preserve-editable-text`.
+- **Plates on a bigger bed (#146).** Plate *k* is drawn at column/row × bed × 1.2, so a part keeps its
+  place on its plate only if it moves with that origin (unit tests; the plate-4 wipe-tower conflict
+  was on a real 7-plate file).
+- **No purge matrix.** Snapmaker Orca 2.4.1 segfaults on a multi-filament project without
+  `flush_volumes_matrix`; every U1 output carries one (#147, unit tests).
+- **CLI-only crashes are not GUI crashes.** The 2.4.x CLI segfaults on any object sunk deeper than
+  0.001 mm below the bed (a missing `m_plater`, fixed upstream). The app does not. Open a real GUI
+  instance before calling something a user's crash: launch the binary with the file, check after
+  45 s whether it is still running, then end only that process.
+
 ## The library is elsewhere
 
 BedReady used to be a converter *and* a design library. The library — published designs, verified
