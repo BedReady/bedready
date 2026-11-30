@@ -423,6 +423,37 @@ const CASES = [
     },
   },
   {
+    // A Lightbox Maker box (MakerWorld): the picture is many small parts in 4 colours, the body that
+    // blocks the light is a few big parts in a 5th. Colour reduction merged the body away, because
+    // "least used" counted parts (2026-11-30, user report). It must keep the body and merge a minor
+    // picture colour (tan → orange) instead.
+    name: "u1-five-colours-keeps-body",
+    what: "Bambu project, 5 colours: a big black body + small picture tiles → U1 keeps black, merges tan",
+    slicer: "orca",
+    pla: true,
+    async build() {
+      const cols = ["#26221F", "#C5502E", "#D6944E", "#EFEAD4", "#000000"];
+      const tile = (x, y, ext) => ({ name: `t${x}${y}`, at: [60 + x * 14, 60 + y * 14], extruder: ext, mesh: boxMesh([0, 0, 0], [10, 10, 0.6]) });
+      const files = bambuProject(
+        [
+          { name: "body", at: [180, 160], extruder: 5, mesh: boxMesh([-40, -40, 0], [40, 40, 30]) },
+          tile(0, 0, 1), tile(1, 0, 1), tile(2, 0, 1),
+          tile(0, 1, 2), tile(1, 1, 2), tile(2, 1, 2),
+          tile(0, 2, 3), tile(1, 2, 3),
+          tile(0, 3, 4), tile(1, 3, 4), tile(2, 3, 4),
+        ],
+        P1S_PLA(cols),
+      );
+      const r = await cleanThreeMF(zipFile(files, "lightbox.3mf"), "u1");
+      return { bytes: await blobBytes(r), expectTools: 4 };
+    },
+    check(gcode, fail) {
+      const cols = (/^; filament_colour = (.*)$/m.exec(gcode)?.[1] ?? "").split(";").map((c) => c.trim().toUpperCase());
+      if (!cols.includes("#000000")) fail(`the black body's colour was merged away: ${cols.join(" ")}`);
+      if (cols.includes("#D6944E")) fail(`tan (the least material) was kept: ${cols.join(" ")}`);
+    },
+  },
+  {
     name: "u1-preserve-objects-2",
     what: "Bambu P1S project, two cubes on slots 1 and 3 → U1, preserve mode (the default)",
     slicer: "orca",

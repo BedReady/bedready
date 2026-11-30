@@ -1922,7 +1922,7 @@ export type Analysis = {
   painted: boolean;
   maxSlot: number;
   encoding: Encoding;
-  usage: number[]; // per-color occurrence count from extruder metadata (0 if unknown)
+  usage: number[]; // per-color printed volume (mm³) of the parts each extruder prints; part counts when volume cannot be measured
   variableLayers: boolean; // file carries adaptive/variable layer height (layer_config_ranges/heights_profile)
   bandPlan?: BandPlan; // painted files only: vertical colour-banding analysis (manual filament-swap candidacy)
   fullSpectrumFile?: boolean; // a PrusaSlicer ColorMix file: first 4 palette entries are the physical bases
@@ -1930,7 +1930,7 @@ export type Analysis = {
 };
 
 /** Count how often each slot index (1-based) is referenced by object extruder metadata. */
-function tallyUsage(entries: Record<string, Uint8Array>, n: number): number[] {
+function tallyUsageByCount(entries: Record<string, Uint8Array>, n: number): number[] {
   const usage = new Array<number>(n).fill(0);
   for (const [path, data] of Object.entries(entries)) {
     if (!path.toLowerCase().endsWith(".config")) continue;
@@ -1940,6 +1940,145 @@ function tallyUsage(entries: Record<string, Uint8Array>, n: number): number[] {
     }
   }
   return usage;
+}
+
+// ---------- colour usage by material, not by part count ----------
+// When a file has more colours than the printer has slots, reduceColors merges the LEAST-used one into
+// its nearest-looking neighbour. "Used" was the number of parts naming that extruder. A Lightbox Maker
+// box (MakerWorld, 2026-11-30) has its picture as 237 small parts in 4 colours and its whole black body
+// as 4 big parts, so black counted as the least used. It merged into the picture's dark brown, and the
+// body, which blocks the light, printed in the face's filament. Usage is now the VOLUME of the parts
+// each colour prints: a part's own extruder, else its object's. Counts remain the fallback when the
+// file has no Bambu/Orca model_settings parts to measure.
+
+/** Volume (mm³) of a 3MF mesh object, from its vertices and triangles, scanned with indexOf. */
+export function meshVolume(objectXml: string): number {
+  const v: number[] = [];
+  let i = 0;
+  for (;;) {
+    i = objectXml.indexOf("<vertex", i);
+    if (i < 0) break;
+    const close = objectXml.indexOf(">", i);
+    if (close < 0) break;
+    const a = tagAttrs(objectXml.slice(i, close + 1));
+    v.push(parseFloat(a.x) || 0, parseFloat(a.y) || 0, parseFloat(a.z) || 0);
+    i = close + 1;
+  }
+  let vol = 0;
+  i = 0;
+  for (;;) {
+    i = objectXml.indexOf("<triangle", i);
+    if (i < 0) break;
+    const close = objectXml.indexOf(">", i);
+    if (close < 0) break;
+    const a = tagAttrs(objectXml.slice(i, close + 1));
+    const p = 3 * parseInt(a.v1, 10), q = 3 * parseInt(a.v2, 10), r = 3 * parseInt(a.v3, 10);
+    if (p >= 0 && q >= 0 && r >= 0 && Math.max(p, q, r) + 2 < v.length) {
+      // signed tetrahedron with the origin: p · (q × r) / 6
+      vol += (v[p] * (v[q + 1] * v[r + 2] - v[q + 2] * v[r + 1])
+        - v[p + 1] * (v[q] * v[r + 2] - v[q + 2] * v[r])
+        + v[p + 2] * (v[q] * v[r + 1] - v[q + 1] * v[r])) / 6;
+    }
+    i = close + 1;
+  }
+  return Math.abs(vol);
+}
+
+/** Per slot (1-based extruder), the volume of the model parts it prints; null when nothing measured. */
+function tallyUsageByVolume(entries: Record<string, Uint8Array>, n: number): number[] | null {
+  const ms = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
+  const main = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
+  if (!ms || !main) return null;
+  const settings = strFromU8(ms[1]), mainXml = strFromU8(main[1]);
+  // Each model file decoded once, and each one's <object id=…> positions indexed once: a Lightbox box
+  // has 242 parts in one 24 MB object file, and decoding it per part took 1.6 s.
+  const files = new Map<string, { xml: string; at: Map<string, number> }>();
+  const fileOf = (path: string) => {
+    const want = path.replace(/^\//, "").toLowerCase();
+    let f = files.get(want);
+    if (!f) {
+      const key = want === "3d/3dmodel.model" ? main[0] : Object.keys(entries).find((k) => k.replace(/^\//, "").toLowerCase() === want);
+      const xml = key ? (key === main[0] ? mainXml : strFromU8(entries[key])) : "";
+      const at = new Map<string, number>();
+      for (let k = xml.indexOf("<object "); k >= 0; k = xml.indexOf("<object ", k + 8)) {
+        const id = tagAttrs(xml.slice(k, xml.indexOf(">", k) + 1)).id;
+        if (id && !at.has(id)) at.set(id, k);
+      }
+      f = { xml, at };
+      files.set(want, f);
+    }
+    return f;
+  };
+  const objectXml = (path: string, id: string): string | null => {
+    const f = fileOf(path), k = f.at.get(id);
+    if (k === undefined) return null;
+    const e = f.xml.indexOf("</object>", k);
+    return f.xml.slice(k, e < 0 ? undefined : e);
+  };
+  // A main-model object's components: part (component objectid) → the file holding its mesh.
+  const partFile = new Map<string, string>();
+  const partPath = (objectId: string, partId: string): string => {
+    const key = `${objectId}/${partId}`;
+    if (!partFile.has(`${objectId}/`)) { // first part of this object: read its component list once
+      partFile.set(`${objectId}/`, "");
+      const obj = objectXml("3D/3dmodel.model", objectId) ?? "";
+      for (let k = obj.indexOf("<component"); k >= 0; k = obj.indexOf("<component", k + 10)) {
+        const a = tagAttrs(obj.slice(k, obj.indexOf(">", k) + 1));
+        if (a.objectid) partFile.set(`${objectId}/${a.objectid}`, a["p:path"] ?? a.path ?? "3D/3dmodel.model");
+      }
+    }
+    return partFile.get(key) ?? "3D/3dmodel.model";
+  };
+  const usage = new Array<number>(n).fill(0);
+  let measured = 0;
+  let i = 0;
+  for (;;) {
+    const a = settings.indexOf("<object ", i);
+    if (a < 0) break;
+    const b = settings.indexOf("</object>", a);
+    if (b < 0) break;
+    const block = settings.slice(a, b);
+    i = b + 9;
+    const objectId = tagAttrs(block.slice(0, block.indexOf(">") + 1)).id;
+    const firstPart = block.indexOf("<part ");
+    const head = firstPart < 0 ? block : block.slice(0, firstPart);
+    const objExt = parseInt(/key="extruder"\s+value="(\d+)"/.exec(head)?.[1] ?? "1", 10) || 1;
+    if (firstPart < 0 && objectId && objExt >= 1 && objExt <= n) {
+      // No <part> list: the object prints as one piece, its own mesh or its components'.
+      const obj = objectXml("3D/3dmodel.model", objectId);
+      let vol = 0;
+      if (obj?.includes("<mesh")) vol = meshVolume(obj);
+      else if (obj) {
+        for (let k = obj.indexOf("<component"); k >= 0; k = obj.indexOf("<component", k + 10)) {
+          const ca = tagAttrs(obj.slice(k, obj.indexOf(">", k) + 1));
+          const mesh = ca.objectid ? objectXml(partPath(objectId, ca.objectid), ca.objectid) : null;
+          if (mesh) vol += meshVolume(mesh);
+        }
+      }
+      if (vol > 0) { usage[objExt - 1] += vol; measured++; }
+      continue;
+    }
+    let j = firstPart;
+    while (j >= 0) {
+      const end = block.indexOf("</part>", j);
+      const part = block.slice(j, end < 0 ? undefined : end);
+      j = end < 0 ? -1 : block.indexOf("<part ", end);
+      const pa = tagAttrs(part.slice(0, part.indexOf(">") + 1));
+      if ((pa.subtype ?? "normal_part") !== "normal_part") continue; // modifiers, negative parts print nothing
+      const ext = parseInt(/key="extruder"\s+value="(\d+)"/.exec(part)?.[1] ?? "", 10) || objExt;
+      if (ext < 1 || ext > n || !objectId || !pa.id) continue;
+      const mesh = objectXml(partPath(objectId, pa.id), pa.id);
+      if (!mesh) continue;
+      const vol = meshVolume(mesh);
+      if (vol > 0) { usage[ext - 1] += vol; measured++; }
+    }
+  }
+  return measured ? usage : null;
+}
+
+/** Per-slot usage for colour reduction: printed volume when the file lets us measure it, else part counts. */
+function tallyUsage(entries: Record<string, Uint8Array>, n: number): number[] {
+  return tallyUsageByVolume(entries, n) ?? tallyUsageByCount(entries, n);
 }
 
 export async function analyzeThreeMF(file: File): Promise<Analysis> {

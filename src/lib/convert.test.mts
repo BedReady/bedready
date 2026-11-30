@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { remapPaintCode, dominantState, encodeSolidPaint } from "./paint.ts";
 import { U1, u1NozzleVariant, type Machine } from "./targets.ts";
 import { mixRgb } from "./filament-mixer.ts";
-import { bestMix, bestPhysicalSet, materialFromPresetName } from "./convert.ts";
+import { bestMix, bestPhysicalSet, materialFromPresetName, meshVolume } from "./convert.ts";
 import { parseStl, stlTo3MF } from "./stl.ts";
 
 // ---------- fixtures ----------
@@ -1795,4 +1795,35 @@ test("stamp mode declares its settings (so upstream OrcaSlicer rebuilds the U1 s
       for (const k of ["machine_start_gcode", "change_filament_gcode", "machine_end_gcode", "nozzle_type", "print_settings_id"]) assert.ok(!keys.includes(k), `never ${k}`);
     }
   }
+});
+
+// ---------- colour usage by material ----------
+// A Lightbox Maker box lost its black body when 5 colours became 4: "least used" counted parts, and the
+// body is 4 big parts against the picture's 237 small ones (2026-11-30).
+const cube = (s: number, x = 0) => `<mesh><vertices>${[[0, 0, 0], [s, 0, 0], [s, s, 0], [0, s, 0], [0, 0, s], [s, 0, s], [s, s, s], [0, s, s]].map(([a, b, c]) => `<vertex x="${a + x}" y="${b}" z="${c}"/>`).join("")}</vertices><triangles>${[[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]].map(([a, b, c]) => `<triangle v1="${a}" v2="${b}" v3="${c}"/>`).join("")}</triangles></mesh>`;
+test("meshVolume: a closed cube's volume, wherever it sits", () => {
+  assert.ok(Math.abs(meshVolume(cube(10)) - 1000) < 1e-9);
+  assert.ok(Math.abs(meshVolume(cube(3, 500)) - 27) < 1e-9);
+});
+test("colour usage is the volume each colour prints, not how many parts name it", async () => {
+  // Object 1 = the body: 1 part, 40 mm cube, extruder 5. Object 2 = the picture: 8 small parts on 1..4.
+  const small = [1, 1, 2, 2, 3, 3, 4, 4];
+  const comps = small.map((_, k) => `<component objectid="${11 + k}"/>`).join("");
+  const res = `<object id="10">${cube(40)}</object>${small.map((_, k) => `<object id="${11 + k}">${cube(2, 50 + k * 3)}</object>`).join("")}` +
+    `<object id="1"><components><component objectid="10"/></components></object><object id="2"><components>${comps}</components></object>`;
+  const xml = `<?xml version="1.0"?><model><resources>${res}</resources><build><item objectid="1"/><item objectid="2"/></build></model>`;
+  const ms = `<?xml version="1.0"?><config><object id="1"><metadata key="extruder" value="5"/><part id="10" subtype="normal_part"/></object>` +
+    `<object id="2"><metadata key="extruder" value="1"/>${small.map((e, k) => `<part id="${11 + k}" subtype="normal_part"><metadata key="extruder" value="${e}"/></part>`).join("")}</object></config>`;
+  const cols = ["#26221F", "#C5502E", "#D6944E", "#EFEAD4", "#000000"];
+  const f = file3mf({ "3D/3dmodel.model": xml, "Metadata/model_settings.config": ms, "Metadata/project_settings.config": project({ filament_colour: cols, filament_type: cols.map(() => "PLA") }) });
+  const a = await analyzeThreeMF(f);
+  assert.deepEqual(a.usage.map((u) => Math.round(u)), [16, 16, 16, 16, 64000]);
+  const r = reduceColors(a.colors, a.usage, undefined, 4);
+  assert.ok(r.colors.includes("#000000"), `the body's black stays: ${r.colors}`);
+});
+test("colour usage falls back to part counts when there is no model_settings to measure", async () => {
+  const cols = ["#FF0000", "#00FF00"];
+  const f = file3mf({ "3D/3dmodel.model": model(), "Metadata/project_settings.config": project({ filament_colour: cols, filament_type: ["PLA", "PLA"] }) });
+  const a = await analyzeThreeMF(f);
+  assert.ok(a.usage.every((u) => Number.isInteger(u)), `counts: ${a.usage}`);
 });
