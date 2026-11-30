@@ -38,6 +38,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-01",
     area: "converter",
+    text: "When colours have to merge to fit the printer's heads, the converter now says so: each merged colour shows what it prints as, and a note under the colour list sums it up, with how to keep a colour on its own head.",
+    pr: 158,
+  },
+  {
+    date: "2026-12-01",
+    area: "converter",
     text: "Painted models with more colours than the printer has heads now merge the colour that covers the least surface, not the one painted on the fewest triangles. A large flat area (made of a few big triangles) is no longer merged away in favour of fine detail, and the colour shares the page shows are shares of surface area.",
     pr: 157,
   },
