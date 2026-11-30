@@ -1207,6 +1207,14 @@ export default function ConvertPage() {
         : [];
   // Each colour's share of the painted surface (mesh.usage is area per colour, not a face count).
   const totalUse = mesh ? mesh.usage.reduce((a, b) => a + (b ?? 0), 0) : 0;
+  // A colour merged away prints as its slot's colour. Shown on its row and summed up under the list,
+  // so a merge is never silent (a Lightbox user's black body merged into the picture's dark brown
+  // and nothing on the page said so, 2026-11-30). Not in Full Spectrum, where extras are mixed.
+  const printsAs = (i: number): string | null => {
+    if (fullSpectrum || !mesh) return null;
+    const into = slots[assign[i] ?? 0];
+    return into && normalizeHex(into) !== normalizeHex(mesh.palette[i] ?? "") ? into : null;
+  };
   const usedCount = usedStates.length; // colours actually used (not the full filament list)
   const colorKey = JSON.stringify([slots, assign, fullSpectrum, physical, customFS, customBases, mixOverrides, bandSwap]);
   // These name the U1, its 4 slots, its bed or Full Spectrum; for another printer they were wrong.
@@ -2233,10 +2241,20 @@ export default function ConvertPage() {
                   return (
                     <li key={s} className="flex items-center gap-3">
                       <span className="h-5 w-5 rounded border border-line" style={{ background: mesh.palette[i] }} />
-                      <span className="text-xs text-fg-muted">{mesh.palette[i]}</span>
+                      {/* dir=ltr: in Arabic the bidi algorithm moves a leading # to the end (C5502E#). */}
+                      <span dir="ltr" className="text-xs text-fg-muted">{mesh.palette[i]}</span>
                       <span className="text-xs text-fg-subtle">
                         {pct}%{s === mesh.baseState ? ` · ${t("base")}` : ""}
                       </span>
+                      {printsAs(i) && (
+                        <span className="flex items-center gap-1.5 text-xs text-fg-muted">
+                          {/* The arrow means "becomes", so it follows the reading direction. */}
+                          <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span>
+                          {t("mergePrintsAs")}
+                          <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-lg border border-line" style={{ background: printsAs(i)! }} />
+                          <span dir="ltr" className="sr-only">{printsAs(i)}</span>
+                        </span>
+                      )}
                       {fullSpectrum ? (
                         <span className="ml-auto flex items-center gap-2 text-xs">
                           {physical.includes(i) ? (
@@ -2341,6 +2359,35 @@ export default function ConvertPage() {
                   );
                 })}
             </ul>
+            {(() => {
+              const merged = usedStates.map((st) => st - 1).filter((i) => printsAs(i));
+              if (!merged.length) return null;
+              return (
+                // role=status: it changes as slots are reassigned, and is worth hearing, but never urgent.
+                <div role="status" className="notice notice-info mt-3 text-xs leading-relaxed">
+                  {/* .notice is a flex row (icon + text): one block holds the title, the list and the hint. */}
+                  <div className="min-w-0">
+                  <p className="font-medium text-fg">
+                    {t("mergeNoticeTitle", { count: merged.length, slots: slotCount })}
+                  </p>
+                  <ul className="mt-1 space-y-0.5">
+                    {merged.map((i) => (
+                      <li key={i} className="flex flex-wrap items-center gap-1.5 text-fg-muted">
+                        <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-lg border border-line" style={{ background: mesh.palette[i] }} />
+                        <span dir="ltr" className="font-mono">{mesh.palette[i]}</span>
+                        <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span>
+                        {t("mergePrintsAs")}
+                        <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-lg border border-line" style={{ background: printsAs(i)! }} />
+                        <span dir="ltr" className="font-mono">{printsAs(i)}</span>
+                        <span>({t("slot", { n: (assign[i] ?? 0) + 1 })})</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-fg-subtle">{fsAllowed ? t("mergeNoticeHint") : t("mergeNoticeHintNoFs")}</p>
+                  </div>
+                </div>
+              );
+            })()}
             {fullSpectrum && mixMatches?.some((m) => m && m.ids.length === 2 && ((m.weights[1] ?? 0) <= 25 || (m.weights[1] ?? 0) >= 75)) && (
               <p className="notice notice-info mt-3 text-xs">
                 {t("lopsidedTip")}
