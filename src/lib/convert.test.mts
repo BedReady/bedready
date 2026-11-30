@@ -447,6 +447,27 @@ test("multi-plate: a one-plate file is not moved by the re-plating", async () =>
   const r = await cleanThreeMF(f, "u1", { mode: "preserve" });
   assert.equal(r.diff?.replated, undefined);
 });
+// Snapmaker Orca 2.4.1 SEGFAULTS slicing a multi-filament project with NO flush_volumes_matrix (found
+// by the Khayt Electron lane, 2026-11-30). Every U1 output here carries one: the source's or the U1
+// reference's. Lengths that do not match the slot count (a 3×3 source, the reference's 7×7) slice
+// fine on 2.4.1 and keep the creator's tuning, so they are left alone; only absence crashes.
+for (const [label, opts, src] of [
+  ["preserve, source without a matrix", { mode: "preserve" }, {}],
+  ["preserve, source with a 3×3", { mode: "preserve" }, { flush_volumes_matrix: ["0", "280", "280", "280", "0", "280", "280", "280", "0"] }],
+  ["stamp", { mode: "stamp" }, {}],
+  ["Full Spectrum", { mode: "preserve", fullSpectrum: true }, {}],
+] as const) {
+  test(`purge matrix (${label}): the U1 file always carries flush_volumes_matrix and flush_volumes_vector`, async () => {
+    const f = file3mf({ "Metadata/project_settings.config": project(src), "3D/3dmodel.model": model() });
+    const c = await cfgOf((await cleanThreeMF(f, "u1", opts as never)).blob);
+    assert.ok(Array.isArray(c.flush_volumes_matrix) && (c.flush_volumes_matrix as unknown[]).length > 0, "no flush_volumes_matrix: Snapmaker Orca 2.4.1 segfaults");
+    assert.ok(Array.isArray(c.flush_volumes_vector) && (c.flush_volumes_vector as unknown[]).length > 0);
+  });
+}
+test("purge matrix: a PrusaSlicer source (stamped) carries one too", async () => {
+  const c = await cfgOf((await cleanThreeMF(file3mf({ "Metadata/Slic3r_PE.config": "; filament_colour = #FF0000;#00FF00\n", "3D/3dmodel.model": model() }), "u1")).blob);
+  assert.ok(Array.isArray(c.flush_volumes_matrix) && (c.flush_volumes_matrix as unknown[]).length > 0);
+});
 test("value-clamp: speed above U1 ceiling is capped + reported", async () => {
   const f = file3mf({ "Metadata/project_settings.config": project({ outer_wall_speed: "350" }), "3D/3dmodel.model": model() });
   const r = await cleanThreeMF(f, "u1", { mode: "preserve" });
