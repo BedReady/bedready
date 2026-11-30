@@ -38,6 +38,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-11-30",
     area: "converter",
+    text: "Converted U1 files also open in upstream OrcaSlicer, which refused them with “Flush volumes matrix do not match to the correct size”. The purge volumes now match the number of filaments, keeping the creator’s own values where they apply.",
+    pr: 152,
+  },
+  {
+    date: "2026-11-30",
+    area: "converter",
     text: "U1 files follow Snapmaker Orca 2.4.2: its new start sequence (an extra nozzle wipe, gentler preheat), a tool change that waits for the next head to reach temperature, and its nozzle types (the 0.4 is stainless, the 0.6 hardened).",
     pr: 151,
   },

@@ -471,6 +471,34 @@ for (const [label, opts, src] of [
     assert.ok(Array.isArray(c.flush_volumes_vector) && (c.flush_volumes_vector as unknown[]).length > 0);
   });
 }
+// Upstream OrcaSlicer 2.5.1 refuses a wrong-sized matrix ("Flush volumes matrix do not match to the
+// correct size!"); every U1 file came out with the reference's 7×7 or the source's own m×m.
+const isSquareOf = (c: Record<string, unknown>) => {
+  const n = (c.filament_colour as unknown[]).length;
+  return (c.flush_volumes_matrix as unknown[]).length === n * n && (c.flush_volumes_vector as unknown[]).length === 2 * n;
+};
+test("purge matrix is n×n (and the vector 2n) in every mode", async () => {
+  for (const opts of [{ mode: "preserve" }, { mode: "stamp" }, { mode: "preserve", fullSpectrum: true }] as const) {
+    const f = file3mf({ "Metadata/project_settings.config": project({ filament_colour: ["#FF0000", "#00FF00", "#0000FF"], filament_type: ["PLA", "PLA", "PLA"], flush_volumes_matrix: ["0", "111", "112", "121", "0", "122", "131", "132", "0"] }), "3D/3dmodel.model": model() });
+    const c = await cfgOf((await cleanThreeMF(f, "u1", opts as never)).blob);
+    assert.ok(isSquareOf(c), `${JSON.stringify(opts)}: ${(c.flush_volumes_matrix as unknown[]).length} entries for ${(c.filament_colour as unknown[]).length} filaments`);
+  }
+});
+test("purge matrix keeps the creator's purge volumes for the slots their filaments landed in", async () => {
+  // Three source filaments with distinct volumes: from i to j is "1ij".
+  const f = file3mf({ "Metadata/project_settings.config": project({ filament_colour: ["#FF0000", "#00FF00", "#0000FF"], filament_type: ["PLA", "PLA", "PLA"], flush_volumes_matrix: ["0", "112", "113", "121", "0", "123", "131", "132", "0"] }), "3D/3dmodel.model": model() });
+  const c = await cfgOf((await cleanThreeMF(f, "u1", { mode: "preserve" })).blob);
+  const m = c.flush_volumes_matrix as string[], n = 4;
+  assert.equal(m[0 * n + 1], "112"); assert.equal(m[1 * n + 0], "121"); assert.equal(m[2 * n + 1], "132");
+  for (let i = 0; i < n; i++) assert.equal(m[i * n + i], "0", "the diagonal is 0");
+});
+test("purge matrix in stamp mode is the U1 reference's own, cut to the slots", async () => {
+  const ref = (U1.profile as Record<string, unknown>).flush_volumes_matrix as string[];
+  const r = Math.round(Math.sqrt(ref.length));
+  const c = await cfgOf((await cleanThreeMF(file3mf({ "Metadata/project_settings.config": project(), "3D/3dmodel.model": model() }), "u1", { mode: "stamp" })).blob);
+  const m = c.flush_volumes_matrix as string[];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (i !== j) assert.equal(m[i * 4 + j], ref[i * r + j]);
+});
 test("purge matrix: a PrusaSlicer source (stamped) carries one too", async () => {
   const c = await cfgOf((await cleanThreeMF(file3mf({ "Metadata/Slic3r_PE.config": "; filament_colour = #FF0000;#00FF00\n", "3D/3dmodel.model": model() }), "u1")).blob);
   assert.ok(Array.isArray(c.flush_volumes_matrix) && (c.flush_volumes_matrix as unknown[]).length > 0);

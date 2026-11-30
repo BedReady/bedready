@@ -693,6 +693,46 @@ function applySourceProcess(cfg: Record<string, unknown>, src: SourceProcess): s
   return changed;
 }
 
+// ---------- purge matrix, sized to the filaments the file actually has ----------
+// flush_volumes_matrix is n×n for n filaments (flush_volumes_vector 2n). Snapmaker Orca 2.4.x reads a
+// wrong-sized one without complaint, but upstream OrcaSlicer 2.5.1 refuses the file: "Flush volumes
+// matrix do not match to the correct size!" (2026-11-30, every U1 conversion: the U1 reference carries
+// a 7×7 from a Full Spectrum export, and a preserved source keeps its own m×m). A missing one
+// segfaults Snapmaker Orca 2.4.1 (#147). So the file always gets exactly n×n:
+//   - the diagonal is 0;
+//   - a pair of filaments that both came from the source keeps the source's own purge volume;
+//   - any other pair takes the U1 reference's, else 280, which Orca writes for an untuned pair.
+const DEFAULT_FLUSH = "280";
+function squareOf(v: unknown): { n: number; get: (i: number, j: number) => string } | null {
+  if (!Array.isArray(v) || !v.length) return null;
+  const n = Math.round(Math.sqrt(v.length));
+  if (n * n !== v.length) return null;
+  return { n, get: (i, j) => String(v[i * n + j]) };
+}
+/**
+ * Resize out's purge matrix and vector to its filament count. `fromSource[i]` is the source filament
+ * that output filament i came from (-1: none, e.g. a stamp slot); `src` is the source config.
+ */
+function fitFlushMatrix(out: Record<string, unknown>, ref: Record<string, unknown>, fromSource: number[], src?: Record<string, unknown>): void {
+  const n = Array.isArray(out.filament_colour) ? (out.filament_colour as unknown[]).length : 0;
+  if (!n) return;
+  const srcM = src ? squareOf(src.flush_volumes_matrix) : null;
+  const refM = squareOf(ref.flush_volumes_matrix);
+  const m: string[] = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      if (i === j) { m.push("0"); continue; }
+      const a = fromSource[i] ?? -1, b = fromSource[j] ?? -1;
+      if (srcM && a >= 0 && b >= 0 && a < srcM.n && b < srcM.n && a !== b) m.push(srcM.get(a, b));
+      else if (refM && i < refM.n && j < refM.n) m.push(refM.get(i, j));
+      else m.push(DEFAULT_FLUSH);
+    }
+  }
+  out.flush_volumes_matrix = m;
+  const refV = Array.isArray(ref.flush_volumes_vector) ? (ref.flush_volumes_vector as unknown[]).map(String) : [];
+  out.flush_volumes_vector = Array.from({ length: 2 * n }, (_, k) => refV[k] ?? "140");
+}
+
 /** Build a complete U1 project_settings.config from the bundled profile + given colors/types. */
 function buildU1Config(colors: string[], types: string[], hasVLH = false, diff?: DiffReport, machine: Machine = U1, brand: FilamentBrand = "source", source?: SourceProcess): string {
   const cfg = JSON.parse(JSON.stringify(machine.profile)) as Record<string, unknown[]>;
@@ -732,6 +772,7 @@ function buildU1Config(colors: string[], types: string[], hasVLH = false, diff?:
     if (diff) diff.sourceProcess = keys;
   }
   if (hasVLH) applyVlhGuard(cfg as Record<string, unknown>, diff);
+  fitFlushMatrix(cfg as Record<string, unknown>, machine.profile as Record<string, unknown>, []);
   return JSON.stringify(cfg);
 }
 
@@ -1649,6 +1690,7 @@ function buildPreservedConfig(
   applyU1Safety(out, u1, diff);
   applyNozzleFit(out, src, u1, diff);
   if (hasVLH) applyVlhGuard(out, diff);
+  fitFlushMatrix(out, u1, sources, src);
   // Last: the declared differences are measured against the final values.
   if (brand === "source" && isU1Reference(machine)) {
     const n = applyLibraryFilamentPresets(out, u1);
@@ -1727,6 +1769,7 @@ function buildFullSpectrumConfig(
   applyU1Safety(out, u1, diff);
   applyNozzleFit(out, src, u1, diff);
   if (hasVLH) applyVlhGuard(out, diff);
+  fitFlushMatrix(out, u1, keptOld, src);
   // Last: the declared differences are measured against the final values.
   if (brand === "source" && isU1Reference(machine)) {
     const n = applyLibraryFilamentPresets(out, u1);
