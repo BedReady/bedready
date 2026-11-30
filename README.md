@@ -169,6 +169,18 @@ its fix.
   instance before calling something a user's crash: launch the binary with the file, check after
   45 s whether it is still running, then end only that process.
 
+### Known behaviours
+
+- **In upstream OrcaSlicer, the U1 start G-code comes from Orca's own U1 profile.** A converted U1
+  file carries Snapmaker Orca 2.4.2's start and tool-change G-code, which Snapmaker Orca uses as
+  written. Upstream OrcaSlicer (2.5.1) slices the same file with its own bundled U1 profile's start,
+  an older sequence, and that is the profile it officially ships. This is deliberate: upstream cannot
+  parse 2.4.2's start (`chamber_cooling_mode` exists only in Snapmaker Orca: "Not a variable name"),
+  so a file that made it use ours would not slice. A U1 file never declares `machine_start_gcode`,
+  `change_filament_gcode` or `nozzle_type` in `different_settings_to_system` (unit-tested). That
+  alone is not what makes upstream switch: a Khayt file without the declaration still failed to
+  parse (2026-11-30), and the exact switch is still being traced.
+
 ### Known limits
 
 - **Bambu text going to a PrusaSlicer printer is not editable.** It prints, as a plain shape. Orca

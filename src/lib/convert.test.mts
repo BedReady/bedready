@@ -1715,3 +1715,14 @@ test("retarget: a slot colour edited without reordering reaches the output (was 
   assert.deepEqual(c.filament_colour, ["#FF0000", "#0000FF"]);
   assert.equal(r.reduced, false);
 });
+// README "Known behaviours": upstream OrcaSlicer takes the U1 start from its own U1 profile, because we
+// never declare these keys. Declared, upstream cannot parse 2.4.2's start (chamber_cooling_mode) and
+// the file does not slice (Dev Hub, 2026-11-30).
+test("U1 files never declare start/tool-change G-code or nozzle type as differences", async () => {
+  for (const opts of [{ mode: "preserve" }, { mode: "stamp" }, { mode: "preserve", fullSpectrum: true }, { mode: "preserve", machine: u1NozzleVariant(0.6) }] as const) {
+    const f = file3mf({ "Metadata/project_settings.config": project({ machine_start_gcode: "G28 ; custom", change_filament_gcode: "T[next_extruder]", nozzle_type: "brass" }), "3D/3dmodel.model": model() });
+    const c = await cfgOf((await cleanThreeMF(f, "u1", opts as never)).blob);
+    const declared = ((c.different_settings_to_system as string[]) ?? []).join(";").split(";");
+    for (const k of ["machine_start_gcode", "change_filament_gcode", "nozzle_type", "machine_end_gcode"]) assert.ok(!declared.includes(k), `${JSON.stringify(Object.keys(opts))}: declares ${k}`);
+  }
+});
