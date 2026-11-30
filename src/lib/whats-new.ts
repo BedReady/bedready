@@ -38,6 +38,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-11-30",
     area: "converter",
+    text: "A single-plate file laid out on a bigger bed (a Prusa XL or a Bambu H2D) is moved onto the U1 bed as one block, centred, instead of hanging off its edge. Parts keep their places relative to each other; a layout too big for the U1 is left for you to arrange.",
+    pr: 154,
+  },
+  {
+    date: "2026-11-30",
+    area: "converter",
     text: "Converted U1 files also open in upstream OrcaSlicer, which refused them with “Flush volumes matrix do not match to the correct size”. The purge volumes now match the number of filaments, keeping the creator’s own values where they apply.",
     pr: 152,
   },
