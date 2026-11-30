@@ -38,6 +38,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-01",
     area: "converter",
+    text: "Painted models with more colours than the printer has heads now merge the colour that covers the least surface, not the one painted on the fewest triangles. A large flat area (made of a few big triangles) is no longer merged away in favour of fine detail, and the colour shares the page shows are shares of surface area.",
+    pr: 157,
+  },
+  {
+    date: "2026-12-01",
+    area: "converter",
     text: "When a file has more colours than the printer has heads, the colour that merges away is now the one that prints the least material, not the one used by the fewest parts. A lightbox's big black body is no longer merged into a colour from its picture; a small detail colour merges instead.",
     pr: 156,
   },

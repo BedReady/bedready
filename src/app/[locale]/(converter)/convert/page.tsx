@@ -1205,7 +1205,8 @@ export default function ConvertPage() {
       : analysis?.painted
         ? analysis.colors.map((_, i) => i + 1) // no mesh → treat every declared colour as used
         : [];
-  const totalFaces = mesh ? mesh.faceState.length : 0;
+  // Each colour's share of the painted surface (mesh.usage is area per colour, not a face count).
+  const totalUse = mesh ? mesh.usage.reduce((a, b) => a + (b ?? 0), 0) : 0;
   const usedCount = usedStates.length; // colours actually used (not the full filament list)
   const colorKey = JSON.stringify([slots, assign, fullSpectrum, physical, customFS, customBases, mixOverrides, bandSwap]);
   // These name the U1, its 4 slots, its bed or Full Spectrum; for another printer they were wrong.
@@ -2223,12 +2224,12 @@ export default function ConvertPage() {
             )}
             <ul className="mt-2 space-y-2">
               {usedStates
-                .map((s) => ({ s, faces: s === mesh.baseState ? totalFaces : mesh.usage[s - 1] ?? 0 }))
-                .sort((a, b) => b.faces - a.faces)
+                .map((s) => ({ s, use: s === mesh.baseState ? Infinity : mesh.usage[s - 1] ?? 0 }))
+                .sort((a, b) => b.use - a.use)
                 .map(({ s }) => {
                   const i = s - 1;
-                  const faces = mesh.usage[i] ?? 0;
-                  const pct = totalFaces ? ((100 * faces) / totalFaces).toFixed(faces / totalFaces < 0.01 ? 2 : 0) : "0";
+                  const use = mesh.usage[i] ?? 0;
+                  const pct = totalUse ? ((100 * use) / totalUse).toFixed(use / totalUse < 0.01 ? 2 : 0) : "0";
                   return (
                     <li key={s} className="flex items-center gap-3">
                       <span className="h-5 w-5 rounded border border-line" style={{ background: mesh.palette[i] }} />

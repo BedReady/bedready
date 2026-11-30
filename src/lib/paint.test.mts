@@ -103,8 +103,25 @@ test("extractMeshFromBuffer: typed arrays, correct counts + per-face states", ()
   assert.equal(m.faceState[0], 1); // unpainted → base extruder 1
   assert.equal(m.faceState[1], 2); // paint_color "8" → state 2
   assert.deepEqual(m.palette, ["#FF0000", "#00FF00"]);
-  assert.deepEqual(m.usage, [1, 1]);
+  assert.deepEqual(m.usage, [0.5, 0.5]); // area (mm²) per colour: each face is half a unit square
   assert.deepEqual(m.statesPresent, [1, 2]);
+});
+
+test("extractMeshFromBuffer: usage is surface area, so one big face outweighs many small ones", () => {
+  // Colour 1: one 100 × 100 face (5000 mm²). Colour 2: 50 faces of 1 × 1 (25 mm²) — more faces, less area.
+  const verts = [`<vertex x="0" y="0" z="0"/><vertex x="100" y="0" z="0"/><vertex x="0" y="100" z="0"/>`];
+  const tris = [`<triangle v1="0" v2="1" v3="2"/>`];
+  for (let k = 0; k < 50; k++) {
+    const b = 3 + k * 3, x = 200 + k * 2;
+    verts.push(`<vertex x="${x}" y="0" z="0"/><vertex x="${x + 1}" y="0" z="0"/><vertex x="${x}" y="1" z="0"/>`);
+    tris.push(`<triangle v1="${b}" v2="${b + 1}" v3="${b + 2}" paint_color="8"/>`);
+  }
+  const model = `<?xml version="1.0"?><model><resources><object id="1"><mesh><vertices>${verts.join("")}</vertices><triangles>${tris.join("")}</triangles></mesh></object></resources><build><item objectid="1"/></build></model>`;
+  const m = extractMeshFromBuffer(zipSync({
+    "Metadata/project_settings.config": strToU8(JSON.stringify({ filament_colour: ["#000000", "#FF0000"] })),
+    "3D/3dmodel.model": strToU8(model),
+  }));
+  assert.ok(Math.abs(m.usage[0] - 5000) < 1e-3 && Math.abs(m.usage[1] - 25) < 1e-3, `area per colour: ${m.usage}`);
 });
 
 test("overhangReport: flags an elevated downward ceiling, ignores walls and bed-resting faces", () => {
@@ -266,8 +283,8 @@ test("extractMeshFromBuffer: Prusa multi-volume colors via Slic3r_PE_model.confi
   const m = extractMeshFromBuffer(buf);
   assert.deepEqual(m.palette, ["#FF0000", "#00FF00", "#0000FF"]); // from extruder_colour
   assert.deepEqual(m.statesPresent, [1, 2]); // tris 0-1 → ext 1, tris 2-3 → ext 2
-  assert.equal(m.usage[0], 2); // two faces filament 1
-  assert.equal(m.usage[1], 2); // two faces filament 2
+  assert.equal(m.usage[0], 1); // two half-unit faces on filament 1 (area, mm²)
+  assert.equal(m.usage[1], 1); // two half-unit faces on filament 2
 });
 
 // States 18 and up (bedready.io feedback, 2026-11-30: a Full Spectrum file crashed Snapmaker Orca on

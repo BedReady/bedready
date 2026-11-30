@@ -149,15 +149,66 @@ export const U1_BUILD_MM = U1.buildMM;
 /** Snapmaker U1 max build height / Z (mm), from the U1 machine definition. */
 export const U1_BUILD_Z_MM = U1.buildZMM;
 
-/** Tally painted-area usage per filament state (for painted-file color reduction). */
-function tallyPaintUsage(entries: Record<string, Uint8Array>, n: number): number[] {
-  const usage = new Array<number>(n).fill(0);
-  for (const [path, data] of Object.entries(entries)) {
-    if (!path.toLowerCase().endsWith(".model")) continue;
-    for (const m of strFromU8(data).matchAll(/paint_color="([0-9A-Fa-f]+)"/g)) {
-      const s = dominantState(m[1]);
-      if (s >= 1 && s <= n) usage[s - 1] += 1;
+/**
+ * Each triangle's area (mm²) added to its colour: its dominant paint state, or `base` when unpainted
+ * (base 0 = skip unpainted). Vertices and triangles scanned with indexOf (no regex over file text).
+ */
+function addPaintArea(meshXml: string, base: number, usage: number[]): void {
+  // Hot loop over millions of triangles (Charizard: 3.6 M). Every search runs inside ONE tag (sliced
+  // out first): an indexOf that is allowed to run past the tag scans the rest of the file for each
+  // triangle that lacks the attribute, which is quadratic on a large unpainted mesh.
+  const num = (tag: string, name: string, from = 0): [number, number] => {
+    const k = tag.indexOf(name, from);
+    if (k < 0) return [NaN, from];
+    const q = k + name.length, e = tag.indexOf('"', q);
+    return e < 0 ? [NaN, from] : [+tag.slice(q, e), e + 1];
+  };
+  let nv = 0;
+  for (let i = meshXml.indexOf("<vertex "); i >= 0; i = meshXml.indexOf("<vertex ", i + 8)) nv++;
+  const v = new Float64Array(nv * 3);
+  let vi = 0;
+  for (let i = meshXml.indexOf("<vertex "); i >= 0 && vi < v.length; i = meshXml.indexOf("<vertex ", i + 8)) {
+    const close = meshXml.indexOf(">", i);
+    if (close < 0) break;
+    const tag = meshXml.slice(i, close);
+    const [x, i1] = num(tag, 'x="'), [y, i2] = num(tag, 'y="', i1), [z] = num(tag, 'z="', i2);
+    v[vi++] = x || 0; v[vi++] = y || 0; v[vi++] = z || 0;
+  }
+  for (let i = meshXml.indexOf("<triangle "); i >= 0; ) {
+    const close = meshXml.indexOf(">", i);
+    if (close < 0) break;
+    const tag = meshXml.slice(i, close);
+    let s = base;
+    const pc = tag.indexOf('paint_color="'), mm = pc < 0 ? tag.indexOf('mmu_segmentation="') : -1;
+    const at = pc >= 0 ? pc + 13 : mm >= 0 ? mm + 18 : -1;
+    if (at >= 0) s = dominantState(tag.slice(at, tag.indexOf('"', at)));
+    if (s >= 1 && s <= usage.length) {
+      const [a1, j1] = num(tag, 'v1="'), [a2, j2] = num(tag, 'v2="', j1), [a3] = num(tag, 'v3="', j2);
+      const p = 3 * a1, q = 3 * a2, r = 3 * a3;
+      if (p >= 0 && q >= 0 && r >= 0 && Math.max(p, q, r) + 2 < v.length) {
+        const ux = v[q] - v[p], uy = v[q + 1] - v[p + 1], uz = v[q + 2] - v[p + 2];
+        const wx = v[r] - v[p], wy = v[r + 1] - v[p + 1], wz = v[r + 2] - v[p + 2];
+        const cx = uy * wz - uz * wy, cy = uz * wx - ux * wz, cz = ux * wy - uy * wx;
+        usage[s - 1] += Math.sqrt(cx * cx + cy * cy + cz * cz) / 2;
+      }
     }
+    i = meshXml.indexOf("<triangle ", close);
+  }
+}
+
+/**
+ * Painted-file usage per filament state, for colour reduction: the surface AREA each colour covers.
+ * It was the number of painted triangles. A big flat area is a few large triangles and detail is many
+ * small ones, so a dominant colour could count as the least used and merge away (the per-part form of
+ * this bug lost a Lightbox Maker box's black body, 2026-11-30). Unpainted triangles count for their
+ * part's extruder. Without model_settings (PrusaSlicer), painted triangles are counted by area alone.
+ */
+export function tallyPaintUsage(entries: Record<string, Uint8Array>, n: number): number[] {
+  const usage = new Array<number>(n).fill(0);
+  if (walkParts(entries, n, (mesh, ext) => addPaintArea(mesh, ext, usage)) && usage.some((u) => u > 0)) return usage;
+  usage.fill(0);
+  for (const [path, data] of Object.entries(entries)) {
+    if (path.toLowerCase().endsWith(".model")) addPaintArea(strFromU8(data), 0, usage);
   }
   return usage;
 }
@@ -1984,14 +2035,18 @@ export function meshVolume(objectXml: string): number {
   return Math.abs(vol);
 }
 
-/** Per slot (1-based extruder), the volume of the model parts it prints; null when nothing measured. */
-function tallyUsageByVolume(entries: Record<string, Uint8Array>, n: number): number[] | null {
+/**
+ * Walk every printable part named in model_settings.config, calling `visit(meshXml, extruder)` with the
+ * part's mesh object and its extruder (the part's own, else its object's). Modifiers and negative parts
+ * are skipped; an object without a <part> list is visited as its mesh, or each of its components. Each
+ * model file is decoded once and its objects indexed once: a Lightbox box has 242 parts in one 24 MB
+ * object file, and decoding it per part took 1.6 s. Returns false when there is no model_settings to walk.
+ */
+function walkParts(entries: Record<string, Uint8Array>, n: number, visit: (meshXml: string, extruder: number) => void): boolean {
   const ms = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
   const main = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
-  if (!ms || !main) return null;
+  if (!ms || !main) return false;
   const settings = strFromU8(ms[1]), mainXml = strFromU8(main[1]);
-  // Each model file decoded once, and each one's <object id=…> positions indexed once: a Lightbox box
-  // has 242 parts in one 24 MB object file, and decoding it per part took 1.6 s.
   const files = new Map<string, { xml: string; at: Map<string, number> }>();
   const fileOf = (path: string) => {
     const want = path.replace(/^\//, "").toLowerCase();
@@ -2018,7 +2073,6 @@ function tallyUsageByVolume(entries: Record<string, Uint8Array>, n: number): num
   // A main-model object's components: part (component objectid) → the file holding its mesh.
   const partFile = new Map<string, string>();
   const partPath = (objectId: string, partId: string): string => {
-    const key = `${objectId}/${partId}`;
     if (!partFile.has(`${objectId}/`)) { // first part of this object: read its component list once
       partFile.set(`${objectId}/`, "");
       const obj = objectXml("3D/3dmodel.model", objectId) ?? "";
@@ -2027,10 +2081,8 @@ function tallyUsageByVolume(entries: Record<string, Uint8Array>, n: number): num
         if (a.objectid) partFile.set(`${objectId}/${a.objectid}`, a["p:path"] ?? a.path ?? "3D/3dmodel.model");
       }
     }
-    return partFile.get(key) ?? "3D/3dmodel.model";
+    return partFile.get(`${objectId}/${partId}`) ?? "3D/3dmodel.model";
   };
-  const usage = new Array<number>(n).fill(0);
-  let measured = 0;
   let i = 0;
   for (;;) {
     const a = settings.indexOf("<object ", i);
@@ -2043,19 +2095,19 @@ function tallyUsageByVolume(entries: Record<string, Uint8Array>, n: number): num
     const firstPart = block.indexOf("<part ");
     const head = firstPart < 0 ? block : block.slice(0, firstPart);
     const objExt = parseInt(/key="extruder"\s+value="(\d+)"/.exec(head)?.[1] ?? "1", 10) || 1;
-    if (firstPart < 0 && objectId && objExt >= 1 && objExt <= n) {
+    if (!objectId) continue;
+    if (firstPart < 0) {
       // No <part> list: the object prints as one piece, its own mesh or its components'.
+      if (objExt < 1 || objExt > n) continue;
       const obj = objectXml("3D/3dmodel.model", objectId);
-      let vol = 0;
-      if (obj?.includes("<mesh")) vol = meshVolume(obj);
+      if (obj?.includes("<mesh")) visit(obj, objExt);
       else if (obj) {
         for (let k = obj.indexOf("<component"); k >= 0; k = obj.indexOf("<component", k + 10)) {
           const ca = tagAttrs(obj.slice(k, obj.indexOf(">", k) + 1));
           const mesh = ca.objectid ? objectXml(partPath(objectId, ca.objectid), ca.objectid) : null;
-          if (mesh) vol += meshVolume(mesh);
+          if (mesh) visit(mesh, objExt);
         }
       }
-      if (vol > 0) { usage[objExt - 1] += vol; measured++; }
       continue;
     }
     let j = firstPart;
@@ -2066,13 +2118,22 @@ function tallyUsageByVolume(entries: Record<string, Uint8Array>, n: number): num
       const pa = tagAttrs(part.slice(0, part.indexOf(">") + 1));
       if ((pa.subtype ?? "normal_part") !== "normal_part") continue; // modifiers, negative parts print nothing
       const ext = parseInt(/key="extruder"\s+value="(\d+)"/.exec(part)?.[1] ?? "", 10) || objExt;
-      if (ext < 1 || ext > n || !objectId || !pa.id) continue;
+      if (ext < 1 || ext > n || !pa.id) continue;
       const mesh = objectXml(partPath(objectId, pa.id), pa.id);
-      if (!mesh) continue;
-      const vol = meshVolume(mesh);
-      if (vol > 0) { usage[ext - 1] += vol; measured++; }
+      if (mesh) visit(mesh, ext);
     }
   }
+  return true;
+}
+
+/** Per slot (1-based extruder), the volume of the model parts it prints; null when nothing measured. */
+function tallyUsageByVolume(entries: Record<string, Uint8Array>, n: number): number[] | null {
+  const usage = new Array<number>(n).fill(0);
+  let measured = 0;
+  walkParts(entries, n, (mesh, ext) => {
+    const vol = meshVolume(mesh);
+    if (vol > 0) { usage[ext - 1] += vol; measured++; }
+  });
   return measured ? usage : null;
 }
 
@@ -2974,6 +3035,9 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // sometimes what the user wants, and because "we merge to 4" was the only thing we could say.
   // Deliberately first in the chain: if the user explicitly asked to keep everything, no other mode
   // gets to overrule that.
+  // Painted usage (area per state) is a full pass over every triangle; tally it once per conversion.
+  let paintUse: number[] | null = null;
+  const paintUsage = (): number[] => (paintUse ??= tallyPaintUsage(entries, colorsTotal));
   if (target === "u1" && opts?.keepAllColours && over4 && srcCfg) {
     // An identity kept-set through the variable-length builder = every source filament, in order, with
     // U1 hardware identity swapped in. Paint codes and per-object extruder refs stay valid untouched
@@ -3059,7 +3123,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     // only breaks ties (drop the less-painted of two equally-mixable colours). ΔE dominates on purpose:
     // a colour a mix can't fake (high ΔE) must stay physical even if it's tiny — area doesn't make a
     // wrong colour acceptable. Physical set still overridable via opts.physical (UI pick).
-    const pu = tallyPaintUsage(entries, colorsTotal);
+    const pu = paintUsage();
     const order = [...Array(colorsTotal).keys()].sort((a, b) => (pu[b] ?? 0) - (pu[a] ?? 0));
     const physOld =
       // Full Spectrum file (Prusa ColorMix): the first 4 palette entries ARE the physical bases and the
@@ -3148,13 +3212,13 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       assign = opts!.assign;
       useColours = opts!.slots!.slice(0, 4).map(normalizeHex);
     } else {
-      const r = reduceColors(srcColours, tallyPaintUsage(entries, colorsTotal));
+      const r = reduceColors(srcColours, paintUsage());
       assign = r.map;
       useColours = r.colors;
     }
     const sources = slotSources(assign, 4, srcColours, useColours);
     useTypes = sources.map((oi) => (oi >= 0 ? srcTypes[oi] ?? "PLA" : "PLA"));
-    const pu = tallyPaintUsage(entries, colorsTotal);
+    const pu = paintUsage();
     const domIdx = pu.indexOf(Math.max(...pu, 0));
     const domSlot = domIdx >= 0 && assign[domIdx] != null ? assign[domIdx] + 1 : 1;
     stateMap = (s) => (s === 0 ? 0 : s >= 1 && s <= colorsTotal ? assign[s - 1] + 1 : domSlot);
