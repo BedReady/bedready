@@ -38,6 +38,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-11-30",
     area: "converter",
+    text: "Full Spectrum conversions with many mixed colours open in Snapmaker Orca again. Past 17 colours in one file, the converter wrote the painting in a form Snapmaker Orca misread, which made it crash while opening the file and could swap colours.",
+    pr: 148,
+  },
+  {
+    date: "2026-11-30",
+    area: "converter",
     text: "Projects with several plates keep every part where the creator put it on its plate. On the U1’s bigger bed, parts on plates 2 and up used to slide out of place, sometimes onto the wipe tower so the plate would not slice.",
     pr: 146,
   },
