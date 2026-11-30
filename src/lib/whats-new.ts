@@ -36,6 +36,12 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-01",
+    area: "converter",
+    text: "When a file has more colours than the printer has heads, the colour that merges away is now the one that prints the least material, not the one used by the fewest parts. A lightbox's big black body is no longer merged into a colour from its picture; a small detail colour merges instead.",
+    pr: 156,
+  },
+  {
     date: "2026-11-30",
     area: "converter",
     text: "U1 files converted with “Use tested U1 profile” now also slice in upstream OrcaSlicer, which stopped with “Not a variable name”. Nothing changes in Snapmaker Orca: it prints with exactly the same settings.",
