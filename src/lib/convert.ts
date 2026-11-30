@@ -952,6 +952,7 @@ export type DiffReport = {
   filamentBrand: FilamentBrand | null; // relabelled the filament presets (null = kept the author's)
   sourceProcess?: string[]; // PrusaSlicer source: the Orca process/temperature keys taken from its Slic3r_PE.config
   libraryFilaments?: number; // brand "source": slots whose foreign preset name became the U1 library's Generic <type>
+  editableText?: number; // Bambu text parts given Orca's editable-text config (slic3rpe:text)
 };
 
 // ---------- nozzle fit (preserve + Full Spectrum modes) ----------
@@ -1058,6 +1059,150 @@ function forceOrcaGenerator(xml: string): string {
     /(<metadata\s+name="Application"[^>]*>)[^<]*(<\/metadata>)/g,
     (_m, open, close) => `${open}${ORCA_GENERATOR}${close}`,
   );
+}
+
+// ---------- editable text (Bambu text_info → Orca's slic3rpe:text) ----------
+// Bambu Studio keeps a text part's parameters in model_settings.config as <text_info …/> on the part.
+// OrcaSlicer and Snapmaker Orca read that element and DISCARD it: the import body is commented out
+// under "TODO: Orca: support legacy text info" (src/libslic3r/Format/bbs_3mf.cpp,
+// _handle_start_text_info_item, in Snapmaker/OrcaSlicer v2.4.1 and upstream main, 2026-11-30). So a
+// Bambu text arrived as a plain mesh part, whoever converted it (Turki, 2026-11-30).
+//
+// Orca's own text is the pair it writes after a part's metadata (same file, same function family):
+//   <slic3rpe:shape scale depth use_surface transform/>   the emboss: depth, surface, the fix matrix
+//   <slic3rpe:text text style_name font_descriptor … line_height …/>   the text and its font
+// With them, Orca loads the part as an editable text volume; proved by its CLI re-export writing
+// them back. text_info stays: Bambu Studio still reads it, and Orca ignores it whichever comes first.
+// Ours go AFTER it, so Orca's "both found" warning (which only fires when the new form comes first)
+// never fires.
+//
+// `transform` is what Orca writes itself (create_fix): a translation to the centre of the part's
+// mesh, in the mesh's own coordinates. The mesh lives in the object file the main model's
+// <component objectid="<part id>"> points at; found with indexOf, not a regex over the file
+// (regex-on-file-text blows up on crafted input, see the memory "regex on file text").
+const ORCA_TEXT_TAG = "slic3rpe:text";
+
+/** Attributes of one small XML start tag. Only ever given a single tag, never a whole file. */
+function tagAttrs(tag: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const re = /([A-Za-z_:][\w:.-]*)\s*=\s*"([^"]*)"/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(tag))) out[m[1]] = m[2];
+  return out;
+}
+
+/** The text between `<tag … id="id"` and its `</tag>`, by indexOf. */
+function elementById(xml: string, tag: string, id: string): string | null {
+  for (const q of ['"', "'"]) {
+    const start = xml.indexOf(`<${tag} id=${q}${id}${q}`);
+    if (start < 0) continue;
+    const end = xml.indexOf(`</${tag}>`, start);
+    return xml.slice(start, end < 0 ? undefined : end);
+  }
+  return null;
+}
+
+/** Centre of a mesh's bounding box, scanning `<vertex x= y= z=` with indexOf. */
+function meshCentre(objectXml: string): [number, number, number] | null {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  let i = 0, n = 0;
+  for (;;) {
+    i = objectXml.indexOf("<vertex", i);
+    if (i < 0) break;
+    const close = objectXml.indexOf(">", i);
+    if (close < 0) break;
+    const a = tagAttrs(objectXml.slice(i, close + 1));
+    const v = [parseFloat(a.x), parseFloat(a.y), parseFloat(a.z)];
+    if (v.every(Number.isFinite)) {
+      for (let k = 0; k < 3; k++) { if (v[k] < lo[k]) lo[k] = v[k]; if (v[k] > hi[k]) hi[k] = v[k]; }
+      n++;
+    }
+    i = close + 1;
+  }
+  return n ? [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2) as [number, number, number] : null;
+}
+
+/** Where a model_settings object's part keeps its mesh: the component's object file, else the main model. */
+function partMeshXml(entries: Record<string, Uint8Array>, mainXml: string, objectId: string, partId: string): string | null {
+  const obj = elementById(mainXml, "object", objectId);
+  let file = mainXml;
+  if (obj) {
+    let j = obj.indexOf(`objectid="${partId}"`);
+    if (j >= 0) {
+      const s0 = obj.lastIndexOf("<component", j), s1 = obj.indexOf(">", j);
+      const a = tagAttrs(obj.slice(s0, s1 + 1));
+      const path = (a["p:path"] ?? a.path ?? "").replace(/^\//, "");
+      if (path) {
+        const key = Object.keys(entries).find((k) => k.replace(/^\//, "").toLowerCase() === path.toLowerCase());
+        if (key) file = strFromU8(entries[key]);
+      }
+    }
+  }
+  return elementById(file, "object", partId);
+}
+
+const fmt = (x: number) => String(Math.round(x * 1e6) / 1e6);
+
+/** One part's Orca text pair, from its Bambu text_info attributes. */
+function orcaTextPair(info: Record<string, string>, centre: [number, number, number] | null): string {
+  const surface = parseInt(info.surface_type ?? info.is_surface_text ?? "0", 10) || 0;
+  const shape = [
+    `<slic3rpe:shape scale="1"`,
+    `depth="${info.thickness ?? "1"}"`,
+    surface ? `use_surface="1"` : "",
+    `transform="1 0 0 0 1 0 0 0 1 ${(centre ?? [0, 0, 0]).map(fmt).join(" ")}"`,
+    "/>",
+  ].filter(Boolean).join(" ");
+  const font = info.font_name ?? "";
+  const boldness = parseFloat(info.boldness ?? "0"), skew = parseFloat(info.skew ?? "0");
+  const text = [
+    `<${ORCA_TEXT_TAG} text="${info.text ?? ""}"`, // already XML-escaped in the source attribute
+    `style_name="${info.style_name ?? ""}"`,
+    `font_descriptor="${font}" font_descriptor_type="undefined"`,
+    `line_height="${info.font_size ?? "10"}"`,
+    Math.abs(boldness) > 1e-6 ? `boldness="${info.boldness}"` : "",
+    Math.abs(skew) > 1e-6 ? `skew="${info.skew}"` : "",
+    surface === 3 ? `per_glyph="1"` : "", // Bambu's per-character surface text
+    `horizontal="center" vertical="middle"`,
+    font ? `family="${font}"` : "",
+    info.italic === "1" ? `style="italic"` : "",
+    info.bold === "1" ? `weight="bold"` : "",
+    "/>",
+  ].filter(Boolean).join(" ");
+  return `${shape}\n      ${text}`;
+}
+
+/**
+ * Give every Bambu text part in a model_settings.config Orca's editable-text pair (see above). Parts
+ * that already carry slic3rpe:text are left alone. Returns the new XML and how many parts gained it.
+ */
+export function addOrcaEditableText(settingsXml: string, entries: Record<string, Uint8Array>): { xml: string; count: number } {
+  if (!settingsXml.includes("<text_info")) return { xml: settingsXml, count: 0 };
+  const mainKey = Object.keys(entries).find((k) => /(^|\/)3dmodel\.model$/i.test(k));
+  const mainXml = mainKey ? strFromU8(entries[mainKey]) : "";
+  let out = "", i = 0, count = 0, objectId = "";
+  for (;;) {
+    const t = settingsXml.indexOf("<text_info", i);
+    if (t < 0) break;
+    const tEnd = settingsXml.indexOf(">", t);
+    if (tEnd < 0) break;
+    // The part and object this text_info sits in.
+    const partStart = settingsXml.lastIndexOf("<part ", t);
+    const objStart = settingsXml.lastIndexOf("<object ", t);
+    const partEnd = settingsXml.indexOf("</part>", t);
+    const partTag = partStart >= 0 ? settingsXml.slice(partStart, settingsXml.indexOf(">", partStart) + 1) : "";
+    objectId = objStart >= 0 ? tagAttrs(settingsXml.slice(objStart, settingsXml.indexOf(">", objStart) + 1)).id ?? "" : "";
+    const partId = tagAttrs(partTag).id ?? "";
+    const already = partEnd >= 0 && settingsXml.slice(partStart, partEnd).includes(`<${ORCA_TEXT_TAG}`);
+    out += settingsXml.slice(i, tEnd + 1);
+    if (!already && partId) {
+      const mesh = mainXml ? partMeshXml(entries, mainXml, objectId, partId) : null;
+      out += "\n      " + orcaTextPair(tagAttrs(settingsXml.slice(t, tEnd + 1)), mesh ? meshCentre(mesh) : null);
+      count++;
+    }
+    i = tEnd + 1;
+  }
+  return { xml: out + settingsXml.slice(i), count };
 }
 
 /** Orca/Bambu projects require a model_settings.config (plate + object assignments). Prusa files have
@@ -2230,6 +2375,14 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
       continue;
     }
 
+    if (base === "model_settings.config" && machine.flavour === "orca") {
+      // An Orca-based slicer (the K2's Creality Print / OrcaSlicer) drops Bambu's text_info.
+      let xml = strFromU8(data);
+      if (reduced && map) xml = remapSlotRefs(xml, { slot: map });
+      out[path] = strToU8(addOrcaEditableText(xml, entries).xml);
+      continue;
+    }
+
     if (reduced && map && lower.endsWith(".config")) {
       // model_settings.config (XML) part→extruder refs and per-object feature overrides → the reduced slots.
       out[path] = strToU8(remapSlotRefs(strFromU8(data), { slot: map }));
@@ -2829,6 +2982,12 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
         if (diff) diff.foreignNative = true;
       }
       out[path] = strToU8(text);
+    } else if (target === "u1" && base === "model_settings.config") {
+      let xml = strFromU8(data);
+      if (reduced && slotRemap) xml = remapSlotRefs(xml, slotRemap);
+      const t = addOrcaEditableText(xml, entries); // Bambu text → editable in Snapmaker Orca
+      if (diff && t.count) diff.editableText = t.count;
+      out[path] = t.count || (reduced && slotRemap) ? strToU8(t.xml) : data;
     } else if (reduced && slotRemap && lower.endsWith(".config")) {
       out[path] = strToU8(remapSlotRefs(strFromU8(data), slotRemap));
     } else {

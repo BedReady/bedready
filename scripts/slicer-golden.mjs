@@ -93,6 +93,13 @@ function sliceOrca(input, dir) {
   return { ...r, gcodePath, gcode: existsSync(gcodePath) ? readFileSync(gcodePath, "utf8") : null };
 }
 
+/** Snapmaker Orca: load a project and save it again as a 3MF, the way the app does; returns that file's entries. */
+function exportOrca(input, dir) {
+  const out = join(dir, "reexport.3mf");
+  const r = run(ORCA, ["--allow-newer-file", "--outputdir", dir, "--export-3mf", "reexport.3mf", input]);
+  return { ...r, entries: existsSync(out) ? unzipSync(new Uint8Array(readFileSync(out))) : null };
+}
+
 /** PrusaSlicer: export G-code from a project file, using the config the project carries. */
 function slicePrusa(input, dir) {
   const gcodePath = join(dir, "out.gcode");
@@ -289,6 +296,28 @@ function prusaMmu3Project() {
   };
 }
 
+/**
+ * A Bambu Studio project laid out like the real ones (Business Card BC001, MakerWorld): the object is
+ * a component of two parts in 3D/Objects/object_1.model, a base plate and a text part, and the text
+ * part carries Bambu's <text_info> in model_settings.config. The text "mesh" is a box: Orca does not
+ * re-check a stored text mesh against its text when it loads one.
+ */
+function bambuTextProject(cfg) {
+  const part = (id, mesh) => `<object id="${id}" type="model">${mesh}</object>`;
+  const objects = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>${part(1, boxMesh([-20, -12, 0], [20, 12, 1.2]))}${part(2, boxMesh([-9, -2, 0], [11, 4, 0.5]))}</resources><build/></model>`;
+  const model = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p"><metadata name="Application">BambuStudio-02.03.00.70</metadata><resources><object id="3" type="model"><components><component p:path="/3D/Objects/object_1.model" objectid="1" transform="1 0 0 0 1 0 0 0 1 0 0 0"/><component p:path="/3D/Objects/object_1.model" objectid="2" transform="1 0 0 0 1 0 0 0 1 -5 3 1.2"/></components></object></resources><build><item objectid="3" transform="1 0 0 0 1 0 0 0 1 128 128 0" printable="1"/></build></model>`;
+  const settings = `<?xml version="1.0" encoding="UTF-8"?><config><object id="3"><metadata key="name" value="card"/><metadata key="extruder" value="1"/><part id="1" subtype="normal_part"><metadata key="name" value="base"/><metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/><metadata key="extruder" value="1"/></part><part id="2" subtype="normal_part"><metadata key="name" value="Your Name"/><metadata key="matrix" value="1 0 0 -5 0 1 0 3 0 0 1 1.2 0 0 0 1"/><metadata key="extruder" value="2"/><text_info text="Your Name" font_name="HarmonyOS Sans SC" font_version="2.3" style_name="Zalecane" boldness="0" skew="0" font_index="-1" font_size="7.4" thickness="0.5" embeded_depth="0" rotate_angle="0" text_gap="0" bold="0" italic="0" surface_type="1" hit_mesh="0" hit_position="0 0 0" hit_normal="0 0 0" /></part></object><plate><metadata key="plater_id" value="1"/><metadata key="plater_name" value=""/><model_instance><metadata key="object_id" value="3"/><metadata key="instance_id" value="0"/></model_instance></plate></config>`;
+  return {
+    "[Content_Types].xml": CONTENT_TYPES,
+    "_rels/.rels": ROOT_RELS,
+    "3D/3dmodel.model": model,
+    "3D/_rels/3dmodel.model.rels": `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/Objects/object_1.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`,
+    "3D/Objects/object_1.model": objects,
+    "Metadata/model_settings.config": settings,
+    "Metadata/project_settings.config": JSON.stringify(cfg),
+  };
+}
+
 async function blobBytes(r) {
   return new Uint8Array(await r.blob.arrayBuffer());
 }
@@ -345,6 +374,17 @@ const CASES = [
         P1S_PLA(cols),
       );
       const r = await cleanThreeMF(zipFile(files, "objects.3mf"), "u1");
+      return { bytes: await blobBytes(r), expectTools: 2 };
+    },
+  },
+  {
+    name: "u1-preserve-editable-text",
+    what: "Bambu P1S project, a plate with a Bambu text part → U1, preserve mode: the text stays editable",
+    slicer: "orca",
+    pla: true,
+    editableText: 1,
+    async build() {
+      const r = await cleanThreeMF(zipFile(bambuTextProject(P1S_PLA(["#FFFFFF", "#000000"])), "card.3mf"), "u1");
       return { bytes: await blobBytes(r), expectTools: 2 };
     },
   },
@@ -546,6 +586,16 @@ async function runCase(c) {
     if (used.length !== built.expectTools) fail(`tools used: ${used.map((t) => `T${t}`).join(" ") || "none"} (${used.length}), expected ${built.expectTools}`);
     if (c.pla) checkPla(sliced.gcode, used, fail);
     c.check?.(sliced.gcode, fail);
+  }
+
+  // Editable text: Snapmaker Orca must load each text part AS text. It discards Bambu's text_info,
+  // so the only proof is that Orca's own re-save writes them back as <slic3rpe:text>.
+  if (c.editableText && c.slicer === "orca") {
+    const re = exportOrca(input, dir);
+    writeFileSync(join(dir, "reexport.log"), re.log);
+    const ms = re.entries && Object.entries(re.entries).find(([p]) => p.endsWith("model_settings.config"));
+    const n = ms ? (strFromU8(ms[1]).match(/<slic3rpe:text /g) ?? []).length : 0;
+    if (n !== c.editableText) fail(`Snapmaker Orca kept ${n} editable text part(s), expected ${c.editableText}`);
   }
 
   if (failures.length) {
