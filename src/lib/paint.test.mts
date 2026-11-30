@@ -269,3 +269,31 @@ test("extractMeshFromBuffer: Prusa multi-volume colors via Slic3r_PE_model.confi
   assert.equal(m.usage[0], 2); // two faces filament 1
   assert.equal(m.usage[1], 2); // two faces filament 2
 });
+
+// States 18 and up (bedready.io feedback, 2026-11-30: a Full Spectrum file crashed Snapmaker Orca on
+// import). Orca/Bambu write a leaf state ≥ 3 as "11" + (state − 3) in 4-bit chunks, a chunk of 1111
+// meaning "15 more, another chunk follows" (TriangleSelector.cpp serialize/deserialize). One chunk
+// holds 3–17 only; this file used to write 18 as 1111, which Orca reads as "continue".
+test("paint states: the slicer's own encoding at the chunk boundary", () => {
+  // nibbles are written right-to-left: [00 11] then the chunks.
+  assert.equal(encodeSolidPaint(3), "0C");
+  assert.equal(encodeSolidPaint(17), "EC", "14 in one chunk");
+  assert.equal(encodeSolidPaint(18), "0FC", "1111 (+15, continue) then 0000; it used to be FC");
+  assert.equal(encodeSolidPaint(33), "0FFC", "two continuation chunks");
+  assert.equal(encodeSolidPaint(34), "1FFC");
+});
+test("paint states: every state from 1 to 60 survives encode → read, and a remap through the codec", () => {
+  for (let s = 1; s <= 60; s++) {
+    assert.equal(dominantState(encodeSolidPaint(s)), s, `state ${s}`);
+    assert.equal(dominantState(remapPaintCode(encodeSolidPaint(s), (x) => x + 1)), s + 1, `remap ${s} → ${s + 1}`);
+  }
+});
+test("paint states: a split triangle with a state above 17 keeps its siblings aligned", () => {
+  // ss=1 (two children), special side 0; child 1 = state 20, child 2 = state 2. Bits LSB-first.
+  const bits = [1, 0, 0, 0, /* child */ 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, /* 20-3=17 → 1111 + 2 */ /* child */ 0, 0, 0, 1];
+  let hex = "";
+  for (let i = 0; i < bits.length; i += 4) hex = (bits[i] | bits[i + 1] << 1 | bits[i + 2] << 2 | bits[i + 3] << 3).toString(16).toUpperCase() + hex;
+  // A remap that changes nothing must give back the same code; misreading 20 would shift child 2.
+  assert.equal(remapPaintCode(hex, (s) => s), hex);
+  assert.equal(dominantState(hex), 20);
+});

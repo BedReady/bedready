@@ -100,15 +100,45 @@ function bitsToHex(bits: number[]): string {
   return h;
 }
 
+// A leaf's state. 0–2 fit in two bits. From 3 up the two bits are 11 and (state − 3) follows in 4-bit
+// chunks, where a chunk of 1111 means "15 more, and another chunk follows" (Orca/Bambu
+// TriangleSelector::serialize / deserialize, Snapmaker/OrcaSlicer v2.4.1 src/libslic3r/TriangleSelector.cpp:
+// `state = next_code + 15 * num + 3`). A single chunk, which is what this file used to write and
+// read, holds states 3–17 only. State 18 then came out as 1111, which Orca reads as "continue", so it
+// consumed the next triangle's bits; above 18 the value wrapped. A Full Spectrum file with 14+ mixes
+// (4 heads + mixes > 17 states) crashed Snapmaker Orca on import (bedready.io feedback, 2026-11-30).
+
+/** Append a leaf state to a bitstream, in the slicer's own encoding. */
+function pushState(bits: number[], state: number): void {
+  if (state < 3) {
+    bits.push(state & 1, (state >> 1) & 1);
+    return;
+  }
+  bits.push(1, 1);
+  let n = state - 3;
+  while (n >= 15) {
+    bits.push(1, 1, 1, 1);
+    n -= 15;
+  }
+  for (let i = 0; i < 4; i++) bits.push((n >> i) & 1);
+}
+
+/** Read a leaf state after its two low bits `lo`, with `rd(k)` reading k bits. */
+function readState(lo: number, rd: (k: number) => number): number {
+  if (lo !== 3) return lo;
+  let chunk = rd(4), extra = 0;
+  while (chunk === 15) {
+    extra += 15;
+    chunk = rd(4);
+  }
+  return chunk + extra + 3;
+}
+
 /** Encode a paint_color for a triangle painted uniformly with filament `state` (1-based, ≥1). */
 export function encodeSolidPaint(state: number): string {
   const bits = [0, 0]; // ss=0 → not subdivided
-  if (state >= 3) {
-    bits.push(1, 1);
-    for (let i = 0; i < 4; i++) bits.push((state - 3) >> i & 1);
-  } else {
-    bits.push(state & 1, (state >> 1) & 1);
-  }
+  pushState(bits, state);
+  while (bits.length % 4 !== 0) bits.push(0);
   return bitsToHex(bits);
 }
 
@@ -183,16 +213,9 @@ export function remapPaintCode(hex: string, stateMap: (s: number) => number): st
       for (let c = 0; c < ss + 1; c++) tri();
       return;
     }
-    const lo = rd(2);
-    const s = lo === 3 ? rd(4) + 3 : lo;
-    const ns = stateMap(s);
+    const s = readState(rd(2), rd);
     out.push(0, 0);
-    if (ns >= 3) {
-      out.push(1, 1);
-      for (let i = 0; i < 4; i++) out.push((ns - 3) >> i & 1);
-    } else {
-      out.push(ns & 1, (ns >> 1) & 1);
-    }
+    pushState(out, stateMap(s));
   })();
   // Per-triangle bitstreams are whole nibbles by construction (each node emits 4 or 8 bits); pad to a
   // nibble boundary defensively so bitsToHex never drops a partial group.
@@ -216,8 +239,7 @@ export function dominantState(hex: string): number {
       rd(2);
       for (let c = 0; c < ss + 1; c++) tri();
     } else {
-      const lo = rd(2);
-      const s = lo === 3 ? rd(4) + 3 : lo;
+      const s = readState(rd(2), rd);
       if (st === 0) st = s;
     }
   })();

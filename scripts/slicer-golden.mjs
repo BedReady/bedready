@@ -34,6 +34,7 @@ import { unzipSync, zipSync, strToU8, strFromU8 } from "fflate";
 
 import { cleanThreeMF } from "../src/lib/convert.ts";
 import { u1NozzleVariant } from "../src/lib/targets.ts";
+import { encodeSolidPaint } from "../src/lib/paint.ts";
 import { buildFlatU1_3mf } from "../src/lib/hueforge-3mf.ts";
 import { imageToHueForgeU1 } from "../src/lib/hueforge-pipeline.ts";
 import { planLithophane } from "../src/lib/lithophane.ts";
@@ -318,6 +319,64 @@ function bambuTextProject(cfg) {
   };
 }
 
+/** A triangle split once (two children) painted `a` and `b`, in the slicer's encoding (chunked states). */
+function splitPaint(a, b) {
+  const bits = [1, 0, 0, 0]; // one split side, special side 0
+  for (const st of [b, a]) { // children are written last-first
+    bits.push(0, 0);
+    if (st < 3) bits.push(st & 1, (st >> 1) & 1);
+    else { bits.push(1, 1); let n = st - 3; while (n >= 15) { bits.push(1, 1, 1, 1); n -= 15; } for (let i = 0; i < 4; i++) bits.push((n >> i) & 1); }
+  }
+  while (bits.length % 4) bits.push(0);
+  let h = "";
+  for (let i = 0; i < bits.length; i += 4) h = (bits[i] | bits[i + 1] << 1 | bits[i + 2] << 2 | bits[i + 3] << 3).toString(16).toUpperCase() + h;
+  return h;
+}
+
+/** Every leaf state in a paint_color code (chunked reader, as Orca's TriangleSelector::deserialize). */
+function paintStates(h) {
+  const b = [];
+  for (let j = h.length - 1; j >= 0; j--) for (let k = 0; k < 4; k++) b.push((parseInt(h[j], 16) >> k) & 1);
+  let p = 0;
+  const rd = (n) => { let v = 0; for (let i = 0; i < n; i++) v |= (b[p++] || 0) << i; return v; };
+  const out = [];
+  (function tri() {
+    const ss = rd(2);
+    if (ss) { rd(2); for (let c = 0; c <= ss; c++) tri(); return; }
+    const lo = rd(2);
+    if (lo !== 3) { out.push(lo); return; }
+    let ch = rd(4), extra = 0;
+    while (ch === 15) { extra += 15; ch = rd(4); }
+    out.push(ch + extra + 3);
+  })();
+  return out;
+}
+
+/**
+ * A Bambu project with `n` filaments: one object made of n small cubes in a row, cube k painted
+ * entirely with filament k (state k). With 18+ states this exercises the paint codec's continuation
+ * chunks (TriangleSelector: "11" then (state − 3) in 4-bit chunks, 1111 = "+15, continue").
+ */
+function bambuManyColourProject(n) {
+  const verts = [], tris = [];
+  const hues = [];
+  for (let k = 0; k < n; k++) {
+    const x0 = (k % 8) * 12 - 45, y0 = Math.floor(k / 8) * 12 - 15;
+    const base = verts.length;
+    for (const [x, y, z] of [[0, 0, 0], [8, 0, 0], [8, 8, 0], [0, 8, 0], [0, 0, 8], [8, 0, 8], [8, 8, 8], [0, 8, 8]]) verts.push(`<vertex x="${x0 + x}" y="${y0 + y}" z="${z}"/>`);
+    const code = encodeSolidPaint(k + 1);
+    // The top face's first triangle is SPLIT in two: half state k+1, half state 1. A state past 17
+    // written as one chunk swallows its sibling's bits, which a solid triangle cannot show.
+    const split = splitPaint(k + 1, 1);
+    for (const [i, [a, b, c]] of [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]].entries())
+      tris.push(`<triangle v1="${base + a}" v2="${base + b}" v3="${base + c}" paint_color="${i === 2 ? split : code}"/>`);
+    const h = Math.round((k * 360) / n);
+    hues.push(`#${[0, 8, 4].map((o) => Math.round(127 + 127 * Math.cos(((h + o * 30) * Math.PI) / 180)).toString(16).padStart(2, "0")).join("").toUpperCase()}`);
+  }
+  const mesh = `<mesh><vertices>${verts.join("")}</vertices><triangles>${tris.join("")}</triangles></mesh>`;
+  return bambuProject([{ name: "swatches", at: [128, 128], extruder: 1, mesh }], { ...P1S_PLA(hues) });
+}
+
 async function blobBytes(r) {
   return new Uint8Array(await r.blob.arrayBuffer());
 }
@@ -386,6 +445,17 @@ const CASES = [
     async build() {
       const r = await cleanThreeMF(zipFile(bambuTextProject(P1S_PLA(["#FFFFFF", "#000000"])), "card.3mf"), "u1");
       return { bytes: await blobBytes(r), expectTools: 2 };
+    },
+  },
+  {
+    name: "u1-fullspectrum-22-states",
+    what: "Bambu project, 22 cubes in 22 colours → U1 Full Spectrum: paint states past 17 survive Snapmaker Orca's own decode/encode",
+    slicer: "orca",
+    pla: true,
+    paintRoundTrip: 18,
+    async build() {
+      const r = await cleanThreeMF(zipFile(bambuManyColourProject(22), "swatches.3mf"), "u1", { mode: "preserve", fullSpectrum: true });
+      return { bytes: await blobBytes(r), expectTools: 4, paintStates: 4 + (r.diff?.fullSpectrumMixes ?? 0) };
     },
   },
   {
@@ -586,6 +656,25 @@ async function runCase(c) {
     if (used.length !== built.expectTools) fail(`tools used: ${used.map((t) => `T${t}`).join(" ") || "none"} (${used.length}), expected ${built.expectTools}`);
     if (c.pla) checkPla(sliced.gcode, used, fail);
     c.check?.(sliced.gcode, fail);
+  }
+
+  // Paint: Orca decodes every triangle's paint_color and encodes it again when it saves. A code it
+  // misreads (a state above 17 written as one chunk) cannot come back unchanged.
+  if (c.paintRoundTrip && c.slicer === "orca") {
+    const re = exportOrca(input, dir);
+    const codes = (entries) => Object.entries(entries ?? {}).filter(([p]) => p.endsWith(".model"))
+      .flatMap(([, d]) => [...strFromU8(d).matchAll(/paint_color="([0-9A-Fa-f]+)"/g)].map((m) => m[1].toUpperCase()))
+      .sort();
+    const ours = codes(unzipSync(built.bytes)), theirs = codes(re.entries);
+    const states = (list) => [...new Set(list.flatMap(paintStates))].sort((x, y) => x - y);
+    if (!re.entries) fail(`Snapmaker Orca did not re-save the file (exit ${re.status})`);
+    else {
+      if (ours.join() !== theirs.join()) fail(`Snapmaker Orca re-encoded ${ours.filter((x, i) => x !== theirs[i]).length} of ${ours.length} paint codes differently`);
+      // What Orca READ must be what the converter MEANT: its states are the 4 heads plus one per mix.
+      const want = Array.from({ length: built.paintStates }, (_, i) => i + 1).join();
+      if (states(theirs).join() !== want) fail(`Snapmaker Orca read paint states ${states(theirs).join(",")}, the conversion wrote 1–${built.paintStates}`);
+    }
+    if (built.paintStates < c.paintRoundTrip) fail(`the conversion only reached state ${built.paintStates}, the case needs ${c.paintRoundTrip}+`);
   }
 
   // Editable text: Snapmaker Orca must load each text part AS text. It discards Bambu's text_info,
