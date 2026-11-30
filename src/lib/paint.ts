@@ -256,7 +256,7 @@ export type MeshData = {
   mmPerUnit: number;
   faceState: Uint8Array; // filament state per face (0 = base) (empty if skipped)
   palette: string[]; // filament colors, normalized
-  usage: number[]; // faces per palette index (state-1)
+  usage: number[]; // surface area (mm²) per palette index (state-1); unpainted faces count for their part's extruder
   statesPresent: number[]; // distinct non-zero states actually used
   baseState: number;
   triangleCount: number; // total triangles in the model (set even when skipped)
@@ -619,11 +619,21 @@ export function extractMeshFromBuffer(buf: Uint8Array, maxFaces = PREVIEW_BUDGET
     }))
     .filter((pl) => pl.partIndices.length > 0);
 
+  // Usage = the surface AREA (mm², world space) each colour covers, matching the converter's
+  // tallyPaintUsage. Counting faces let a big flat area (a few large triangles) look like the least used
+  // colour, so colour reduction merged it away. On a sampled preview the areas are of the sampled faces,
+  // which keeps the shares representative.
   const usage: number[] = palette.map(() => 0);
   const present = new Set<number>();
   for (let f = 0; f < fc; f++) {
     const s = faceState[f];
-    if (s >= 1) { usage[s - 1] = (usage[s - 1] ?? 0) + 1; present.add(s); }
+    if (s < 1) continue;
+    const o = f * 9;
+    const ux = positions[o + 3] - positions[o], uy = positions[o + 4] - positions[o + 1], uz = positions[o + 5] - positions[o + 2];
+    const wx = positions[o + 6] - positions[o], wy = positions[o + 7] - positions[o + 1], wz = positions[o + 8] - positions[o + 2];
+    const cx = uy * wz - uz * wy, cy = uz * wx - ux * wz, cz = ux * wy - uy * wx;
+    usage[s - 1] = (usage[s - 1] ?? 0) + Math.sqrt(cx * cx + cy * cy + cz * cz) / 2;
+    present.add(s);
   }
 
   return {

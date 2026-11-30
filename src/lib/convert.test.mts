@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { remapPaintCode, dominantState, encodeSolidPaint } from "./paint.ts";
 import { U1, u1NozzleVariant, type Machine } from "./targets.ts";
 import { mixRgb } from "./filament-mixer.ts";
-import { bestMix, bestPhysicalSet, materialFromPresetName, meshVolume } from "./convert.ts";
+import { bestMix, bestPhysicalSet, materialFromPresetName, meshVolume, tallyPaintUsage } from "./convert.ts";
 import { parseStl, stlTo3MF } from "./stl.ts";
 
 // ---------- fixtures ----------
@@ -1826,4 +1826,29 @@ test("colour usage falls back to part counts when there is no model_settings to 
   const f = file3mf({ "3D/3dmodel.model": model(), "Metadata/project_settings.config": project({ filament_colour: cols, filament_type: ["PLA", "PLA"] }) });
   const a = await analyzeThreeMF(f);
   assert.ok(a.usage.every((u) => Number.isInteger(u)), `counts: ${a.usage}`);
+});
+
+// Painted files: usage was the number of painted triangles, so a big flat area (a few large triangles)
+// could count as the least used. It is the surface area per colour; unpainted triangles count for their
+// part's extruder.
+test("tallyPaintUsage: area per colour, unpainted triangles to their part's extruder", () => {
+  // Object 1 (extruder 5): one big 100×100 triangle, unpainted. Object 2 (extruder 1): 40 small 1×1
+  // triangles painted state 2 ("8") and one unpainted 2×2 triangle.
+  const big = `<object id="1"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="100" y="0" z="0"/><vertex x="0" y="100" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object>`;
+  const vs: string[] = [], ts: string[] = [];
+  for (let k = 0; k < 40; k++) {
+    vs.push(`<vertex x="${k * 2}" y="200" z="0"/><vertex x="${k * 2 + 1}" y="200" z="0"/><vertex x="${k * 2}" y="201" z="0"/>`);
+    ts.push(`<triangle v1="${k * 3}" v2="${k * 3 + 1}" v3="${k * 3 + 2}" paint_color="8"/>`);
+  }
+  vs.push(`<vertex x="0" y="300" z="0"/><vertex x="2" y="300" z="0"/><vertex x="0" y="302" z="0"/>`);
+  ts.push(`<triangle v1="120" v2="121" v3="122"/>`);
+  const small = `<object id="2"><mesh><vertices>${vs.join("")}</vertices><triangles>${ts.join("")}</triangles></mesh></object>`;
+  const xml = `<?xml version="1.0"?><model><resources>${big}${small}</resources><build><item objectid="1"/><item objectid="2"/></build></model>`;
+  const ms = `<?xml version="1.0"?><config><object id="1"><metadata key="extruder" value="5"/></object><object id="2"><metadata key="extruder" value="1"/></object></config>`;
+  const u = tallyPaintUsage({ "3D/3dmodel.model": strToU8(xml), "Metadata/model_settings.config": strToU8(ms) }, 5);
+  assert.deepEqual(u.map((x) => Math.round(x * 10) / 10), [2, 20, 0, 0, 5000]);
+});
+test("tallyPaintUsage: without model_settings, painted triangles count by area", () => {
+  const xml = `<?xml version="1.0"?><model><resources><object id="1"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="10" y="0" z="0"/><vertex x="0" y="10" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2" paint_color="0C"/><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object></resources><build><item objectid="1"/></build></model>`;
+  assert.deepEqual(tallyPaintUsage({ "3D/3dmodel.model": strToU8(xml) }, 3), [0, 0, 50]);
 });
