@@ -172,13 +172,14 @@ its fix.
 ### Known behaviours
 
 - **In upstream OrcaSlicer, the U1 start G-code comes from Orca's own U1 profile.** A converted U1
-  file declares its process and filament differences in `different_settings_to_system`, but never
-  `machine_start_gcode`, `change_filament_gcode` or `nozzle_type`. Snapmaker Orca rebuilds those
-  from its Snapmaker U1 preset, which is what we write (2.4.2's). Upstream OrcaSlicer (2.5.1) rebuilds
-  them from its own bundled U1 profile, an older sequence, and that is the profile it officially
-  ships. This is deliberate: declaring them would force 2.4.2's start on it, and upstream cannot
-  parse that start (`chamber_cooling_mode` exists only in Snapmaker Orca: "Not a variable name"), so
-  the file would not slice. Khayt's converter does the same.
+  file carries Snapmaker Orca 2.4.2's start and tool-change G-code, which Snapmaker Orca uses as
+  written. Upstream OrcaSlicer (2.5.1) slices the same file with its own bundled U1 profile's start,
+  an older sequence, and that is the profile it officially ships. This is deliberate: upstream cannot
+  parse 2.4.2's start (`chamber_cooling_mode` exists only in Snapmaker Orca: "Not a variable name"),
+  so a file that made it use ours would not slice. A U1 file never declares `machine_start_gcode`,
+  `change_filament_gcode` or `nozzle_type` in `different_settings_to_system` (unit-tested). That
+  alone is not what makes upstream switch: a Khayt file without the declaration still failed to
+  parse (2026-11-30), and the exact switch is still being traced.
 
 ### Known limits
 
