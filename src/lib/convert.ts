@@ -995,6 +995,7 @@ export type DiffReport = {
   libraryFilaments?: number; // brand "source": slots whose foreign preset name became the U1 library's Generic <type>
   editableText?: number; // Bambu text parts given Orca's editable-text config (slic3rpe:text)
   replated?: number; // build items moved so each keeps its place on its plate on a different-size bed
+  recentred?: { dx: number; dy: number }; // a one-plate layout from a bigger bed moved, as one block, onto the U1 bed
 };
 
 // ---------- nozzle fit (preserve + Full Spectrum modes) ----------
@@ -1386,6 +1387,116 @@ function replateBuildItems(xml: string, shifts: Map<string, [number, number]>): 
 
 /** Shift every build-item placement by (dx,dy) — the translation is the last 3 values of an
  *  `<item transform>`. Skips multi-plate layouts (coords > 400mm). Returns whether it changed anything. */
+// ---------- a one-plate layout from a bigger bed ----------
+// A PrusaSlicer project laid out on a Prusa XL (360 mm) or a Bambu H2D (350 mm) keeps its positions, so
+// parts land partly or fully off the U1's 270 mm bed: they hang off the plate in Snapmaker Orca, and
+// upstream OrcaSlicer 2.5.1 refuses the file (CLI_OBJECTS_PARTLY_INSIDE / CLI_NO_SUITABLE_OBJECTS: the
+// articulated T-rex reached y = 308, the dragon 286; 2026-11-30). When the whole arrangement fits on
+// the bed, it moves as ONE block to the bed's centre, so the parts keep their places relative to each
+// other. One-plate files only: a multi-plate file keeps each part on its plate (replateShifts).
+
+type M12 = number[];
+const IDENTITY: M12 = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+function parseM12(t: string | undefined): M12 {
+  const v = (t ?? "").trim().split(/\s+/).map(Number);
+  return v.length >= 12 && v.every(Number.isFinite) ? v.slice(0, 12) : IDENTITY;
+}
+/** 3MF row-vector transform: p' = p · M (translation in m[9..11]). */
+function applyM12(m: M12, x: number, y: number, z: number): [number, number, number] {
+  return [x * m[0] + y * m[3] + z * m[6] + m[9], x * m[1] + y * m[4] + z * m[7] + m[10], x * m[2] + y * m[5] + z * m[8] + m[11]];
+}
+/** Each `<vertex x= y= z=` of a mesh, scanned with indexOf (no regex over file text). */
+function eachVertex(xml: string, f: (x: number, y: number, z: number) => void): void {
+  let i = 0;
+  for (;;) {
+    i = xml.indexOf("<vertex", i);
+    if (i < 0) return;
+    const close = xml.indexOf(">", i);
+    if (close < 0) return;
+    const a = tagAttrs(xml.slice(i, close + 1));
+    const x = parseFloat(a.x), y = parseFloat(a.y), z = parseFloat(a.z);
+    if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)) f(x, y, z);
+    i = close + 1;
+  }
+}
+/**
+ * XY bounds of every build item's mesh as placed, components resolved (one level, as Bambu, Orca and
+ * PrusaSlicer write them). Null when there is nothing to measure.
+ */
+export function layoutBounds(entries: Record<string, Uint8Array>, mainXml: string): [number, number, number, number] | null {
+  const b = mainXml.indexOf("<build"), e = mainXml.indexOf("</build>", b);
+  if (b < 0 || e < 0) return null;
+  const files = new Map<string, string>();
+  const fileText = (path: string): string | null => {
+    const want = path.replace(/^\//, "").toLowerCase();
+    if (!files.has(want)) {
+      const key = Object.keys(entries).find((k) => k.replace(/^\//, "").toLowerCase() === want);
+      files.set(want, key ? strFromU8(entries[key]) : "");
+    }
+    return files.get(want) || null;
+  };
+  // Per object: its vertices in object space (components applied), cached across instances.
+  const local = new Map<string, number[]>();
+  const verticesOf = (id: string): number[] => {
+    const hit = local.get(id);
+    if (hit) return hit;
+    const out: number[] = [];
+    const obj = elementById(mainXml, "object", id);
+    if (obj) {
+      if (obj.includes("<mesh")) eachVertex(obj, (x, y, z) => out.push(x, y, z));
+      let i = 0;
+      for (;;) {
+        i = obj.indexOf("<component", i);
+        if (i < 0) break;
+        const close = obj.indexOf(">", i);
+        if (close < 0) break;
+        const a = tagAttrs(obj.slice(i, close + 1));
+        i = close + 1;
+        const path = a["p:path"] ?? a.path;
+        const src = path ? fileText(path) : mainXml;
+        const part = src && a.objectid ? elementById(src, "object", a.objectid) : null;
+        if (!part) continue;
+        const m = parseM12(a.transform);
+        eachVertex(part, (x, y, z) => out.push(...applyM12(m, x, y, z)));
+      }
+    }
+    local.set(id, out);
+    return out;
+  };
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const build = mainXml.slice(b, e);
+  let i = 0;
+  for (;;) {
+    i = build.indexOf("<item", i);
+    if (i < 0) break;
+    const close = build.indexOf(">", i);
+    if (close < 0) break;
+    const a = tagAttrs(build.slice(i, close + 1));
+    i = close + 1;
+    if (a.printable === "0" || !a.objectid) continue;
+    const m = parseM12(a.transform), v = verticesOf(a.objectid);
+    for (let k = 0; k < v.length; k += 3) {
+      const [x, y] = applyM12(m, v[k], v[k + 1], v[k + 2]);
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  }
+  return Number.isFinite(x0) ? [x0, y0, x1, y1] : null;
+}
+/**
+ * The extra shift that brings a one-plate arrangement (after the `dx`/`dy` already planned) onto a bed
+ * of `area`, centred, or null when it is already on the bed or cannot fit in either direction.
+ */
+export function recentreShift(bounds: [number, number, number, number] | null, area: unknown, dx: number, dy: number): [number, number] | null {
+  const size = bedSize(area);
+  if (!bounds || !size) return null;
+  const [ox, oy] = bedOrigin(area), [W, D] = size, tol = 0.01;
+  const x0 = bounds[0] + dx, y0 = bounds[1] + dy, x1 = bounds[2] + dx, y1 = bounds[3] + dy;
+  if (x0 >= ox - tol && x1 <= ox + W + tol && y0 >= oy - tol && y1 <= oy + D + tol) return null;
+  if (x1 - x0 > W + tol || y1 - y0 > D + tol) return null; // does not fit: leave it for the user to arrange
+  const ex = +(ox + W / 2 - (x0 + x1) / 2).toFixed(3), ey = +(oy + D / 2 - (y0 + y1) / 2).toFixed(3);
+  return [ex, ey];
+}
+
 function shiftBuildItems(xml: string, dx: number, dy: number): { xml: string; applied: boolean } {
   if (!dx && !dy) return { xml, applied: false };
   let max = 0;
@@ -2967,8 +3078,21 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const plateShifts = target === "u1" && msEntry
     ? replateShifts(strFromU8(msEntry[1]), bedSize(srcCfg?.printable_area), bedSize(machine.profile?.printable_area))
     : new Map<string, [number, number]>();
-  const dx = target === "u1" ? +(u1Org[0] - srcOrg[0]).toFixed(3) : 0;
-  const dy = target === "u1" ? +(u1Org[1] - srcOrg[1]).toFixed(3) : 0;
+  let dx = target === "u1" ? +(u1Org[0] - srcOrg[0]).toFixed(3) : 0;
+  let dy = target === "u1" ? +(u1Org[1] - srcOrg[1]).toFixed(3) : 0;
+  // A one-plate layout from a bigger bed (Prusa XL, H2D) moves as one block onto the U1 bed.
+  if (target === "u1" && !plateShifts.size) {
+    const plates = msEntry ? strFromU8(msEntry[1]).split("<plate>").length - 1 : 0;
+    const mainEntry = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
+    if (plates <= 1 && mainEntry) {
+      const r = recentreShift(layoutBounds(entries, strFromU8(mainEntry[1])), machine.profile?.printable_area, dx, dy);
+      if (r) {
+        dx = +(dx + r[0]).toFixed(3);
+        dy = +(dy + r[1]).toFixed(3);
+        if (diff) diff.recentred = { dx: r[0], dy: r[1] };
+      }
+    }
+  }
   // Inject the Full Spectrum mixed-filament definitions + global dithering keys into a built config.
   const withMixes = (cfg: string): string => {
     if (!mixDefs.length) return cfg;

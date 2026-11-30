@@ -1726,3 +1726,57 @@ test("U1 files never declare start/tool-change G-code or nozzle type as differen
     for (const k of ["machine_start_gcode", "change_filament_gcode", "nozzle_type", "machine_end_gcode"]) assert.ok(!declared.includes(k), `${JSON.stringify(Object.keys(opts))}: declares ${k}`);
   }
 });
+
+// ---------- a one-plate layout from a bigger bed ----------
+// A Prusa XL (360 mm) layout landed off the U1's 270 mm bed: upstream OrcaSlicer 2.5.1 refused it
+// (CLI_OBJECTS_PARTLY_INSIDE), Snapmaker Orca showed parts off the plate (2026-11-30, T-rex + dragon).
+const BIG = `<vertices><vertex x="0" y="0" z="0"/><vertex x="100" y="0" z="0"/><vertex x="0" y="40" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles>`;
+const bigModel = (items: string, comps = "") =>
+  `<?xml version="1.0"?><model><resources><object id="1"><mesh>${BIG}</mesh></object>${comps}</resources><build>${items}</build></model>`;
+async function placed(f: File) {
+  const r = await cleanThreeMF(f, "u1");
+  const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
+  const t = [...strFromU8(e["3D/3dmodel.model"]).matchAll(/transform="([^"]+)"/g)].map((m) => m[1].split(" ").map(Number));
+  return { r, t };
+}
+test("an arrangement off the U1 bed that fits moves as one block to the bed centre", async () => {
+  // Two parts 40 mm deep at y = 200 and 290: the block spans y 200..330 (130 deep), off the 271 edge.
+  const f = file3mf({ "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 150 200 0"/><item objectid="1" transform="1 0 0 0 1 0 0 0 1 150 290 0"/>`) });
+  const { r, t } = await placed(f);
+  assert.ok(r.diff?.recentred, "recentred");
+  const ys = [t[0][10], t[1][10]], xs = [t[0][9], t[1][9]];
+  assert.equal(ys[1] - ys[0], 90, "the parts keep their places relative to each other");
+  // Bounds x 150..250 → centre 135.5 (U1 bed 0.5..270.5); y 200..330 → centre 136 (1..271).
+  assert.ok(Math.abs((xs[0] + xs[0] + 100) / 2 - 135.5) < 1e-6, `x centred: ${xs[0]}`);
+  assert.ok(Math.abs((ys[0] + ys[1] + 40) / 2 - 136) < 1e-6, `y centred: ${ys}`);
+});
+test("re-centring measures components and rotations, not just the item origin", async () => {
+  // A component placed 200 mm along y inside its object, the item rotated 90° about z.
+  const comps = `<object id="2"><components><component objectid="1" transform="1 0 0 0 1 0 0 0 1 0 200 0"/></components></object>`;
+  const f = file3mf({ "3D/3dmodel.model": bigModel(`<item objectid="2" transform="0 1 0 -1 0 0 0 0 1 100 50 0"/>`, comps) });
+  const { r, t } = await placed(f);
+  assert.ok(r.diff?.recentred, "the rotated component reached x < 0, so it moved");
+  // Rotated: X = −y + tx over the component's y 200..240, Y = x + ty over 0..100: 40 wide, 100 deep.
+  const it = t[t.length - 1]; // the build item (the component's transform comes first in the file)
+  const x0 = -(200 + 40) + it[9], x1 = -200 + it[9], y0 = it[10], y1 = it[10] + 100;
+  assert.ok(Math.abs((x0 + x1) / 2 - 135.5) < 1e-6 && Math.abs((y0 + y1) / 2 - 136) < 1e-6, `centred: x ${x0}..${x1} y ${y0}..${y1}`);
+});
+test("a layout already on the U1 bed is not re-centred", async () => {
+  const f = file3mf({ "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 20 20 0"/>`) });
+  const { r } = await placed(f);
+  assert.equal(r.diff?.recentred, undefined);
+});
+test("a layout too big for the U1 bed is left for the user to arrange", async () => {
+  const f = file3mf({ "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 0 0 0"/><item objectid="1" transform="1 0 0 0 1 0 0 0 1 250 0 0"/>`) });
+  const { r, t } = await placed(f);
+  assert.equal(r.diff?.recentred, undefined, "350 mm wide does not fit 270");
+  assert.equal(t[1][9] - t[0][9], 250);
+});
+test("a multi-plate file is not re-centred as one block", async () => {
+  const plate = (id: number, obj: number) => `<plate><metadata key="plater_id" value="${id}"/><model_instance><metadata key="object_id" value="${obj}"/><metadata key="instance_id" value="0"/></model_instance></plate>`;
+  const ms = `<?xml version="1.0"?><config>${plate(1, 1)}${plate(2, 3)}</config>`;
+  const twoObj = `<?xml version="1.0"?><model><resources><object id="1"><mesh>${BIG}</mesh></object><object id="3"><mesh>${BIG}</mesh></object></resources><build><item objectid="1" transform="1 0 0 0 1 0 0 0 1 10 10 0"/><item objectid="3" transform="1 0 0 0 1 0 0 0 1 320 10 0"/></build></model>`;
+  const f = file3mf({ "3D/3dmodel.model": twoObj, "Metadata/model_settings.config": ms, "Metadata/project_settings.config": project() });
+  const { r } = await placed(f);
+  assert.equal(r.diff?.recentred, undefined);
+});
