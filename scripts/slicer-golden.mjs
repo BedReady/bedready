@@ -77,6 +77,8 @@ const ORCA = findBin("ORCA_BIN", [
 const PRUSA = findBin("PRUSA_BIN", [
   join(LOCAL, "prusa/AppRun"),
   ...macApps("PrusaSlicer", "Contents/MacOS/PrusaSlicer"),
+  // Prusa's own macOS installer puts it in a folder of its own.
+  "/Applications/Original Prusa Drivers/PrusaSlicer.app/Contents/MacOS/PrusaSlicer",
 ]);
 
 function run(bin, args) {
