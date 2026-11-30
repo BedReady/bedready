@@ -1127,7 +1127,7 @@ function partMeshXml(entries: Record<string, Uint8Array>, mainXml: string, objec
   const obj = elementById(mainXml, "object", objectId);
   let file = mainXml;
   if (obj) {
-    let j = obj.indexOf(`objectid="${partId}"`);
+    const j = obj.indexOf(`objectid="${partId}"`);
     if (j >= 0) {
       const s0 = obj.lastIndexOf("<component", j), s1 = obj.indexOf(">", j);
       const a = tagAttrs(obj.slice(s0, s1 + 1));
