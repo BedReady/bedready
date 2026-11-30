@@ -38,6 +38,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-11-30",
     area: "converter",
+    text: "Projects with several plates keep every part where the creator put it on its plate. On the U1’s bigger bed, parts on plates 2 and up used to slide out of place, sometimes onto the wipe tower so the plate would not slice.",
+    pr: 146,
+  },
+  {
+    date: "2026-11-30",
+    area: "converter",
     text: "Text added in Bambu Studio stays editable when you open the converted file in Snapmaker Orca: double-click it to change the words, size or depth. It used to arrive as a plain shape, because Orca ignores Bambu’s way of storing text.",
     pr: 145,
   },
