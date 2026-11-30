@@ -169,6 +169,16 @@ its fix.
   instance before calling something a user's crash: launch the binary with the file, check after
   45 s whether it is still running, then end only that process.
 
+### Known limits
+
+- **Bambu text going to a PrusaSlicer printer is not editable.** It prints, as a plain shape. Orca
+  targets get Orca's `<slic3rpe:text>` (#145), but `prusa-project.ts` writes PrusaSlicer `<volume>`
+  entries only for objects with a modifier or other non-model part, and the multi-part object a text
+  sits in is left as plain 3MF components. Doing it means writing volume entries (baked mesh, matrix,
+  and the text pair with PrusaSlicer's fix matrix, M⁻¹ · translate(centre)) for every multi-part
+  object holding text, and proving it needs a stable PrusaSlicer (the 3.0 alphas abort on CLI export).
+  Parked on 2026-11-30 until someone asks.
+
 ## The library is elsewhere
 
 BedReady used to be a converter *and* a design library. The library — published designs, verified
