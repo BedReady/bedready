@@ -38,6 +38,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-11-30",
     area: "converter",
+    text: "U1 files follow Snapmaker Orca 2.4.2: its new start sequence (an extra nozzle wipe, gentler preheat), a tool change that waits for the next head to reach temperature, and its nozzle types (the 0.4 is stainless, the 0.6 hardened).",
+    pr: 151,
+  },
+  {
+    date: "2026-11-30",
+    area: "converter",
     text: "Full Spectrum conversions with many colours open in Snapmaker Orca again. Past 17 colours in one file (four filaments plus 14 or more mixes, or a source painted in 18+ colours), the converter wrote the painting in a form Snapmaker Orca misread: on some computers it crashed while opening the file, and elsewhere colours came out wrong or missing. Thanks to the user who sent us their file.",
     pr: 148,
   },

@@ -231,16 +231,23 @@ test("idle heads: a multi-nozzle source keeps its own choice (preserve)", async 
   assert.equal(c.ooze_prevention, "0");
   assert.equal(c.standby_temperature_delta, "-40");
 });
-test("U1 machine G-code is Snapmaker Orca 2.4.1's stock (purifier, pre-extrude, chamber wait, by-object Z lift)", async () => {
+test("U1 machine G-code is Snapmaker Orca 2.4.2's stock (purifier, pre-extrude, chamber wait, nozzle wipe, waits at tool change)", async () => {
   const f = file3mf({ "Metadata/project_settings.config": project(), "3D/3dmodel.model": model() });
   for (const mode of ["preserve", "stamp"] as const) {
     const c = await cfgOf((await cleanThreeMF(f, "u1", { mode })).blob);
     const start = String(c.machine_start_gcode), change = String(c.change_filament_gcode), end = String(c.machine_end_gcode);
     for (const cmd of ["SET_PURIFIER_MODE", "SM_PRINT_PREEXTRUDE_FILAMENT", "WAIT_CHAMBER_TEMP"]) assert.ok(start.includes(cmd), `${mode}: start G-code lacks ${cmd}`);
-    assert.ok(start.includes('{if curr_bed_type=="Smooth PEI Plate"}'), `${mode}: bed-mesh Z_OFFSET branch tests the 2.4.1 plate`);
-    assert.match(change, /^;===== date: 20261003/);
+    // 2.4.2: a retract and a wipe before the first preheat, and a −100 branch for nozzles at 265 °C+.
+    assert.ok(start.includes("G1 E-2 F1200"), `${mode}: 2.4.2 retracts before preheating`);
+    assert.equal(start.split("ROUGHLY_CLEAN_NOZZLE_WITH_DISCARD").length - 1, 2, `${mode}: 2.4.2 wipes the nozzle twice`);
+    assert.ok(start.includes("{if nozzle_temperature[initial_extruder] < 265}"), `${mode}: 2.4.2 high-temperature branch`);
+    assert.ok(start.includes('{if curr_bed_type=="High Temp Plate"}'), `${mode}: bed-mesh Z_OFFSET branch as 2.4.2 has it`);
+    // 2.4.2 waits for the next head's temperature again (2.4.1 used M104).
+    assert.equal(change.split('"M109 S" +').length - 1, 2, `${mode}: tool change waits (M109)`);
+    assert.ok(!change.includes('"M104 S" +'), `${mode}: no non-waiting tool change`);
     assert.ok(change.includes('print_sequence == "by object"'), `${mode}: tool change lifts to clear finished objects`);
     assert.match(end, /^;===== date: 20261003/);
+    assert.equal(c.nozzle_type, "stainless_steel", `${mode}: 2.4.2's 0.4 preset is stainless`);
   }
 });
 // PrusaSlicer sources keep the creator's process (LayerHound side-by-side, 2026-11-26: the T-rex's
@@ -1370,10 +1377,10 @@ test("u1NozzleVariant: 0.4 is the bundled export itself, and says it is tested",
   assert.equal(u1NozzleVariant(NaN), U1);
 });
 
-test("u1NozzleVariant: each variant takes its stock preset's retraction, wipe, nozzle type and travel (Snapmaker Orca 2.4.1)", () => {
+test("u1NozzleVariant: each variant takes its stock preset's retraction, wipe, nozzle type and travel (Snapmaker Orca 2.4.2)", () => {
   const want: Record<number, [string, string, string, string]> = {
     0.2: ["0.4", "2", "hardened_steel", "1"],
-    0.6: ["1.4", "1", "stainless_steel", "3"],
+    0.6: ["1.4", "1", "hardened_steel", "3"],
     0.8: ["1.5", "2", "hardened_steel", "1"],
   };
   for (const [n, [rl, wd, nt, rmt]] of Object.entries(want)) {
@@ -1386,11 +1393,11 @@ test("u1NozzleVariant: each variant takes its stock preset's retraction, wipe, n
   // The tested 0.4 is untouched.
   assert.deepEqual((U1.profile as Record<string, unknown>).retraction_length, ["1.5", "1.5", "1.5", "1.5"]);
 });
-test("u1NozzleVariant: a 0.6 conversion declares a stainless nozzle in every mode (it is identity)", async () => {
+test("u1NozzleVariant: nozzle type is identity — 0.6 hardened, 0.4 stainless (2.4.2), in every mode", async () => {
   for (const mode of ["preserve", "stamp"] as const) {
-    const f = file3mf({ "Metadata/project_settings.config": project({ nozzle_type: "hardened_steel" }), "3D/3dmodel.model": model() });
-    const c = await cfgOf((await cleanThreeMF(f, "u1", { mode, machine: u1NozzleVariant(0.6) })).blob);
-    assert.equal(c.nozzle_type, "stainless_steel", mode);
+    const f = file3mf({ "Metadata/project_settings.config": project({ nozzle_type: "brass" }), "3D/3dmodel.model": model() });
+    assert.equal((await cfgOf((await cleanThreeMF(f, "u1", { mode, machine: u1NozzleVariant(0.6) })).blob)).nozzle_type, "hardened_steel", mode);
+    assert.equal((await cfgOf((await cleanThreeMF(f, "u1", { mode })).blob)).nozzle_type, "stainless_steel", mode);
   }
 });
 test("u1NozzleVariant: a derived variant carries that nozzle's identity and is flagged untested", () => {

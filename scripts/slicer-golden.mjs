@@ -77,10 +77,14 @@ const ORCA = findBin("ORCA_BIN", [
 const PRUSA = findBin("PRUSA_BIN", [
   join(LOCAL, "prusa/AppRun"),
   ...macApps("PrusaSlicer", "Contents/MacOS/PrusaSlicer"),
+  // Prusa's own macOS installer puts it in a folder of its own.
+  "/Applications/Original Prusa Drivers/PrusaSlicer.app/Contents/MacOS/PrusaSlicer",
 ]);
 
-function run(bin, args) {
-  const r = spawnSync(bin, args, { encoding: "utf8", timeout: TIMEOUT_MS, maxBuffer: 256 * 1024 * 1024 });
+// `cwd`: Snapmaker Orca writes ~1,400 local-z-plan-*.svg debug files into its working directory when
+// it slices Full Spectrum's subdivided layers, so each run happens in its own case folder.
+function run(bin, args, cwd) {
+  const r = spawnSync(bin, args, { encoding: "utf8", timeout: TIMEOUT_MS, maxBuffer: 256 * 1024 * 1024, cwd });
   const log = `$ ${[bin, ...args].map((a) => (/\s/.test(a) ? JSON.stringify(a) : a)).join(" ")}\n` +
     `exit=${r.status} signal=${r.signal ?? ""}${r.error ? ` error=${r.error.message}` : ""}\n` +
     `--- stdout ---\n${r.stdout ?? ""}\n--- stderr ---\n${r.stderr ?? ""}`;
@@ -89,7 +93,7 @@ function run(bin, args) {
 
 /** Snapmaker Orca: slice plate 1 of a project file; returns the plate G-code. */
 function sliceOrca(input, dir) {
-  const r = run(ORCA, ["--allow-newer-file", "--slice", "1", "--outputdir", dir, input]);
+  const r = run(ORCA, ["--allow-newer-file", "--slice", "1", "--outputdir", dir, input], dir);
   const gcodePath = join(dir, "plate_1.gcode");
   return { ...r, gcodePath, gcode: existsSync(gcodePath) ? readFileSync(gcodePath, "utf8") : null };
 }
@@ -97,14 +101,14 @@ function sliceOrca(input, dir) {
 /** Snapmaker Orca: load a project and save it again as a 3MF, the way the app does; returns that file's entries. */
 function exportOrca(input, dir) {
   const out = join(dir, "reexport.3mf");
-  const r = run(ORCA, ["--allow-newer-file", "--outputdir", dir, "--export-3mf", "reexport.3mf", input]);
+  const r = run(ORCA, ["--allow-newer-file", "--outputdir", dir, "--export-3mf", "reexport.3mf", input], dir);
   return { ...r, entries: existsSync(out) ? unzipSync(new Uint8Array(readFileSync(out))) : null };
 }
 
 /** PrusaSlicer: export G-code from a project file, using the config the project carries. */
 function slicePrusa(input, dir) {
   const gcodePath = join(dir, "out.gcode");
-  const r = run(PRUSA, ["--export-gcode", "--output", gcodePath, input]);
+  const r = run(PRUSA, ["--export-gcode", "--output", gcodePath, input], dir);
   return { ...r, gcodePath, gcode: existsSync(gcodePath) ? readFileSync(gcodePath, "utf8") : null };
 }
 

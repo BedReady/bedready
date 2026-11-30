@@ -132,7 +132,7 @@ npx tsx scripts/slicer-golden.mjs hueforge-relief      # one case
 ```
 
 It finds the slicers through `ORCA_BIN` / `PRUSA_BIN`, then `.slicers/{orca,prusa}/AppRun`, then
-`/Applications/Snapmaker Orca.app` and `/Applications/PrusaSlicer*.app` on a Mac. Use a stable
+`/Applications/Snapmaker Orca.app` and `/Applications/PrusaSlicer*.app` (or `/Applications/Original Prusa Drivers/PrusaSlicer.app`, where Prusa's installer puts it) on a Mac. Use a stable
 PrusaSlicer: the 3.0 alphas abort on CLI export (the
 [2.8.1 macOS build](https://github.com/prusa3d/PrusaSlicer/releases/tag/version_2.8.1) is the one
 CI pins; point `PRUSA_BIN` at `PrusaSlicer.app/Contents/MacOS/PrusaSlicer`). Output, including the
