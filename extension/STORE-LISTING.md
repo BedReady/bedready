@@ -5,7 +5,8 @@ shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
 - **0.6.12** (in this repo): text added in Bambu Studio stays editable after converting for the U1
-  (or another Orca-based printer). Snapmaker Orca used to load it as a plain shape.
+  (or another Orca-based printer). Snapmaker Orca used to load it as a plain shape. Projects with
+  several plates keep each part in place on its plate on the U1's bigger bed.
 - **0.6.11** (live on Chrome Nov 28; Firefox submitted Nov 27, AMO 6770402): converted U1 files use the U1's own retraction and wipe for the chosen
   nozzle, instead of the source printer's.
 - **0.6.10** (Chrome Nov 27; Firefox 6768830 superseded by 0.6.11): U1 files for a 0.2, 0.6 or 0.8 mm nozzle carry that nozzle's own

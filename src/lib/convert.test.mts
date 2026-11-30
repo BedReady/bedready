@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
-import { cleanThreeMF, analyzeThreeMF, convertWarnings, warningTextEn, filamentPresetId, reduceColors, subsetThreeMF, reassignPlates, detectProfile, safeUnzip, ThreeMFError, textEntryTooLarge, MAX_TEXT_ENTRY, type Analysis } from "./convert.ts";
+import { plateColumns, cleanThreeMF, analyzeThreeMF, convertWarnings, warningTextEn, filamentPresetId, reduceColors, subsetThreeMF, reassignPlates, detectProfile, safeUnzip, ThreeMFError, textEntryTooLarge, MAX_TEXT_ENTRY, type Analysis } from "./convert.ts";
 import { readFile } from "node:fs/promises";
 import { remapPaintCode, dominantState, encodeSolidPaint } from "./paint.ts";
 import { U1, u1NozzleVariant, type Machine } from "./targets.ts";
@@ -413,6 +413,39 @@ test("editable text: retarget adds it for an Orca-based printer, not for a Bambu
 test("editable text: a file without text keeps its model_settings.config byte for byte", async () => {
   const f = file3mf({ "Metadata/project_settings.config": project(), "3D/3dmodel.model": model(), "Metadata/model_settings.config": `<config><object id="1"><part id="1"/></object></config>` });
   assert.equal(await settingsOf((await cleanThreeMF(f, "u1")).blob), `<config><object id="1"><part id="1"/></object></config>`);
+});
+// Multi-plate layouts (2026-11-30): Orca puts plate k at column/row × bed × 1.2, so on the U1's 270 mm
+// bed every plate after the first moved 16.8 mm per column/row against its parts. Business Card BC001's
+// plate 4 then hit its wipe tower and refused to slice.
+test("plateColumns is Orca's compute_colum_count", () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 7, 9, 10].map(plateColumns), [1, 2, 2, 2, 3, 3, 3, 4]);
+});
+const twoPlates = (itemX: [number, number]) =>
+  file3mf({
+    "Metadata/project_settings.config": project(),
+    "3D/3dmodel.model": model("", `<build><item objectid="1" transform="1 0 0 0 1 0 0 0 1 ${itemX[0]} 128 0"/><item objectid="2" transform="1 0 0 0 1 0 0 0 1 ${itemX[1]} 128 0"/></build>`).replace("</resources>", `<object id="2"><mesh>${MESH}</mesh></object></resources>`),
+    "Metadata/model_settings.config": `<config><plate><metadata key="plater_id" value="1"/><model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance></plate><plate><metadata key="plater_id" value="2"/><model_instance><metadata key="object_id" value="2"/><metadata key="instance_id" value="0"/></model_instance></plate></config>`,
+  });
+const itemXs = async (blob: Blob) => {
+  const xml = strFromU8(unzipSync(new Uint8Array(await blob.arrayBuffer()))["3D/3dmodel.model"]);
+  return [...xml.matchAll(/<item\b[^>]*transform="([^"]+)"/g)].map((m) => parseFloat(m[1].trim().split(/\s+/)[9]));
+};
+test("multi-plate: a part on plate 2 keeps its place on its plate on the U1's 270 mm bed", async () => {
+  // Plate 2 sits at x = 256 × 1.2 = 307.2 on the Bambu bed and 270 × 1.2 = 324 on the U1's.
+  const r = await cleanThreeMF(twoPlates([128, 307.2 + 100]), "u1", { mode: "preserve" });
+  const [x1, x2] = await itemXs(r.blob);
+  assert.equal(x1, 128, "plate 1 does not move");
+  assert.ok(Math.abs(x2 - (324 + 100)) < 1e-6, `plate 2 item at ${x2}, want 424`);
+  assert.equal(r.diff?.replated, 1);
+});
+test("multi-plate: a retarget to a bigger bed (K2, 350 mm) moves plate 2 by its new stride", async () => {
+  const [, x2] = await itemXs((await cleanThreeMF(twoPlates([128, 307.2 + 100]), "creality-k2")).blob);
+  assert.ok(Math.abs(x2 - (350 * 1.2 + 100)) < 1e-6, `plate 2 item at ${x2}, want 520`);
+});
+test("multi-plate: a one-plate file is not moved by the re-plating", async () => {
+  const f = file3mf({ "Metadata/project_settings.config": project(), "3D/3dmodel.model": model(), "Metadata/model_settings.config": `<config><plate><metadata key="plater_id" value="1"/><model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance></plate></config>` });
+  const r = await cleanThreeMF(f, "u1", { mode: "preserve" });
+  assert.equal(r.diff?.replated, undefined);
 });
 test("value-clamp: speed above U1 ceiling is capped + reported", async () => {
   const f = file3mf({ "Metadata/project_settings.config": project({ outer_wall_speed: "350" }), "3D/3dmodel.model": model() });

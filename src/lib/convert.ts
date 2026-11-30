@@ -953,6 +953,7 @@ export type DiffReport = {
   sourceProcess?: string[]; // PrusaSlicer source: the Orca process/temperature keys taken from its Slic3r_PE.config
   libraryFilaments?: number; // brand "source": slots whose foreign preset name became the U1 library's Generic <type>
   editableText?: number; // Bambu text parts given Orca's editable-text config (slic3rpe:text)
+  replated?: number; // build items moved so each keeps its place on its plate on a different-size bed
 };
 
 // ---------- nozzle fit (preserve + Full Spectrum modes) ----------
@@ -1253,6 +1254,93 @@ function hasPrusaPaint(entries: Record<string, Uint8Array>): boolean {
 function bedOrigin(area: unknown): [number, number] {
   const c = String((Array.isArray(area) ? area[0] : "") ?? "").split("x").map(Number);
   return [Number.isFinite(c[0]) ? c[0] : 0, Number.isFinite(c[1]) ? c[1] : 0];
+}
+
+// ---------- multi-plate layouts on a different bed size ----------
+// Bambu Studio and Orca store every build item in ONE coordinate space, with plate k drawn at an origin
+// the slicer computes from the BED SIZE: column/row × (bed × 1.2), in a grid of ceil-ish(sqrt(plates))
+// columns (Snapmaker/OrcaSlicer v2.4.1 src/slic3r/GUI/PartPlate.cpp: compute_shape_position,
+// plate_stride_x/y with LOGICAL_PART_PLATE_GAP = 1/5; PartPlate.hpp compute_colum_count). An item's
+// place ON its plate is its global position minus that origin. Converting a 256 mm Bambu file for the
+// 270 mm U1 moved every origin after the first by 16.8 mm per column or row, so each later plate's
+// parts slid against its bed and its wipe tower. Business Card BC001's plate 4 then failed to slice:
+// "gcode path conflicts found between WipeTower and BCNFC (1).stl" (2026-11-30). Bambu slices it fine.
+// The fix moves each item by how much its plate's origin moves, so it keeps its place on the plate.
+
+/** Orca's column count for n plates (PartPlate.hpp compute_colum_count). */
+export function plateColumns(n: number): number {
+  const v = Math.sqrt(n), r = Math.round(v);
+  return v > r ? r + 1 : r;
+}
+
+/** Width and depth of a printable_area polygon ("0x0", "256x0", …), or null. */
+export function bedSize(area: unknown): [number, number] | null {
+  if (!Array.isArray(area) || area.length < 3) return null;
+  const pts = area.map((p) => String(p).split("x").map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite));
+  if (pts.length < 3) return null;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+}
+
+/**
+ * Per build item (objectid + its n-th occurrence), the shift that keeps it on its plate when the bed
+ * changes from `src` to `dst` size. Empty for a one-plate file or an unchanged bed.
+ */
+function replateShifts(settingsXml: string, src: [number, number] | null, dst: [number, number] | null): Map<string, [number, number]> {
+  const shifts = new Map<string, [number, number]>();
+  if (!src || !dst || (Math.abs(src[0] - dst[0]) < 1e-6 && Math.abs(src[1] - dst[1]) < 1e-6)) return shifts;
+  const plates: { id: number; inst: string[] }[] = [];
+  let i = 0;
+  for (;;) {
+    const a = settingsXml.indexOf("<plate>", i);
+    if (a < 0) break;
+    const b = settingsXml.indexOf("</plate>", a);
+    if (b < 0) break;
+    const block = settingsXml.slice(a, b);
+    const id = parseInt(/key="plater_id"\s+value="(\d+)"/.exec(block)?.[1] ?? "", 10);
+    const inst: string[] = [];
+    for (const m of block.matchAll(/<model_instance>([\s\S]*?)<\/model_instance>/g)) {
+      const o = /key="object_id"\s+value="(\d+)"/.exec(m[1])?.[1];
+      const n = /key="instance_id"\s+value="(\d+)"/.exec(m[1])?.[1] ?? "0";
+      if (o) inst.push(`${o}#${n}`);
+    }
+    if (Number.isFinite(id)) plates.push({ id, inst });
+    i = b + 8;
+  }
+  if (plates.length < 2) return shifts;
+  const cols = plateColumns(plates.length);
+  for (const p of plates) {
+    const k = p.id - 1, row = Math.floor(k / cols), col = k % cols;
+    if (k <= 0) continue;
+    const d: [number, number] = [col * 1.2 * (dst[0] - src[0]), -row * 1.2 * (dst[1] - src[1])];
+    if (!d[0] && !d[1]) continue;
+    for (const key of p.inst) shifts.set(key, d);
+  }
+  return shifts;
+}
+
+/** Apply replateShifts to a main model's <build> items (the n-th item of an object is its instance n). */
+function replateBuildItems(xml: string, shifts: Map<string, [number, number]>): { xml: string; moved: number } {
+  if (!shifts.size) return { xml, moved: 0 };
+  const seen = new Map<string, number>();
+  let moved = 0;
+  const out = xml.replace(/<item\b[^>]*>/g, (tag) => {
+    const id = /\bobjectid="(\d+)"/.exec(tag)?.[1];
+    if (!id) return tag;
+    const n = seen.get(id) ?? 0;
+    seen.set(id, n + 1);
+    const d = shifts.get(`${id}#${n}`);
+    if (!d) return tag;
+    return tag.replace(/(\btransform=")([^"]+)(")/, (m, a, t, c) => {
+      const v = t.trim().split(/\s+/);
+      if (v.length < 12) return m;
+      v[9] = fmt(parseFloat(v[9]) + d[0]);
+      v[10] = fmt(parseFloat(v[10]) + d[1]);
+      moved++;
+      return `${a}${v.join(" ")}${c}`;
+    });
+  });
+  return { xml: out, moved };
 }
 
 /** Shift every build-item placement by (dx,dy) — the translation is the last 3 values of an
@@ -2211,10 +2299,12 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
   // Read the source palette (Bambu/Orca JSON project settings, else a Prusa Slic3r_PE.config).
   let srcColours: string[] = [];
   let srcTypes: string[] = [];
+  let srcArea: unknown = null;
   for (const [path, data] of Object.entries(entries)) {
     if ((path.split("/").pop() ?? "").toLowerCase() === "project_settings.config") {
       try {
         const o = parseProjectConfig(data);
+        srcArea = o.printable_area;
         srcColours = (Array.isArray(o.filament_colour) ? o.filament_colour : []) as string[];
         srcTypes = sourceFilamentTypes(o);
       } catch {
@@ -2292,6 +2382,9 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
   const nozzleStr = String(machine.nozzle ?? 0.4);
   const printableArea = machine.printableArea ?? bedRect(machine.bed);
   const printableHeight = machine.printableHeight ?? String(machine.bed.z);
+  // Each part keeps its place on its plate on the target's bed size (replateShifts).
+  const retargetMs = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
+  const plateShifts = retargetMs ? replateShifts(strFromU8(retargetMs[1]), bedSize(srcArea), bedSize(printableArea)) : new Map<string, [number, number]>();
 
   // Paint-code remap (painted files, only when reducing/reordering): source state → target slot (1-based).
   const stateMap = reduced && map ? (s: number) => (s === 0 ? 0 : s >= 1 && s <= colorsTotal ? map![s - 1] + 1 : s) : null;
@@ -2367,8 +2460,11 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
 
     if (lower.endsWith(".model")) {
       const raw = strFromU8(data);
-      if (stateMap && raw.includes("paint_color")) {
-        out[path] = strToU8(raw.replace(/paint_color="([0-9A-Fa-f]+)"/g, (_m, c) => `paint_color="${remapPaintCode(c, stateMap)}"`));
+      const replate = plateShifts.size > 0 && raw.includes("<build");
+      if ((stateMap && raw.includes("paint_color")) || replate) {
+        let text = stateMap ? raw.replace(/paint_color="([0-9A-Fa-f]+)"/g, (_m, c) => `paint_color="${remapPaintCode(c, stateMap)}"`) : raw;
+        if (replate) text = replateBuildItems(text, plateShifts).xml;
+        out[path] = strToU8(text);
       } else {
         out[path] = data; // byte-identical — don't re-encode geometry
       }
@@ -2823,6 +2919,11 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // models don't land on the excluded border. Only when the source bed origin differs from the U1's.
   const u1Org = bedOrigin(machine.profile?.printable_area);
   const srcOrg = bedOrigin(srcCfg?.printable_area);
+  // Multi-plate files keep each part's place on its plate on the U1's bigger bed (replateShifts).
+  const msEntry = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
+  const plateShifts = target === "u1" && msEntry
+    ? replateShifts(strFromU8(msEntry[1]), bedSize(srcCfg?.printable_area), bedSize(machine.profile?.printable_area))
+    : new Map<string, [number, number]>();
   const dx = target === "u1" ? +(u1Org[0] - srcOrg[0]).toFixed(3) : 0;
   const dy = target === "u1" ? +(u1Org[1] - srcOrg[1]).toFixed(3) : 0;
   // Inject the Full Spectrum mixed-filament definitions + global dithering keys into a built config.
@@ -2962,14 +3063,20 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       const raw = strFromU8(data); // Prusa slic3rpe:* attrs already renamed to paint_* upfront
       const needsPaint = !!stateMap && raw.includes("paint_color");
       const needsShift = target === "u1" && (!!dx || !!dy) && raw.includes("<build");
+      const needsReplate = plateShifts.size > 0 && raw.includes("<build");
       const needsGen = target === "u1" && needsGeneratorFix(raw);
-      if (!needsPaint && !needsShift && !needsGen) {
+      if (!needsPaint && !needsShift && !needsReplate && !needsGen) {
         out[path] = data; // byte-identical — don't re-encode geometry
         continue;
       }
       let text = needsPaint
         ? raw.replace(/paint_color="([0-9A-Fa-f]+)"/g, (_m, c) => `paint_color="${remapPaintCode(c, stateMap!)}"`)
         : raw;
+      if (needsReplate) {
+        const r = replateBuildItems(text, plateShifts);
+        text = r.xml;
+        if (diff && r.moved) diff.replated = r.moved;
+      }
       if (needsShift) {
         const r = shiftBuildItems(text, dx, dy);
         if (r.applied) {
