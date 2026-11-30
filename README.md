@@ -176,10 +176,15 @@ its fix.
   written. Upstream OrcaSlicer (2.5.1) slices the same file with its own bundled U1 profile's start,
   an older sequence, and that is the profile it officially ships. This is deliberate: upstream cannot
   parse 2.4.2's start (`chamber_cooling_mode` exists only in Snapmaker Orca: "Not a variable name"),
-  so a file that made it use ours would not slice. A U1 file never declares `machine_start_gcode`,
-  `change_filament_gcode` or `nozzle_type` in `different_settings_to_system` (unit-tested). That
-  alone is not what makes upstream switch: a Khayt file without the declaration still failed to
-  parse (2026-11-30), and the exact switch is still being traced.
+  so a file that made it use ours would not slice. The switch is `different_settings_to_system`
+  (found by the Khayt Electron lane, 2026-11-30): when it is absent or every entry is empty, upstream
+  treats the file as fully custom, keeps our start and fails; when it declares at least one key,
+  upstream rebuilds the undeclared ones from its own U1 profile and slices. So a U1 file always
+  declares something, and never `machine_start_gcode`, `change_filament_gcode`, `machine_end_gcode`
+  or `nozzle_type` (unit-tested). Preserve and Full Spectrum declare the real differences. Stamp mode,
+  which declared nothing, declares every other key. Snapmaker Orca then keeps every value as written:
+  the settings it prints with are identical to before (stamped Business Card, T-rex and AutoFeeder on
+  2.4.2).
 
 ### Known limits
 

@@ -1780,3 +1780,19 @@ test("a multi-plate file is not re-centred as one block", async () => {
   const { r } = await placed(f);
   assert.equal(r.diff?.recentred, undefined);
 });
+
+// Upstream OrcaSlicer 2.5.1 treats a file declaring nothing as fully custom, keeps 2.4.2's start and
+// fails to parse it (exit 156). Stamp mode declared nothing; now it declares every key but the four.
+test("stamp mode declares its settings (so upstream OrcaSlicer rebuilds the U1 start), never the four", async () => {
+  for (const machine of [undefined, u1NozzleVariant(0.6)]) {
+    const f = file3mf({ "Metadata/project_settings.config": project(), "3D/3dmodel.model": model() });
+    const c = await cfgOf((await cleanThreeMF(f, "u1", { mode: "stamp", machine })).blob);
+    const d = c.different_settings_to_system as string[];
+    assert.equal(d.length, (c.filament_colour as unknown[]).length + 2, "one entry per print, filament and printer");
+    for (const entry of d) {
+      const keys = entry.split(";");
+      for (const k of ["layer_height", "enable_prime_tower", "flush_volumes_matrix", "nozzle_temperature"]) assert.ok(keys.includes(k), `declares ${k}`);
+      for (const k of ["machine_start_gcode", "change_filament_gcode", "machine_end_gcode", "nozzle_type", "print_settings_id"]) assert.ok(!keys.includes(k), `never ${k}`);
+    }
+  }
+});

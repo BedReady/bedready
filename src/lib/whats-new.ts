@@ -38,6 +38,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-11-30",
     area: "converter",
+    text: "U1 files converted with “Use tested U1 profile” now also slice in upstream OrcaSlicer, which stopped with “Not a variable name”. Nothing changes in Snapmaker Orca: it prints with exactly the same settings.",
+    pr: 155,
+  },
+  {
+    date: "2026-11-30",
+    area: "converter",
     text: "A single-plate file laid out on a bigger bed (a Prusa XL or a Bambu H2D) is moved onto the U1 bed as one block, centred, instead of hanging off its edge. Parts keep their places relative to each other; a layout too big for the U1 is left for you to arrange.",
     pr: 154,
   },

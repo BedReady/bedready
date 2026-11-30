@@ -733,6 +733,30 @@ function fitFlushMatrix(out: Record<string, unknown>, ref: Record<string, unknow
   out.flush_volumes_vector = Array.from({ length: 2 * n }, (_, k) => refV[k] ?? "140");
 }
 
+// ---------- a U1 file that declares nothing ----------
+// different_settings_to_system tells Orca which values to keep over the named system presets. Upstream
+// OrcaSlicer 2.5.1 reads a file where it is absent or all '' as fully custom: it keeps 2.4.2's start
+// G-code, cannot parse it (chamber_cooling_mode exists only in Snapmaker Orca: "Parsing error at line
+// 10: Not a variable name", exit 156) and does not slice. One declared key is enough to make it rebuild
+// from its bundled U1 profile instead, and then it slices (found by the Khayt Electron lane, 2026-11-30).
+// Stamp mode declared nothing. So a file that declares nothing now declares EVERY key except
+// the machine G-code and nozzle type, in every entry (Orca ignores a key outside an entry's preset
+// type). Snapmaker Orca then keeps every value as written. Measured on a stamped Business Card on 2.4.2:
+// all 598 settings in the G-code footer are identical except this list. Both slicers still take the four
+// keys from their own U1 profile, and for Snapmaker Orca that profile is what we write.
+const NEVER_DECLARED = new Set([
+  "machine_start_gcode", "change_filament_gcode", "machine_end_gcode", "nozzle_type",
+  "different_settings_to_system", "inherits", "inherits_group", "from", "version", "name",
+  "print_settings_id", "printer_settings_id", "filament_settings_id", "compatible_printers", "compatible_prints",
+]);
+function declareWhenNothingIs(cfg: Record<string, unknown>): void {
+  const d = cfg.different_settings_to_system;
+  if (Array.isArray(d) && d.some((x) => String(x ?? "").trim())) return;
+  const n = Array.isArray(cfg.filament_colour) ? (cfg.filament_colour as unknown[]).length : 0;
+  const keys = Object.keys(cfg).filter((k) => !NEVER_DECLARED.has(k)).sort().join(";");
+  cfg.different_settings_to_system = Array.from({ length: n + 2 }, () => keys);
+}
+
 /** Build a complete U1 project_settings.config from the bundled profile + given colors/types. */
 function buildU1Config(colors: string[], types: string[], hasVLH = false, diff?: DiffReport, machine: Machine = U1, brand: FilamentBrand = "source", source?: SourceProcess): string {
   const cfg = JSON.parse(JSON.stringify(machine.profile)) as Record<string, unknown[]>;
@@ -3164,11 +3188,14 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // High Flow goes on last, after the U1 clamps: its speeds sit above the standard ceilings on purpose.
   const highFlow = !!opts?.highFlow && target === "u1" && machine.id === U1.id;
   const finishConfig = (cfg: string): string => {
-    const mixed = withMixes(cfg);
-    if (!highFlow) return mixed;
-    const o = JSON.parse(mixed) as Record<string, unknown>;
-    const slots = applyHighFlow(o);
-    if (diff) diff.highFlow = slots;
+    const o = JSON.parse(withMixes(cfg)) as Record<string, unknown>;
+    if (highFlow) {
+      const slots = applyHighFlow(o);
+      if (diff) diff.highFlow = slots;
+    }
+    // Last, on the finished config: a file that still declares nothing (stamp mode) declares everything
+    // but the machine G-code, so upstream OrcaSlicer slices it.
+    declareWhenNothingIs(o);
     return JSON.stringify(o);
   };
   const makeU1Config = () =>
