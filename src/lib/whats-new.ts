@@ -38,7 +38,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-11-30",
     area: "converter",
-    text: "Full Spectrum conversions with many mixed colours open in Snapmaker Orca again. Past 17 colours in one file, the converter wrote the painting in a form Snapmaker Orca misread, which made it crash while opening the file and could swap colours.",
+    text: "Full Spectrum conversions with many colours open in Snapmaker Orca again. Past 17 colours in one file (four filaments plus 14 or more mixes, or a source painted in 18+ colours), the converter wrote the painting in a form Snapmaker Orca misread: on some computers it crashed while opening the file, and elsewhere colours came out wrong or missing. Thanks to the user who sent us their file.",
     pr: 148,
   },
   {
