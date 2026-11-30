@@ -366,6 +366,54 @@ for (const [label, nozzle, rl, wd, rmt] of [["0.4", 0.4, "1.5", "2", "1"], ["0.6
     }
   });
 }
+// Editable text (Turki, 2026-11-30): Orca discards Bambu's <text_info>, so a Bambu text part arrived
+// as a plain mesh. The converter adds Orca's own <slic3rpe:shape>/<slic3rpe:text> to the part.
+const TEXT_PART_MESH = `<vertices><vertex x="-9" y="-2" z="0"/><vertex x="11" y="-2" z="0"/><vertex x="11" y="4" z="0.5"/><vertex x="-9" y="4" z="0.5"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/><triangle v1="0" v2="2" v3="3"/></triangles>`;
+const textFile = (extraPart = "") =>
+  file3mf({
+    "Metadata/project_settings.config": project(),
+    "3D/3dmodel.model": `<?xml version="1.0"?><model xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06"><resources><object id="3"><components><component p:path="/3D/Objects/object_1.model" objectid="1" transform="1 0 0 0 1 0 0 0 1 0 0 0"/><component p:path="/3D/Objects/object_1.model" objectid="2" transform="1 0 0 0 1 0 0 0 1 -5 3 1"/></components></object></resources><build><item objectid="3" transform="1 0 0 0 1 0 0 0 1 128 128 0"/></build></model>`,
+    "3D/Objects/object_1.model": `<?xml version="1.0"?><model><resources><object id="1"><mesh>${MESH}</mesh></object><object id="2"><mesh>${TEXT_PART_MESH}</mesh></object></resources><build/></model>`,
+    "Metadata/model_settings.config": `<?xml version="1.0"?><config><object id="3"><part id="1" subtype="normal_part"><metadata key="name" value="base"/></part><part id="2" subtype="normal_part"><metadata key="name" value="Your Name"/><text_info text="Caf&amp;eacute; &quot;Q&quot;" font_name="HarmonyOS Sans SC" style_name="Zalecane" boldness="0" skew="0" font_size="7.4" thickness="0.5" bold="1" italic="0" surface_type="1" />${extraPart}</part></object></config>`,
+  });
+async function settingsOf(blob: Blob): Promise<string> {
+  const e = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+  return strFromU8(e["Metadata/model_settings.config"]);
+}
+for (const mode of ["preserve", "stamp"] as const) {
+  test(`editable text (${mode}): a Bambu text part gains Orca's shape and text config, text_info kept`, async () => {
+    const r = await cleanThreeMF(textFile(), "u1", { mode });
+    const xml = await settingsOf(r.blob);
+    assert.ok(xml.includes("<text_info "), "Bambu Studio still reads text_info");
+    const shape = /<slic3rpe:shape [^>]*>/.exec(xml)?.[0] ?? "";
+    assert.match(shape, /depth="0\.5"/);
+    assert.match(shape, /use_surface="1"/);
+    // Orca's own fix matrix: a translation to the part mesh's bounding-box centre (1, 1, 0.25).
+    assert.match(shape, /transform="1 0 0 0 1 0 0 0 1 1 1 0\.25"/);
+    const text = /<slic3rpe:text [^>]*>/.exec(xml)?.[0] ?? "";
+    assert.match(text, /text="Caf&amp;eacute; &quot;Q&quot;"/, "the text attribute is copied as written, still escaped");
+    assert.match(text, /line_height="7\.4"/);
+    assert.match(text, /family="HarmonyOS Sans SC"/);
+    assert.match(text, /weight="bold"/);
+    assert.ok(xml.indexOf("<text_info") < xml.indexOf("<slic3rpe:text"), "after text_info, so Orca never warns 'both found'");
+    assert.equal((xml.match(/<slic3rpe:text /g) ?? []).length, 1, "only the text part, not the base");
+    assert.equal(r.diff?.editableText, 1);
+  });
+}
+test("editable text: a part that already has Orca's text config is left alone", async () => {
+  const xml = await settingsOf((await cleanThreeMF(textFile('<slic3rpe:text text="x" line_height="5" />'), "u1")).blob);
+  assert.equal((xml.match(/<slic3rpe:text /g) ?? []).length, 1);
+  assert.ok(!xml.includes("<slic3rpe:shape"));
+});
+test("editable text: retarget adds it for an Orca-based printer, not for a Bambu one (Bambu reads text_info)", async () => {
+  assert.ok((await settingsOf((await cleanThreeMF(textFile(), "creality-k2")).blob)).includes("<slic3rpe:text "));
+  const bambu = await settingsOf((await cleanThreeMF(textFile(), "bambu-a1")).blob);
+  assert.ok(!bambu.includes("<slic3rpe:text") && bambu.includes("<text_info "));
+});
+test("editable text: a file without text keeps its model_settings.config byte for byte", async () => {
+  const f = file3mf({ "Metadata/project_settings.config": project(), "3D/3dmodel.model": model(), "Metadata/model_settings.config": `<config><object id="1"><part id="1"/></object></config>` });
+  assert.equal(await settingsOf((await cleanThreeMF(f, "u1")).blob), `<config><object id="1"><part id="1"/></object></config>`);
+});
 test("value-clamp: speed above U1 ceiling is capped + reported", async () => {
   const f = file3mf({ "Metadata/project_settings.config": project({ outer_wall_speed: "350" }), "3D/3dmodel.model": model() });
   const r = await cleanThreeMF(f, "u1", { mode: "preserve" });
