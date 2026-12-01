@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { alternates } from "@/lib/seo";
 import { EgressRecorder } from "@/components/EgressPanel";
+import RouteMessages from "@/components/RouteMessages";
 
 export async function generateMetadata({
   params,
@@ -21,9 +22,9 @@ export async function generateMetadata({
 // and puts fetch/sendBeacon/XHR back when the visitor navigates elsewhere. See EgressPanel.tsx.
 export default function ConvertLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <RouteMessages namespaces={["convert", "egress"]}>
       <EgressRecorder />
       {children}
-    </>
+    </RouteMessages>
   );
 }

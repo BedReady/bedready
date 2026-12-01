@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { alternates } from "@/lib/seo";
 import AppJsonLd from "@/components/AppJsonLd";
+import RouteMessages from "@/components/RouteMessages";
 
 export async function generateMetadata({
   params,
@@ -20,9 +21,9 @@ export async function generateMetadata({
 export default async function CalibrateLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
-    <>
+    <RouteMessages namespaces={["calibrate"]}>
       <AppJsonLd locale={locale} namespace="calibrate" path="/calibrate" />
       {children}
-    </>
+    </RouteMessages>
   );
 }

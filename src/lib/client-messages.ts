@@ -26,8 +26,23 @@ export const CLIENT_NAMESPACES = [
   "sponsor",
 ] as const;
 
-export function pickClientMessages<T extends Record<string, unknown>>(all: T): Partial<T> {
+export type ClientNamespace = (typeof CLIENT_NAMESPACES)[number];
+
+/**
+ * ── PER ROUTE, NOT PER SITE ──────────────────────────────────────────────────────────────────────
+ *
+ * Every page used to carry all of CLIENT_NAMESPACES: 47 KB of strings in each page's payload, 29 KB
+ * of it the converter's, on guides and landing pages that render none of it (Dec 2026 audit). Now the
+ * site layout sends only what its own client chrome reads (SHARED_NAMESPACES: the header, the
+ * language switch, the sponsor slot, the error and not-found boundaries), and a route that has client
+ * components of its own adds their namespaces with <RouteMessages> in its layout. client-messages.
+ * test.mts walks each page's client import graph and fails on a namespace its layouts do not send.
+ */
+export const SHARED_NAMESPACES = ["error", "lang", "nav", "notFound", "sponsor"] as const satisfies readonly ClientNamespace[];
+
+/** The shared namespaces plus a route's own. */
+export function pickClientMessages<T extends Record<string, unknown>>(all: T, route: readonly ClientNamespace[] = []): Partial<T> {
   const out: Record<string, unknown> = {};
-  for (const ns of CLIENT_NAMESPACES) if (ns in all) out[ns] = all[ns];
+  for (const ns of [...SHARED_NAMESPACES, ...route]) if (ns in all) out[ns] = all[ns];
   return out as Partial<T>;
 }
