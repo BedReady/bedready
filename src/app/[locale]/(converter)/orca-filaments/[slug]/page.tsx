@@ -15,6 +15,7 @@ import {
   brandsForMaterial,
   readOrcaManifest,
   facetProfiles,
+  facetSummary,
   isThinCombo,
 } from "@/lib/orca-filaments";
 import { SPONSORSHIP_NOTE } from "@/lib/sponsor";
@@ -46,7 +47,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!r) return { title: "Filament brand not found — BedReady" };
   return {
     title: `Add ${r.name} Filament Profiles to Snapmaker Orca (Snapmaker U1) — BedReady`,
-    description: `Install ${r.name} filament profiles into Snapmaker Orca for the Snapmaker U1 — one click in Chrome/Edge, or download and import. Free, in your browser, nothing uploaded.`,
+    // The page's own summary first (its profiles, mix and temperatures), so no two filament pages
+    // share a description (Dec 2026 audit: 248 near-identical pages).
+    description: `${facetSummary(r)?.text ?? ""} Install into Snapmaker Orca for the Snapmaker U1 in one click, or download and import.`.trim(),
     // Canonical only — no hreflang. Everything above this line is hardcoded English, so the seven
     // locale-prefixed variants of this page are the same page, not translations of it. Advertising
     // them multiplied a 451-page catalog into 3,157 crawlable URLs, every one of which a crawler walks.
@@ -69,6 +72,7 @@ export default async function OrcaFacetPage({ params }: { params: Promise<{ loca
     notFound();
   }
 
+  const summary = facetSummary(r);
   const initialVendor = r.kind === "brand" ? r.name : r.kind === "combo" ? r.brand : "";
   const initialType = r.kind === "material" ? r.name : r.kind === "combo" ? r.material : "";
 
@@ -114,6 +118,8 @@ export default async function OrcaFacetPage({ params }: { params: Promise<{ loca
         )}{" "}
         Pick one below and install it in one click, or download and import. Free, in your browser, nothing uploaded.
       </p>
+
+      {summary && <p className="mt-3 max-w-2xl text-sm text-fg-muted" data-testid="facet-summary">{summary.text}</p>}
 
       <OrcaFilaments initialVendor={initialVendor} initialType={initialType} initialCatalog={initialCatalog} />
 
