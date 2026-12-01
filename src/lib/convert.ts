@@ -2505,6 +2505,8 @@ export type CleanTarget =
   | "prusa-mk4s-mmu3"
   | "prusa-core-one-indx-8t"
   | "prusa-core-one-indx-4t"
+  | "prusa-xl-5t"
+  | "prusa-xl-2t"
   | "creality-k2";
 
 /** Manual override from the color picker: the 4 final slot colors + old->slot(0..3) assignment.

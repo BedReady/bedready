@@ -587,6 +587,29 @@ const CASES = [
     },
   },
   {
+    name: "prusa-xl-5t-painted",
+    what: "Bambu P1S project, one cube painted in four colors → Prusa XL 5T project: each colour on its own tool",
+    slicer: "prusa",
+    pla: false, // a PrusaSlicer target carries its own temperatures
+    async build() {
+      const cols = ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"];
+      const files = bambuProject(
+        [{ name: "cube", at: [128, 128], mesh: boxMesh([-15, -15, 0], [15, 15, 20], { front: "4", right: "8", back: "0C", left: "1C" }) }],
+        P1S_PLA(cols),
+      );
+      const r = await cleanThreeMF(zipFile(files, "painted.3mf"), "prusa-xl-5t");
+      return { bytes: await blobBytes(r), expectTools: 4, expectExtruders: 5 };
+    },
+    check(gcode, fail) {
+      const pm = gcodeConfig(gcode, "printer_model");
+      if (pm !== "XL5IS") fail(`printer_model is ${pm ?? "(missing)"}, expected XL5IS`);
+      const ps = gcodeConfig(gcode, "printer_settings_id");
+      if (ps !== "Original Prusa XL - 5T Input Shaper 0.4 nozzle") fail(`preset is ${ps ?? "(missing)"}`);
+      const nd = gcodeConfig(gcode, "nozzle_diameter");
+      if ((nd ?? "").split(",").length !== 5) fail(`nozzle_diameter = ${nd ?? "(missing)"}, expected 5 tools`);
+    },
+  },
+  {
     name: "prusa-editable-text",
     what: "Bambu P1S project with a Bambu text part → PrusaSlicer MK4S MMU3 project: the text stays editable in PrusaSlicer",
     slicer: "prusa",
