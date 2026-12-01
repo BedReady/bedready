@@ -81,6 +81,25 @@ const PRUSA = findBin("PRUSA_BIN", [
   "/Applications/Original Prusa Drivers/PrusaSlicer.app/Contents/MacOS/PrusaSlicer",
 ]);
 
+// Upstream OrcaSlicer, when installed: every Orca case must ALSO slice there. It reads U1 files
+// differently from Snapmaker Orca: it refuses a purge matrix that is not n×n, and it keeps a file's
+// own start G-code (which it cannot parse) unless the file names a slicer it knows and declares a
+// difference. Each of those broke a whole family of outputs without any Snapmaker Orca run noticing
+// (#152, #155, image tools 2026-12-01). Optional: skipped when absent, as on CI.
+const UPSTREAM_ORCA = findBin("UPSTREAM_ORCA_BIN", [
+  join(LOCAL, "orcaslicer/AppRun"),
+  "/Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer",
+]);
+
+/** Upstream OrcaSlicer: slice plate 1 in its own folder; returns the plate G-code. */
+function sliceUpstreamOrca(input, dir) {
+  const sub = join(dir, "upstream-orca");
+  mkdirSync(sub, { recursive: true });
+  const r = run(UPSTREAM_ORCA, ["--allow-newer-file", "--slice", "1", "--outputdir", sub, input], sub);
+  const gcodePath = join(sub, "plate_1.gcode");
+  return { ...r, gcodePath, gcode: existsSync(gcodePath) ? readFileSync(gcodePath, "utf8") : null };
+}
+
 // `cwd`: Snapmaker Orca writes ~1,400 local-z-plan-*.svg debug files into its working directory when
 // it slices Full Spectrum's subdivided layers, so each run happens in its own case folder.
 function run(bin, args, cwd) {
@@ -725,6 +744,14 @@ async function runCase(c) {
     c.check?.(sliced.gcode, fail);
   }
 
+  if (UPSTREAM_ORCA && c.slicer === "orca") {
+    const up = sliceUpstreamOrca(input, dir);
+    writeFileSync(join(dir, "upstream-orca.log"), up.log);
+    const lines = up.log.split("\n");
+    const why = lines.find((l) => /Flush volumes matrix|Parsing error|not compatible/i.test(l)) ?? lines.find((l) => /run found error/i.test(l));
+    if (up.status !== 0 || !up.gcode) fail(`upstream OrcaSlicer did not slice it (exit ${up.status})${why ? `: ${why.trim().slice(0, 160)}` : ""}`);
+  }
+
   // Paint: Orca decodes every triangle's paint_color and encodes it again when it saves. A code it
   // misreads (a state above 17 written as one chunk) cannot come back unchanged.
   if (c.paintRoundTrip && c.slicer === "orca") {
@@ -769,6 +796,7 @@ async function runCase(c) {
 const versions = [];
 if (ORCA) versions.push(`Snapmaker Orca: ${ORCA}`);
 if (PRUSA) versions.push(`PrusaSlicer:    ${PRUSA}`);
+if (UPSTREAM_ORCA) versions.push(`OrcaSlicer:     ${UPSTREAM_ORCA} (every Orca case must slice here too)`);
 console.log(versions.join("\n") || "no slicers found");
 console.log(`output: ${OUT}\n`);
 rmSync(join(OUT, "failed"), { recursive: true, force: true });

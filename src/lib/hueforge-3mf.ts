@@ -79,6 +79,32 @@ function writeZip(members: ZipMember[]): Uint8Array | null {
 
 const template = () => TEMPLATE_JSON as Record<string, unknown>;
 
+// Upstream OrcaSlicer (2.5.x) only rebuilds a project's printer from its own U1 profile when the 3MF
+// says it came from a slicer it knows. Written as "BedReady-HueForge", every HueForge, lithophane and
+// full-colour file was read as fully custom: upstream kept Snapmaker Orca's start G-code and could not
+// parse it ("Parsing error at line 10: Not a variable name": chamber_cooling_mode exists only in
+// Snapmaker Orca), so none of them sliced (2026-12-01, OrcaSlicer 2.5.3). The converter already
+// writes this name for foreign files (convert.ts ORCA_GENERATOR); Snapmaker Orca is unaffected.
+const GENERATOR = "OrcaSlicer-2.1.1";
+
+/**
+ * The template's purge matrix is the reference project's 7×7; flush_volumes_matrix must be n×n (and
+ * flush_volumes_vector 2n) for the file's n filaments, or upstream OrcaSlicer refuses the file ("Flush
+ * volumes matrix do not match to the correct size!"). Every filament here is new, so each pair takes
+ * the reference's own value, as convert.ts fitFlushMatrix does for a stamped file (#152).
+ */
+function fitFlushMatrix(cfg: Record<string, unknown>): void {
+  const n = Array.isArray(cfg.filament_colour) ? (cfg.filament_colour as unknown[]).length : 0;
+  const ref = Array.isArray(cfg.flush_volumes_matrix) ? (cfg.flush_volumes_matrix as unknown[]).map(String) : [];
+  const r = Math.round(Math.sqrt(ref.length));
+  if (!n || r * r !== ref.length) return;
+  const m: string[] = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) m.push(i === j ? "0" : i < r && j < r ? ref[i * r + j] : "280");
+  cfg.flush_volumes_matrix = m;
+  const v = Array.isArray(cfg.flush_volumes_vector) ? (cfg.flush_volumes_vector as unknown[]).map(String) : [];
+  cfg.flush_volumes_vector = Array.from({ length: 2 * n }, (_, k) => v[k] ?? "140");
+}
+
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 const xmlEsc = (s: unknown) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ESC[c]);
@@ -192,7 +218,7 @@ function flatRootModelXml(parts: FlatPart[], firstId: number, tx: number, ty: nu
     '<component p:path="/3D/Objects/object_1.model" objectid="' + (firstId + i) + '" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>').join('');
   return '<?xml version="1.0" encoding="UTF-8"?>\n'
     + '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p">'
-    + '<metadata name="Application">BedReady-HueForge</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>'
+    + '<metadata name="Application">' + GENERATOR + '</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>'
     + '<resources><object id="2" type="model"><components>' + comps + '</components></object></resources>'
     + '<build><item objectid="2" transform="' + t + '" printable="1"/></build></model>';
 }
@@ -240,7 +266,7 @@ function rootModelXml(tx: number, ty: number): string {
   const t = '1 0 0 0 1 0 0 0 1 ' + num(tx) + ' ' + num(ty) + ' 0';
   return '<?xml version="1.0" encoding="UTF-8"?>\n'
     + '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p">'
-    + '<metadata name="Application">BedReady-HueForge</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>'
+    + '<metadata name="Application">' + GENERATOR + '</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>'
     + '<resources><object id="2" type="model"><components>'
     + '<component p:path="/3D/Objects/object_1.model" objectid="1" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>'
     + '</components></object></resources>'
@@ -393,6 +419,7 @@ function buildU1_3mf(o: BuildU1Opts): Uint8Array | null {
   const hasThumb = thumbLen > 0;
 
   const name = o.name || 'HueForge';
+  fitFlushMatrix(cfg);
   const members: ZipMember[] = [
     { name: '[Content_Types].xml', data: CONTENT_TYPES },
     { name: '_rels/.rels', data: rootRels(hasThumb) },
@@ -478,6 +505,7 @@ function buildFlatU1_3mf(o: BuildFlatOpts): Uint8Array | null {
   const baseHead: number = Number.isInteger(o.baseHead) ? Number(o.baseHead) : (Number(parts[0].head) | 0);
   const name = o.name || 'HueForge';
 
+  fitFlushMatrix(cfg);
   const members: ZipMember[] = [
     { name: '[Content_Types].xml', data: CONTENT_TYPES },
     { name: '_rels/.rels', data: rootRels(hasThumb) },

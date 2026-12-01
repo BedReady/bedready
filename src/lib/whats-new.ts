@@ -37,6 +37,12 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-01",
+    area: "image",
+    text: "HueForge, lithophane and full-colour files for the U1 now also open and slice in upstream OrcaSlicer, which stopped with “Not a variable name”. Snapmaker Orca prints them exactly as before.",
+    pr: 159,
+  },
+  {
+    date: "2026-12-01",
     area: "converter",
     text: "When colours have to merge to fit the printer's heads, the converter now says so: each merged colour shows what it prints as, and a note under the colour list sums it up, with how to keep a colour on its own head.",
     pr: 158,
