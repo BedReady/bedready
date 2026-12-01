@@ -78,3 +78,31 @@ test("the disallow list does not block paths that 301 to the library", async () 
     );
   }
 });
+
+// Dec 2026 audit: the /ar, /de … versions had no <url> of their own (only xhtml alternates on the
+// English entry), and nothing carried a <lastmod>.
+test("sitemap: every language version of a translated page has its own entry with the alternates", () => {
+  const map = sitemap();
+  const urls = new Set(map.map((e) => e.url));
+  for (const path of ["/convert", "/image", "/image/lithophane"]) {
+    for (const prefix of ["", "/ar", "/de", "/es", "/fr", "/ja", "/zh"]) {
+      const url = `${CONVERTER_ORIGIN}${prefix}${path}`;
+      assert.ok(urls.has(url), `missing ${url}`);
+      const e = map.find((x) => x.url === url)!;
+      assert.equal(e.alternates?.languages?.ar, `${CONVERTER_ORIGIN}/ar${path}`);
+    }
+  }
+  // English-only pages (guides, filaments) stay one entry, no alternates.
+  const guide = map.filter((e) => e.url.includes("/guides/") && !e.url.endsWith("/guides"));
+  assert.ok(guide.length > 0 && guide.every((e) => !e.alternates && !/\/(ar|de|es|fr|ja|zh)\//.test(e.url)));
+  assert.equal(new Set(map.map((e) => e.url)).size, map.length, "no URL listed twice");
+});
+test("sitemap: lastmod comes from the What's new log, and pages without an area have none", async () => {
+  const { WHATS_NEW } = await import("./whats-new.ts");
+  const newestConverter = WHATS_NEW.filter((e) => e.area === "converter").map((e) => e.date).sort().at(-1)!;
+  const map = sitemap();
+  const convert = map.find((e) => e.url === `${CONVERTER_ORIGIN}/convert`)!;
+  assert.equal(new Date(convert.lastModified as Date).toISOString().slice(0, 10), newestConverter);
+  const guide = map.find((e) => e.url.includes("/guides/") && !e.url.endsWith("/guides"))!;
+  assert.equal(guide.lastModified, undefined, "no guessed date");
+});
