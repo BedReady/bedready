@@ -91,6 +91,61 @@ const UPSTREAM_ORCA = findBin("UPSTREAM_ORCA_BIN", [
   "/Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer",
 ]);
 
+// Bambu Studio, when installed: the proof slicer for the Bambu targets (X1C, P1S, A1, A1 mini).
+// OrcaSlicer cannot stand in for it: it rejects values Bambu Studio writes and reads, such as
+// raft_first_layer_expansion -1. Its cases are skipped when it is absent (CI does not install it).
+const BAMBU = findBin("BAMBU_BIN", [
+  join(LOCAL, "bambu/AppRun"),
+  "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio",
+]);
+
+/**
+ * The printer preset a project names, as the Bambu Studio APP sees it. A converted file names the
+ * target's system preset ("Bambu Lab A1 mini 0.4 nozzle") and leaves out the printer keys it does not
+ * change, start and tool-change G-code included (retargetPrinterIdentity). Opening it, the app fills
+ * every such key from that system preset (PresetCollection::load_external_preset →
+ * update_non_diff_values_to_base_config). The CLI does not: it fills them from built-in defaults, so a
+ * two-colour file slices with "G28" for a start and no tool changes at all. So this builds the
+ * system preset from the app's own bundle (inherits chain + its "<name> template <key>.json" G-code
+ * files) and hands it to the CLI with --load-settings, which outranks the 3MF's values.
+ */
+function bambuSystemPrinter(input, dir) {
+  const machineDir = resolve(BAMBU, "../../Resources/profiles/BBL/machine");
+  const cfg = JSON.parse(strFromU8(unzipSync(new Uint8Array(readFileSync(input)))["Metadata/project_settings.config"]));
+  const name = cfg.printer_settings_id;
+  if (!name || !existsSync(join(machineDir, `${name}.json`))) return null;
+  const chain = [];
+  for (let n = name; n && existsSync(join(machineDir, `${n}.json`)); ) {
+    const j = JSON.parse(readFileSync(join(machineDir, `${n}.json`), "utf8"));
+    chain.unshift(j);
+    n = j.inherits;
+  }
+  const out = {};
+  for (const j of chain) Object.assign(out, j);
+  for (const j of chain) {
+    for (const f of readdirSync(machineDir).filter((f) => f.startsWith(`${j.name} template `))) {
+      const t = JSON.parse(readFileSync(join(machineDir, f), "utf8"));
+      for (const [k, v] of Object.entries(t)) if (k !== "name" && k !== "instantiation") out[k] = v;
+    }
+  }
+  Object.assign(out, { name, from: "system", instantiation: "true" });
+  delete out.inherits;
+  const path = join(dir, "bambu-printer.json");
+  writeFileSync(path, JSON.stringify(out));
+  return path;
+}
+
+/** Bambu Studio: slice one plate (1 by default) with the app's printer preset; returns that plate's G-code. */
+function sliceBambu(input, dir, plate = 1) {
+  const sub = join(dir, "bambu");
+  mkdirSync(sub, { recursive: true });
+  const printer = bambuSystemPrinter(input, sub);
+  const r = run(BAMBU, ["--allow-newer-file", ...(printer ? ["--load-settings", printer] : []), "--slice", String(plate), "--outputdir", sub, input], sub);
+  if (!printer) r.log = `bambuSystemPrinter: no system preset named by the file\n${r.log}`;
+  const gcodePath = join(sub, `plate_${plate}.gcode`);
+  return { ...r, gcodePath, gcode: existsSync(gcodePath) ? readFileSync(gcodePath, "utf8") : null };
+}
+
 /** Upstream OrcaSlicer: slice plate 1 in its own folder; returns the plate G-code. */
 function sliceUpstreamOrca(input, dir) {
   const sub = join(dir, "upstream-orca");
@@ -256,6 +311,13 @@ const P1S_PLA = (colors) => ({
   layer_height: "0.2",
   filament_colour: colors,
   filament_type: colors.map(() => "PLA"),
+  // Every real Bambu export carries it; Bambu Studio 2.9.2's CLI dereferences it unchecked and
+  // segfaults without it (get_min_flush_volumes, 2026-12-01).
+  filament_diameter: colors.map(() => "1.75"),
+  // Bambu Studio's CLI refuses a project whose filament_is_support count differs from its colours
+  // (CLI_CONFIG_FILE_ERROR, exit 251); every real export carries both, and a full purge matrix.
+  filament_is_support: colors.map(() => "0"),
+  flush_volumes_matrix: colors.flatMap((_, i) => colors.map((__, j) => (i === j ? "0" : "280"))),
   filament_settings_id: colors.map(() => "Bambu PLA Basic @BBL X1C"),
   nozzle_temperature: colors.map(() => "220"),
   hot_plate_temp: colors.map(() => "55"),
@@ -628,6 +690,68 @@ const CASES = [
       return { bytes: await blobBytes(r), expectTools: 3 };
     },
   },
+  // ---- Bambu targets, proven in Bambu Studio (2026-12-01) ----
+// A Bambu export names its plate; without one Bambu Studio heats the Cool Plate default (35 °C).
+  {
+    name: "bambu-a1-from-p1s-objects-2",
+    what: "Bambu P1S project, two objects on slots 1 and 2 → Bambu A1: slices in Bambu Studio on both tools",
+    slicer: "bambu",
+    pla: false, // bambuModel checks the temperatures
+    async build() {
+      const files = bambuProject(
+        [
+          { name: "a", at: [100, 128], extruder: 1, mesh: boxMesh([-10, -10, 0], [10, 10, 10]) },
+          { name: "b", at: [156, 128], extruder: 2, mesh: boxMesh([-10, -10, 0], [10, 10, 10]) },
+        ],
+        { ...P1S_PLA(["#202020", "#E0E0E0"]), curr_bed_type: "High Temp Plate" },
+      );
+      const r = await cleanThreeMF(zipFile(files, "two.3mf"), "bambu-a1");
+      return { bytes: await blobBytes(r), expectTools: 2 };
+    },
+    check: (gcode, fail) => bambuModel(gcode, "Bambu Lab A1", fail),
+  },
+  {
+    name: "bambu-x1c-from-p1s-painted-4",
+    what: "Bambu P1S project, a cube painted in four colours → Bambu X1C: slices in Bambu Studio on four tools",
+    slicer: "bambu",
+    pla: false, // bambuModel checks the temperatures
+    async build() {
+      const files = bambuProject(
+        [{ name: "cube", at: [128, 128], mesh: boxMesh([-15, -15, 0], [15, 15, 20], { front: "4", right: "8", back: "0C", left: "1C" }) }],
+        { ...P1S_PLA(["#202020", "#C21807", "#1F4FD8", "#E0E0E0"]), curr_bed_type: "High Temp Plate" },
+      );
+      const r = await cleanThreeMF(zipFile(files, "painted.3mf"), "bambu-x1c");
+      return { bytes: await blobBytes(r), expectTools: 4 };
+    },
+    check: (gcode, fail) => bambuModel(gcode, "Bambu Lab X1 Carbon", fail),
+  },
+  {
+    // 256 → 180 mm: parts at x 170..250 and the prime tower at y 220 are off the A1 mini. Before
+    // fitLayoutToBed, Bambu Studio refused the parts ("partly inside") and failed the tower's G-code.
+    name: "bambu-a1-mini-layout-fitted",
+    what: "Bambu P1S project laid out at x 170–250 with its prime tower at y 220 → Bambu A1 mini (180 mm): fitted onto the bed",
+    slicer: "bambu",
+    pla: false, // bambuModel checks the temperatures
+    async build() {
+      const cfg = { ...P1S_PLA(["#202020", "#E0E0E0"]), curr_bed_type: "High Temp Plate", enable_prime_tower: "1", wipe_tower_x: ["15"], wipe_tower_y: ["220"], prime_tower_width: "35" };
+      const files = bambuProject(
+        [
+          { name: "a", at: [190, 120], extruder: 1, mesh: boxMesh([-20, -10, 0], [20, 10, 10]) },
+          { name: "b", at: [230, 150], extruder: 2, mesh: boxMesh([-20, -10, 0], [20, 10, 10]) },
+        ],
+        cfg,
+      );
+      const r = await cleanThreeMF(zipFile(files, "wide.3mf"), "bambu-a1-mini");
+      const e = unzipSync(await blobBytes(r));
+      const xs = [...strFromU8(e["3D/3dmodel.model"]).matchAll(/<item\b[^>]*transform="([^"]+)"/g)].map((m) => +m[1].split(" ")[9]);
+      if (xs.some((x) => x > 160)) throw new Error(`the converter left parts off the A1 mini: x ${xs.join(", ")}`);
+      return { bytes: await blobBytes(r), expectTools: 2 };
+    },
+    check: (gcode, fail) => bambuModel(gcode, "Bambu Lab A1 mini", fail),
+  },
+  // No multi-plate Bambu case: Bambu Studio 2.9's CLI throws std::out_of_range slicing plate 2 of any
+  // hand-built two-plate project, converted or not (A1 → A1 included), so it cannot tell us anything.
+  // Real two-plate files slice plate 2 on the A1 mini; convert.test pins where each plate's parts go.
   {
     // #161: the U1's nozzle ceiling is 300 °C (Snapmaker's own PA-CF preset goes to 300 and defaults to
     // 290), not the ABS reference's 280. A PA-CF project at 290 °C must print at 290.
@@ -832,16 +956,29 @@ function checkPla(gcode, used, fail) {
   for (const s of beds) if (s < PLA.bed[0] || s > PLA.bed[1]) once(`bed M140/M190 S${s} is outside PLA ${PLA.bed[0]}–${PLA.bed[1]}`);
 }
 
+/**
+ * The G-code was sliced for this Bambu printer (its own header, not the source's), with the printer's
+ * own start script (Bambu's "machine:" banner) and the fixture's PLA: 220 °C nozzle, 55 °C High Temp
+ * Plate. (Not checkPla: Bambu's start script heats to 140–250 °C to clean the nozzle, by design.)
+ */
+function bambuModel(gcode, want, fail) {
+  const got = gcodeConfig(gcode, "printer_model");
+  if (got !== want) fail(`printer_model ${got ?? "(none)"}, expected ${want}`);
+  if (!/^;=+ machine: /m.test(gcode)) fail("no Bambu start script (the printer preset's G-code did not load)");
+  if (!/^M10[49] .*S220\b/m.test(gcode)) fail("the nozzle never heats to the fixture's 220 °C");
+  if (!/^M1[49]0 S55\b/m.test(gcode)) fail("the bed never heats to the High Temp Plate's 55 °C");
+}
+
 async function runCase(c) {
   const dir = join(OUT, c.name);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const failures = [];
   const fail = (m) => failures.push(m);
-  const bin = c.slicer === "orca" ? ORCA : PRUSA;
+  const bin = c.slicer === "orca" ? ORCA : c.slicer === "bambu" ? BAMBU : PRUSA;
   if (!bin) {
-    const msg = `${c.slicer === "orca" ? "Snapmaker Orca (ORCA_BIN)" : "PrusaSlicer (PRUSA_BIN)"} not found`;
-    return SKIP_MISSING ? { c, skipped: msg, failures } : { c, failures: [msg] };
+    const msg = `${c.slicer === "orca" ? "Snapmaker Orca (ORCA_BIN)" : c.slicer === "bambu" ? "Bambu Studio (BAMBU_BIN)" : "PrusaSlicer (PRUSA_BIN)"} not found`;
+    return SKIP_MISSING || c.slicer === "bambu" ? { c, skipped: msg, failures } : { c, failures: [msg] };
   }
 
   let built;
@@ -853,7 +990,7 @@ async function runCase(c) {
   const input = join(dir, `${c.name}.3mf`);
   writeFileSync(input, built.bytes);
 
-  const sliced = c.slicer === "orca" ? sliceOrca(input, dir) : slicePrusa(input, dir);
+  const sliced = c.slicer === "orca" ? sliceOrca(input, dir) : c.slicer === "bambu" ? sliceBambu(input, dir, c.plate) : slicePrusa(input, dir);
   writeFileSync(join(dir, "slicer.log"), sliced.log);
   if (sliced.status !== 0) fail(`slicer exited ${sliced.status}`);
   const errLine = sliced.log.split("\n").find((l) => SLICER_ERRORS.test(l));
@@ -864,6 +1001,8 @@ async function runCase(c) {
     fail(`no G-code at ${sliced.gcodePath}`);
   } else {
     used = toolsUsed(sliced.gcode);
+    // Bambu's own start script selects T1000 (and T255) for its calibration moves: not print tools.
+    if (c.slicer === "bambu") used = used.filter((t) => t < 255);
     if (used.length !== built.expectTools) fail(`tools used: ${used.map((t) => `T${t}`).join(" ") || "none"} (${used.length}), expected ${built.expectTools}`);
     if (c.pla) checkPla(sliced.gcode, used, fail);
     c.check?.(sliced.gcode, fail);
@@ -932,6 +1071,7 @@ const versions = [];
 if (ORCA) versions.push(`Snapmaker Orca: ${ORCA}`);
 if (PRUSA) versions.push(`PrusaSlicer:    ${PRUSA}`);
 if (UPSTREAM_ORCA) versions.push(`OrcaSlicer:     ${UPSTREAM_ORCA} (every Orca case must slice here too)`);
+if (BAMBU) versions.push(`Bambu Studio:   ${BAMBU}`);
 console.log(versions.join("\n") || "no slicers found");
 console.log(`output: ${OUT}\n`);
 rmSync(join(OUT, "failed"), { recursive: true, force: true });

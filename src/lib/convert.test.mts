@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
-import { plateColumns, cleanThreeMF, analyzeThreeMF, convertWarnings, warningTextEn, filamentPresetId, reduceColors, subsetThreeMF, reassignPlates, detectProfile, safeUnzip, ThreeMFError, textEntryTooLarge, MAX_TEXT_ENTRY, type Analysis } from "./convert.ts";
+import { plateColumns, fitLayoutToBed, cleanThreeMF, analyzeThreeMF, convertWarnings, warningTextEn, filamentPresetId, reduceColors, subsetThreeMF, reassignPlates, detectProfile, safeUnzip, ThreeMFError, textEntryTooLarge, MAX_TEXT_ENTRY, type Analysis } from "./convert.ts";
 import { readFile } from "node:fs/promises";
 import { remapPaintCode, dominantState, encodeSolidPaint } from "./paint.ts";
 import { U1, u1NozzleVariant, type Machine } from "./targets.ts";
@@ -1889,4 +1889,83 @@ test("stamp mode keeps each slot's MATERIAL range; preserve declares the U1 enve
   assert.deepEqual([(st.nozzle_temperature_range_low as string[])[0], (st.nozzle_temperature_range_high as string[])[0]], ["190", "240"], "PLA's own range");
   const pr = await cfgOf((await cleanThreeMF(f, "u1", { mode: "preserve" })).blob);
   assert.deepEqual([(pr.nozzle_temperature_range_low as string[])[0], (pr.nozzle_temperature_range_high as string[])[0]], ["190", "300"]);
+});
+
+// ---------- a retarget onto a smaller bed ----------
+// A 256 mm A1 layout sent to the 180 mm A1 mini kept its placements: Bambu Studio 2.9.2 refused it
+// ("Found Object … partly inside", the Business Card file), and its prime tower stayed at y = 220.7,
+// off the bed, so the A1 mini's G-code check failed (error_code 4, AutoFeeder). 2026-12-01.
+async function retargeted(f: File, target: string) {
+  const r = await cleanThreeMF(f, target as never);
+  const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
+  const t = [...strFromU8(e["3D/3dmodel.model"]).matchAll(/<item\b[^>]*transform="([^"]+)"/g)].map((m) => m[1].split(" ").map(Number));
+  return { t, cfg: JSON.parse(strFromU8(e["Metadata/project_settings.config"])) as Record<string, unknown> };
+}
+const offMini = (cfg: Record<string, unknown> = {}) =>
+  file3mf({
+    "Metadata/project_settings.config": project(cfg),
+    // Two 100×40 parts at x 150..250: on the A1's 256 mm bed, off the A1 mini's 180.
+    "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 150 100 0"/><item objectid="1" transform="1 0 0 0 1 0 0 0 1 150 150 0"/>`),
+  });
+test("retarget to a smaller bed: an arrangement off the A1 mini's 180 mm bed moves as one block to its centre", async () => {
+  const { t, cfg } = await retargeted(offMini(), "bambu-a1-mini");
+  assert.deepEqual(cfg.printable_area, ["0x0", "180x0", "180x180", "0x180"]);
+  // Block x 150..250 × y 100..190 → centred on 90,90: x 40..140, y 45..135.
+  assert.deepEqual([t[0][9], t[0][10], t[1][9], t[1][10]], [40, 45, 40, 95]);
+});
+test("retarget to a same-size bed (A1 → X1C, 256 mm) leaves the author's layout alone", async () => {
+  const { t } = await retargeted(offMini(), "bambu-x1c");
+  assert.deepEqual([t[0][9], t[0][10], t[1][9], t[1][10]], [150, 100, 150, 150]);
+});
+test("retarget to a smaller bed: parts that cannot fit (200 mm) are left where they are and reported", () => {
+  const main = bigModel(`<item objectid="1" transform="2 0 0 0 2 0 0 0 1 20 20 0"/>`);
+  const e = { "3D/3dmodel.model": strToU8(main) };
+  const fit = fitLayoutToBed(e, main, null, ["0x0", "256x0", "256x256", "0x256"], ["0x0", "180x0", "180x180", "0x180"]);
+  assert.equal(fit.shifts.size, 0);
+  assert.deepEqual(fit.unfit, [1]);
+});
+test("retarget to a smaller bed, multi-plate: a part on plate 2 lands on plate 2 of the A1 mini", async () => {
+  // Plate 2 starts at 256 × 1.2 = 307.2 on the A1; local x 150..250 is off a 180 mm plate. On the
+  // A1 mini plate 2 starts at 216, and the part is centred on it: local x 40.
+  const f = file3mf({
+    "Metadata/project_settings.config": project(),
+    "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 20 20 0"/><item objectid="2" transform="1 0 0 0 1 0 0 0 1 ${307.2 + 150} 100 0"/>`).replace("</resources>", `<object id="2"><mesh>${BIG}</mesh></object></resources>`),
+    "Metadata/model_settings.config": `<config><plate><metadata key="plater_id" value="1"/><model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance></plate><plate><metadata key="plater_id" value="2"/><model_instance><metadata key="object_id" value="2"/><metadata key="instance_id" value="0"/></model_instance></plate></config>`,
+  });
+  const { t } = await retargeted(f, "bambu-a1-mini");
+  assert.deepEqual([t[0][9], t[0][10]], [20, 20], "plate 1's part was already on the bed");
+  assert.ok(Math.abs(t[1][9] - (216 + 40)) < 1e-6, `plate 2 part at ${t[1][9]}, want 256`);
+  assert.ok(Math.abs(t[1][10] - 70) < 1e-6, `y centred: ${t[1][10]}`);
+});
+test("retarget to a smaller bed: the prime tower moves with its plate's parts when they fit together", async () => {
+  // Parts x 60..160 × y 180..220 and the tower at 15,220 (36 mm, padded 8 for brim and skirt: 7..59 ×
+  // 212..264): together 153 × 84, centred on the 180 mm bed, so moved by (+6.5, -132). The tower keeps
+  // its place beside the parts (45 mm left, 40 mm behind).
+  const f = file3mf({
+    "Metadata/project_settings.config": project({ wipe_tower_x: ["15"], wipe_tower_y: ["220"], prime_tower_width: "35", enable_prime_tower: "1" }),
+    "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 60 180 0"/>`),
+  });
+  const { t, cfg } = await retargeted(f, "bambu-a1-mini");
+  assert.deepEqual([t[0][9], t[0][10]], [66.5, 48]);
+  assert.deepEqual([cfg.wipe_tower_x, cfg.wipe_tower_y], [["21.5"], ["88"]]);
+});
+test("retarget to a smaller bed: a tower that cannot travel with the parts goes to a corner clear of them", async () => {
+  // Parts on the A1 mini bed already (60..160 × 60..100); the tower at y 220 is off it. Bambu's own
+  // default corner (back-left), 8 mm in for the brim and skirt, is clear of the parts: x 8,
+  // y 180 − 36 − 8 = 136.
+  const f = file3mf({
+    "Metadata/project_settings.config": project({ wipe_tower_x: ["15"], wipe_tower_y: ["220"], prime_tower_width: "35" }),
+    "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 60 60 0"/>`),
+  });
+  const { t, cfg } = await retargeted(f, "bambu-a1-mini");
+  assert.deepEqual([t[0][9], t[0][10]], [60, 60]);
+  assert.deepEqual([cfg.wipe_tower_x, cfg.wipe_tower_y], [["8"], ["136"]]);
+});
+test("retarget: a tower that is off (enable_prime_tower 0) is not moved", async () => {
+  const { cfg } = await retargeted(offMini({ wipe_tower_x: ["15"], wipe_tower_y: ["220"], enable_prime_tower: "0" }), "bambu-a1-mini");
+  assert.deepEqual([cfg.wipe_tower_x, cfg.wipe_tower_y], [["15"], ["220"]]);
+});
+test("fit warnings name the printer and its bed (the extension's English text too)", () => {
+  const w = { level: "warn" as const, key: "warnTooBig", params: { x: 200, y: 10, z: 10, printer: "Bambu Lab A1 mini", bedX: 180, bedY: 180, maxZ: 180 } };
+  assert.match(warningTextEn(w), /Bambu Lab A1 mini's 180×180×180 mm/);
 });
