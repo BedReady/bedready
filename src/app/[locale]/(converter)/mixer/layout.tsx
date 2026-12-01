@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { alternates } from "@/lib/seo";
 import AppJsonLd from "@/components/AppJsonLd";
+import RouteMessages from "@/components/RouteMessages";
 
 // The mixer page is a client component and can't export metadata itself, so its title/description live
 // here (this layout is server-rendered).
@@ -23,9 +24,9 @@ export async function generateMetadata({
 export default async function MixerLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
-    <>
+    <RouteMessages namespaces={["mixer"]}>
       <AppJsonLd locale={locale} namespace="mixer" path="/mixer" />
       {children}
-    </>
+    </RouteMessages>
   );
 }

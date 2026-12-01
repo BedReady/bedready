@@ -10,7 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
-import { CLIENT_NAMESPACES, pickClientMessages } from "./client-messages.ts";
+import { CLIENT_NAMESPACES, SHARED_NAMESPACES, pickClientMessages } from "./client-messages.ts";
 
 const SRC = "src";
 
@@ -75,7 +75,7 @@ test("every namespace a client component uses is sent to the client, and nothing
 test("every listed namespace exists in the catalogue", () => {
   const en = JSON.parse(readFileSync("messages/en.json", "utf8"));
   for (const ns of CLIENT_NAMESPACES) assert.ok(ns in en, ns);
-  const picked = pickClientMessages(en);
+  const picked = pickClientMessages(en, CLIENT_NAMESPACES); // a route asking for all of them
   assert.deepEqual(Object.keys(picked).sort(), [...CLIENT_NAMESPACES].sort());
   // The point of the exercise: a fraction of the catalogue, not all of it.
   assert.ok(JSON.stringify(picked).length < JSON.stringify(en).length * 0.6);
@@ -85,4 +85,67 @@ test("the locale layout passes the picked messages to the provider", () => {
   const src = readFileSync("src/app/[locale]/layout.tsx", "utf8");
   assert.match(src, /pickClientMessages\(await getMessages\(\)\)/);
   assert.match(src, /<NextIntlClientProvider messages=\{messages\}>/);
+});
+
+// ── PER ROUTE ────────────────────────────────────────────────────────────────────────────────────
+// The site layout sends only SHARED_NAMESPACES; a route adds its own with <RouteMessages namespaces>
+// in its layout. For every page, error and not-found file: each namespace its client import graph
+// reads is sent by the shared set or by a RouteMessages in a layout on its path. Otherwise next-intl
+// renders raw keys on that page in production.
+const APP = "src/app/[locale]";
+
+/** Namespaces read by client code reachable from an entry (server files are walked, not counted). */
+function clientNamespacesFrom(entry: string): Set<string> {
+  const ns = new Set<string>();
+  const seen = new Set<string>();
+  const queue: [string, boolean][] = [[entry, false]];
+  while (queue.length) {
+    const [f, inClient] = queue.pop()!;
+    const key = `${resolve(f)}|${inClient}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const src = readFileSync(f, "utf8");
+    const client = inClient || /^\s*["']use client["']/.test(src);
+    if (client) for (const m of src.matchAll(/useTranslations\(\s*["']([A-Za-z]+)/g)) ns.add(m[1]);
+    for (const m of src.matchAll(/(?:import|export)\s[^;]*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
+      const r = resolveImport(f, m[1] ?? m[2]);
+      if (r) queue.push([r, client]);
+    }
+  }
+  return ns;
+}
+
+/** Namespaces the layouts from [locale] down to `dir` send: the shared set plus every RouteMessages. */
+function providedAt(dir: string): Set<string> {
+  const out = new Set<string>(SHARED_NAMESPACES);
+  let d = resolve(dir);
+  const top = resolve(APP);
+  for (;;) {
+    const layout = join(d, "layout.tsx");
+    if (existsSync(layout)) {
+      for (const m of readFileSync(layout, "utf8").matchAll(/<RouteMessages\s+namespaces=\{\[([^\]]*)\]\}/g)) {
+        for (const n of m[1].matchAll(/["']([A-Za-z]+)["']/g)) out.add(n[1]);
+      }
+    }
+    if (d === top || !d.startsWith(top)) break;
+    d = dirname(d);
+  }
+  return out;
+}
+
+test("every page gets the client messages its components read, from the site layout or its own", () => {
+  const entries = walk(APP).filter((f) => /\/(page|error|not-found|layout)\.tsx$/.test(f));
+  assert.ok(entries.length > 20, `found ${entries.length} entries`);
+  const missing: string[] = [];
+  for (const f of entries) {
+    const have = providedAt(dirname(f));
+    for (const ns of clientNamespacesFrom(f)) if (!have.has(ns)) missing.push(`${f}: "${ns}"`);
+  }
+  assert.deepEqual(missing, [], "a page reads a namespace no layout on its path sends");
+});
+
+test("the site layout sends only the shared namespaces (the converter's strings stay on its pages)", () => {
+  const all = Object.fromEntries(CLIENT_NAMESPACES.map((n) => [n, { k: n }]));
+  assert.deepEqual(Object.keys(pickClientMessages(all)).sort(), [...SHARED_NAMESPACES].sort());
+  assert.ok(!SHARED_NAMESPACES.includes("convert" as never), "convert is 29 KB: per route only");
 });
