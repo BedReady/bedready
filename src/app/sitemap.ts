@@ -3,6 +3,7 @@ import { orcaBrands, orcaMaterials, indexedOrcaCombos } from "@/lib/orca-filamen
 import { CONVERTER_ORIGIN, CONVERTER_ROUTES } from "@/lib/origin";
 import { GUIDES } from "@/lib/guides";
 import { ENGLISH_ONLY_ROUTES } from "@/lib/english-only";
+import { WHATS_NEW, type WhatsNewArea } from "@/lib/whats-new";
 
 /**
  * The converter's sitemap.
@@ -47,13 +48,41 @@ function alts(path: string): MetadataRoute.Sitemap[number]["alternates"] {
 }
 
 /**
- * `translated: false` for a page that is English at every prefix: no alternates, matching its
- * canonicalOnly() metadata. The guides and filament pages were listed with seven hreflang
- * alternates while the pages themselves canonicalised to English, and the two contradicted
- * each other (Nov 2026 review).
+ * When a page last changed, from the What's new log: every user-visible PR must add an entry
+ * (scripts/check-whats-new.mjs), so an area's newest entry is when its pages last changed. A route
+ * with no area here (the guides, the filament pages) gets no <lastmod> rather than a guessed one:
+ * a lastmod that is merely the build time teaches crawlers to ignore it.
  */
-function entry(path: string, priority: number, changeFrequency: "weekly" | "monthly", translated = true): MetadataRoute.Sitemap[number] {
-  return { url: `${BASE}${path}`, changeFrequency, priority, ...(translated ? { alternates: alts(path) } : {}) };
+const ROUTE_AREA: Record<string, WhatsNewArea | "any"> = {
+  convert: "converter", "compare-u1-converters": "converter", "compare-multicolor-printers": "converter",
+  "bambu-to-snapmaker-u1": "converter", "creality-to-snapmaker-u1": "converter", "makerworld-to-snapmaker-u1": "converter",
+  "printables-to-snapmaker-u1": "converter", "prusaslicer-to-snapmaker-u1": "converter",
+  "u1-to-bambu": "converter", "u1-to-creality": "converter", "u1-to-prusa": "converter", stickers: "converter",
+  image: "image", "image/lithophane": "image", mixer: "image", calibrate: "image",
+  extension: "extension",
+  changes: "any", features: "any",
+};
+function lastChanged(route: string): Date | undefined {
+  const area = ROUTE_AREA[route];
+  if (!area) return undefined;
+  const dates = WHATS_NEW.filter((e) => area === "any" || e.area === area).map((e) => e.date).sort();
+  return dates.length ? new Date(`${dates[dates.length - 1]}T00:00:00Z`) : undefined;
+}
+
+/**
+ * One sitemap entry per URL. A translated page is listed once per language (English at the bare
+ * path, every other locale at /<loc>/…), each with the full set of hreflang alternates: listing only
+ * the English URL with alternates left the /ar, /de … versions without an entry of their own (Dec
+ * 2026 audit). `translated: false` for a page that is English at every prefix: one entry, no
+ * alternates, matching its canonicalOnly() metadata (the guides and filament pages were listed with
+ * seven alternates while the pages canonicalised to English, Nov 2026 review).
+ */
+function entries(path: string, priority: number, changeFrequency: "weekly" | "monthly", translated = true, route = path.slice(1)): MetadataRoute.Sitemap {
+  const lastModified = lastChanged(route);
+  const base = { changeFrequency, priority, ...(lastModified ? { lastModified } : {}) };
+  if (!translated) return [{ url: `${BASE}${path}`, ...base }];
+  const alternates = alts(path);
+  return [`${BASE}${path}`, ...LOCALES.map((l) => `${BASE}/${l}${path}`)].map((url) => ({ url, ...base, alternates }));
 }
 
 /** Translated tool pages below a top-level converter route (see `nested` below). */
@@ -62,22 +91,22 @@ const NESTED_TOOL_ROUTES = ["image/lithophane"] as const;
 const englishOnly = new Set<string>(ENGLISH_ONLY_ROUTES);
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = CONVERTER_ROUTES.map((r) =>
-    entry(`/${r}`, PRIORITY[r] ?? 0.8, r === "orca-filaments" || r === "guides" ? "weekly" : "monthly", !englishOnly.has(r)),
+  const routes = CONVERTER_ROUTES.flatMap((r) =>
+    entries(`/${r}`, PRIORITY[r] ?? 0.8, r === "orca-filaments" || r === "guides" ? "weekly" : "monthly", !englishOnly.has(r)),
   );
 
   // Tools nested under a converter route. CONVERTER_ROUTES lists the route group's top-level
   // directories only, so a page one level down is listed here or not at all.
-  const nested = NESTED_TOOL_ROUTES.map((r) => entry(`/${r}`, 0.7, "monthly"));
+  const nested = NESTED_TOOL_ROUTES.flatMap((r) => entries(`/${r}`, 0.7, "monthly"));
 
-  const guidePages = GUIDES.map((g) => entry(`/guides/${g.slug}`, 0.7, "monthly", false));
+  const guidePages = GUIDES.flatMap((g) => entries(`/guides/${g.slug}`, 0.7, "monthly", false));
 
   // The filament pages are the long tail: brand, material, and every brand×material combination
   // with enough profiles to index. Thin combos are noindex and so not listed (isThinCombo()).
   const filaments = [
-    ...orcaBrands().map((b) => entry(`/orca-filaments/${b.slug}`, 0.6, "monthly", false)),
-    ...orcaMaterials().map((m) => entry(`/orca-filaments/${m.slug}`, 0.6, "monthly", false)),
-    ...indexedOrcaCombos().map((c) => entry(`/orca-filaments/${c.slug}`, 0.5, "monthly", false)),
+    ...orcaBrands().flatMap((b) => entries(`/orca-filaments/${b.slug}`, 0.6, "monthly", false)),
+    ...orcaMaterials().flatMap((m) => entries(`/orca-filaments/${m.slug}`, 0.6, "monthly", false)),
+    ...indexedOrcaCombos().flatMap((c) => entries(`/orca-filaments/${c.slug}`, 0.5, "monthly", false)),
   ];
 
   return [...routes, ...nested, ...guidePages, ...filaments];
