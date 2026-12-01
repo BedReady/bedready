@@ -511,18 +511,24 @@ test("value-clamp: speed above U1 ceiling is capped + reported", async () => {
   assert.ok(r.diff?.clamped.some((x) => x.key === "outer_wall_speed" && x.to === "200"));
 });
 test("temp-clamp: nozzle temp above the U1 range ceiling is capped + reported", async () => {
-  // An ABS/PC project off a hotter machine. Preserve mode used to carry 300 °C straight into a file
-  // claiming to be U1-ready; the cap is the profile's declared range ceiling (280), not the
-  // reference's own nozzle_temperature (270, which is just the reference filament's value).
+  // A project off a hotter machine. Preserve mode used to carry 320 °C straight into a file claiming
+  // to be U1-ready; the cap is the U1's ceiling as Snapmaker's own presets declare it (PA-CF: 300),
+  // not the reference's own nozzle_temperature (270, just the reference filament's value).
   const f = file3mf({
-    "Metadata/project_settings.config": project({ nozzle_temperature: ["300", "300"], nozzle_temperature_initial_layer: ["300", "300"] }),
+    "Metadata/project_settings.config": project({ nozzle_temperature: ["320", "320"], nozzle_temperature_initial_layer: ["320", "320"] }),
     "3D/3dmodel.model": model(),
   });
   const r = await cleanThreeMF(f, "u1", { mode: "preserve" });
   const c = await cfgOf(r.blob);
-  assert.deepEqual(c.nozzle_temperature, ["280", "280", "280", "280"]);
-  assert.deepEqual(c.nozzle_temperature_initial_layer, ["280", "280", "280", "280"]);
-  assert.ok(r.diff?.clamped.some((x) => x.key === "nozzle_temperature" && x.to === "280"));
+  assert.deepEqual(c.nozzle_temperature, ["300", "300", "300", "300"]);
+  assert.deepEqual(c.nozzle_temperature_initial_layer, ["300", "300", "300", "300"]);
+  assert.ok(r.diff?.clamped.some((x) => x.key === "nozzle_temperature" && x.to === "300"));
+});
+test("temp-clamp: Snapmaker's own PA-CF default (290 °C) is not cut to the ABS reference's 280", async () => {
+  const f = file3mf({ "Metadata/project_settings.config": project({ nozzle_temperature: ["290", "290"], filament_type: ["PA-CF", "PA-CF"] }), "3D/3dmodel.model": model() });
+  const r = await cleanThreeMF(f, "u1", { mode: "preserve" });
+  assert.deepEqual((await cfgOf(r.blob)).nozzle_temperature, ["290", "290", "290", "290"]);
+  assert.equal(r.diff?.clamped.some((x) => x.key === "nozzle_temperature"), false);
 });
 test("temp-clamp: an in-range temp is preserved, not normalised to the reference", async () => {
   // 275 is above the reference's own nozzle_temperature (270) but inside the declared range (280),
@@ -547,8 +553,10 @@ test("declared nozzle range describes the U1, not the source machine", async () 
     "3D/3dmodel.model": model(),
   });
   const c = await cfgOf((await cleanThreeMF(f, "u1", { mode: "preserve" })).blob);
-  assert.deepEqual(c.nozzle_temperature_range_high, ["280", "280", "280", "280"]);
-  assert.deepEqual(c.nozzle_temperature_range_low, ["240", "240", "240", "240"]);
+  // The U1's envelope across Snapmaker's own presets (PLA floor 190, PA-CF ceiling 300), not the ABS
+  // reference's 240–280 and not the source machine's.
+  assert.deepEqual(c.nozzle_temperature_range_high, ["300", "300", "300", "300"]);
+  assert.deepEqual(c.nozzle_temperature_range_low, ["190", "190", "190", "190"]);
 });
 test("clamp skips a 0 reference (auto sentinel, not a ceiling)", async () => {
   // overhang_1_4_speed U1 ref is 0 → a real source value must NOT be clamped to 0
@@ -1873,4 +1881,12 @@ test("tallyPaintUsage: each object's triangles use that object's own vertices", 
   const o = (id: number, s: number, paint: string) => `<object id="${id}" type="model"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="${s}" y="0" z="0"/><vertex x="0" y="${s}" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2" paint_color="${paint}"/></triangles></mesh></object>`;
   const xml = `<?xml version="1.0"?><model><resources>${o(1, 1, "4")}${o(2, 100, "8")}</resources><build><item objectid="1"/><item objectid="2"/></build></model>`;
   assert.deepEqual(tallyPaintUsage({ "3D/3dmodel.model": strToU8(xml) }, 2).map((x) => Math.round(x * 10) / 10), [0.5, 5000]);
+});
+
+test("stamp mode keeps each slot's MATERIAL range; preserve declares the U1 envelope", async () => {
+  const f = file3mf({ "Metadata/project_settings.config": project(), "3D/3dmodel.model": model() });
+  const st = await cfgOf((await cleanThreeMF(f, "u1", { mode: "stamp" })).blob);
+  assert.deepEqual([(st.nozzle_temperature_range_low as string[])[0], (st.nozzle_temperature_range_high as string[])[0]], ["190", "240"], "PLA's own range");
+  const pr = await cfgOf((await cleanThreeMF(f, "u1", { mode: "preserve" })).blob);
+  assert.deepEqual([(pr.nozzle_temperature_range_low as string[])[0], (pr.nozzle_temperature_range_high as string[])[0]], ["190", "300"]);
 });
