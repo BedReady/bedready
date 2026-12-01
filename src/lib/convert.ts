@@ -752,7 +752,8 @@ function applySourceProcess(cfg: Record<string, unknown>, src: SourceProcess): s
       const i = slotSrc[s];
       const v = i >= 0 ? num(vals[i] ?? null) : null;
       if (!v || +v <= 0) continue;
-      const hi = ok.startsWith("nozzle") ? parseFloat(String((cfg.nozzle_temperature_range_high as unknown[] | undefined)?.[s] ?? "")) : NaN;
+      // The U1's ceiling, not the slot's material range: a PrusaSlicer PLA at 250 °C was cut to 240.
+      const hi = ok.startsWith("nozzle") ? U1_NOZZLE_ENVELOPE.high : NaN;
       const val = Number.isFinite(hi) && +v > hi ? String(hi) : v;
       if (String(arr[s]) === val) continue;
       arr[s] = val;
@@ -877,6 +878,9 @@ function buildU1Config(colors: string[], types: string[], hasVLH = false, diff?:
   if (source && isU1Reference(machine)) {
     const keys = applySourceProcess(cfg as Record<string, unknown>, source);
     if (diff) diff.sourceProcess = keys;
+    // The creator's temperatures are kept (up to the U1 ceiling), so declare the U1's envelope as each
+    // slot's range, as preserve does: a material's narrow range would put a kept 250 °C PLA outside it.
+    applyNozzleEnvelope(cfg as Record<string, unknown>);
   }
   if (hasVLH) applyVlhGuard(cfg as Record<string, unknown>, diff);
   fitFlushMatrix(cfg as Record<string, unknown>, machine.profile as Record<string, unknown>, []);
@@ -1039,6 +1043,29 @@ const U1_CLAMP_KEYS = new Set([
 //
 // Deliberately no LOWER clamp: `nozzle_temperature_range_low` (240) is likewise filament-specific,
 // and a source printing PLA at 190 °C is correct, not out of range.
+// What the U1's nozzle can do, as Snapmaker's own presets declare it: the lowest range floor and the
+// highest range ceiling across the reference profile and every U1 material preset (PLA 190…PA-CF 300).
+// The reference alone says 240–280 because its slots are Generic ABS, so it clamped Snapmaker's own
+// PA-CF default (290 °C) to 280, and wrote 240–280 as the declared range of a PLA slot (2026-12-01).
+// Preserve and Full Spectrum write this envelope as each slot's declared range (the creator's preserved
+// temperature then always sits inside it), and every nozzle clamp caps at its ceiling.
+export const U1_NOZZLE_ENVELOPE: { low: number; high: number } = (() => {
+  const ref = U1.profile as Record<string, unknown>;
+  const lows = [parseFloat(String((ref.nozzle_temperature_range_low as unknown[] | undefined)?.[0] ?? "NaN"))];
+  const highs = [parseFloat(String((ref.nozzle_temperature_range_high as unknown[] | undefined)?.[0] ?? "NaN"))];
+  for (const p of Object.values(U1_FILAMENT_PRESETS)) {
+    lows.push(parseFloat(p.nozzle_temperature_range_low ?? "NaN"));
+    highs.push(parseFloat(p.nozzle_temperature_range_high ?? "NaN"));
+  }
+  return { low: Math.min(...lows.filter(Number.isFinite)), high: Math.max(...highs.filter(Number.isFinite)) };
+})();
+/** Set each slot's declared nozzle range to the U1 envelope. */
+function applyNozzleEnvelope(out: Record<string, unknown>): void {
+  const n = Array.isArray(out.filament_colour) ? (out.filament_colour as unknown[]).length : 0;
+  if (!n) return;
+  out.nozzle_temperature_range_low = Array.from({ length: n }, () => String(U1_NOZZLE_ENVELOPE.low));
+  out.nozzle_temperature_range_high = Array.from({ length: n }, () => String(U1_NOZZLE_ENVELOPE.high));
+}
 const U1_CLAMP_AGAINST: Record<string, string> = {
   nozzle_temperature: "nozzle_temperature_range_high",
   nozzle_temperature_initial_layer: "nozzle_temperature_range_high",
@@ -1709,7 +1736,7 @@ function applyU1Safety(out: Record<string, unknown>, u1: Record<string, unknown>
     const ceilKey = U1_CLAMP_AGAINST[k] ?? k;
     if (!(k in out) || !(ceilKey in u1)) continue;
     const prevVal = out[k], prev = JSON.stringify(prevVal);
-    out[k] = mapVal(out[k], u1[ceilKey], clampNum);
+    out[k] = mapVal(out[k], k in U1_CLAMP_AGAINST ? String(U1_NOZZLE_ENVELOPE.high) : u1[ceilKey], clampNum);
     if (diff && changed(prev, k)) diff.clamped.push({ key: k, from: String(maxNum(prevVal)), to: String(maxNum(out[k])) });
   }
   // Stop Orca silently replacing our preserved settings with a same-named library profile.
@@ -1908,6 +1935,7 @@ function buildPreservedConfig(
   applyU1Safety(out, u1, diff);
   applyNozzleFit(out, src, u1, diff);
   if (hasVLH) applyVlhGuard(out, diff);
+  applyNozzleEnvelope(out);
   fitFlushMatrix(out, u1, sources, src);
   // Last: the declared differences are measured against the final values.
   if (brand === "source" && isU1Reference(machine)) {
@@ -1987,6 +2015,7 @@ function buildFullSpectrumConfig(
   applyU1Safety(out, u1, diff);
   applyNozzleFit(out, src, u1, diff);
   if (hasVLH) applyVlhGuard(out, diff);
+  applyNozzleEnvelope(out);
   fitFlushMatrix(out, u1, keptOld, src);
   // Last: the declared differences are measured against the final values.
   if (brand === "source" && isU1Reference(machine)) {
