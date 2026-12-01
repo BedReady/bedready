@@ -263,7 +263,7 @@ const PRUSA_VOLUME_TYPE: Record<string, string> = {
 /** What the PrusaSlicer project could not carry over, for the user to be told. */
 export type PrusaUntranslated = "per_height_colors" | "height_ranges" | "part_settings";
 
-type PartInfo = { subtype: string; name: string; extruder?: number; settings: boolean };
+type PartInfo = { subtype: string; name: string; extruder?: number; settings: boolean; text?: Record<string, string> };
 
 /** model_settings.config parts by "objectId/partId": kind, name, extruder, and whether it sets anything else. */
 function readParts(entries: Record<string, Uint8Array>): Map<string, PartInfo> {
@@ -276,11 +276,15 @@ function readParts(entries: Record<string, Uint8Array>): Map<string, PartInfo> {
       const subtype = /subtype="([^"]+)"/.exec(pm[2])?.[1] ?? "normal_part";
       const meta = [...pm[3].matchAll(/<metadata key="([^"]+)" value="([^"]*)"/g)];
       const ext = meta.find((m) => m[1] === "extruder")?.[2];
+      // Bambu keeps a text part's parameters as <text_info …/> on the part (see convert.ts addOrcaEditableText).
+      const ti = /<text_info\b([^>]*?)\/?>/.exec(pm[3])?.[1];
+      const text = ti ? Object.fromEntries([...ti.matchAll(/([\w:]+)="([^"]*)"/g)].map((m) => [m[1], m[2]])) : undefined;
       parts.set(`${om[1]}/${pm[1]}`, {
         subtype,
         name: meta.find((m) => m[1] === "name")?.[2] ?? "",
         extruder: ext ? parseInt(ext, 10) : undefined,
         settings: meta.some((m) => !IDENTITY.test(m[1])),
+        text: text && text.text != null ? text : undefined,
       });
     }
   }
@@ -294,6 +298,62 @@ const xmlAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").
 function transformPoint(t: number[] | null, x: number, y: number, z: number): [number, number, number] {
   if (!t) return [x, y, z];
   return [x * t[0] + y * t[3] + z * t[6] + t[9], x * t[1] + y * t[4] + z * t[7] + t[10], x * t[2] + y * t[5] + z * t[8] + t[11]];
+}
+
+// ---------- editable text (Bambu text_info → PrusaSlicer's slic3rpe:text) ----------
+// PrusaSlicer keeps a text volume editable when its Slic3r_PE_model.config <volume> carries the volume's
+// matrix and the pair <slic3rpe:shape …/> <slic3rpe:text …/> (Format/3mf.cpp, version_2.9.0:
+// TextConfigurationSerialization::to_xml, to_xml(EmbossShape)). The vertices are baked, so on load it
+// takes the volume's mesh back through the inverse of `matrix`. The shape's `transform` is the "fix of
+// baked transformation", create_fix(): matrix⁻¹ · translate(centre of the mesh's bounding box after the
+// matrix). Bambu's text_info maps the way convert.ts orcaTextPair maps it for Orca targets.
+
+/** A 3MF 3×4 transform ("m00 m01 m02 m10 … m32", p' = p·M) as PrusaSlicer's row-major 4×4 matrix string. */
+export function prusaMatrix(t: number[] | null): string {
+  const m = t ?? [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+  // Column-vector form A: A(r, c) = m[3c + r] for c < 3, A(r, 3) = m[9 + r].
+  const rows = [0, 1, 2].map((r) => [m[r], m[3 + r], m[6 + r], m[9 + r]]);
+  return [...rows.flat(), 0, 0, 0, 1].map((v) => String(+v.toFixed(9))).join(" ");
+}
+
+/** create_fix(): (M⁻¹ · translate(centre)) in the 3MF 12-number form PrusaSlicer reads back. */
+export function prusaTextFix(t: number[] | null, centre: [number, number, number]): string {
+  const m = t ?? [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+  // Column-vector A = [R | t], R(r, c) = m[3c + r].
+  const R = [0, 1, 2].map((r) => [m[r], m[3 + r], m[6 + r]]);
+  const tv = [m[9], m[10], m[11]];
+  const det = R[0][0] * (R[1][1] * R[2][2] - R[1][2] * R[2][1]) - R[0][1] * (R[1][0] * R[2][2] - R[1][2] * R[2][0]) + R[0][2] * (R[1][0] * R[2][1] - R[1][1] * R[2][0]);
+  const inv = [
+    [(R[1][1] * R[2][2] - R[1][2] * R[2][1]) / det, (R[0][2] * R[2][1] - R[0][1] * R[2][2]) / det, (R[0][1] * R[1][2] - R[0][2] * R[1][1]) / det],
+    [(R[1][2] * R[2][0] - R[1][0] * R[2][2]) / det, (R[0][0] * R[2][2] - R[0][2] * R[2][0]) / det, (R[0][2] * R[1][0] - R[0][0] * R[1][2]) / det],
+    [(R[1][0] * R[2][1] - R[1][1] * R[2][0]) / det, (R[0][1] * R[2][0] - R[0][0] * R[2][1]) / det, (R[0][0] * R[1][1] - R[0][1] * R[1][0]) / det],
+  ];
+  // M⁻¹ · T(c): rotation inv, translation inv · (c − t).
+  const d = [centre[0] - tv[0], centre[1] - tv[1], centre[2] - tv[2]];
+  const ft = [0, 1, 2].map((r) => inv[r][0] * d[0] + inv[r][1] * d[1] + inv[r][2] * d[2]);
+  // add_transformation(): for each column c, rows 0..2.
+  const out: number[] = [];
+  for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) out.push(inv[r][c]);
+  out.push(...ft);
+  return out.map((v) => String(+v.toFixed(9))).join(" ");
+}
+
+/** PrusaSlicer's text pair for one Bambu text part (attributes are already XML-escaped in the source). */
+function prusaTextPair(info: Record<string, string>, fix: string): string[] {
+  const surface = parseInt(info.surface_type ?? info.is_surface_text ?? "0", 10) || 0;
+  const font = info.font_name ?? "";
+  const boldness = parseFloat(info.boldness ?? "0"), skew = parseFloat(info.skew ?? "0");
+  const shape = [
+    `<slic3rpe:shape scale="1"`, `depth="${info.thickness ?? "1"}"`, surface ? `use_surface="1"` : "", `transform="${fix}"`, "/>",
+  ].filter(Boolean).join(" ");
+  const text = [
+    `<slic3rpe:text text="${info.text ?? ""}"`, `style_name="${info.style_name ?? ""}"`,
+    `font_descriptor="${font}" font_descriptor_type="undefined"`, `line_height="${info.font_size ?? "10"}"`,
+    Math.abs(boldness) > 1e-6 ? `boldness="${info.boldness}"` : "", Math.abs(skew) > 1e-6 ? `skew="${info.skew}"` : "",
+    surface === 3 ? `per_glyph="1"` : "", `horizontal="center" vertical="middle"`,
+    font ? `family="${font}"` : "", info.italic === "1" ? `style="italic"` : "", info.bold === "1" ? `weight="bold"` : "", "/>",
+  ].filter(Boolean).join(" ");
+  return [shape, text];
 }
 
 /** Centre of a Bambu/Orca `printable_area` polygon, or null. */
@@ -388,6 +448,16 @@ export function toPrusaProject(
   const texts: Record<string, string> = {};
   for (const [path, data] of Object.entries(entries)) if (path.toLowerCase().endsWith(".model")) texts[path] = strFromU8(data);
   const flat = flattenNonModelParts(texts, parts, baseOf, toSlot, paintTriangle);
+  // PrusaSlicer reads Slic3r_PE_model.config (volume ranges, types, matrices, editable text) only as a
+  // PrusaSlicer project, which the root model says with slic3rpe:Version3mf. Without it the flattened
+  // object loaded as "outside of the print volume" and nothing sliced (2026-12-01, PrusaSlicer 2.9.7).
+  if (flat.config) {
+    const root = Object.keys(texts).find((p) => p.toLowerCase() === "3d/3dmodel.model");
+    if (root && !texts[root].includes('name="slic3rpe:Version3mf"')) {
+      texts[root] = texts[root].replace(/(<model\b[^>]*>)/, '$1<metadata name="slic3rpe:Version3mf">1</metadata>');
+      if (!/xmlns:slic3rpe=/.test(texts[root])) texts[root] = texts[root].replace(/<model\b/, '<model xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06"');
+    }
+  }
 
   // Source bed centre, from project_settings.config, so items land on the target bed's centre.
   let shift: [number, number] = [0, 0];
@@ -464,7 +534,9 @@ function flattenNonModelParts(
 ): { ids: Set<string>; config: string; painted: boolean } {
   const ids = new Set<string>();
   const rootPath = Object.keys(texts).find((p) => p.toLowerCase() === "3d/3dmodel.model");
-  if (!rootPath || ![...parts.values()].some((p) => p.subtype !== "normal_part")) return { ids, config: "", painted: false };
+  // Objects with a non-model part, or a Bambu text part (to keep it editable), are flattened.
+  const special = (p: PartInfo) => p.subtype !== "normal_part" || !!p.text;
+  if (!rootPath || ![...parts.values()].some(special)) return { ids, config: "", painted: false };
 
   let nextId = 1;
   const refs = new Map<string, number>(); // "path#id" → how many components reference it
@@ -500,7 +572,7 @@ function flattenNonModelParts(
       })(),
     }));
     const kinds = comps.map((c) => parts.get(`${rid}/${c.oid}`)?.subtype ?? "normal_part");
-    if (kinds.every((k) => k === "normal_part")) return block;
+    if (!comps.some((c) => { const p = parts.get(`${rid}/${c.oid}`); return p && special(p); })) return block;
     const meshes = comps.map((c) => meshOf(c.path, c.oid));
     if (meshes.some((m) => m === null)) return block;
 
@@ -513,9 +585,11 @@ function flattenNonModelParts(
       const isModel = kind === "normal_part";
       const vOffset = vertices.length;
       const first = triangles.length;
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
       for (const vm of meshes[i]!.matchAll(/<vertex\b([^>]*)\/>/g)) {
         const num = (k: string) => parseFloat(new RegExp(`\\b${k}="([^"]+)"`).exec(vm[1])?.[1] ?? "0");
         const [x, y, z] = transformPoint(c.t, num("x"), num("y"), num("z"));
+        [x, y, z].forEach((v, k) => { if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; });
         vertices.push(`<vertex x="${+x.toFixed(6)}" y="${+y.toFixed(6)}" z="${+z.toFixed(6)}"/>`);
       }
       const base = toSlot(baseOf(c.path, c.oid));
@@ -534,6 +608,11 @@ function flattenNonModelParts(
         `<metadata type="volume" key="name" value="${xmlAttr(part?.name || `part ${c.oid}`)}"/>`,
         `<metadata type="volume" key="volume_type" value="${PRUSA_VOLUME_TYPE[kind] ?? "ModelPart"}"/>`,
         ...(kind === "modifier_part" && part?.extruder ? [`<metadata type="volume" key="extruder" value="${toSlot(part.extruder)}"/>`] : []),
+        // A text part: its matrix (so PrusaSlicer can take the baked mesh back) and the editable-text pair.
+        ...(part?.text && Number.isFinite(lo[0])
+          ? [`<metadata type="volume" key="matrix" value="${prusaMatrix(c.t)}"/>`,
+            ...prusaTextPair(part.text, prusaTextFix(c.t, [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2) as [number, number, number]))]
+          : []),
       ];
       volumes.push(`  <volume firstid="${first}" lastid="${triangles.length - 1}">\n   ${meta.join("\n   ")}\n  </volume>`);
       const key = `${c.path}#${c.oid}`;

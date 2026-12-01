@@ -38,6 +38,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-01",
     area: "converter",
+    text: "Text you added in Bambu Studio stays editable when you convert for a Prusa printer: PrusaSlicer opens it as text you can retype, restyle or resize. Projects with modifiers or text parts also no longer load in PrusaSlicer as “outside of the print volume”.",
+    pr: 162,
+  },
+  {
+    date: "2026-12-01",
+    area: "converter",
     text: "U1 files no longer cut hot filaments to 280 °C: the limit is now the U1's own 300 °C, as Snapmaker's presets set it, so a PA-CF or PC file keeps Snapmaker's recommended temperature. A PrusaSlicer PLA printed at 250 °C is no longer cut to 240 either.",
     pr: 161,
   },
