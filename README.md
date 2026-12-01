@@ -52,7 +52,10 @@ if one is reintroduced.
   print-ready file for your machine out
 - **Keep painted multicolour** — per-face colour survives the trip, which is the part plain
   geometry export loses and the reason this exists
-- **More than four colours** — Full Spectrum mixing, `M600` swap pauses and band swaps
+- **More than four colours** — Full Spectrum mixing, `M600` swap pauses and band swaps; or merge
+  the extras, where the colour that merges is the one printing the least material (volume per part,
+  surface area for painted models) and the page says which colour prints as which, so a merge is
+  never silent. Pin a colour to keep it on its own head.
 - **STL ⇄ 3MF**, batch conversion, and a live coloured 3D preview
 - **Image → relief** at `/image`, and a filament mixer at `/mixer`
 - **Orca filament profiles** at `/orca-filaments`, installable into your slicer
