@@ -207,10 +207,42 @@ export function tallyPaintUsage(entries: Record<string, Uint8Array>, n: number):
   const usage = new Array<number>(n).fill(0);
   if (walkParts(entries, n, (mesh, ext) => addPaintArea(mesh, ext, usage)) && usage.some((u) => u > 0)) return usage;
   usage.fill(0);
+  // PrusaSlicer: no model_settings, so an unpainted triangle prints in its object's extruder from
+  // Slic3r_PE_model.config (0 there means the default, extruder 1). Per-volume colours were already
+  // painted onto every triangle by applyPrusaVolumePaint. Matches Khayt (2026-12-01).
+  // Object by object: each object's triangle indices start at 0 in its own vertex list. Measured over
+  // the whole file (#157), objects after the first used the first object's vertices, so their areas
+  // were wrong (Glory: a colour read 0.0% that covers 2.3%; the page, which reads per object, disagreed).
+  const objExt = prusaObjectExtruders(entries);
   for (const [path, data] of Object.entries(entries)) {
-    if (path.toLowerCase().endsWith(".model")) addPaintArea(strFromU8(data), 0, usage);
+    if (!path.toLowerCase().endsWith(".model")) continue;
+    const xml = strFromU8(data);
+    for (let a = xml.indexOf("<object "); a >= 0; a = xml.indexOf("<object ", a + 8)) {
+      const b = xml.indexOf("</object>", a);
+      const id = tagAttrs(xml.slice(a, xml.indexOf(">", a) + 1)).id ?? "";
+      addPaintArea(xml.slice(a, b < 0 ? undefined : b), objExt ? objExt.get(id) ?? 1 : 0, usage);
+      if (b < 0) break;
+    }
   }
   return usage;
+}
+
+/** PrusaSlicer's per-object extruder (Slic3r_PE_model.config), 0/absent → 1; null without that file. */
+function prusaObjectExtruders(entries: Record<string, Uint8Array>): Map<string, number> | null {
+  const cfg = Object.entries(entries).find(([p]) => p.toLowerCase().endsWith("slic3r_pe_model.config"));
+  if (!cfg) return null;
+  const xml = strFromU8(cfg[1]);
+  const out = new Map<string, number>();
+  for (let a = xml.indexOf("<object "); a >= 0; a = xml.indexOf("<object ", a + 8)) {
+    const b = xml.indexOf("</object>", a);
+    const block = xml.slice(a, b < 0 ? undefined : b);
+    const id = tagAttrs(block.slice(0, block.indexOf(">") + 1)).id;
+    const head = block.indexOf("<volume") >= 0 ? block.slice(0, block.indexOf("<volume")) : block;
+    const ext = parseInt(/key="extruder"\s+value="(\d+)"/.exec(head)?.[1] ?? "0", 10);
+    if (id) out.set(id, ext > 0 ? ext : 1);
+    if (b < 0) break;
+  }
+  return out;
 }
 
 // "Generic" (strip-vendor-lock) export: the members a clean core-spec 3MF keeps. Everything else

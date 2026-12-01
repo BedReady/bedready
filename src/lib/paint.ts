@@ -418,6 +418,15 @@ export function extractMeshFromBuffer(buf: Uint8Array, maxFaces = PREVIEW_BUDGET
       const ec = grab("extruder_colour");
       const distinct = (a: string[]) => new Set(a).size;
       prusaPalette = distinct(fc) >= 2 ? fc : distinct(ec) >= 2 ? ec : fc.length ? fc : ec;
+    } else if (base === "slic3r_pe_model.config") {
+      // PrusaSlicer: an unpainted face prints in its object's extruder (0 = default = 1), as the
+      // converter's tallyPaintUsage counts it. Without this every unpainted face fell to extruder 1.
+      const xml = strFromU8(data);
+      for (const om of xml.matchAll(/<object id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)) {
+        const head = om[2].split("<volume")[0];
+        const ex = parseInt(head.match(/key="extruder" value="(\d+)"/)?.[1] ?? "0", 10);
+        if (!idToExtr.has(parseInt(om[1], 10))) idToExtr.set(parseInt(om[1], 10), ex > 0 ? ex : 1);
+      }
     } else if (base === "model_settings.config") {
       const xml = strFromU8(data);
       const first = xml.match(/key="extruder" value="(\d+)"/);
