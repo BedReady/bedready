@@ -1852,3 +1852,25 @@ test("tallyPaintUsage: without model_settings, painted triangles count by area",
   const xml = `<?xml version="1.0"?><model><resources><object id="1"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="10" y="0" z="0"/><vertex x="0" y="10" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2" paint_color="0C"/><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object></resources><build><item objectid="1"/></build></model>`;
   assert.deepEqual(tallyPaintUsage({ "3D/3dmodel.model": strToU8(xml) }, 3), [0, 0, 50]);
 });
+
+// A painted PrusaSlicer file has no model_settings: an unpainted triangle prints in its object's
+// extruder from Slic3r_PE_model.config. It was left out of the usage, so a big unpainted body counted
+// for nothing (Khayt attributes it; Dev Hub 2026-12-01).
+test("tallyPaintUsage: PrusaSlicer unpainted triangles count for their object's extruder", () => {
+  const tri = (x: number, s: number, paint = "") => ({ v: `<vertex x="${x}" y="0" z="0"/><vertex x="${x + s}" y="0" z="0"/><vertex x="${x}" y="${s}" z="0"/>`, paint });
+  const obj = (id: number, parts: { v: string; paint: string }[]) =>
+    `<object id="${id}" type="model"><mesh><vertices>${parts.map((p) => p.v).join("")}</vertices><triangles>${parts.map((p, k) => `<triangle v1="${3 * k}" v2="${3 * k + 1}" v3="${3 * k + 2}"${p.paint ? ` paint_color="${p.paint}"` : ""}/>`).join("")}</triangles></mesh></object>`;
+  // Object 1 on extruder 3: one big unpainted triangle (5000) + one painted state-1 triangle (0.5).
+  // Object 2 with extruder 0 (= default, 1): one unpainted triangle (2).
+  const xml = `<?xml version="1.0"?><model><resources>${obj(1, [tri(0, 100), tri(200, 1, "4")])}${obj(2, [tri(0, 2)])}</resources><build><item objectid="1"/><item objectid="2"/></build></model>`;
+  const cfg = `<?xml version="1.0"?><config><object id="1" instances_count="1"><metadata type="object" key="extruder" value="3"/></object><object id="2" instances_count="1"><metadata type="object" key="extruder" value="0"/></object></config>`;
+  const u = tallyPaintUsage({ "3D/3dmodel.model": strToU8(xml), "Metadata/Slic3r_PE_model.config": strToU8(cfg) }, 3);
+  assert.deepEqual(u.map((x) => Math.round(x * 10) / 10), [2.5, 0, 5000]);
+});
+test("tallyPaintUsage: each object's triangles use that object's own vertices", () => {
+  // Two objects, each one triangle indexed 0,1,2 in ITS vertex list: object 1 is tiny (0.5), object 2
+  // big (5000). Measured over the whole file, object 2's indices hit object 1's vertices (0.5).
+  const o = (id: number, s: number, paint: string) => `<object id="${id}" type="model"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="${s}" y="0" z="0"/><vertex x="0" y="${s}" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2" paint_color="${paint}"/></triangles></mesh></object>`;
+  const xml = `<?xml version="1.0"?><model><resources>${o(1, 1, "4")}${o(2, 100, "8")}</resources><build><item objectid="1"/><item objectid="2"/></build></model>`;
+  assert.deepEqual(tallyPaintUsage({ "3D/3dmodel.model": strToU8(xml) }, 2).map((x) => Math.round(x * 10) / 10), [0.5, 5000]);
+});

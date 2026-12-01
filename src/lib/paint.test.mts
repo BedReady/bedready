@@ -314,3 +314,14 @@ test("paint states: a split triangle with a state above 17 keeps its siblings al
   assert.equal(remapPaintCode(hex, (s) => s), hex);
   assert.equal(dominantState(hex), 20);
 });
+
+test("extractMeshFromBuffer: a painted PrusaSlicer file's unpainted faces take their object's extruder", () => {
+  const model = `<?xml version="1.0"?><model><resources><object id="1" type="model"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="10" y="0" z="0"/><vertex x="0" y="10" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/><triangle v1="0" v2="2" v3="1" slic3rpe:mmu_segmentation="4"/></triangles></mesh></object></resources><build><item objectid="1"/></build></model>`;
+  const m = extractMeshFromBuffer(zipSync({
+    "3D/3dmodel.model": strToU8(model),
+    "Metadata/Slic3r_PE.config": strToU8("; extruder_colour = #FF0000;#00FF00;#0000FF\n"),
+    "Metadata/Slic3r_PE_model.config": strToU8(`<config><object id="1" instances_count="1"><metadata type="object" key="extruder" value="3"/></object></config>`),
+  }));
+  assert.equal(m.faceState[0], 3, "unpainted face → the object's extruder 3");
+  assert.equal(m.faceState[1], 1, "painted face keeps its state");
+});
