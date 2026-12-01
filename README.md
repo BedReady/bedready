@@ -184,7 +184,11 @@ its fix.
   or `nozzle_type` (unit-tested). Preserve and Full Spectrum declare the real differences. Stamp mode,
   which declared nothing, declares every other key. Snapmaker Orca then keeps every value as written:
   the settings it prints with are identical to before (stamped Business Card, T-rex and AutoFeeder on
-  2.4.2).
+  2.4.2). Upstream also rebuilds only for a file that names a slicer it knows as its `Application`:
+  the image tools wrote `BedReady-HueForge`, so no HueForge, lithophane or full-colour file sliced
+  there until they wrote `OrcaSlicer-2.1.1`, as the converter does for foreign files. When upstream
+  OrcaSlicer is installed (`/Applications/OrcaSlicer.app`, or `UPSTREAM_ORCA_BIN`), the golden script
+  slices every Orca case there too.
 
 ### Known limits
 

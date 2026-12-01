@@ -124,3 +124,25 @@ test("HueForge exports print PLA at PLA temperatures, both modes", async () => {
     }
   }
 });
+
+// Upstream OrcaSlicer 2.5.3 refused every HueForge, lithophane and full-colour file: a foreign
+// Application name made it keep Snapmaker Orca's start G-code (unparseable there), and the template's
+// 7×7 purge matrix did not fit 4 filaments (2026-12-01).
+test("U1 image-tool files name a slicer upstream Orca knows and carry an n×n purge matrix", async () => {
+  const { buildFlatU1_3mf } = await import("./hueforge-3mf.ts");
+  const tri = [[[0, 0, 0], [10, 0, 0], [0, 10, 0]]];
+  const files = [
+    buildU1_3mf({ triangles: tri as never, bands: [{ hex: "#000000", z: 0.4 } as never], layerH: 0.08 }),
+    buildFlatU1_3mf({ parts: [{ hex: "#000000", triangles: tri as never }, { hex: "#FFFFFF", triangles: tri as never }], layerH: 0.08 }),
+  ];
+  for (const bytes of files) {
+    assert.ok(bytes);
+    const e = unzipSync(bytes!);
+    assert.match(strFromU8(e["3D/3dmodel.model"]), /<metadata name="Application">OrcaSlicer-/);
+    const cfg = JSON.parse(strFromU8(e["Metadata/project_settings.config"]));
+    const n = cfg.filament_colour.length;
+    assert.equal(cfg.flush_volumes_matrix.length, n * n);
+    assert.equal(cfg.flush_volumes_vector.length, 2 * n);
+    for (let i = 0; i < n; i++) assert.equal(cfg.flush_volumes_matrix[i * n + i], "0");
+  }
+});
