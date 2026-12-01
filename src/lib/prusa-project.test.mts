@@ -175,3 +175,36 @@ test("planColorMix: unusable slots are neither spools nor blend components", () 
   const open = planColorMix(["#FFC0CB"], slots, 4);
   assert.ok(open.map[0] === 2 || open.blends.some((b) => b.components.some((c) => c.tool > 2)), "without a mask white counts as loaded");
 });
+
+// PrusaSlicer's create_fix(): the shape's `transform` is matrix⁻¹ · translate(centre), so composing the
+// volume's matrix with it gives back translate(centre) (Format/3mf.cpp, version_2.9.0).
+test("prusaTextFix: matrix · fix = translate(centre), for a rotated, scaled, moved part", async () => {
+  const { prusaTextFix, prusaMatrix } = await import("./prusa-project.ts");
+  const c = Math.cos(0.7), s = Math.sin(0.7);
+  // 3MF row-vector form: rotate about z, scale 2 in x, then move.
+  const t = [2 * c, 2 * s, 0, -s, c, 0, 0, 0, 1, 12, -7, 3];
+  const centre: [number, number, number] = [40, 25, 1.5];
+  const f = prusaTextFix(t, centre).split(" ").map(Number); // 3MF form, column-major over the 3×4
+  const A = (m: number[]) => [0, 1, 2].map((r) => [m[r], m[3 + r], m[6 + r], m[9 + r]]); // column-vector rows
+  const a = A(t), b = A(f);
+  const prod = [0, 1, 2].map((r) => [0, 1, 2, 3].map((k) => a[r][0] * b[0][k] + a[r][1] * b[1][k] + a[r][2] * b[2][k] + (k === 3 ? a[r][3] : 0)));
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) assert.ok(Math.abs(prod[r][k] - (r === k ? 1 : 0)) < 1e-9, `rotation part ${r},${k}`);
+  for (let r = 0; r < 3; r++) assert.ok(Math.abs(prod[r][3] - centre[r]) < 1e-9, `translation ${r}`);
+  // The volume matrix is row-major 4×4 of the column-vector form.
+  assert.deepEqual(prusaMatrix([1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 6, 7]).split(" ").map(Number), [1, 0, 0, 5, 0, 1, 0, 6, 0, 0, 1, 7, 0, 0, 0, 1]);
+});
+
+test("a PrusaSlicer project with a Bambu text part keeps it editable and says it is a PrusaSlicer project", async () => {
+  const mesh = (x0: number, z0: number, x1: number, z1: number) => `<mesh><vertices>${[[x0, -5, z0], [x1, -5, z0], [x1, 5, z0], [x0, 5, z0], [x0, -5, z1], [x1, -5, z1], [x1, 5, z1], [x0, 5, z1]].map(([x, y, z]) => `<vertex x="${x}" y="${y}" z="${z}"/>`).join("")}</vertices><triangles>${[[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]].map(([a, b, c]) => `<triangle v1="${a}" v2="${b}" v3="${c}"/>`).join("")}</triangles></mesh>`;
+  const model = `<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">BambuStudio-02.03.00.70</metadata><resources><object id="2" type="model">${mesh(-20, 0, 20, 1)}</object><object id="3" type="model">${mesh(-10, 0, 10, 0.5)}</object><object id="1" type="model"><components><component objectid="2"/><component objectid="3" transform="1 0 0 0 1 0 0 0 1 2 0 1"/></components></object></resources><build><item objectid="1" transform="1 0 0 0 1 0 0 0 1 120 100 0"/></build></model>`;
+  const ms = `<?xml version="1.0"?><config><object id="1"><metadata key="name" value="card"/><metadata key="extruder" value="1"/><part id="2" subtype="normal_part"><metadata key="name" value="base"/></part><part id="3" subtype="normal_part"><metadata key="name" value="Hi"/><text_info text="Hi" font_name="Arial" style_name="Regular" font_size="6" thickness="0.5" surface_type="0" bold="0" italic="0" boldness="0" skew="0"/></part></object></config>`;
+  const cfg = JSON.stringify({ filament_colour: ["#FFFFFF", "#000000"], filament_type: ["PLA", "PLA"], printer_model: "Bambu Lab P1S", printable_area: ["0x0", "256x0", "256x256", "0x256"] });
+  const f = new File([zipSync({ "3D/3dmodel.model": strToU8(model), "Metadata/model_settings.config": strToU8(ms), "Metadata/project_settings.config": strToU8(cfg) })], "card.3mf");
+  const e = unzipSync(new Uint8Array(await (await cleanThreeMF(f, "prusa-mk4s-mmu3")).blob.arrayBuffer()));
+  const vol = strFromU8(e["Metadata/Slic3r_PE_model.config"]);
+  assert.match(vol, /<slic3rpe:text text="Hi"[^>]*font_descriptor="Arial"/);
+  // The text part sits at (2, 0, 1) inside its object: matrix row-major, fix = translate(centre in local).
+  assert.match(vol, /key="matrix" value="1 0 0 2 0 1 0 0 0 0 1 1 0 0 0 1"/);
+  assert.match(vol, /<slic3rpe:shape [^>]*transform="1 0 0 0 1 0 0 0 1 0 0 0.25"/);
+  assert.match(strFromU8(e["3D/3dmodel.model"]), /<metadata name="slic3rpe:Version3mf">1<\/metadata>/);
+});

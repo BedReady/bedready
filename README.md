@@ -171,6 +171,14 @@ its fix.
 
 ### Known behaviours
 
+- **Bambu text stays editable in PrusaSlicer projects too.** An object holding a text part is written
+  in PrusaSlicer's own form: one mesh, a `<volume>` per part in `Slic3r_PE_model.config`, and the text
+  volume's `matrix` plus `<slic3rpe:shape>` / `<slic3rpe:text>` (the shape's `transform` is PrusaSlicer's
+  create_fix(): matrix⁻¹ · translate(centre)). The root model then says `slic3rpe:Version3mf`: without
+  it PrusaSlicer ignored the volume config and loaded every flattened object "outside of the print
+  volume". Proven by PrusaSlicer 2.9.7's own re-save keeping all 18 texts of Business Card BC001
+  (golden case `prusa-editable-text`).
+
 - **In upstream OrcaSlicer, the U1 start G-code comes from Orca's own U1 profile.** A converted U1
   file carries Snapmaker Orca 2.4.2's start and tool-change G-code, which Snapmaker Orca uses as
   written. Upstream OrcaSlicer (2.5.1) slices the same file with its own bundled U1 profile's start,
@@ -189,16 +197,6 @@ its fix.
   there until they wrote `OrcaSlicer-2.1.1`, as the converter does for foreign files. When upstream
   OrcaSlicer is installed (`/Applications/OrcaSlicer.app`, or `UPSTREAM_ORCA_BIN`), the golden script
   slices every Orca case there too.
-
-### Known limits
-
-- **Bambu text going to a PrusaSlicer printer is not editable.** It prints, as a plain shape. Orca
-  targets get Orca's `<slic3rpe:text>` (#145), but `prusa-project.ts` writes PrusaSlicer `<volume>`
-  entries only for objects with a modifier or other non-model part, and the multi-part object a text
-  sits in is left as plain 3MF components. Doing it means writing volume entries (baked mesh, matrix,
-  and the text pair with PrusaSlicer's fix matrix, M⁻¹ · translate(centre)) for every multi-part
-  object holding text, and proving it needs a stable PrusaSlicer (the 3.0 alphas abort on CLI export).
-  Parked on 2026-11-30 until someone asks.
 
 ## The library is elsewhere
 

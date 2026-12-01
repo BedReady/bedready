@@ -124,6 +124,13 @@ function exportOrca(input, dir) {
   return { ...r, entries: existsSync(out) ? unzipSync(new Uint8Array(readFileSync(out))) : null };
 }
 
+/** PrusaSlicer: load a project and save it again as a 3MF, without re-arranging; returns that file's entries. */
+function exportPrusa(input, dir) {
+  const out = join(dir, "prusa-reexport.3mf");
+  const r = run(PRUSA, ["--dont-arrange", "--export-3mf", "--output", out, input], dir);
+  return { ...r, entries: existsSync(out) ? unzipSync(new Uint8Array(readFileSync(out))) : null };
+}
+
 /** PrusaSlicer: export G-code from a project file, using the config the project carries. */
 function slicePrusa(input, dir) {
   const gcodePath = join(dir, "out.gcode");
@@ -580,6 +587,17 @@ const CASES = [
     },
   },
   {
+    name: "prusa-editable-text",
+    what: "Bambu P1S project with a Bambu text part → PrusaSlicer MK4S MMU3 project: the text stays editable in PrusaSlicer",
+    slicer: "prusa",
+    pla: false, // a PrusaSlicer target carries its own temperatures
+    editableText: 1,
+    async build() {
+      const r = await cleanThreeMF(zipFile(bambuTextProject(P1S_PLA(["#FFFFFF", "#000000"])), "card.3mf"), "prusa-mk4s-mmu3");
+      return { bytes: await blobBytes(r), expectTools: 2, expectExtruders: 5 };
+    },
+  },
+  {
     name: "u1-fullspectrum-22-states",
     what: "Bambu project, 22 cubes in 22 colours → U1 Full Spectrum: paint states past 17 survive Snapmaker Orca's own decode/encode",
     slicer: "orca",
@@ -825,6 +843,16 @@ async function runCase(c) {
     const ms = re.entries && Object.entries(re.entries).find(([p]) => p.endsWith("model_settings.config"));
     const n = ms ? (strFromU8(ms[1]).match(/<slic3rpe:text /g) ?? []).length : 0;
     if (n !== c.editableText) fail(`Snapmaker Orca kept ${n} editable text part(s), expected ${c.editableText}`);
+  }
+
+  // PrusaSlicer editable text: its own re-save must write every text volume back as <slic3rpe:text>
+  // (it drops the pair for a volume it could not load as text).
+  if (c.editableText && c.slicer === "prusa") {
+    const re = exportPrusa(input, dir);
+    writeFileSync(join(dir, "reexport.log"), re.log);
+    const cfg = re.entries && Object.entries(re.entries).find(([p]) => p.endsWith("Slic3r_PE_model.config"));
+    const n = cfg ? (strFromU8(cfg[1]).match(/<slic3rpe:text /g) ?? []).length : 0;
+    if (n !== c.editableText) fail(`PrusaSlicer kept ${n} editable text volume(s), expected ${c.editableText}`);
   }
 
   if (failures.length) {
