@@ -55,3 +55,25 @@ test("thin combos are noindex,follow and absent from the sitemap; the rest are l
   assert.match(src, /robots:\s*\{\s*index:\s*false,\s*follow:\s*true\s*\}/);
   assert.match(src, /isThinCombo\(/);
 });
+
+// Dec 2026 audit: the 248 indexed filament pages shared one template sentence (and one og:image), so
+// they read as near-duplicates. Each now states what is on it.
+test("facetSummary: every indexed filament page has a summary no other page shares", async () => {
+  const { orcaBrands, orcaMaterials, indexedOrcaCombos, resolveOrcaSlug, facetSummary } = await import("./orca-filaments.ts");
+  const texts = [...orcaBrands(), ...orcaMaterials(), ...indexedOrcaCombos()].map((f) => facetSummary(resolveOrcaSlug(f.slug)!)?.text);
+  assert.ok(texts.length > 200 && texts.every(Boolean), `${texts.length} pages`);
+  assert.equal(new Set(texts).size, texts.length, "two pages share a summary");
+});
+test("facetSummary: counts, temperature ranges, and no 0 °C bed from an unset value", async () => {
+  const { facetSummary } = await import("./orca-filaments.ts");
+  const manifest = { machine: "m", vendors: ["A", "B"], types: ["PLA", "PETG"], profiles: [
+    { id: "1", name: "A PLA", vendor: "A", type: "PLA", nozzleTemp: 210, bedTemp: 60, file: "" },
+    { id: "2", name: "A PLA+", vendor: "A", type: "PLA", nozzleTemp: 220, bedTemp: 0, file: "" },
+    { id: "3", name: "A PETG", vendor: "A", type: "PETG", nozzleTemp: 240, bedTemp: 80, file: "" },
+  ] };
+  const s = facetSummary({ kind: "brand", name: "A", slug: "a" }, manifest)!;
+  assert.equal(s.count, 3);
+  assert.deepEqual(s.nozzle, [210, 240]);
+  assert.deepEqual(s.bed, [60, 80], "the unset 0 is left out");
+  assert.equal(s.text, "3 A profiles across 2 materials: PLA (2), PETG (1). Nozzle 210–240 °C, bed 60–80 °C.");
+});
