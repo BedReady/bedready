@@ -180,6 +180,16 @@ const RETARGET: Machine[] = [
     printerModel: "Bambu Lab A1", // source: app printer-profiles.js bambu-a1
     printerSettingsId: "Bambu Lab A1 0.4 nozzle", printerVariant: "0.4",
   },
+  // Bambu's small-bed bed-slinger with the AMS lite. Identity from Bambu's own profiles (OrcaSlicer
+  // 2.5.3 resources/profiles/BBL/machine/"Bambu Lab A1 mini 0.4 nozzle.json"): printer_model "Bambu Lab
+  // A1 mini", variant 0.4, printable_area 180×180, printable_height 180. Its bed is smaller than every
+  // other Bambu's, so layouts are fitted onto it (convert.ts fitLayoutToBed).
+  {
+    id: "bambu-a1-mini", name: "Bambu Lab A1 mini", vendor: "Bambu Lab", flavour: "bambu",
+    toolheads: 4, buildMM: 180, buildZMM: 180, bed: { x: 180, y: 180, z: 180 }, nozzle: 0.4,
+    printerModel: "Bambu Lab A1 mini",
+    printerSettingsId: "Bambu Lab A1 mini 0.4 nozzle", printerVariant: "0.4",
+  },
   // The MK4 with an MMU3. Its printer_model was "MK4IS" (ported from the app's printer-profiles.js),
   // which is Prusa's id for the SINGLE-extruder MK4: a retarget relabelled a 5-colour project as a
   // printer with one filament. Identity now from Prusa's PrusaResearch 2.5.10 bundle,

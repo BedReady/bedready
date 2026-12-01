@@ -1265,20 +1265,27 @@ export default function ConvertPage() {
   // the whole file measures the layout, and told people with ordinary multi-plate projects that their
   // model was 454×516 mm). Two outcomes with two different fixes: a part bigger than the bed has to be
   // rescaled, a plate packed wider than the bed just has to be rearranged.
+  // Measured against the printer the file is being converted FOR: a retarget to the 180 mm A1 mini used
+  // to be checked against the U1's 270 mm bed, so a plate too big for it got no warning at all. (The
+  // generic and keep-the-printer exports have no bed of their own; they keep the U1's, as before.)
+  const bedMachine = targetId !== "u1" && targetId !== "current" && targetId !== "generic" ? MACHINES[targetId] : undefined;
+  const bedX = bedMachine?.bed.x ?? U1_BUILD_MM, bedY = bedMachine?.bed.y ?? U1_BUILD_MM, bedZ = bedMachine?.bed.z ?? U1_BUILD_Z_MM;
   const fit = useMemo(
-    () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? fitVerdict(mesh, U1_BUILD_MM, U1_BUILD_Z_MM) : null),
-    [mesh],
+    // fitVerdict takes one XY limit; a rectangular bed is checked against its shorter side (as fit-check.ts).
+    () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? fitVerdict(mesh, Math.min(bedX, bedY), bedZ) : null),
+    [mesh, bedX, bedY, bedZ],
   );
   if (fit) {
     const r = (v: number) => Math.round(v);
+    const printer = bedMachine?.name ?? "Snapmaker U1";
     warnings.push(
       fit.kind === "part"
         ? {
             level: "warn",
             key: "warnTooBig",
-            params: { x: r(fit.x), y: r(fit.y), z: r(fit.z), maxXY: U1_BUILD_MM, maxZ: U1_BUILD_Z_MM },
+            params: { x: r(fit.x), y: r(fit.y), z: r(fit.z), printer, bedX, bedY, maxZ: bedZ },
           }
-        : { level: "warn", key: "warnLayoutTooBig", params: { x: r(fit.x), y: r(fit.y), maxXY: U1_BUILD_MM } },
+        : { level: "warn", key: "warnLayoutTooBig", params: { x: r(fit.x), y: r(fit.y), printer, bedX, bedY } },
     );
   }
 

@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-01",
     area: "converter",
+    text: "New target: Bambu Lab A1 mini. A layout made for a bigger Bambu bed (A1, X1C, P1S, H2D) is moved onto its 180 mm bed, prime tower included, plate by plate. A plate too big for it is left for you to rearrange, and the size warning now names the printer you are converting for instead of always the U1.",
+  },
+  {
+    date: "2026-12-01",
+    area: "converter",
     text: "New targets: Prusa XL 5T and 2T. A Bambu Studio or Orca file becomes a PrusaSlicer project for the XL, with each colour on its own tool and ColorMix blends available, as for the CORE One INDX.",
     pr: 165,
   },

@@ -1458,13 +1458,8 @@ export function bedSize(area: unknown): [number, number] | null {
   return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
 }
 
-/**
- * Per build item (objectid + its n-th occurrence), the shift that keeps it on its plate when the bed
- * changes from `src` to `dst` size. Empty for a one-plate file or an unchanged bed.
- */
-function replateShifts(settingsXml: string, src: [number, number] | null, dst: [number, number] | null): Map<string, [number, number]> {
-  const shifts = new Map<string, [number, number]>();
-  if (!src || !dst || (Math.abs(src[0] - dst[0]) < 1e-6 && Math.abs(src[1] - dst[1]) < 1e-6)) return shifts;
+/** The plates of a model_settings.config: plater_id and its build items as "objectid#instance". */
+function parsePlates(settingsXml: string): { id: number; inst: string[] }[] {
   const plates: { id: number; inst: string[] }[] = [];
   let i = 0;
   for (;;) {
@@ -1483,6 +1478,17 @@ function replateShifts(settingsXml: string, src: [number, number] | null, dst: [
     if (Number.isFinite(id)) plates.push({ id, inst });
     i = b + 8;
   }
+  return plates;
+}
+
+/**
+ * Per build item (objectid + its n-th occurrence), the shift that keeps it on its plate when the bed
+ * changes from `src` to `dst` size. Empty for a one-plate file or an unchanged bed.
+ */
+function replateShifts(settingsXml: string, src: [number, number] | null, dst: [number, number] | null): Map<string, [number, number]> {
+  const shifts = new Map<string, [number, number]>();
+  if (!src || !dst || (Math.abs(src[0] - dst[0]) < 1e-6 && Math.abs(src[1] - dst[1]) < 1e-6)) return shifts;
+  const plates = parsePlates(settingsXml);
   if (plates.length < 2) return shifts;
   const cols = plateColumns(plates.length);
   for (const p of plates) {
@@ -1553,13 +1559,14 @@ function eachVertex(xml: string, f: (x: number, y: number, z: number) => void): 
     i = close + 1;
   }
 }
+type ItemBox = { key: string; box: [number, number, number, number] };
 /**
- * XY bounds of every build item's mesh as placed, components resolved (one level, as Bambu, Orca and
- * PrusaSlicer write them). Null when there is nothing to measure.
+ * XY box of each printable build item's mesh as placed, components resolved (one level, as Bambu,
+ * Orca and PrusaSlicer write them), keyed "objectid#n" like replateShifts.
  */
-export function layoutBounds(entries: Record<string, Uint8Array>, mainXml: string): [number, number, number, number] | null {
+function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string): ItemBox[] {
   const b = mainXml.indexOf("<build"), e = mainXml.indexOf("</build>", b);
-  if (b < 0 || e < 0) return null;
+  if (b < 0 || e < 0) return [];
   const files = new Map<string, string>();
   const fileText = (path: string): string | null => {
     const want = path.replace(/^\//, "").toLowerCase();
@@ -1597,7 +1604,8 @@ export function layoutBounds(entries: Record<string, Uint8Array>, mainXml: strin
     local.set(id, out);
     return out;
   };
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const out: ItemBox[] = [];
+  const seen = new Map<string, number>();
   const build = mainXml.slice(b, e);
   let i = 0;
   for (;;) {
@@ -1607,14 +1615,31 @@ export function layoutBounds(entries: Record<string, Uint8Array>, mainXml: strin
     if (close < 0) break;
     const a = tagAttrs(build.slice(i, close + 1));
     i = close + 1;
-    if (a.printable === "0" || !a.objectid) continue;
+    if (!a.objectid) continue;
+    // Counted like replateBuildItems: the n-th <item> of an object is its instance n, printable or not.
+    const n = seen.get(a.objectid) ?? 0;
+    seen.set(a.objectid, n + 1);
+    if (a.printable === "0") continue;
     const m = parseM12(a.transform), v = verticesOf(a.objectid);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (let k = 0; k < v.length; k += 3) {
       const [x, y] = applyM12(m, v[k], v[k + 1], v[k + 2]);
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
+    if (Number.isFinite(x0)) out.push({ key: `${a.objectid}#${n}`, box: [x0, y0, x1, y1] });
   }
-  return Number.isFinite(x0) ? [x0, y0, x1, y1] : null;
+  return out;
+}
+
+/** The XY box around a set of boxes, or null. */
+function unionBox(boxes: [number, number, number, number][]): [number, number, number, number] | null {
+  if (!boxes.length) return null;
+  return [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];
+}
+
+/** XY bounds of every printable build item's mesh as placed. Null when there is nothing to measure. */
+export function layoutBounds(entries: Record<string, Uint8Array>, mainXml: string): [number, number, number, number] | null {
+  return unionBox(itemBoxes(entries, mainXml).map((i) => i.box));
 }
 /**
  * The extra shift that brings a one-plate arrangement (after the `dx`/`dy` already planned) onto a bed
@@ -1629,6 +1654,147 @@ export function recentreShift(bounds: [number, number, number, number] | null, a
   if (x1 - x0 > W + tol || y1 - y0 > D + tol) return null; // does not fit: leave it for the user to arrange
   const ex = +(ox + W / 2 - (x0 + x1) / 2).toFixed(3), ey = +(oy + D / 2 - (y0 + y1) / 2).toFixed(3);
   return [ex, ey];
+}
+
+// ---------- a retarget onto a smaller bed ----------
+// Converting between printers of one family keeps every placement, and only multi-plate files had
+// their plate origins moved (replateShifts). Onto a SMALLER bed that is not enough: a part laid out
+// at x = 230 on a 256 mm Bambu A1 plate is off the 180 mm A1 mini's plate, and the slicer either hangs
+// it off the edge or refuses the file ("no objects on the bed"). The same held for an H2D (350 mm)
+// layout sent to an X1C (256 mm). So, per plate (a one-plate file is one plate): after the plate's
+// origin moves, a plate whose parts are off the new bed but fit on it moves as ONE block to the bed's
+// centre, keeping the parts' places relative to each other. A plate whose parts cannot fit (one part
+// too big, or the arrangement wider than the bed) is left where it is and counted in `unfit`: the
+// page's fit warning names the printer and its bed, and the user rearranges or rescales.
+// Only when the target bed is smaller than the source's (or the source's is unknown): a same-size
+// retarget leaves the author's layout alone, as it always has.
+
+/** Is a box on a bed of `area` (within 0.01 mm)? */
+function onBed(box: [number, number, number, number], area: unknown): boolean {
+  const size = bedSize(area);
+  if (!size) return true;
+  const [ox, oy] = bedOrigin(area), tol = 0.01;
+  return box[0] >= ox - tol && box[2] <= ox + size[0] + tol && box[1] >= oy - tol && box[3] <= oy + size[1] + tol;
+}
+
+export type BedFit = {
+  /** Per build item ("objectid#n"), the XY move to apply to its transform. */
+  shifts: Map<string, [number, number]>;
+  /** Plates moved as one block onto the new bed. */
+  recentred: number;
+  /** Plate ids still off the new bed because their parts cannot fit on it. */
+  unfit: number[];
+  /** New per-plate prime tower corners (plate-local), when any tower moved; null otherwise. */
+  tower: { x: number[]; y: number[] } | null;
+};
+
+/**
+ * A Bambu/Orca project's prime tower: per-plate left-front corners (wipe_tower_x/_y, plate-local, one
+ * per plate) and its width. Null when the tower is off or the keys are missing.
+ */
+export type PrimeTower = { x: number[]; y: number[]; width: number };
+export function primeTowerOf(o: Record<string, unknown>): PrimeTower | null {
+  const on = String(o.enable_prime_tower ?? "1");
+  if (on === "0" || on === "false") return null;
+  const nums = (v: unknown) => (Array.isArray(v) ? v : v == null ? [] : [v]).map((x) => parseFloat(String(x)));
+  const x = nums(o.wipe_tower_x), y = nums(o.wipe_tower_y);
+  const width = parseFloat(String(o.prime_tower_width ?? "35"));
+  if (!x.length || x.length !== y.length || !x.every(Number.isFinite) || !y.every(Number.isFinite) || !Number.isFinite(width)) return null;
+  return { x, y, width };
+}
+
+/** Where each build item goes when a file moves from a bed of `srcArea` to one of `dstArea`. */
+export function fitLayoutToBed(
+  entries: Record<string, Uint8Array>,
+  mainXml: string,
+  settingsXml: string | null,
+  srcArea: unknown,
+  dstArea: unknown,
+  tower: PrimeTower | null = null,
+): BedFit {
+  const shifts = new Map<string, [number, number]>();
+  const out: BedFit = { shifts, recentred: 0, unfit: [], tower: null };
+  const src = bedSize(srcArea), dst = bedSize(dstArea);
+  if (!dst) return out;
+  const plates = settingsXml ? parsePlates(settingsXml) : [];
+  const multi = plates.length >= 2;
+  // Plate origins first: each part keeps its place on its plate (unchanged behaviour).
+  const base = multi && settingsXml ? replateShifts(settingsXml, src, dst) : new Map<string, [number, number]>();
+  for (const [k, d] of base) shifts.set(k, d);
+  const smaller = !src || dst[0] < src[0] - 1e-6 || dst[1] < src[1] - 1e-6;
+  if (!smaller || (multi && !src)) return out; // a multi-plate file from an unknown bed: plate origins unknown
+  const boxes = new Map(itemBoxes(entries, mainXml).map((i) => [i.key, i.box] as const));
+  if (!boxes.size) return out;
+  const groups = multi ? plates : [{ id: 1, inst: [...boxes.keys()] }];
+  // The tower's footprint: its width square (Bambu's own default leaves that much room: y = 220 on a
+  // 256 mm bed for a 35 mm tower; the real depth depends on the purge volume), plus PAD for its brim
+  // (prime_tower_brim_width 3) and the skirt around it (skirt_distance 2 + a line). A tower 2 mm from
+  // the edge put the skirt at x = -3.4, and Bambu Studio's G-code check refused the plate (error_code
+  // 4: an extrusion more than 2 mm off the bed; A1 mini golden case, 2026-12-01).
+  const tw = tower ? tower.width + 1 : 0;
+  const PAD = 8;
+  const tx = tower ? tower.x.slice() : [], ty = tower ? tower.y.slice() : [];
+  let towerMoved = false;
+  const cols = plateColumns(Math.max(plates.length, 1));
+  for (const g of groups) {
+    const k = g.id - 1, row = Math.floor(k / cols), col = k % cols;
+    // This plate's origin on the new bed's grid (Orca/Bambu: 1.2 × the bed per column/row; y goes down).
+    const org: [number, number] = multi ? [col * 1.2 * dst[0], -row * 1.2 * dst[1]] : [0, 0];
+    const placed = g.inst
+      .filter((key) => boxes.has(key))
+      .map((key) => {
+        const d = base.get(key) ?? [0, 0];
+        const b = boxes.get(key)!;
+        return { key, d, box: [b[0] + d[0] - org[0], b[1] + d[1] - org[1], b[2] + d[0] - org[0], b[3] + d[1] - org[1]] as [number, number, number, number] };
+      });
+    const u = unionBox(placed.map((p) => p.box));
+    const ti = g.id - 1;
+    const tBox: [number, number, number, number] | null =
+      tower && ti >= 0 && ti < tx.length ? [tx[ti] - PAD, ty[ti] - PAD, tx[ti] + tw + PAD, ty[ti] + tw + PAD] : null;
+    const all = unionBox([...(u ? [u] : []), ...(tBox ? [tBox] : [])]);
+    if (!all || onBed(all, dstArea)) continue;
+    const move = (r: [number, number]) => {
+      for (const p of placed) shifts.set(p.key, [+(p.d[0] + r[0]).toFixed(3), +(p.d[1] + r[1]).toFixed(3)]);
+    };
+    // Parts and tower together, as the author spaced them.
+    const rAll = recentreShift(all, dstArea, 0, 0);
+    if (rAll) {
+      if (u && !onBed(u, dstArea)) out.recentred++;
+      move(rAll);
+      if (tBox) {
+        tx[ti] = +(tx[ti] + rAll[0]).toFixed(3);
+        ty[ti] = +(ty[ti] + rAll[1]).toFixed(3);
+        towerMoved = true;
+      }
+      continue;
+    }
+    // Not together: the parts alone, then the tower in the first corner clear of them.
+    let partsBox = u;
+    if (u && !onBed(u, dstArea)) {
+      const r = recentreShift(u, dstArea, 0, 0);
+      if (r) {
+        move(r);
+        out.recentred++;
+        partsBox = [u[0] + r[0], u[1] + r[1], u[2] + r[0], u[3] + r[1]];
+      } else {
+        out.unfit.push(g.id);
+      }
+    }
+    if (tBox && !onBed(tBox, dstArea)) {
+      const [ox, oy] = bedOrigin(dstArea);
+      const left = ox + PAD, right = ox + dst[0] - tw - PAD, front = oy + PAD, back = oy + dst[1] - tw - PAD;
+      // Bambu's own default corner first (back-left), then the others.
+      const corners: [number, number][] = [[left, back], [right, back], [left, front], [right, front]];
+      const clear = (c: [number, number]) =>
+        !partsBox || c[0] + tw + PAD <= partsBox[0] || c[0] - PAD >= partsBox[2] || c[1] + tw + PAD <= partsBox[1] || c[1] - PAD >= partsBox[3];
+      const c = corners.find(clear) ?? corners[0];
+      tx[ti] = +c[0].toFixed(3);
+      ty[ti] = +c[1].toFixed(3);
+      towerMoved = true;
+    }
+  }
+  if (towerMoved) out.tower = { x: tx, y: ty };
+  return out;
 }
 
 function shiftBuildItems(xml: string, dx: number, dy: number): { xml: string; applied: boolean } {
@@ -2335,7 +2501,7 @@ export function warningTextEn(w: ConvertWarning): string {
     case "warnOverhangNo":
       return `No significant overhangs detected — this model likely prints without supports. The converter keeps whatever support setting your source file had.`;
     case "warnTooBig":
-      return `This model is ${p.x}×${p.y}×${p.z} mm — larger than the Snapmaker U1's ${p.maxXY}×${p.maxXY}×${p.maxZ} mm build volume. It may not fit; rotate or rescale in your slicer.`;
+      return `This model is ${p.x}×${p.y}×${p.z} mm — larger than the ${p.printer ?? "Snapmaker U1"}'s ${p.bedX ?? p.maxXY}×${p.bedY ?? p.maxXY}×${p.maxZ} mm build volume. It may not fit; rotate or rescale in your slicer.`;
     default:
       return w.key;
   }
@@ -2501,6 +2667,7 @@ export type CleanTarget =
   | "bambu-x1c"
   | "bambu-p1s"
   | "bambu-a1"
+  | "bambu-a1-mini"
   | "prusa-mk4-mmu3"
   | "prusa-mk4s-mmu3"
   | "prusa-core-one-indx-8t"
@@ -2741,11 +2908,13 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
   let srcColours: string[] = [];
   let srcTypes: string[] = [];
   let srcArea: unknown = null;
+  let srcTower: PrimeTower | null = null;
   for (const [path, data] of Object.entries(entries)) {
     if ((path.split("/").pop() ?? "").toLowerCase() === "project_settings.config") {
       try {
         const o = parseProjectConfig(data);
         srcArea = o.printable_area;
+        srcTower = primeTowerOf(o);
         srcColours = (Array.isArray(o.filament_colour) ? o.filament_colour : []) as string[];
         srcTypes = sourceFilamentTypes(o);
       } catch {
@@ -2823,9 +2992,18 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
   const nozzleStr = String(machine.nozzle ?? 0.4);
   const printableArea = machine.printableArea ?? bedRect(machine.bed);
   const printableHeight = machine.printableHeight ?? String(machine.bed.z);
-  // Each part keeps its place on its plate on the target's bed size (replateShifts).
+  // Each part keeps its place on its plate on the target's bed size (replateShifts), and onto a smaller
+  // bed a plate whose parts would land off it moves, as one block, to its centre (fitLayoutToBed).
   const retargetMs = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
-  const plateShifts = retargetMs ? replateShifts(strFromU8(retargetMs[1]), bedSize(srcArea), bedSize(printableArea)) : new Map<string, [number, number]>();
+  const retargetMain = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
+  const bedFit = retargetMain
+    ? fitLayoutToBed(entries, strFromU8(retargetMain[1]), retargetMs ? strFromU8(retargetMs[1]) : null, srcArea, printableArea, srcTower)
+    : null;
+  const plateShifts = bedFit
+    ? bedFit.shifts
+    : retargetMs
+      ? replateShifts(strFromU8(retargetMs[1]), bedSize(srcArea), bedSize(printableArea))
+      : new Map<string, [number, number]>();
 
   // Paint-code remap (painted files, only when reducing/reordering): source state → target slot (1-based).
   const stateMap = reduced && map ? (s: number) => (s === 0 ? 0 : s >= 1 && s <= colorsTotal ? map![s - 1] + 1 : s) : null;
@@ -2849,6 +3027,10 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
       o.nozzle_diameter = Array.isArray(o.nozzle_diameter) ? (o.nozzle_diameter as unknown[]).map(() => nozzleStr) : nozzleStr;
       o.printable_area = printableArea.slice();
       o.printable_height = printableHeight;
+      if (bedFit?.tower) {
+        o.wipe_tower_x = bedFit.tower.x.map(fmt);
+        o.wipe_tower_y = bedFit.tower.y.map(fmt);
+      }
       if (reduced && map) {
         // Reindex every source per-filament array (length === colorsTotal) into the reduced slot set,
         // then lock the reduced colours/types.
