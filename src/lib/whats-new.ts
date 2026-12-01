@@ -38,6 +38,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-01",
     area: "converter",
+    text: "New targets: Prusa XL 5T and 2T. A Bambu Studio or Orca file becomes a PrusaSlicer project for the XL, with each colour on its own tool and ColorMix blends available, as for the CORE One INDX.",
+    pr: 165,
+  },
+  {
+    date: "2026-12-01",
+    area: "converter",
     text: "Text you added in Bambu Studio stays editable when you convert for a Prusa printer: PrusaSlicer opens it as text you can retype, restyle or resize. Projects with modifiers or text parts also no longer load in PrusaSlicer as “outside of the print volume”.",
     pr: 162,
   },

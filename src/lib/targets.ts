@@ -211,6 +211,23 @@ const RETARGET: Machine[] = [
     printerModel: "COREONE_INDX4T", printerSettingsId: "Prusa CORE One INDX 4T HF0.4 nozzle", printerVariant: "HF0.4",
     prusaColorMix: true,
   },
+  // The Prusa XL toolchanger, 5 and 2 heads, Input Shaper (every XL Prusa ships now). Identity from
+  // PrusaSlicer 2.9.7's bundled PrusaResearch 2.4.14: [printer_model:XL5IS|XL2IS] and
+  // [printer:Original Prusa XL - 5T|2T Input Shaper 0.4 nozzle] (inherits *XLMULTIIS*, *commonXL*).
+  // Bed and height are the 360×360×360 every real XL project here declares (Glory, the T-rex, the
+  // dragon). Not the older non-IS presets "Original Prusa XL - 5T 0.4 nozzle", whose printer_model is XL5.
+  {
+    id: "prusa-xl-5t", name: "Prusa XL 5T", vendor: "Prusa Research", flavour: "prusa",
+    toolheads: 5, buildMM: 360, buildZMM: 360, bed: { x: 360, y: 360, z: 360 }, nozzle: 0.4,
+    printerModel: "XL5IS", printerSettingsId: "Original Prusa XL - 5T Input Shaper 0.4 nozzle", printerVariant: "0.4",
+    prusaColorMix: true, // a toolchanger: blending costs tool changes, not purge
+  },
+  {
+    id: "prusa-xl-2t", name: "Prusa XL 2T", vendor: "Prusa Research", flavour: "prusa",
+    toolheads: 2, buildMM: 360, buildZMM: 360, bed: { x: 360, y: 360, z: 360 }, nozzle: 0.4,
+    printerModel: "XL2IS", printerSettingsId: "Original Prusa XL - 2T Input Shaper 0.4 nozzle", printerVariant: "0.4",
+    prusaColorMix: true,
+  },
   {
     id: "creality-k2", name: "Creality K2 Plus", vendor: "Creality", flavour: "orca",
     toolheads: 4, buildMM: 350, buildZMM: 350, bed: { x: 350, y: 350, z: 350 }, nozzle: 0.4,

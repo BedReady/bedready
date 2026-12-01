@@ -112,7 +112,7 @@ const ROWS: Row[] = [
   },
   {
     label: "Retarget to other printers",
-    bedready: "U1 → Bambu / Prusa / Creality; Bambu or Orca → a Prusa CORE One INDX project",
+    bedready: "U1 → Bambu / Prusa / Creality; Bambu or Orca → a Prusa CORE One INDX or Prusa XL project",
     u1c: "No",
     bl2u1: NS,
     forge: NS,

@@ -4,7 +4,9 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
-- **0.6.12** (in this repo): text added in Bambu Studio stays editable after converting, in Snapmaker
+- **0.6.13** (in this repo): new targets, Prusa XL 5T and 2T: a Bambu Studio or Orca file becomes a
+  PrusaSlicer project for the XL, each colour on its own tool.
+- **0.6.12** (Firefox submitted Dec 1, AMO 6790255; Chrome zip handed to Turki, sha256 bcebc25a…6af2): text added in Bambu Studio stays editable after converting, in Snapmaker
   Orca and in PrusaSlicer. Projects with several plates keep each part in place on the U1's bigger
   bed, and a single-plate layout made for a bigger bed (a Prusa XL, a Bambu H2D) is centred on the U1
   bed. Full Spectrum files with many mixed colours no longer crash Snapmaker Orca when opened. U1

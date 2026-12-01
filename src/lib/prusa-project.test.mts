@@ -208,3 +208,17 @@ test("a PrusaSlicer project with a Bambu text part keeps it editable and says it
   assert.match(vol, /<slic3rpe:shape [^>]*transform="1 0 0 0 1 0 0 0 1 0 0 0.25"/);
   assert.match(strFromU8(e["3D/3dmodel.model"]), /<metadata name="slic3rpe:Version3mf">1<\/metadata>/);
 });
+
+test("Prusa XL 5T and 2T: Prusa's own Input Shaper identities and the 360 mm bed", () => {
+  for (const [id, model, preset, tools] of [
+    ["prusa-xl-5t", "XL5IS", "Original Prusa XL - 5T Input Shaper 0.4 nozzle", 5],
+    ["prusa-xl-2t", "XL2IS", "Original Prusa XL - 2T Input Shaper 0.4 nozzle", 2],
+  ] as const) {
+    const m = MACHINES[id];
+    assert.equal(m.toolheads, tools);
+    const ini = prusaProjectConfig(m, ["#FF0000", "#00FF00"], ["PLA", "PLA"]);
+    assert.match(ini, new RegExp(`^; printer_model = ${model}$`, "m"));
+    assert.match(ini, new RegExp(`^; printer_settings_id = ${preset.replace(/[()]/g, "\\\\$&")}$`, "m"));
+    assert.match(ini, /^; bed_shape = 0x0,360x0,360x360,0x360$/m);
+  }
+});
