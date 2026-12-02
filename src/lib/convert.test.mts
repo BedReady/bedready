@@ -1969,3 +1969,41 @@ test("fit warnings name the printer and its bed (the extension's English text to
   const w = { level: "warn" as const, key: "warnTooBig", params: { x: 200, y: 10, z: 10, printer: "Bambu Lab A1 mini", bedX: 180, bedY: 180, maxZ: 180 } };
   assert.match(warningTextEn(w), /Bambu Lab A1 mini's 180×180×180 mm/);
 });
+
+// ---------- the U1 from a bigger bed: every plate, and the tower ----------
+// Only one-plate files were fitted onto the U1's 270 mm bed. Plate 2 of a 350 mm H2D project kept a
+// part at local x 220..320, and a preserved prime tower at x 300 stayed off the bed (2026-12-02).
+const H2D = { printer_model: "Bambu Lab H2D", printable_area: ["0x0", "350x0", "350x320", "0x320"] };
+const u1Of = async (f: File) => {
+  const r = await cleanThreeMF(f, "u1", { mode: "preserve" });
+  const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
+  const t = [...strFromU8(e["3D/3dmodel.model"]).matchAll(/<item\b[^>]*transform="([^"]+)"/g)].map((m) => m[1].split(" ").map(Number));
+  return { t, cfg: JSON.parse(strFromU8(e["Metadata/project_settings.config"])) as Record<string, unknown> };
+};
+test("U1 from a bigger bed, multi-plate: plate 2's part lands on plate 2", async () => {
+  const f = file3mf({
+    "Metadata/project_settings.config": project(H2D),
+    "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 50 50 0"/><item objectid="2" transform="1 0 0 0 1 0 0 0 1 ${420 + 220} 50 0"/>`).replace("</resources>", `<object id="2"><mesh>${BIG}</mesh></object></resources>`),
+    "Metadata/model_settings.config": `<config><plate><metadata key="plater_id" value="1"/><model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance></plate><plate><metadata key="plater_id" value="2"/><model_instance><metadata key="object_id" value="2"/><metadata key="instance_id" value="0"/></model_instance></plate></config>`,
+  });
+  const { t } = await u1Of(f);
+  const local = t[1][9] - 270 * 1.2;
+  assert.ok(local >= 0.5 && local + 100 <= 270.5, `plate 2 part at local x ${local}..${local + 100}`);
+});
+test("U1 from a bigger bed, one plate: a preserved tower off the bed goes to a clear corner", async () => {
+  const f = file3mf({
+    "Metadata/project_settings.config": project({ ...H2D, wipe_tower_x: ["300"], wipe_tower_y: ["250"], prime_tower_width: "35" }),
+    "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 50 50 0"/>`),
+  });
+  const { cfg } = await u1Of(f);
+  // U1 bed 0.5..270.5 × 1..271: back-left, 8 mm in: x 8.5, y 271 − 36 − 8 = 227.
+  assert.deepEqual([cfg.wipe_tower_x, cfg.wipe_tower_y], [["8.5"], ["227"]]);
+});
+test("U1: a tower already on the bed is left where the creator put it", async () => {
+  const f = file3mf({
+    "Metadata/project_settings.config": project({ ...H2D, wipe_tower_x: ["150"], wipe_tower_y: ["150"], prime_tower_width: "35" }),
+    "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 20 20 0"/>`),
+  });
+  const { cfg } = await u1Of(f);
+  assert.deepEqual([cfg.wipe_tower_x, cfg.wipe_tower_y], [["150"], ["150"]]);
+});

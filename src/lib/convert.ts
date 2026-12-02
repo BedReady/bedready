@@ -1703,6 +1703,29 @@ export function primeTowerOf(o: Record<string, unknown>): PrimeTower | null {
   return { x, y, width };
 }
 
+// The tower's footprint: its width square (Bambu's own default leaves that much room: y = 220 on a
+// 256 mm bed for a 35 mm tower; the real depth depends on the purge volume), plus PAD for its brim
+// (prime_tower_brim_width 3) and the skirt around it (skirt_distance 2 + a line). A tower 2 mm from
+// the edge put the skirt at x = -3.4, and Bambu Studio's G-code check refused the plate (error_code
+// 4: an extrusion more than 2 mm off the bed; A1 mini golden case, 2026-12-01).
+const PAD = 8;
+
+/**
+ * Where a prime tower goes when its own spot is off the bed: the first corner, PAD in from the edges,
+ * whose footprint (plus PAD) is clear of `parts` (plate-local), Bambu's own default (back-left) first.
+ * The back-left corner when none is clear.
+ */
+export function towerCorner(parts: [number, number, number, number] | null, area: unknown, width: number): [number, number] {
+  const size = bedSize(area) ?? [0, 0];
+  const [ox, oy] = bedOrigin(area), tw = width + 1;
+  const left = ox + PAD, right = ox + size[0] - tw - PAD, front = oy + PAD, back = oy + size[1] - tw - PAD;
+  const corners: [number, number][] = [[left, back], [right, back], [left, front], [right, front]];
+  const clear = (c: [number, number]) =>
+    !parts || c[0] + tw + PAD <= parts[0] || c[0] - PAD >= parts[2] || c[1] + tw + PAD <= parts[1] || c[1] - PAD >= parts[3];
+  const c = corners.find(clear) ?? corners[0];
+  return [+c[0].toFixed(3), +c[1].toFixed(3)];
+}
+
 /** Where each build item goes when a file moves from a bed of `srcArea` to one of `dstArea`. */
 export function fitLayoutToBed(
   entries: Record<string, Uint8Array>,
@@ -1726,13 +1749,7 @@ export function fitLayoutToBed(
   const boxes = new Map(itemBoxes(entries, mainXml).map((i) => [i.key, i.box] as const));
   if (!boxes.size) return out;
   const groups = multi ? plates : [{ id: 1, inst: [...boxes.keys()] }];
-  // The tower's footprint: its width square (Bambu's own default leaves that much room: y = 220 on a
-  // 256 mm bed for a 35 mm tower; the real depth depends on the purge volume), plus PAD for its brim
-  // (prime_tower_brim_width 3) and the skirt around it (skirt_distance 2 + a line). A tower 2 mm from
-  // the edge put the skirt at x = -3.4, and Bambu Studio's G-code check refused the plate (error_code
-  // 4: an extrusion more than 2 mm off the bed; A1 mini golden case, 2026-12-01).
   const tw = tower ? tower.width + 1 : 0;
-  const PAD = 8;
   const tx = tower ? tower.x.slice() : [], ty = tower ? tower.y.slice() : [];
   let towerMoved = false;
   const cols = plateColumns(Math.max(plates.length, 1));
@@ -1781,15 +1798,9 @@ export function fitLayoutToBed(
       }
     }
     if (tBox && !onBed(tBox, dstArea)) {
-      const [ox, oy] = bedOrigin(dstArea);
-      const left = ox + PAD, right = ox + dst[0] - tw - PAD, front = oy + PAD, back = oy + dst[1] - tw - PAD;
-      // Bambu's own default corner first (back-left), then the others.
-      const corners: [number, number][] = [[left, back], [right, back], [left, front], [right, front]];
-      const clear = (c: [number, number]) =>
-        !partsBox || c[0] + tw + PAD <= partsBox[0] || c[0] - PAD >= partsBox[2] || c[1] + tw + PAD <= partsBox[1] || c[1] - PAD >= partsBox[3];
-      const c = corners.find(clear) ?? corners[0];
-      tx[ti] = +c[0].toFixed(3);
-      ty[ti] = +c[1].toFixed(3);
+      const c = towerCorner(partsBox, dstArea, tower!.width);
+      tx[ti] = c[0];
+      ty[ti] = c[1];
       towerMoved = true;
     }
   }
@@ -3547,21 +3558,42 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const srcOrg = bedOrigin(srcCfg?.printable_area);
   // Multi-plate files keep each part's place on its plate on the U1's bigger bed (replateShifts).
   const msEntry = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
-  const plateShifts = target === "u1" && msEntry
-    ? replateShifts(strFromU8(msEntry[1]), bedSize(srcCfg?.printable_area), bedSize(machine.profile?.printable_area))
+  // Multi-plate files keep each part's place on its plate on the U1 bed (replateShifts), and from a
+  // BIGGER bed (H2D 350 mm, Prusa XL 360) a plate whose parts would land off the U1's 270 mm plate moves,
+  // as one block, onto it, prime tower included (fitLayoutToBed, as a retarget to a smaller bed does).
+  // Before, only one-plate files were fitted: plate 2 of an H2D project kept a part at local x 220..320.
+  const u1Area = machine.profile?.printable_area;
+  const mainEntry = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
+  const plateCount = msEntry ? strFromU8(msEntry[1]).split("<plate>").length - 1 : 0;
+  const srcTower = srcCfg ? primeTowerOf(srcCfg as Record<string, unknown>) : null;
+  let u1Tower: { x: number[]; y: number[] } | null = null;
+  let plateShifts = target === "u1" && msEntry
+    ? replateShifts(strFromU8(msEntry[1]), bedSize(srcCfg?.printable_area), bedSize(u1Area))
     : new Map<string, [number, number]>();
+  if (target === "u1" && msEntry && mainEntry && plateCount >= 2) {
+    const fit = fitLayoutToBed(entries, strFromU8(mainEntry[1]), strFromU8(msEntry[1]), srcCfg?.printable_area, u1Area, srcTower);
+    plateShifts = fit.shifts;
+    u1Tower = fit.tower;
+  }
   let dx = target === "u1" ? +(u1Org[0] - srcOrg[0]).toFixed(3) : 0;
   let dy = target === "u1" ? +(u1Org[1] - srcOrg[1]).toFixed(3) : 0;
   // A one-plate layout from a bigger bed (Prusa XL, H2D) moves as one block onto the U1 bed.
-  if (target === "u1" && !plateShifts.size) {
-    const plates = msEntry ? strFromU8(msEntry[1]).split("<plate>").length - 1 : 0;
-    const mainEntry = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
-    if (plates <= 1 && mainEntry) {
-      const r = recentreShift(layoutBounds(entries, strFromU8(mainEntry[1])), machine.profile?.printable_area, dx, dy);
-      if (r) {
-        dx = +(dx + r[0]).toFixed(3);
-        dy = +(dy + r[1]).toFixed(3);
-        if (diff) diff.recentred = { dx: r[0], dy: r[1] };
+  if (target === "u1" && !plateShifts.size && plateCount <= 1 && mainEntry) {
+    const bounds = layoutBounds(entries, strFromU8(mainEntry[1]));
+    const r = recentreShift(bounds, u1Area, dx, dy);
+    if (r) {
+      dx = +(dx + r[0]).toFixed(3);
+      dy = +(dy + r[1]).toFixed(3);
+      if (diff) diff.recentred = { dx: r[0], dy: r[1] };
+    }
+    // Its tower, when the source's spot is off the U1 bed (a 350 mm H2D's at x 300): the first corner
+    // clear of the parts. Preserve mode only: stamp mode writes the U1 reference's own position.
+    if (srcTower && srcTower.x.length) {
+      const tb: [number, number, number, number] = [srcTower.x[0] - PAD, srcTower.y[0] - PAD, srcTower.x[0] + srcTower.width + 1 + PAD, srcTower.y[0] + srcTower.width + 1 + PAD];
+      if (!onBed(tb, u1Area)) {
+        const parts = bounds ? ([bounds[0] + dx, bounds[1] + dy, bounds[2] + dx, bounds[3] + dy] as [number, number, number, number]) : null;
+        const c = towerCorner(parts, u1Area, srcTower.width);
+        u1Tower = { x: srcTower.x.map((v, i) => (i === 0 ? c[0] : v)), y: srcTower.y.map((v, i) => (i === 0 ? c[1] : v)) };
       }
     }
   }
@@ -3637,6 +3669,12 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const highFlow = !!opts?.highFlow && target === "u1" && machine.id === U1.id;
   const finishConfig = (cfg: string): string => {
     const o = JSON.parse(withMixes(cfg)) as Record<string, unknown>;
+    // The fitted tower positions, only where the source's own came across (preserve mode).
+    const kept = primeTowerOf(o);
+    if (u1Tower && srcTower && kept && kept.x.join() === srcTower.x.join() && kept.y.join() === srcTower.y.join()) {
+      o.wipe_tower_x = u1Tower.x.map(fmt);
+      o.wipe_tower_y = u1Tower.y.map(fmt);
+    }
     if (highFlow) {
       const slots = applyHighFlow(o);
       if (diff) diff.highFlow = slots;

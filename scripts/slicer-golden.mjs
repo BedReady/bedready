@@ -165,10 +165,10 @@ function run(bin, args, cwd) {
   return { status: r.status, log };
 }
 
-/** Snapmaker Orca: slice plate 1 of a project file; returns the plate G-code. */
-function sliceOrca(input, dir) {
-  const r = run(ORCA, ["--allow-newer-file", "--slice", "1", "--outputdir", dir, input], dir);
-  const gcodePath = join(dir, "plate_1.gcode");
+/** Snapmaker Orca: slice one plate (1 by default) of a project file; returns that plate's G-code. */
+function sliceOrca(input, dir, plate = 1) {
+  const r = run(ORCA, ["--allow-newer-file", "--slice", String(plate), "--outputdir", dir, input], dir);
+  const gcodePath = join(dir, `plate_${plate}.gcode`);
   return { ...r, gcodePath, gcode: existsSync(gcodePath) ? readFileSync(gcodePath, "utf8") : null };
 }
 
@@ -753,6 +753,44 @@ const CASES = [
   // hand-built two-plate project, converted or not (A1 → A1 included), so it cannot tell us anything.
   // Real two-plate files slice plate 2 on the A1 mini; convert.test pins where each plate's parts go.
   {
+    // A two-plate Bambu H2D project (350 mm bed): plate 2's part at local x 220..320 and both prime
+    // towers at x 300, all off the U1's 270 mm plates. Before, only one-plate files were fitted, so
+    // plate 2 kept its part hanging off the plate. Now each plate moves onto its U1 plate, tower
+    // included (fitLayoutToBed). Snapmaker Orca slices plate 2 on its own.
+    name: "u1-h2d-two-plates-fitted",
+    what: "Bambu H2D two-plate project, plate 2's part and both towers off a 270 mm plate → U1: plate 2 slices",
+    slicer: "orca",
+    plate: 2,
+    pla: true,
+    async build() {
+      const cfg = {
+        ...P1S_PLA(["#202020", "#E0E0E0"]),
+        printer_model: "Bambu Lab H2D", printer_settings_id: "Bambu Lab H2D 0.4 nozzle",
+        printable_area: ["0x0", "350x0", "350x320", "0x320"],
+        enable_prime_tower: "1", wipe_tower_x: ["300", "300"], wipe_tower_y: ["250", "250"], prime_tower_width: "35",
+      };
+      const files = bambuProject(
+        [
+          { name: "a", at: [60, 60], extruder: 1, mesh: boxMesh([-10, -10, 0], [10, 10, 10]) },
+          { name: "b", at: [350 * 1.2 + 270, 80], extruder: 2, mesh: boxMesh([-50, -10, 0], [50, 10, 10]) },
+        ],
+        cfg,
+      );
+      files["Metadata/model_settings.config"] = files["Metadata/model_settings.config"].replace(
+        /<plate>[\s\S]*<\/plate>/,
+        [1, 2].map((id) => `<plate><metadata key="plater_id" value="${id}"/><model_instance><metadata key="object_id" value="${id}"/><metadata key="instance_id" value="0"/></model_instance></plate>`).join(""),
+      );
+      const r = await cleanThreeMF(zipFile(files, "h2d.3mf"), "u1");
+      const e = unzipSync(await blobBytes(r));
+      const xs = [...strFromU8(e["3D/3dmodel.model"]).matchAll(/<item\b[^>]*transform="([^"]+)"/g)].map((m) => +m[1].split(" ")[9]);
+      // Plate 2 starts at 270 × 1.2 = 324; its 100 mm part must sit within 324..594.
+      if (!(xs[1] - 50 >= 324 && xs[1] + 50 <= 594)) throw new Error(`plate 2's part was not fitted: x ${xs[1]}`);
+      const cfgOut = JSON.parse(strFromU8(e["Metadata/project_settings.config"]));
+      if (cfgOut.wipe_tower_x.some((x) => +x + 36 > 270)) throw new Error(`a tower is still off the U1 bed: ${cfgOut.wipe_tower_x}`);
+      return { bytes: await blobBytes(r), expectTools: 1 };
+    },
+  },
+  {
     // #161: the U1's nozzle ceiling is 300 °C (Snapmaker's own PA-CF preset goes to 300 and defaults to
     // 290), not the ABS reference's 280. A PA-CF project at 290 °C must print at 290.
     name: "u1-pa-cf-keeps-290",
@@ -990,7 +1028,7 @@ async function runCase(c) {
   const input = join(dir, `${c.name}.3mf`);
   writeFileSync(input, built.bytes);
 
-  const sliced = c.slicer === "orca" ? sliceOrca(input, dir) : c.slicer === "bambu" ? sliceBambu(input, dir, c.plate) : slicePrusa(input, dir);
+  const sliced = c.slicer === "orca" ? sliceOrca(input, dir, c.plate) : c.slicer === "bambu" ? sliceBambu(input, dir, c.plate) : slicePrusa(input, dir);
   writeFileSync(join(dir, "slicer.log"), sliced.log);
   if (sliced.status !== 0) fail(`slicer exited ${sliced.status}`);
   const errLine = sliced.log.split("\n").find((l) => SLICER_ERRORS.test(l));
