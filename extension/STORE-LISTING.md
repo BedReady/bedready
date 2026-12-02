@@ -4,7 +4,10 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
-- **0.6.14** (in this repo): new target, Bambu Lab A1 mini. A layout made for a bigger Bambu bed is
+- **0.6.15** (in this repo, not submitted): a project from a bigger bed (Bambu H2D, Prusa XL) with
+  several plates now has every plate's parts and prime tower moved onto the U1's plates, not only
+  single-plate files.
+- **0.6.14** (Chrome + AMO 6795642 submitted Dec 2, in review): new target, Bambu Lab A1 mini. A layout made for a bigger Bambu bed is
   moved onto its 180 mm bed, with the prime tower, and the fit warning names the printer you chose.
 - **0.6.13** (never uploaded; folded into 0.6.14): new targets, Prusa XL 5T and 2T: a Bambu Studio or Orca file becomes a
   PrusaSlicer project for the XL, each colour on its own tool.

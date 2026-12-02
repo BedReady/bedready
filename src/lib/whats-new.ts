@@ -36,6 +36,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-02",
+    area: "converter",
+    text: "Projects made for a bigger bed (a Bambu H2D, a Prusa XL) with several plates now fit the U1 plate by plate: parts that would hang off a 270 mm plate move onto it, and a prime tower placed beyond the U1's bed moves onto it too. Before, only single-plate files were fitted.",
+  },
+  {
     date: "2026-12-01",
     area: "converter",
     text: "New target: Bambu Lab A1 mini. A layout made for a bigger Bambu bed (A1, X1C, P1S, H2D) is moved onto its 180 mm bed, prime tower included, plate by plate. A plate too big for it is left for you to rearrange, and the size warning now names the printer you are converting for instead of always the U1.",
