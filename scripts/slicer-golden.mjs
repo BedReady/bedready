@@ -999,6 +999,22 @@ const CASES = [
     },
   })),
   {
+    // The dual-nozzle H2D: Bambu Studio maps the four filaments to its two nozzles itself.
+    name: "bambu-h2d-from-p1s-painted-4",
+    what: "Bambu P1S project, a cube painted in four colours → Bambu H2D (two nozzles): slices in Bambu Studio on four filaments",
+    slicer: "bambu",
+    pla: false,
+    async build() {
+      const files = bambuProject(
+        [{ name: "cube", at: [128, 128], mesh: boxMesh([-15, -15, 0], [15, 15, 20], { front: "4", right: "8", back: "0C", left: "1C" }) }],
+        { ...P1S_PLA(["#202020", "#C21807", "#1F4FD8", "#E0E0E0"]), curr_bed_type: "High Temp Plate" },
+      );
+      const r = await cleanThreeMF(zipFile(files, "painted.3mf"), "bambu-h2d");
+      return { bytes: await blobBytes(r), expectTools: 4 };
+    },
+    check: (gcode, fail) => bambuModel(gcode, "Bambu Lab H2D", fail),
+  },
+  {
     name: "bambu-p2s-from-p1s-painted-4",
     what: "Bambu P1S project, a cube painted in four colours → Bambu P2S: slices in Bambu Studio on four tools",
     slicer: "bambu",
@@ -1021,9 +1037,15 @@ const CASES = [
     ["bambu-a1-no-ams", "bambu", "Bambu Lab A1"],
     ["creality-ender-3-v3", "upstream", "Creality Ender-3 V3"],
     ["bambu-a1", "bambu", "Bambu Lab A1", "control"],
+    ["prusa-mk4s", "prusa", "MK4S"],
+    ["prusa-mk4-mmu3", "prusa", "MK4ISMMU3", "multi"],
   ].map(([target, slicer, model, control]) => ({
+    // PrusaSlicer: a colour change becomes the printer's own M600 (one tool); on an MMU the by-height
+    // changes stay tool changes (Prusa_Slicer_custom_gcode_per_print_z.xml, prusaPerHeight).
     name: `${target}-by-height-3`,
-    what: `Bambu P1S project changing filament by height (3 colours) → ${model}, one nozzle: two pauses`,
+    what: control
+      ? `Bambu P1S project changing filament by height (3 colours) → ${model}: three tools, by height`
+      : `Bambu P1S project changing filament by height (3 colours) → ${model}, one nozzle: two colour changes`,
     slicer,
     pla: false,
     async build() {
@@ -1038,13 +1060,19 @@ const CASES = [
         `<mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`;
       const r = await cleanThreeMF(zipFile(files, "tower.3mf"), target);
       if (!control && (r.swaps ?? []).length !== 2) throw new Error(`expected 2 swaps, got ${(r.swaps ?? []).length}`);
-      // One nozzle: Bambu's start script still selects T0; a Creality single-nozzle profile selects none.
-      return { bytes: await blobBytes(r), expectTools: control ? 3 : slicer === "upstream" ? 0 : 1 };
+      // One nozzle: Bambu's start script still selects T0; a Creality single-nozzle profile selects none,
+      // and neither does PrusaSlicer on an MK4S. The control and the MMU print three tools.
+      return { bytes: await blobBytes(r), expectTools: control ? 3 : slicer === "upstream" || slicer === "prusa" ? 0 : 1 };
     },
     check(gcode, fail) {
       const m = gcodeConfig(gcode, "printer_model");
       if (m !== model) fail(`printer_model ${m ?? "(none)"}, expected ${model}`);
-      if (control) return;
+      if (control) return; // the 4-slot A1 and the MMU: tool changes, counted by expectTools
+      if (slicer === "prusa") {
+        const m600 = (gcode.match(/^M600\b/gm) ?? []).length;
+        if (m600 !== 2) fail(`${m600} M600 colour changes in the G-code, expected 2`);
+        return;
+      }
       // The printer preset's own pause command, once at each height (Bambu "M400 U1", Creality "PAUSE").
       const pause = gcodeConfig(gcode, "machine_pause_gcode");
       const body = gcode.split("\n").filter((l) => !l.startsWith(";"));
