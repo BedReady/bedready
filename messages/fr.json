@@ -279,6 +279,7 @@
     "serverOptionalNote": "Facultatif — envoie votre fichier ; rien n'est stocké.",
     "swapPlanTitle": "Plan de changement de bobine ({count, plural, one {# pause} other {# pauses}})",
     "swapPlanNote": "La U1 s'arrêtera à ces hauteurs — changez la bobine puis reprenez. Re-tranchez d'abord dans Snapmaker Orca.",
+    "swapPlanNoteOther": "Des pauses sont écrites dans le fichier à ces hauteurs, pour que la {printer} s’y arrête le temps de changer de filament. Ce n’est pas encore confirmé sur une vraie {printer} : surveille la première pause avant de laisser tourner une longue impression.",
     "whatChanged": "Ce qui a changé pour votre U1",
     "diffPrinterLabel": "Profil d'imprimante",
     "diffSwapped": "remplacé",

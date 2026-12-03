@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import { remapPaintCode, dominantState, encodeSolidPaint } from "./paint.ts";
 import { U1, u1NozzleVariant, type Machine } from "./targets.ts";
 import { mixRgb } from "./filament-mixer.ts";
+import { singleNozzleColourChanges } from "./swap-pauses.ts";
 import { bestMix, bestPhysicalSet, materialFromPresetName, meshVolume, tallyPaintUsage } from "./convert.ts";
 import { parseStl, stlTo3MF } from "./stl.ts";
 
@@ -2038,4 +2039,33 @@ test("retarget for a Bambu printer: a file that names no producer gets Bambu Stu
   const r = await cleanThreeMF(file3mf({ "Metadata/project_settings.config": project(), "3D/3dmodel.model": model() }), "bambu-a1-mini");
   const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
   assert.match(strFromU8(e["3D/3dmodel.model"]), /<model\b[^>]*><metadata name="Application">BambuStudio-/);
+});
+
+// ---------- one nozzle (2026-12-03) ----------
+// A single-nozzle printer keeps a by-height file's colours as pauses: Bambu Studio and OrcaSlicer write
+// the printer preset's own pause command there (a colour change on the loaded extruder came out empty).
+test("one nozzle: by-height tool changes become pauses on extruder 1; a change to the loaded colour is dropped", () => {
+  const xml = `<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="2" type="2" extruder="2" color="#FF0000" extra="" gcode="tool_change"/><layer top_z="4" type="2" extruder="2" color="#FF0000" extra="" gcode="tool_change"/><layer top_z="6" type="1" extruder="1" color="" extra="" gcode="M601"/><layer top_z="8" type="2" extruder="3" color="#0000FF" extra="" gcode="tool_change"/></plate></custom_gcodes_per_layer>`;
+  const r = singleNozzleColourChanges(xml, ["#FFFFFF", "#FF0000", "#0000FF"]);
+  assert.equal((r.xml.match(/type="2"/g) ?? []).length, 0);
+  assert.equal((r.xml.match(/type="1"/g) ?? []).length, 3, "two new pauses plus the source's own");
+  assert.deepEqual(r.instructions.map((i) => [i.z, i.fromSlot, i.toSlot]), [[2, 1, 2], [8, 2, 3]]);
+});
+test("one nozzle: a by-height file converted for an Ender keeps its colours as a swap list, slot 1 the bottom colour", async () => {
+  const f = file3mf({
+    "Metadata/project_settings.config": project({ filament_colour: ["#E0E0E0", "#C21807", "#1F4FD8"], filament_type: ["PLA", "PLA", "PLA"] }),
+    "3D/3dmodel.model": model(),
+    "Metadata/model_settings.config": `<config><object id="1"><metadata key="extruder" value="1"/></object></config>`,
+    "Metadata/custom_gcode_per_layer.xml": `<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="5" type="2" extruder="2" color="#C21807" extra="" gcode="tool_change"/><layer top_z="10" type="2" extruder="3" color="#1F4FD8" extra="" gcode="tool_change"/></plate></custom_gcodes_per_layer>`,
+  });
+  const r = await cleanThreeMF(f, "creality-ender-3-v3");
+  assert.equal(r.swaps.length, 2);
+  const c = await cfgOf(r.blob);
+  assert.deepEqual(c.filament_colour, ["#E0E0E0"]);
+});
+test("one nozzle: a painted file with no height changes merges into one colour and lists no pauses", async () => {
+  const f = file3mf({ "Metadata/project_settings.config": project({ filament_colour: ["#FF0000", "#00FF00"], filament_type: ["PLA", "PLA"] }), "3D/3dmodel.model": model() });
+  const r = await cleanThreeMF(f, "bambu-a1-no-ams");
+  assert.equal(r.swaps.length, 0);
+  assert.equal((await cfgOf(r.blob)).filament_colour.length, 1);
 });

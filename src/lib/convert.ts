@@ -140,7 +140,7 @@ const EXHAUSTIVE_DROP_MAX = 8;
 import { boundedUnzip, remapPaintCode, dominantState, applyPrusaVolumePaint, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
 import { toPrusaProject, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
-import { insertSwapPauses, buildBandSwapPlan, type SwapInstruction } from "./swap-pauses";
+import { insertSwapPauses, buildBandSwapPlan, singleNozzleColourChanges, type SwapInstruction } from "./swap-pauses";
 import { mixRgb } from "./filament-mixer";
 import { serializeMixedDefs, MIXED_DITHERING_DEFAULTS, type MixedDef } from "./mixed-filament";
 
@@ -2763,6 +2763,8 @@ export type CleanTarget =
   | "anycubic-kobra-3"
   | "creality-hi"
   | "elegoo-centauri-carbon-canvas"
+  | "bambu-a1-no-ams"
+  | "creality-ender-3-v3"
   | "prusa-mk4-mmu3"
   | "prusa-mk4s-mmu3"
   | "prusa-core-one-indx-8t"
@@ -3043,6 +3045,24 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
     map = r.map.map((g) => Math.min(g, slots - 1));
     useColours = r.colors.slice(0, slots).map(normalizeHex);
   }
+  // One nozzle (an Ender, an A1 without AMS): a file that changes filament by height keeps its colours as
+  // colour-change pauses (singleNozzleColourChanges); slot 1 starts with the bottom object's colour.
+  const perLayer = slots === 1 && !manual
+    ? Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "custom_gcode_per_layer.xml")
+    : undefined;
+  const byHeight = !!perLayer && /<layer\b[^>]*\btype="2"/.test(strFromU8(perLayer[1]));
+  let swaps: SwapInstruction[] = [];
+  let singleXml: string | null = null;
+  if (byHeight && perLayer) {
+    const ms = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
+    const first = ms ? parseInt(/<object\b[\s\S]*?key="extruder"\s+value="(\d+)"/.exec(strFromU8(ms[1]))?.[1] ?? "1", 10) : 1;
+    const firstSlot = first >= 1 && first <= colorsTotal ? first : 1;
+    const r = singleNozzleColourChanges(strFromU8(perLayer[1]), srcColours.map(normalizeHex), firstSlot);
+    singleXml = r.xml;
+    swaps = r.instructions;
+    map = srcColours.map(() => 0);
+    useColours = [normalizeHex(srcColours[firstSlot - 1] ?? srcColours[0] ?? "#FFFFFF")];
+  }
   // Each slot's settings come from the source filament whose colour it shows (see slotSources).
   const sources = map ? slotSources(map, slots, srcColours, useColours) : null;
   if (sources) useTypes = useColours.map((_, s) => (sources[s] >= 0 ? srcTypes[sources[s]] ?? "PLA" : "PLA"));
@@ -3203,6 +3223,11 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
       continue;
     }
 
+    if (singleXml !== null && base === "custom_gcode_per_layer.xml") {
+      out[path] = strToU8(singleXml);
+      continue;
+    }
+
     if (base === "model_settings.config" && machine.flavour === "bambu") {
       // Per-object/per-part overrides need the same Bambu meaning as the project config (bambuCompat).
       let xml = strFromU8(data);
@@ -3232,7 +3257,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
     painted: !!stateMap,
     manual,
     preserved: false,
-    swaps: [],
+    swaps,
     diff: null,
   };
 }

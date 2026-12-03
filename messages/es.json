@@ -279,6 +279,7 @@
     "serverOptionalNote": "Opcional — sube tu archivo; no se almacena nada.",
     "swapPlanTitle": "Plan de cambio de bobina ({count, plural, one {# pausa} other {# pausas}})",
     "swapPlanNote": "La U1 se detendrá a estas alturas — cambia la bobina y reanuda. Vuelve a laminar primero en Snapmaker Orca.",
+    "swapPlanNoteOther": "El archivo lleva pausas a estas alturas para que la {printer} se detenga y cambies el filamento. Aún no se ha confirmado en una {printer} real: vigila la primera pausa antes de dejar sola una impresión larga.",
     "whatChanged": "Qué cambió para tu U1",
     "diffPrinterLabel": "Perfil de impresora",
     "diffSwapped": "cambiado de",
