@@ -110,7 +110,8 @@
     "insMatched": "zugeordnet"
   },
   "lang": {
-    "label": "Sprache"
+    "label": "Sprache",
+    "englishOnly": "Diese Seite gibt es nur auf Englisch"
   },
   "convert": {
     "dropTitle": "Lege eine .3mf- oder .stl-Datei hier ab",

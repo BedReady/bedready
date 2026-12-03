@@ -110,7 +110,8 @@
     "insMatched": "associé"
   },
   "lang": {
-    "label": "Langue"
+    "label": "Langue",
+    "englishOnly": "Cette page n’existe qu’en anglais"
   },
   "convert": {
     "dropTitle": "Déposez un fichier .3mf ou .stl ici",

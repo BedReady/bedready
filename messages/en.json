@@ -110,7 +110,8 @@
     "insMatched": "matched"
   },
   "lang": {
-    "label": "Language"
+    "label": "Language",
+    "englishOnly": "This page is in English only"
   },
   "convert": {
     "dropTitle": "Drop a .3mf or .stl file here",

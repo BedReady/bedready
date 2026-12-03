@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
     area: "converter",
+    text: "Pages that exist only in English, such as the guides and printer comparisons, now say so beside the language menu, instead of quietly staying in English when you pick another language.",
+  },
+  {
+    date: "2026-12-03",
+    area: "converter",
     text: "Drop several STL files, or a Printables ZIP of them, and the converter builds one multicolor 3MF: each STL becomes a part on the slot you pick, either kept where it was designed to sit or laid out side by side. It then converts for your printer like any other file.",
   },
   {

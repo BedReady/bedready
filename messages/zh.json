@@ -110,7 +110,8 @@
     "insMatched": "已匹配"
   },
   "lang": {
-    "label": "语言"
+    "label": "语言",
+    "englishOnly": "本页仅提供英文版"
   },
   "convert": {
     "dropTitle": "将 .3mf 或 .stl 文件拖放到此处",
