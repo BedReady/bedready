@@ -15,6 +15,7 @@ import NoticeIcon from "@/components/NoticeIcon";
 import { imageRecipeQuery, parseImageRecipe } from "@/lib/image-recipe";
 import { Link } from "@/i18n/navigation";
 import NumberField from "@/components/NumberField";
+import { isHeic, looksHeic } from "@/lib/heic";
 
 // three.js only loads once a preview mesh exists (matches the converter's on-demand PaintPreview).
 const PaintPreview = dynamic(() => import("@/components/PaintPreview"), {
@@ -195,7 +196,7 @@ export default function ImagePage() {
   const onFile = useCallback(async (file: File | undefined) => {
     if (!file) return;
     fileRef.current = file;
-    if (!/^image\//.test(file.type)) { setStatus("error"); setMessage(t("errNotImage")); return; }
+    if (!/^image\//.test(file.type) && !looksHeic(file)) { setStatus("error"); setMessage(t("errNotImage")); return; }
     setStatus("working"); setMessage(t("reading")); setFileName(file.name);
     try {
       const raw = await pixelsFromFile(file, detail);
@@ -208,7 +209,8 @@ export default function ImagePage() {
       setStatus("ready"); setMessage("");
     } catch {
       // The decoder's own message ("image-decode-failed") is internal — always show the translated one.
-      setStatus("error"); setMessage(t("errRead"));
+      // An iPhone HEIC photo gets its own: this browser cannot open it, and here is what to do.
+      setStatus("error"); setMessage((await isHeic(file)) ? t("errHeic") : t("errRead"));
     }
   }, [detail, colors, requantize, t]);
 

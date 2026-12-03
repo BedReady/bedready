@@ -1378,6 +1378,7 @@
     "dropzoneHint": "PNG、JPG 或 WebP · 对比强烈、色块分明的图片效果最好",
     "errNotImage": "请选择一张图片（PNG、JPG、WebP…）。",
     "errRead": "无法读取该图片。",
+    "errHeic": "这是 iPhone 的 HEIC 照片，当前浏览器无法打开（Safari 可以）。请先另存为 JPEG：在 Mac 上用“预览”打开，选择“文件 → 导出 → JPEG”；在 iPhone 上将“设置 → 相机 → 格式”设为“兼容性最佳”。",
     "reading": "正在读取图片…",
     "buildingU1": "正在生成你的 U1 就绪文件…",
     "buildingPainted": "正在生成已上色的 .3mf…",
@@ -1740,6 +1741,7 @@
     "slotYellow": "黄色",
     "slotWhite": "白色",
     "error": "无法生成此透光浮雕。请尝试更小的尺寸或换一张照片。",
+    "errHeic": "这是 iPhone 的 HEIC 照片，当前浏览器无法打开（Safari 可以）。请先另存为 JPEG：在 Mac 上用“预览”打开，选择“文件 → 导出 → JPEG”；在 iPhone 上将“设置 → 相机 → 格式”设为“兼容性最佳”。",
     "metaTitle": "Snapmaker U1 彩色透光浮雕生成器",
     "metaDescription": "用任意照片制作全彩背光透光浮雕。免费，在浏览器中运行，不上传任何内容。"
   },

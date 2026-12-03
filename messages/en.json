@@ -1378,6 +1378,7 @@
     "dropzoneHint": "PNG, JPG or WebP · a bold, high-contrast image works best",
     "errNotImage": "Please choose an image (PNG, JPG, WebP…).",
     "errRead": "Couldn't read that image.",
+    "errHeic": "This is an iPhone HEIC photo, which this browser can't open (Safari can). Save it as a JPEG first: on a Mac, open it in Preview and choose File → Export → JPEG; on iPhone, set Settings → Camera → Formats to Most Compatible.",
     "reading": "Reading image…",
     "buildingU1": "Building your U1-ready file…",
     "buildingPainted": "Building a painted .3mf…",
@@ -1740,6 +1741,7 @@
     "slotYellow": "Yellow",
     "slotWhite": "White",
     "error": "Couldn't build this lithophane. Try a smaller size or another photo.",
+    "errHeic": "This is an iPhone HEIC photo, which this browser can't open (Safari can). Save it as a JPEG first: on a Mac, open it in Preview and choose File → Export → JPEG; on iPhone, set Settings → Camera → Formats to Most Compatible.",
     "metaTitle": "Color lithophane maker for the Snapmaker U1",
     "metaDescription": "Make a full-color backlit lithophane from any photo. Free, runs in your browser, nothing is uploaded."
   },

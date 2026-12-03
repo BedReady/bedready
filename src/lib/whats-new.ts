@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
     area: "image",
+    text: "iPhone photos in HEIC format now get a clear message on the image and lithophane tools: Chrome, Edge and Firefox can't open HEIC, so the page says how to save the photo as a JPEG instead of “Couldn't read that image”. Safari still opens them directly.",
+  },
+  {
+    date: "2026-12-03",
+    area: "image",
     text: "The size and thickness fields on the image tools let you type again: typing 150 mm no longer snaps to 20 on the first digit. A value outside the range is corrected when you leave the field or press Enter.",
   },
   {

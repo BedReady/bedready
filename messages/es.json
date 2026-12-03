@@ -1378,6 +1378,7 @@
     "dropzoneHint": "PNG, JPG o WebP · funciona mejor una imagen nítida y con mucho contraste",
     "errNotImage": "Elige una imagen (PNG, JPG, WebP…).",
     "errRead": "No se pudo leer esa imagen.",
+    "errHeic": "Es una foto HEIC de iPhone, que este navegador no puede abrir (Safari sí). Guárdala primero como JPEG: en un Mac, ábrela en Vista Previa y elige Archivo → Exportar → JPEG; en el iPhone, en Ajustes → Cámara → Formatos elige «Más compatible».",
     "reading": "Leyendo la imagen…",
     "buildingU1": "Creando tu archivo listo para la U1…",
     "buildingPainted": "Creando un .3mf pintado…",
@@ -1740,6 +1741,7 @@
     "slotYellow": "Amarillo",
     "slotWhite": "Blanco",
     "error": "No se pudo generar esta litofanía. Prueba un tamaño más pequeño u otra foto.",
+    "errHeic": "Es una foto HEIC de iPhone, que este navegador no puede abrir (Safari sí). Guárdala primero como JPEG: en un Mac, ábrela en Vista Previa y elige Archivo → Exportar → JPEG; en el iPhone, en Ajustes → Cámara → Formatos elige «Más compatible».",
     "metaTitle": "Creador de litofanías a color para la Snapmaker U1",
     "metaDescription": "Crea una litofanía retroiluminada a todo color a partir de cualquier foto. Gratis, funciona en tu navegador, no se sube nada."
   },

@@ -1378,6 +1378,7 @@
     "dropzoneHint": "PNG, JPG oder WebP · ein kräftiges, kontrastreiches Bild funktioniert am besten",
     "errNotImage": "Bitte wähle ein Bild (PNG, JPG, WebP …).",
     "errRead": "Dieses Bild konnte nicht gelesen werden.",
+    "errHeic": "Das ist ein iPhone-Foto im HEIC-Format, das dieser Browser nicht öffnen kann (Safari kann es). Speichere es zuerst als JPEG: auf dem Mac in Vorschau öffnen und Ablage → Exportieren → JPEG wählen; auf dem iPhone unter Einstellungen → Kamera → Formate „Maximale Kompatibilität“ einstellen.",
     "reading": "Bild wird gelesen …",
     "buildingU1": "Deine U1-fertige Datei wird erstellt …",
     "buildingPainted": "Bemalte .3mf wird erstellt …",
@@ -1740,6 +1741,7 @@
     "slotYellow": "Gelb",
     "slotWhite": "Weiß",
     "error": "Diese Lithophanie konnte nicht erstellt werden. Versuche eine kleinere Größe oder ein anderes Foto.",
+    "errHeic": "Das ist ein iPhone-Foto im HEIC-Format, das dieser Browser nicht öffnen kann (Safari kann es). Speichere es zuerst als JPEG: auf dem Mac in Vorschau öffnen und Ablage → Exportieren → JPEG wählen; auf dem iPhone unter Einstellungen → Kamera → Formate „Maximale Kompatibilität“ einstellen.",
     "metaTitle": "Farb-Lithophanie-Generator für die Snapmaker U1",
     "metaDescription": "Erstelle aus jedem Foto eine vollfarbige, hinterleuchtete Lithophanie. Kostenlos, läuft in deinem Browser, nichts wird hochgeladen."
   },

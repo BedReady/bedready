@@ -11,6 +11,7 @@ import { createLithoClient, type LithoClient, type LithoPreview } from "@/lib/li
 import {
   coverCrop, panCrop, nudgeCrop, estimateHours, clampSizeMm, LITHO_SIZE_MM, type CropCentre as CropCenter,
 } from "@/lib/lithophane-crop";
+import { isHeic, looksHeic } from "@/lib/heic";
 
 // Colour lithophane (Figma jVaEwz4pUB5vTXwh5vxXev, page "Lithophane"). The converter's tool split:
 // settings in one column, the predicted print beside it, sticky. The planning and the 3MF both run in
@@ -210,7 +211,7 @@ export default function LithophanePage() {
 
   const onFile = useCallback(async (file: File | undefined) => {
     if (!file) return;
-    if (!/^image\//.test(file.type)) { setStatus("error"); setError(t("error")); return; }
+    if (!/^image\//.test(file.type) && !looksHeic(file)) { setStatus("error"); setError(t("error")); return; }
     setStatus("loading"); setError(""); setFileName(file.name);
     try {
       const { px, w, h } = await pixelsFromFile(file, SOURCE_PX);
@@ -224,7 +225,8 @@ export default function LithophanePage() {
     } catch (e) {
       console.error("[lithophane]", e);
       setStatus("error");
-      setError(t("error"));
+      // An iPhone HEIC photo: this browser cannot open it; say so and what to do (lib/heic.ts).
+      setError((await isHeic(file)) ? t("errHeic") : t("error"));
     }
   }, [t]);
 
