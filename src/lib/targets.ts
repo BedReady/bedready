@@ -276,6 +276,16 @@ const RETARGET: Machine[] = [
     printerModel: "Elegoo Centauri Carbon",
     printerSettingsId: "Elegoo Centauri Carbon 0.4 nozzle", printerVariant: "0.4",
   },
+  // Bambu's dual-nozzle H2D (two hotends; Bambu Studio maps each filament to a nozzle itself, "Auto For
+  // Flush"). Identity from Bambu Studio 2.09.02.62 machine/"Bambu Lab H2D 0.4 nozzle.json": printer_model
+  // "Bambu Lab H2D", variant 0.4, printable_area 350×320, height 325 (fdm_bbl_3dp_002_common), two 0.4
+  // nozzles. Four filaments: one AMS, as most H2Ds ship.
+  {
+    id: "bambu-h2d", name: "Bambu Lab H2D", vendor: "Bambu Lab", flavour: "bambu",
+    toolheads: 4, buildMM: 350, buildZMM: 325, bed: { x: 350, y: 320, z: 325 }, nozzle: 0.4,
+    printerModel: "Bambu Lab H2D",
+    printerSettingsId: "Bambu Lab H2D 0.4 nozzle", printerVariant: "0.4",
+  },
   // Single-nozzle printers (2026-12-03): one filament path, so a file that changes colour by height keeps
   // its colours as colour-change pauses (swap-pauses.ts singleNozzleColourChanges), and painted colours
   // side by side merge into one. The page says the pauses are in the file and to check them on the

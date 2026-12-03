@@ -999,6 +999,22 @@ const CASES = [
     },
   })),
   {
+    // The dual-nozzle H2D: Bambu Studio maps the four filaments to its two nozzles itself.
+    name: "bambu-h2d-from-p1s-painted-4",
+    what: "Bambu P1S project, a cube painted in four colours → Bambu H2D (two nozzles): slices in Bambu Studio on four filaments",
+    slicer: "bambu",
+    pla: false,
+    async build() {
+      const files = bambuProject(
+        [{ name: "cube", at: [128, 128], mesh: boxMesh([-15, -15, 0], [15, 15, 20], { front: "4", right: "8", back: "0C", left: "1C" }) }],
+        { ...P1S_PLA(["#202020", "#C21807", "#1F4FD8", "#E0E0E0"]), curr_bed_type: "High Temp Plate" },
+      );
+      const r = await cleanThreeMF(zipFile(files, "painted.3mf"), "bambu-h2d");
+      return { bytes: await blobBytes(r), expectTools: 4 };
+    },
+    check: (gcode, fail) => bambuModel(gcode, "Bambu Lab H2D", fail),
+  },
+  {
     name: "bambu-p2s-from-p1s-painted-4",
     what: "Bambu P1S project, a cube painted in four colours → Bambu P2S: slices in Bambu Studio on four tools",
     slicer: "bambu",
