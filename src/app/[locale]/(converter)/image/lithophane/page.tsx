@@ -12,6 +12,10 @@ import {
   coverCrop, panCrop, nudgeCrop, estimateHours, clampSizeMm, LITHO_SIZE_MM, type CropCentre as CropCenter,
 } from "@/lib/lithophane-crop";
 import { isHeic, looksHeic } from "@/lib/heic";
+import PrinterPicker, { storedImageTarget } from "@/components/PrinterPicker";
+import { bedShortSide, isToolchanger, printerLabel, targetSlug } from "@/lib/image-targets";
+import { forTarget } from "@/lib/image-retarget";
+import { U1, type Machine } from "@/lib/targets";
 
 // Colour lithophane (Figma jVaEwz4pUB5vTXwh5vxXev, page "Lithophane"). The converter's tool split:
 // settings in one column, the predicted print beside it, sticky. The planning and the 3MF both run in
@@ -132,8 +136,19 @@ export default function LithophanePage() {
   const [photo, setPhoto] = useState<{ w: number; h: number; key: number } | null>(null);
 
   const [mode, setMode] = useState<Mode>("color");
+  // The printer the lithophane is built for (PrinterPicker); the U1 file is retargeted for any other.
+  const [target, setTarget] = useState<Machine>(U1);
+  useEffect(() => { setTarget(storedImageTarget()); }, []);
+  const onU1 = target.id === U1.id;
+  const printer = printerLabel(target);
+  const maxSize = Math.min(LITHO_SIZE_MM.max, bedShortSide(target));
   const [widthMm, setWidthMm] = useState<number>(LITHO_DEFAULTS.widthMm);
   const [heightMm, setHeightMm] = useState<number>(LITHO_DEFAULTS.heightMm);
+  // A smaller bed (the A1 mini's 180 mm) brings a larger picture down to fit it.
+  useEffect(() => {
+    setWidthMm((w) => Math.min(w, maxSize));
+    setHeightMm((h) => Math.min(h, maxSize));
+  }, [maxSize]);
   const [minMm, setMinMm] = useState<number>(LITHO_DEFAULTS.minMm);
   const [maxMm, setMaxMm] = useState<number>(LITHO_DEFAULTS.maxMm);
   const [frame, setFrame] = useState<FrameChoice>("none");
@@ -238,7 +253,7 @@ export default function LithophanePage() {
       const base = fileName.replace(/\.[^.]+$/, "") || "lithophane";
       const { preview: p, bytes } = await c.exportFile(opts, base, frame === "none" ? undefined : { kind: frame });
       setPreview(p);
-      download(new Blob([bytes as BlobPart], { type: "model/3mf" }), `${base}.lithophane.u1.3mf`);
+      download(await forTarget(bytes as Uint8Array, base, target), `${base}.lithophane.${targetSlug(target)}.3mf`);
       setStatus("ready");
     } catch (e) {
       console.error("[lithophane]", e);
@@ -355,18 +370,32 @@ export default function LithophanePage() {
               onChange={(v) => setLightOn(v === "on")}
             />
           </div>
-          <p className="mt-3 text-xs text-fg-muted">{t("estimate", { hours: format.number(estimateHours(widthMm, heightMm)) })}</p>
+          <p className="mt-3 text-xs text-fg-muted">
+            {onU1
+              ? t("estimate", { hours: format.number(estimateHours(widthMm, heightMm)) })
+              : t(isToolchanger(target) ? "estimateToolchanger" : "estimateOn", { hours: format.number(estimateHours(widthMm, heightMm)), printer })}
+          </p>
         </section>
       )}
+
+      {/* Print on (Figma 46:444): the printer the download is built for. */}
+      <section className="mt-4 rounded-lg border border-line bg-surface-2 p-4">
+        <PrinterPicker value={target} onChange={setTarget} label={t("printOn")} />
+        {mode !== "classic" && !isToolchanger(target) && (
+          <p role="note" className="notice notice-warn mt-2 text-xs">
+            {t("purgeNote", { printer })}
+          </p>
+        )}
+      </section>
 
       {/* Size */}
       <section className="mt-4 rounded-lg border border-line bg-surface-2 p-4">
         <h2 className="text-sm font-medium text-fg">{t("size")}</h2>
         <div className="mt-2 grid grid-cols-2 gap-3">
-          <MmField label={t("width")} unit={unit} value={widthMm} min={LITHO_SIZE_MM.min} max={LITHO_SIZE_MM.max} step={1} onCommit={(v) => setWidthMm(clampSizeMm(v, LITHO_DEFAULTS.widthMm))} />
-          <MmField label={t("height")} unit={unit} value={heightMm} min={LITHO_SIZE_MM.min} max={LITHO_SIZE_MM.max} step={1} onCommit={(v) => setHeightMm(clampSizeMm(v, LITHO_DEFAULTS.heightMm))} />
+          <MmField label={t("width")} unit={unit} value={widthMm} min={LITHO_SIZE_MM.min} max={maxSize} step={1} onCommit={(v) => setWidthMm(clampSizeMm(v, LITHO_DEFAULTS.widthMm, maxSize))} />
+          <MmField label={t("height")} unit={unit} value={heightMm} min={LITHO_SIZE_MM.min} max={maxSize} step={1} onCommit={(v) => setHeightMm(clampSizeMm(v, LITHO_DEFAULTS.heightMm, maxSize))} />
         </div>
-        <p id={hintId} className="mt-2 text-xs text-fg-subtle">{t("cropHint")}</p>
+        <p id={hintId} className="mt-2 text-xs text-fg-subtle">{onU1 ? t("cropHint") : t("cropHintOn", { printer, mm: maxSize })}</p>
       </section>
 
       {/* Style, thickness, frame */}
@@ -434,7 +463,7 @@ export default function LithophanePage() {
         disabled={!photo || busy}
         className="btn-primary btn-lg mt-4 w-full justify-center"
       >
-        {status === "building" ? t("building") : t("download")}
+        {status === "building" ? t("building") : onU1 ? t("download") : t("downloadFor", { printer })}
       </button>
     </main>
   );

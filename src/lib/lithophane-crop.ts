@@ -71,9 +71,12 @@ export function estimateHours(widthMm: number, heightMm: number): number {
 /** Width and height inputs accept 10–270 mm: 270 is the U1's bed. */
 export const LITHO_SIZE_MM = { min: 10, max: 270 } as const;
 
-/** A typed size in mm, clamped to the bed; the fallback when the field is empty or not a number. */
-export function clampSizeMm(v: unknown, fallback: number): number {
+/**
+ * A typed size in mm, clamped to the bed; the fallback when the field is empty or not a number.
+ * `max` is the chosen printer's bed (its shorter side), never above the U1's 270.
+ */
+export function clampSizeMm(v: unknown, fallback: number, max: number = LITHO_SIZE_MM.max): number {
   const n = Number(v);
-  if (!Number.isFinite(n) || n <= 0) return fallback;
-  return clamp(n, LITHO_SIZE_MM.min, LITHO_SIZE_MM.max);
+  if (!Number.isFinite(n) || n <= 0) return Math.min(fallback, max);
+  return clamp(n, LITHO_SIZE_MM.min, Math.min(LITHO_SIZE_MM.max, max));
 }

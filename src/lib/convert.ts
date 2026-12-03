@@ -1238,12 +1238,16 @@ function needsGeneratorFix(xml: string): boolean {
 // version string, so the app does not warn the file comes from a newer release.
 const BAMBU_GENERATOR = "BambuStudio-02.01.01.52";
 function forceBambuGenerator(xml: string): string {
+  if (applicationValue(xml) === null) {
+    // No producer at all (the image tools' flat plate): Bambu Studio treats that as foreign too.
+    return xml.replace(/(<model\b[^>]*>)/, `$1<metadata name="Application">${BAMBU_GENERATOR}</metadata>`);
+  }
   return xml.replace(/(<metadata\s+name="Application"[^>]*>)[^<]*(<\/metadata>)/g, (_m, open, close) => `${open}${BAMBU_GENERATOR}${close}`);
 }
-/** A root model whose producer Bambu Studio would not trust (so it would drop the project's settings). */
+/** A root model whose producer Bambu Studio would not trust, or that names none (it would drop the project's settings). */
 function needsBambuGenerator(xml: string): boolean {
   const app = applicationValue(xml);
-  return app !== null && !/^BambuStudio-/.test(app);
+  return app === null || !/^BambuStudio-/.test(app);
 }
 /**
  * Orca gives some line widths as a percentage of the nozzle ("100%"); Bambu Studio reads the same keys
@@ -1274,7 +1278,8 @@ const BAMBU_FEATURE_FILAMENT_KEYS = ["wall_filament", "sparse_infill_filament", 
  * What an Orca-family config needs to mean the same thing in Bambu Studio (U1 or Orca files retargeted
  * for a Bambu printer; each found by Bambu Studio 2.9.2's CLI refusing or misreading a real file,
  * 2026-12-03): percentage line widths → mm; the per-feature filament keys back to Bambu's 0 ("follow
- * the part": a 4-colour HueForge printed in one filament); a 100% infill pattern Bambu rejects
+ * the part": a 4-colour HueForge printed in one filament); the U1's ooze prevention off (a single nozzle
+ * refuses it with a prime tower); a 100% infill pattern Bambu rejects
  * ("cubic doesn't work at 100% density": lithophanes, full colour) → zig-zag, its rectilinear.
  * `fromBambu`: the source was a Bambu Studio file, so its own feature-filament choices are kept.
  */
@@ -1284,6 +1289,9 @@ export function bambuCompat(o: Record<string, unknown>, nozzle: number, fromBamb
     for (const k of BAMBU_FEATURE_FILAMENT_KEYS) {
       if (k in o && String(o[k]) !== "0") { o[k] = "0"; changed.push(k); }
     }
+    // The U1 keeps its idle heads warm (ooze_prevention 1); a single-nozzle Bambu refuses it with a
+    // prime tower: "Ooze prevention is currently not supported with the prime tower enabled".
+    if (o.ooze_prevention != null && !/^(0|false)$/i.test(String(o.ooze_prevention))) { o.ooze_prevention = "0"; changed.push("ooze_prevention"); }
   }
   if (/^\s*100(\.0+)?\s*%?\s*$/.test(String(o.sparse_infill_density ?? "")) && o.sparse_infill_pattern != null && !BAMBU_SOLID_PATTERNS.has(String(o.sparse_infill_pattern))) {
     o.sparse_infill_pattern = "zig-zag";
