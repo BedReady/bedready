@@ -110,7 +110,8 @@
     "insMatched": "مطابَق"
   },
   "lang": {
-    "label": "اللغة"
+    "label": "اللغة",
+    "englishOnly": "هذه الصفحة متوفرة بالإنجليزية فقط"
   },
   "convert": {
     "dropTitle": "أفلت ملف ‎.3mf أو ‎.stl هنا",
