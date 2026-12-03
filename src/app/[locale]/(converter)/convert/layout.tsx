@@ -20,9 +20,10 @@ export async function generateMetadata({
 
 // The "What left this page" recorder runs on /convert only: mounted here, it starts with the page
 // and puts fetch/sendBeacon/XHR back when the visitor navigates elsewhere. See EgressPanel.tsx.
-export default function ConvertLayout({ children }: { children: React.ReactNode }) {
+export default async function ConvertLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   return (
-    <RouteMessages namespaces={["convert", "egress"]}>
+    <RouteMessages namespaces={["convert", "egress"]} locale={locale}>
       <EgressRecorder />
       {children}
     </RouteMessages>
