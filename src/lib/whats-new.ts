@@ -37,6 +37,11 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
+    area: "image",
+    text: "The image tools now print on more than the U1: pick a Bambu Lab, Prusa or Creality printer under “Print on”, and the flat plate, HueForge, full-color and lithophane downloads come out ready for it. Sizes follow that printer's bed, and the page says when a printer that purges at every color change will make full color slow.",
+  },
+  {
+    date: "2026-12-03",
     area: "converter",
     text: "U1 and Orca files converted for a Bambu printer now open in Bambu Studio with their settings (it used to ignore them and refuse the file), and multi-part objects converted for a Prusa printer stay one object instead of being stacked onto the bed. Height-based colour changes, such as a HueForge relief, now carry over to Prusa printers too.",
   },

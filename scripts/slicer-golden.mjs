@@ -38,6 +38,7 @@ import { encodeSolidPaint } from "../src/lib/paint.ts";
 import { buildFlatU1_3mf } from "../src/lib/hueforge-3mf.ts";
 import { imageToHueForgeU1 } from "../src/lib/hueforge-pipeline.ts";
 import { planLithophane } from "../src/lib/lithophane.ts";
+import { quantize, buildPanelMesh, buildImage3MF } from "../src/lib/image-model.ts";
 import { lithophaneTo3MF } from "../src/lib/lithophane-3mf.ts";
 import { planFullColour } from "../src/lib/fullcolour.ts";
 import { fullColourTo3MF } from "../src/lib/fullcolour-3mf.ts";
@@ -975,6 +976,7 @@ const CASES = [
     ["hueforge-flat", "prusa-mk4-mmu3", "prusa", "HueForge flat → Prusa MK4 + MMU3: one object of four parts, not four stacked objects"],
     ["hueforge-relief", "bambu-x1c", "bambu", "HueForge relief → Bambu X1C: settings read, colour by height"],
     ["lithophane-colour", "bambu-x1c", "bambu", "Colour lithophane → Bambu X1C: 100% infill pattern Bambu accepts, four filaments"],
+    ["image-flat-panel", "bambu-a1-mini", "bambu", "Flat image plate (painted panel → U1 stamp) → Bambu A1 mini: producer stamped, ooze prevention off"],
   ].map(([from, target, slicer, what]) => ({
     name: `image-${from}-to-${target}`,
     what,
@@ -985,10 +987,21 @@ const CASES = [
       const r = await cleanThreeMF(new File([src.bytes], `${from}.3mf`, { type: "model/3mf" }), target);
       return { bytes: await blobBytes(r), expectTools: src.expectTools };
     },
-    ...(slicer === "bambu" ? { check: (gcode, fail) => { const m = gcodeConfig(gcode, "printer_model"); if (m !== "Bambu Lab X1 Carbon") fail(`printer_model ${m}`); } } : {}),
+    ...(slicer === "bambu" ? { check: (gcode, fail) => { const m = gcodeConfig(gcode, "printer_model"); if (!/^Bambu Lab /.test(m ?? "")) fail(`printer_model ${m}`); } } : {}),
   })),
 ];
 const CASES_BY_NAME = Object.fromEntries(CASES.map((c) => [c.name, c]));
+// The /image flat plate, built exactly as the page builds it: 4 colours, 60 mm, 2.4 mm thick, then the
+// U1 stamp (makeAndDownload). Not a golden case of its own: its U1 file is the panel the converter tests.
+CASES_BY_NAME["image-flat-panel"] = {
+  async build() {
+    const img = gradientImage();
+    const q = quantize(img.data, img.width, img.height, 4);
+    const panel = buildImage3MF(buildPanelMesh(q, { widthMM: 60, thicknessMM: 2.4 }), "golden-panel");
+    const r = await cleanThreeMF(new File([panel], "golden-panel.3mf", { type: "model/3mf" }), "u1", { mode: "stamp" });
+    return { bytes: await blobBytes(r), expectTools: 4 };
+  },
+};
 
 // ---------- run ----------
 

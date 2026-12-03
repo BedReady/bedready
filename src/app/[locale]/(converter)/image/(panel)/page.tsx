@@ -16,6 +16,10 @@ import { imageRecipeQuery, parseImageRecipe } from "@/lib/image-recipe";
 import { Link } from "@/i18n/navigation";
 import NumberField from "@/components/NumberField";
 import { isHeic, looksHeic } from "@/lib/heic";
+import PrinterPicker, { storedImageTarget } from "@/components/PrinterPicker";
+import { bedShortSide, isToolchanger, printerLabel, targetSlug } from "@/lib/image-targets";
+import { forTarget } from "@/lib/image-retarget";
+import { U1, type Machine } from "@/lib/targets";
 
 // three.js only loads once a preview mesh exists (matches the converter's on-demand PaintPreview).
 const PaintPreview = dynamic(() => import("@/components/PaintPreview"), {
@@ -106,6 +110,14 @@ export default function ImagePage() {
   const [preview, setPreview] = useState<MeshData | null>(null);
   const [colors, setColors] = useState(4);
   const [sizeMM, setSizeMM] = useState(100);
+  // The printer the file is built for (PrinterPicker). The tools build a U1 file; any other printer's
+  // comes from it by the converter's retarget (lib/image-retarget.ts).
+  const [target, setTarget] = useState<Machine>(U1);
+  useEffect(() => { setTarget(storedImageTarget()); }, []);
+  const maxSize = Math.min(250, bedShortSide(target));
+  useEffect(() => { setSizeMM((s) => Math.min(s, maxSize)); }, [maxSize]);
+  const onU1 = target.id === U1.id;
+  const printer = printerLabel(target);
   const [thickness, setThickness] = useState(2.4);
   // Grid px on the longest side: 250 is one cell per 0.4 mm nozzle line at the default 100 mm. It was
   // 140, so every cell was 0.71 mm and a portrait came out as coarse blocks (Nov 2026).
@@ -272,9 +284,9 @@ export default function ImagePage() {
         preview: previewUrl(r.solve.preview, r.solve.width, r.solve.height),
         gray: hfGray,
       });
-      download(new Blob([r.bytes as BlobPart], { type: "model/3mf" }), `${base}.hueforge.u1.3mf`);
+      download(await forTarget(r.bytes, base, target), `${base}.hueforge.${targetSlug(target)}.3mf`);
       setStatus("done");
-      setMessage(t("hfDone"));
+      setMessage(onU1 ? t("hfDone") : t("doneFor", { printer }));
     } catch (e) {
       console.error("[hueforge]", e);
       setStatus("error");
@@ -321,9 +333,9 @@ export default function ImagePage() {
       const r = await planFullColourAsync({ data: px.px, width: px.w, height: px.h }, { widthMm: sizeMM, heightMm }, base, true);
       if (!r.bytes) { setStatus("error"); setMessage(t("hfFailed")); return; }
       setFullResult({ preview: previewUrl(r.preview, r.gw, r.gh), mm: Math.round(r.sizeMm.z * 10) / 10 });
-      download(new Blob([r.bytes as BlobPart], { type: "model/3mf" }), `${base}.fullcolor.u1.3mf`);
+      download(await forTarget(r.bytes, base, target), `${base}.fullcolor.${targetSlug(target)}.3mf`);
       setStatus("done");
-      setMessage(t("hfFullDone"));
+      setMessage(onU1 ? t("hfFullDone") : t("doneFor", { printer }));
     } catch (e) {
       console.error("[fullcolor]", e);
       setStatus("error");
@@ -334,7 +346,7 @@ export default function ImagePage() {
   async function makeAndDownload(u1: boolean) {
     if (!q) return;
     setStatus("working");
-    setMessage(u1 ? t("buildingU1") : t("buildingPainted"));
+    setMessage(u1 ? (onU1 ? t("buildingU1") : t("buildingFor", { printer })) : t("buildingPainted"));
     try {
       const mesh = buildPanelMesh(q, {
         widthMM: sizeMM,
@@ -351,8 +363,8 @@ export default function ImagePage() {
       // Hand the painted panel to the same engine the converter uses → stamp the tested U1 profile.
       const inFile = new File([bytes as BlobPart], `${base}.3mf`, { type: "model/3mf" });
       const res = await cleanThreeMFAsync(inFile, "u1", { mode: "stamp" });
-      download(res.blob, `${base}.u1.3mf`);
-      setStatus("done"); setMessage(t("doneU1"));
+      download(await forTarget(res.blob, base, target), `${base}.${targetSlug(target)}.3mf`);
+      setStatus("done"); setMessage(onU1 ? t("doneU1") : t("doneFor", { printer }));
     } catch (e) {
       console.error(e);
       setStatus("error");
@@ -376,6 +388,15 @@ export default function ImagePage() {
           {tl("title")} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span>
         </Link>
       </p>
+
+      {/* Print on (Figma 46:247): the printer the downloads are built for. */}
+      <PrinterPicker
+        value={target}
+        onChange={setTarget}
+        label={t("printOn")}
+        hint={t("printOnHint")}
+        className="mt-5 rounded-lg border border-line bg-surface-2 p-4"
+      />
 
       {/* Dropzone */}
       <label
@@ -450,7 +471,7 @@ export default function ImagePage() {
             </label>
             <label className="text-xs text-fg-muted">
               {t("labelSize")}
-              <NumberField min={20} max={250} value={sizeMM} onChange={setSizeMM} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg" />
+              <NumberField min={20} max={maxSize} value={sizeMM} onChange={setSizeMM} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg" />
             </label>
             <label className="text-xs text-fg-muted">
               {t("labelThickness")}
@@ -508,6 +529,11 @@ export default function ImagePage() {
               {hfFull && (
                 <>
                   <p className="mt-2 max-w-prose text-xs text-fg-subtle">{t("hfFullNote")}</p>
+                  {!isToolchanger(target) && (
+                    <p role="note" className="notice notice-warn mt-2 max-w-prose text-xs">
+                      {t("purgeNote", { printer })}
+                    </p>
+                  )}
                   {/* The four spools this print needs, in slot order — fixed for this style. */}
                   <p className="mt-2 flex flex-wrap items-center gap-3 text-xs text-fg-muted">
                     <span>{t("hfFullSlots")}</span>
@@ -550,7 +576,7 @@ export default function ImagePage() {
             <div className="mt-3 rounded-lg border border-line bg-surface-2 px-4 py-3 text-xs text-fg-muted">
               <p>
                 {t("hfQuality", { deltaE: hfQuality.deltaE.toFixed(1), colors: hfQuality.colors })}{" "}
-                {hfQuality.automatic ? t("hfAutomatic") : t("hfReload")}
+                {hfQuality.automatic ? (onU1 ? t("hfAutomatic") : t("hfAutomaticOn", { printer })) : t("hfReload")}
               </p>
               {/* The filaments actually IN the file — bottom of the stack first, which is the order
                   they have to be loaded in for the transmission maths to hold. */}
@@ -611,7 +637,7 @@ export default function ImagePage() {
               disabled={status === "working"}
               className="btn-primary btn-lg"
             >
-              {status === "working" ? t("building") : t("downloadU1")}
+              {status === "working" ? t("building") : onU1 ? t("downloadU1") : t("downloadFor", { printer })}
             </button>
             <button
               onClick={() => makeAndDownload(false)}
