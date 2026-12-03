@@ -80,6 +80,7 @@ import VerifiedProfileFinder from "@/components/VerifiedProfileFinder";
 import VerifiedForYourPrinter from "@/components/VerifiedForYourPrinter";
 import ConvertCapture from "@/components/ConvertCapture";
 import ExtensionDoneCard from "@/components/ExtensionDoneCard";
+import OpenInSlicer from "@/components/OpenInSlicer";
 import LoadSheetButton from "@/components/LoadSheetButton";
 import SendToKhaytButton from "@/components/SendToKhaytButton";
 import MyFilaments from "@/components/MyFilaments";
@@ -2952,6 +2953,7 @@ export default function ConvertPage() {
           <SendToKhaytButton blob={result.blob} fileName={result.name} />
         </div>
       )}
+      {status === "done" && result && <OpenInSlicer targetId={targetId} className="mt-3" />}
       {status === "done" && file && (
         reportSent === "done" ? (
           <p className="mt-3 text-xs text-green-300">{t("reportSentImprove")}</p>

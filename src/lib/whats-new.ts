@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
     area: "converter",
+    text: "After converting, the page now says how to open the file in your printer's slicer (Snapmaker Orca, Bambu Studio, PrusaSlicer or OrcaSlicer): open it as a project so the colors and settings come with it.",
+  },
+  {
+    date: "2026-12-03",
+    area: "converter",
     text: "Pages that exist only in English, such as the guides and printer comparisons, now say so beside the language menu, instead of quietly staying in English when you pick another language.",
   },
   {
