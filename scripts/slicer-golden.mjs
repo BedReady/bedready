@@ -967,7 +967,28 @@ const CASES = [
       if (pm && !/MMU3/.test(pm)) fail(`printer_model is ${pm}, expected an MMU3 model`);
     },
   },
+  // ---- The image tools for other printers (2026-12-03) ----
+  // Each builds the tool's real U1 file with its own case's builder, then retargets it exactly as
+  // the image page's printer picker does (cleanThreeMF), and slices it in that printer's own slicer.
+  ...[
+    ["hueforge-relief", "prusa-xl-5t", "prusa", "HueForge relief → Prusa XL 5T: colour by height (PrusaSlicer's own ranges file)"],
+    ["hueforge-flat", "prusa-mk4-mmu3", "prusa", "HueForge flat → Prusa MK4 + MMU3: one object of four parts, not four stacked objects"],
+    ["hueforge-relief", "bambu-x1c", "bambu", "HueForge relief → Bambu X1C: settings read, colour by height"],
+    ["lithophane-colour", "bambu-x1c", "bambu", "Colour lithophane → Bambu X1C: 100% infill pattern Bambu accepts, four filaments"],
+  ].map(([from, target, slicer, what]) => ({
+    name: `image-${from}-to-${target}`,
+    what,
+    slicer,
+    pla: false, // the image tools' own PLA settings; bambuModel / the tool count check the result
+    async build() {
+      const src = await CASES_BY_NAME[from].build();
+      const r = await cleanThreeMF(new File([src.bytes], `${from}.3mf`, { type: "model/3mf" }), target);
+      return { bytes: await blobBytes(r), expectTools: src.expectTools };
+    },
+    ...(slicer === "bambu" ? { check: (gcode, fail) => { const m = gcodeConfig(gcode, "printer_model"); if (m !== "Bambu Lab X1 Carbon") fail(`printer_model ${m}`); } } : {}),
+  })),
 ];
+const CASES_BY_NAME = Object.fromEntries(CASES.map((c) => [c.name, c]));
 
 // ---------- run ----------
 

@@ -37,6 +37,11 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
+    area: "converter",
+    text: "U1 and Orca files converted for a Bambu printer now open in Bambu Studio with their settings (it used to ignore them and refuse the file), and multi-part objects converted for a Prusa printer stay one object instead of being stacked onto the bed. Height-based colour changes, such as a HueForge relief, now carry over to Prusa printers too.",
+  },
+  {
+    date: "2026-12-03",
     area: "image",
     text: "iPhone photos in HEIC format now get a clear message on the image and lithophane tools: Chrome, Edge and Firefox can't open HEIC, so the page says how to save the photo as a JPEG instead of “Couldn't read that image”. Safari still opens them directly.",
   },

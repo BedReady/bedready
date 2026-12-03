@@ -1231,6 +1231,77 @@ function needsGeneratorFix(xml: string): boolean {
   const app = applicationValue(xml);
   return app !== null && !TRUSTED_GENERATORS.test(app);
 }
+// Bambu Studio's own whitelist is narrower: it reads a project's settings only when the producer is
+// "BambuStudio-…". A U1 or Orca project retargeted for a Bambu printer said "OrcaSlicer-2.1.1", so Bambu
+// Studio ignored its whole project config (printer, process, filaments: the CLI showed "current printer ,
+// current process " and refused it as "process not compatible with printer", 2026-12-03). An older
+// version string, so the app does not warn the file comes from a newer release.
+const BAMBU_GENERATOR = "BambuStudio-02.01.01.52";
+function forceBambuGenerator(xml: string): string {
+  return xml.replace(/(<metadata\s+name="Application"[^>]*>)[^<]*(<\/metadata>)/g, (_m, open, close) => `${open}${BAMBU_GENERATOR}${close}`);
+}
+/** A root model whose producer Bambu Studio would not trust (so it would drop the project's settings). */
+function needsBambuGenerator(xml: string): boolean {
+  const app = applicationValue(xml);
+  return app !== null && !/^BambuStudio-/.test(app);
+}
+/**
+ * Orca gives some line widths as a percentage of the nozzle ("100%"); Bambu Studio reads the same keys
+ * in millimetres and refused "skeleton_infill_line_width: too large line width 100" (a U1 file
+ * retargeted for an X1C, 2026-12-03). Each percentage becomes millimetres of the target nozzle.
+ */
+export function lineWidthsToMm(o: Record<string, unknown>, nozzle: number): string[] {
+  const changed: string[] = [];
+  for (const [k, v] of Object.entries(o)) {
+    if (!k.endsWith("_line_width") && k !== "line_width") continue;
+    const conv = (x: unknown) => {
+      const m = /^\s*(-?\d+(?:\.\d+)?)\s*%\s*$/.exec(String(x));
+      return m ? String(Math.round((parseFloat(m[1]) / 100) * nozzle * 1000) / 1000) : x;
+    };
+    const next = Array.isArray(v) ? v.map(conv) : conv(v);
+    if (JSON.stringify(next) !== JSON.stringify(v)) {
+      o[k] = next;
+      changed.push(k);
+    }
+  }
+  return changed;
+}
+/** Patterns Bambu Studio accepts at 100% sparse infill (its top_surface_pattern list, PrintConfig.cpp 2.9.2). */
+const BAMBU_SOLID_PATTERNS = new Set(["concentric", "zig-zag", "monotonic", "monotonicline", "globalmonotonicline", "alignedrectilinear", "hilbertcurve", "archimedeanchords", "octagramspiral"]);
+/** Orca writes these as 1 (its default); Bambu Studio 2.9 reads 1 as "print every wall/infill with filament 1". */
+const BAMBU_FEATURE_FILAMENT_KEYS = ["wall_filament", "sparse_infill_filament", "solid_infill_filament"];
+/**
+ * What an Orca-family config needs to mean the same thing in Bambu Studio (U1 or Orca files retargeted
+ * for a Bambu printer; each found by Bambu Studio 2.9.2's CLI refusing or misreading a real file,
+ * 2026-12-03): percentage line widths → mm; the per-feature filament keys back to Bambu's 0 ("follow
+ * the part": a 4-colour HueForge printed in one filament); a 100% infill pattern Bambu rejects
+ * ("cubic doesn't work at 100% density": lithophanes, full colour) → zig-zag, its rectilinear.
+ * `fromBambu`: the source was a Bambu Studio file, so its own feature-filament choices are kept.
+ */
+export function bambuCompat(o: Record<string, unknown>, nozzle: number, fromBambu: boolean): string[] {
+  const changed = lineWidthsToMm(o, nozzle);
+  if (!fromBambu) {
+    for (const k of BAMBU_FEATURE_FILAMENT_KEYS) {
+      if (k in o && String(o[k]) !== "0") { o[k] = "0"; changed.push(k); }
+    }
+  }
+  if (/^\s*100(\.0+)?\s*%?\s*$/.test(String(o.sparse_infill_density ?? "")) && o.sparse_infill_pattern != null && !BAMBU_SOLID_PATTERNS.has(String(o.sparse_infill_pattern))) {
+    o.sparse_infill_pattern = "zig-zag";
+    changed.push("sparse_infill_pattern");
+  }
+  return changed;
+}
+/** bambuCompat for model_settings.config's per-object/per-part <metadata key value> overrides. */
+function bambuCompatSettingsXml(xml: string, nozzle: number, fromBambu: boolean): string {
+  return xml.replace(/<(object|part)\b[^>]*>[\s\S]*?(?=<\/(?:object|part)>|<part\b)/g, (block) => {
+    const o: Record<string, unknown> = {};
+    for (const m of block.matchAll(/<metadata key="([^"]+)" value="([^"]*)"\/>/g)) o[m[1]] = m[2];
+    const before = JSON.stringify(o);
+    bambuCompat(o, nozzle, fromBambu);
+    if (JSON.stringify(o) === before) return block;
+    return block.replace(/(<metadata key="([^"]+)" value=")([^"]*)("\/>)/g, (m, a, k, _v, z) => (k in o ? `${a}${String(o[k])}${z}` : m));
+  });
+}
 function forceOrcaGenerator(xml: string): string {
   return xml.replace(
     /(<metadata\s+name="Application"[^>]*>)[^<]*(<\/metadata>)/g,
@@ -3007,6 +3078,8 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
   // bed a plate whose parts would land off it moves, as one block, to its centre (fitLayoutToBed).
   const retargetMs = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
   const retargetMain = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
+  // Was the source saved by Bambu Studio? (Its own feature-filament choices are then kept: bambuCompat.)
+  const srcFromBambu = !!retargetMain && /^BambuStudio-/.test(applicationValue(strFromU8(retargetMain[1])) ?? "");
   const bedFit = retargetMain
     ? fitLayoutToBed(entries, strFromU8(retargetMain[1]), retargetMs ? strFromU8(retargetMs[1]) : null, srcArea, printableArea, srcTower)
     : null;
@@ -3042,6 +3115,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
         o.wipe_tower_x = bedFit.tower.x.map(fmt);
         o.wipe_tower_y = bedFit.tower.y.map(fmt);
       }
+      if (machine.flavour === "bambu") bambuCompat(o, Number(machine.nozzle ?? 0.4), srcFromBambu);
       if (reduced && map) {
         // Reindex every source per-filament array (length === colorsTotal) into the reduced slot set,
         // then lock the reduced colours/types.
@@ -3095,9 +3169,12 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
     if (lower.endsWith(".model")) {
       const raw = strFromU8(data);
       const replate = plateShifts.size > 0 && raw.includes("<build");
-      if ((stateMap && raw.includes("paint_color")) || replate) {
+      // A Bambu printer's file must say it comes from Bambu Studio, or its settings are ignored.
+      const bambuApp = machine.flavour === "bambu" && raw.includes("<build") && needsBambuGenerator(raw);
+      if ((stateMap && raw.includes("paint_color")) || replate || bambuApp) {
         let text = stateMap ? raw.replace(/paint_color="([0-9A-Fa-f]+)"/g, (_m, c) => `paint_color="${remapPaintCode(c, stateMap)}"`) : raw;
         if (replate) text = replateBuildItems(text, plateShifts).xml;
+        if (bambuApp) text = forceBambuGenerator(text);
         out[path] = strToU8(text);
       } else {
         out[path] = data; // byte-identical — don't re-encode geometry
@@ -3110,6 +3187,14 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
       let xml = strFromU8(data);
       if (reduced && map) xml = remapSlotRefs(xml, { slot: map });
       out[path] = strToU8(addOrcaEditableText(xml, entries).xml);
+      continue;
+    }
+
+    if (base === "model_settings.config" && machine.flavour === "bambu") {
+      // Per-object/per-part overrides need the same Bambu meaning as the project config (bambuCompat).
+      let xml = strFromU8(data);
+      if (reduced && map) xml = remapSlotRefs(xml, { slot: map });
+      out[path] = strToU8(bambuCompatSettingsXml(xml, Number(machine.nozzle ?? 0.4), srcFromBambu));
       continue;
     }
 

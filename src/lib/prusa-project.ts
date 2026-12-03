@@ -250,8 +250,8 @@ function baseFilaments(entries: Record<string, Uint8Array>, ex: Extruders): (pat
 // Metadata/Slic3r_PE_model.config naming each part's triangle range and its `volume_type`
 // (_generate_volumes in the same file; ModelVolume::type_from_string). So an object that has any
 // non-model part is flattened into that form: each component's vertices go through its transform,
-// parts keep their names and kinds, and only MODEL parts are painted. Objects made only of model parts
-// are left exactly as before, the shape PrusaSlicer 2.9.6 was checked against.
+// parts keep their names and kinds, and only MODEL parts are painted. An object of two or more model
+// parts is flattened too (see flattenNonModelParts); a one-part object is left exactly as before.
 const PRUSA_VOLUME_TYPE: Record<string, string> = {
   normal_part: "ModelPart",
   modifier_part: "ParameterModifier",
@@ -441,13 +441,23 @@ export function toPrusaProject(
     const attrs = rawAttrs.trimEnd();
     const stateMap = (s: number) => (s === 0 ? base : toSlot(s));
     const m = /\s(?:paint_color|slic3rpe:mmu_segmentation)="([0-9A-Fa-f]+)"/.exec(attrs);
+    // base 0: leave an unpainted face unpainted (an object whose filament comes from its height ranges).
+    if (!m && base <= 0) return `<triangle${attrs}/>`;
     const code = m ? remapPaintCode(m[1], stateMap) : encodeSolidPaint(base);
     return `<triangle${attrs.replace(PAINT_ATTR, "")} slic3rpe:mmu_segmentation="${code}"/>`;
   };
 
   const texts: Record<string, string> = {};
   for (const [path, data] of Object.entries(entries)) if (path.toLowerCase().endsWith(".model")) texts[path] = strFromU8(data);
-  const flat = flattenNonModelParts(texts, parts, baseOf, toSlot, paintTriangle);
+  // Height ranges in PrusaSlicer's own file (prusaHeightRanges): the same format, its own name. The
+  // meshes of an object with ranges keep their unpainted faces unpainted: a face painted with its
+  // part's filament (as every other face is, below) overrides the range's extruder, and the relief
+  // printed in one colour.
+  const heightRanges = prusaHeightRanges(entries, toSlot);
+  const rangeMeshes = heightRanges ? meshesWithRanges(texts, entries) : new Set<string>();
+  const baseFor = (path: string, oid: string) => (rangeMeshes.has(`${path.replace(/^\//, "")}#${oid}`) ? 0 : baseOf(path, oid));
+  const flat = flattenNonModelParts(texts, parts, baseFor, (f) => (f <= 0 ? 0 : toSlot(f)), paintTriangle);
+  if (heightRanges) untranslated.delete("height_ranges");
   // PrusaSlicer reads Slic3r_PE_model.config (volume ranges, types, matrices, editable text) only as a
   // PrusaSlicer project, which the root model says with slic3rpe:Version3mf. Without it the flattened
   // object loaded as "outside of the print volume" and nothing sliced (2026-12-01, PrusaSlicer 2.9.7).
@@ -490,7 +500,8 @@ export function toPrusaProject(
     xml = xml.replace(OBJECT_RE, (block, oid: string) => {
       if (!block.includes("<triangle")) return block; // a component wrapper: nothing to paint
       if (isRoot && flat.ids.has(oid)) return block; // flattened above, already painted part by part
-      const base = toSlot(baseOf(filePath, oid));
+      const b0 = baseFor(filePath, oid);
+      const base = b0 <= 0 ? 0 : toSlot(b0);
       return block.replace(/<triangle\b([^>]*)\/>/g, (_t, rawAttrs: string) => {
         painted = true;
         return paintTriangle(rawAttrs, base);
@@ -512,11 +523,54 @@ export function toPrusaProject(
   }
   out["Metadata/Slic3r_PE.config"] = strToU8(prusaProjectConfig(machine, input.colours, input.types));
   if (flat.config) out[PRUSA_MODEL_CONFIG] = strToU8(flat.config);
+  if (heightRanges) out[PRUSA_LAYER_RANGES] = strToU8(heightRanges);
   if (blends.length) out[FULL_SPECTRUM_FILE] = strToU8(fullSpectrumJson(machine, input.colours, blends));
   return { out, removed, painted, untranslated: [...untranslated] };
 }
 
 export const PRUSA_MODEL_CONFIG = "Metadata/Slic3r_PE_model.config";
+
+/**
+ * Bambu/Orca height ranges (Metadata/layer_config_ranges.xml) as PrusaSlicer's own file,
+ * Metadata/Prusa_Slicer_layer_config_ranges.xml. Same format and numbering (objects by 1-based position
+ * in the model, PrusaSlicer 2.9 Format/3mf.cpp _add_layer_config_ranges_file_to_archive); only the name
+ * differs, and `extruder` goes through the same slot map as the paint. A HueForge relief changes
+ * filament by height this way; without it the relief printed in one colour on every Prusa printer
+ * (image tools → Prusa XL, 2026-12-03). Null when the file has no ranges.
+ */
+export const PRUSA_LAYER_RANGES = "Metadata/Prusa_Slicer_layer_config_ranges.xml";
+
+/** "path#objectid" of every mesh belonging to a root object that has height ranges (by position). */
+function meshesWithRanges(texts: Record<string, string>, entries: Record<string, Uint8Array>): Set<string> {
+  const out = new Set<string>();
+  const file = Object.keys(entries).find((p) => (p.split("/").pop() ?? "").toLowerCase() === "layer_config_ranges.xml");
+  const root = Object.keys(texts).find((p) => p.toLowerCase() === "3d/3dmodel.model");
+  if (!file || !root) return out;
+  const order: string[] = [];
+  for (const m of texts[root].matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)) if (!order.includes(m[1])) order.push(m[1]);
+  const rootNorm = root.replace(/^\//, "");
+  for (const om of strFromU8(entries[file]).matchAll(/<object\s+id="(\d+)"/g)) {
+    const rid = order[parseInt(om[1], 10) - 1];
+    if (!rid) continue;
+    for (const ob of texts[root].matchAll(OBJECT_RE)) {
+      if (ob[1] !== rid) continue;
+      if (ob[3].includes("<mesh")) out.add(`${rootNorm}#${rid}`);
+      for (const cm of ob[3].matchAll(/<component\b([^>]*)\/>/g)) {
+        const path = (/p:path="([^"]+)"/.exec(cm[1])?.[1] ?? rootNorm).replace(/^\//, "");
+        const oid = /objectid="(\d+)"/.exec(cm[1])?.[1];
+        if (oid) out.add(`${path}#${oid}`);
+      }
+    }
+  }
+  return out;
+}
+export function prusaHeightRanges(entries: Record<string, Uint8Array>, toSlot: (filament: number) => number): string | null {
+  const file = Object.keys(entries).find((p) => (p.split("/").pop() ?? "").toLowerCase() === "layer_config_ranges.xml");
+  if (!file) return null;
+  const xml = strFromU8(entries[file]);
+  if (!/<range\b/.test(xml)) return null;
+  return xml.replace(/(<option\s+opt_key="extruder"\s*>)\s*(\d+)\s*(<\/option>)/g, (_m, a: string, n: string, b: string) => `${a}${toSlot(parseInt(n, 10))}${b}`);
+}
 
 /**
  * Flatten every root object that has a non-model part into one mesh object, in place in `texts`, and
@@ -536,7 +590,7 @@ function flattenNonModelParts(
   const rootPath = Object.keys(texts).find((p) => p.toLowerCase() === "3d/3dmodel.model");
   // Objects with a non-model part, or a Bambu text part (to keep it editable), are flattened.
   const special = (p: PartInfo) => p.subtype !== "normal_part" || !!p.text;
-  if (!rootPath || ![...parts.values()].some(special)) return { ids, config: "", painted: false };
+  if (!rootPath) return { ids, config: "", painted: false };
 
   let nextId = 1;
   const refs = new Map<string, number>(); // "path#id" → how many components reference it
@@ -572,7 +626,11 @@ function flattenNonModelParts(
       })(),
     }));
     const kinds = comps.map((c) => parts.get(`${rid}/${c.oid}`)?.subtype ?? "normal_part");
-    if (!comps.some((c) => { const p = parts.get(`${rid}/${c.oid}`); return p && special(p); })) return block;
+    // Flattened: an object with a non-model or text part, and ANY object of two or more parts. Left as
+    // components, PrusaSlicer 2.9 makes each part its own object and drops each to the bed: a HueForge
+    // plate's colour layers (base, then red at z 0.8, …) were stacked onto each other at z = 0, and
+    // PrusaSlicer stopped on "gcode path conflicts" and crashed (image tools → Prusa XL, 2026-12-03).
+    if (comps.length < 2 && !comps.some((c) => { const p = parts.get(`${rid}/${c.oid}`); return p && special(p); })) return block;
     const meshes = comps.map((c) => meshOf(c.path, c.oid));
     if (meshes.some((m) => m === null)) return block;
 
