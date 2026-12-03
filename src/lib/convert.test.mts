@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
-import { plateColumns, fitLayoutToBed, cleanThreeMF, analyzeThreeMF, convertWarnings, warningTextEn, filamentPresetId, reduceColors, subsetThreeMF, reassignPlates, detectProfile, safeUnzip, ThreeMFError, textEntryTooLarge, MAX_TEXT_ENTRY, type Analysis } from "./convert.ts";
+import { plateColumns, fitLayoutToBed, bambuCompat, cleanThreeMF, analyzeThreeMF, convertWarnings, warningTextEn, filamentPresetId, reduceColors, subsetThreeMF, reassignPlates, detectProfile, safeUnzip, ThreeMFError, textEntryTooLarge, MAX_TEXT_ENTRY, type Analysis } from "./convert.ts";
 import { readFile } from "node:fs/promises";
 import { remapPaintCode, dominantState, encodeSolidPaint } from "./paint.ts";
 import { U1, u1NozzleVariant, type Machine } from "./targets.ts";
@@ -2006,4 +2006,30 @@ test("U1: a tower already on the bed is left where the creator put it", async ()
   });
   const { cfg } = await u1Of(f);
   assert.deepEqual([cfg.wipe_tower_x, cfg.wipe_tower_y], [["150"], ["150"]]);
+});
+
+// ---------- Orca-family files for a Bambu printer ----------
+// A U1 file (and so every image-tool output) retargeted for a Bambu printer: Bambu Studio 2.9.2 ignored
+// its settings (producer "OrcaSlicer-2.1.1"), then refused "100%" line widths and cubic infill at 100%,
+// and printed a 4-colour HueForge in one filament (wall/sparse/solid_infill_filament = 1). 2026-12-03.
+test("bambuCompat: % line widths → mm of the nozzle; feature filaments → 0; 100% cubic → zig-zag", () => {
+  const o: Record<string, unknown> = { skeleton_infill_line_width: "100%", skin_infill_line_width: "100%", line_width: "0.42", wall_filament: "1", sparse_infill_filament: "1", solid_infill_filament: "1", sparse_infill_density: "100%", sparse_infill_pattern: "cubic" };
+  bambuCompat(o, 0.4, false);
+  assert.deepEqual([o.skeleton_infill_line_width, o.line_width, o.wall_filament, o.sparse_infill_filament, o.sparse_infill_pattern], ["0.4", "0.42", "0", "0", "zig-zag"]);
+});
+test("bambuCompat: a Bambu Studio source keeps its own feature filaments; a pattern Bambu accepts at 100% stays", () => {
+  const o: Record<string, unknown> = { wall_filament: "2", sparse_infill_density: "100%", sparse_infill_pattern: "monotonic" };
+  bambuCompat(o, 0.4, true);
+  assert.deepEqual([o.wall_filament, o.sparse_infill_pattern], ["2", "monotonic"]);
+});
+test("retarget for a Bambu printer: an Orca-made file is stamped BambuStudio so its settings are read", async () => {
+  const f = file3mf({
+    "Metadata/project_settings.config": project({ skeleton_infill_line_width: "100%", wall_filament: "1" }),
+    "3D/3dmodel.model": model().replace("<resources>", '<metadata name="Application">OrcaSlicer-2.1.1</metadata><resources>'),
+  });
+  const r = await cleanThreeMF(f, "bambu-x1c");
+  const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
+  assert.match(strFromU8(e["3D/3dmodel.model"]), /<metadata name="Application">BambuStudio-/);
+  const c = JSON.parse(strFromU8(e["Metadata/project_settings.config"]));
+  assert.deepEqual([c.skeleton_infill_line_width, c.wall_filament], ["0.4", "0"]);
 });

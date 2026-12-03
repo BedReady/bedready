@@ -10,7 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
 import { cleanThreeMF } from "./convert.ts";
-import { toPrusaProject } from "./prusa-project.ts";
+import { toPrusaProject, PRUSA_LAYER_RANGES } from "./prusa-project.ts";
 import { MACHINES } from "./targets.ts";
 
 const INDX4 = MACHINES["prusa-core-one-indx-4t"];
@@ -78,8 +78,18 @@ test("prusa project: each part's transform is applied when its mesh joins the ob
   assert.deepEqual(xs[0], [0, 0, 0]);
 });
 
-test("prusa project: an object made only of model parts is written exactly as before (no model config)", () => {
+// Two or more model parts are flattened too (2026-12-03): left as components, PrusaSlicer 2.9 made each
+// part its own object and dropped each to the bed, so a HueForge plate's stacked colour layers collided
+// ("gcode path conflicts") and PrusaSlicer crashed. A one-part object is still written as before.
+test("prusa project: an object of two model parts becomes ONE object with two ModelPart volumes", () => {
   const { out } = project([{ id: 2, subtype: "normal_part", name: "a" }, { id: 3, subtype: "normal_part", name: "b" }]);
+  const cfg = text(out, PRUSA_MODEL_CONFIG);
+  assert.equal((cfg.match(/<volume /g) ?? []).length, 2);
+  assert.equal((cfg.match(/value="ModelPart"/g) ?? []).length, 2);
+  assert.doesNotMatch(text(out, "3D/3dmodel.model"), /<components>/);
+});
+test("prusa project: a one-part object is written exactly as before (no model config)", () => {
+  const { out } = project([{ id: 2, subtype: "normal_part", name: "a" }]);
   assert.ok(!(PRUSA_MODEL_CONFIG in out));
   assert.match(text(out, "3D/3dmodel.model"), /<components>/);
 });
@@ -90,7 +100,8 @@ test("prusa project: per-height colors, height ranges and part settings are repo
   const parts = [{ id: 2, subtype: "normal_part", name: "body", extra: `<metadata key="sparse_infill_density" value="40%"/>` }];
   const z = zipSync({ ...source(parts), "Metadata/layer_config_ranges.xml": strToU8(lcr), "Metadata/custom_gcode_per_layer.xml": strToU8(cg) }, { level: 0 });
   const r = await cleanThreeMF(new File([z as BlobPart], "t.3mf"), "prusa-core-one-indx-4t");
-  assert.deepEqual([...(r.untranslated ?? [])].sort(), ["height_ranges", "part_settings", "per_height_colors"]);
+  // Height ranges are translated now (PrusaSlicer's own ranges file); the other two are still reported.
+  assert.deepEqual([...(r.untranslated ?? [])].sort(), ["part_settings", "per_height_colors"]);
   // A plain file reports nothing.
   const plain = await cleanThreeMF(new File([zipSync(source([{ id: 2, subtype: "normal_part", name: "body" }])) as BlobPart], "p.3mf"), "prusa-core-one-indx-4t");
   assert.deepEqual(plain.untranslated, []);
@@ -100,4 +111,22 @@ test("prusa project: the converted r6 file holds the negative part as a Negative
   const r = await cleanThreeMF(new File([zipSync(source([{ id: 2, subtype: "normal_part", name: "body" }, { id: 3, subtype: "negative_part", name: "hole" }])) as BlobPart], "r6.3mf"), "prusa-core-one-indx-4t");
   const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
   assert.match(strFromU8(e[PRUSA_MODEL_CONFIG]), /value="NegativeVolume"/);
+});
+
+// A HueForge relief changes filament by height (layer_config_ranges.xml). The Prusa project dropped the
+// ranges and painted every face with filament 1, so the relief printed in one colour (2026-12-03).
+test("prusa project: height ranges go to PrusaSlicer's own ranges file, extruders mapped, faces left unpainted", async () => {
+  const lcr = `<?xml version="1.0"?><objects><object id="1"><range min_z="0" max_z="0.5"><option opt_key="extruder">1</option></range><range min_z="0.5" max_z="1000"><option opt_key="extruder">3</option><option opt_key="layer_height">0.08</option></range></object></objects>`;
+  const z = zipSync({ ...source([{ id: 2, subtype: "normal_part", name: "relief" }]), "Metadata/layer_config_ranges.xml": strToU8(lcr) }, { level: 0 });
+  const r = await cleanThreeMF(new File([z as BlobPart], "t.3mf"), "prusa-xl-5t");
+  const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
+  const ranges = strFromU8(e[PRUSA_LAYER_RANGES]);
+  assert.match(ranges, /<option opt_key="extruder">3<\/option>/);
+  assert.match(ranges, /<option opt_key="layer_height">0.08<\/option>/);
+  const meshes = Object.entries(e).filter(([p]) => p.endsWith(".model")).map(([, d]) => strFromU8(d)).join("");
+  // The fixture's one painted face keeps its paint; its three unpainted faces stay bare (a solid paint
+  // with the part's filament would override the ranges).
+  assert.equal((meshes.match(/mmu_segmentation=/g) ?? []).length, 1);
+  assert.equal((meshes.match(/<triangle v1="\d+" v2="\d+" v3="\d+"\/>/g) ?? []).length, 3);
+  assert.ok(!(r.untranslated ?? []).includes("height_ranges"));
 });
