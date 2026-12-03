@@ -36,6 +36,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-03",
+    area: "image",
+    text: "The size and thickness fields on the image tools let you type again: typing 150 mm no longer snaps to 20 on the first digit. A value outside the range is corrected when you leave the field or press Enter.",
+  },
+  {
     date: "2026-12-02",
     area: "converter",
     text: "Projects made for a bigger bed (a Bambu H2D, a Prusa XL) with several plates now fit the U1 plate by plate: parts that would hang off a 270 mm plate move onto it, and a prime tower placed beyond the U1's bed moves onto it too. Before, only single-plate files were fitted.",
