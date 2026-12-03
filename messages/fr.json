@@ -1378,6 +1378,7 @@
     "dropzoneHint": "PNG, JPG ou WebP · une image franche et très contrastée donne le meilleur résultat",
     "errNotImage": "Veuillez choisir une image (PNG, JPG, WebP…).",
     "errRead": "Impossible de lire cette image.",
+    "errHeic": "C’est une photo HEIC d’iPhone, que ce navigateur ne sait pas ouvrir (Safari, si). Enregistre-la d’abord en JPEG : sur Mac, ouvre-la dans Aperçu puis Fichier → Exporter → JPEG ; sur iPhone, règle Réglages → Appareil photo → Formats sur « Le plus compatible ».",
     "reading": "Lecture de l'image…",
     "buildingU1": "Création de votre fichier prêt pour la U1…",
     "buildingPainted": "Création d'un .3mf peint…",
@@ -1740,6 +1741,7 @@
     "slotYellow": "Jaune",
     "slotWhite": "Blanc",
     "error": "Impossible de créer cette lithophanie. Essayez une taille plus petite ou une autre photo.",
+    "errHeic": "C’est une photo HEIC d’iPhone, que ce navigateur ne sait pas ouvrir (Safari, si). Enregistre-la d’abord en JPEG : sur Mac, ouvre-la dans Aperçu puis Fichier → Exporter → JPEG ; sur iPhone, règle Réglages → Appareil photo → Formats sur « Le plus compatible ».",
     "metaTitle": "Créateur de lithophanies couleur pour la Snapmaker U1",
     "metaDescription": "Créez une lithophanie rétroéclairée en couleurs à partir de n’importe quelle photo. Gratuit, fonctionne dans votre navigateur, rien n’est envoyé."
   },
