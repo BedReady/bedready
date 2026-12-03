@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
     area: "converter",
+    text: "The converter page and the Orca filament pages load faster: they are served ready-made again instead of being rebuilt on every visit.",
+  },
+  {
+    date: "2026-12-03",
+    area: "converter",
     text: "Drop several STL files, or a Printables ZIP of them, and the converter builds one multicolor 3MF: each STL becomes a part on the slot you pick, either kept where it was designed to sit or laid out side by side. It then converts for your printer like any other file.",
   },
   {

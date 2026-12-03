@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function LithophaneLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
-    <RouteMessages namespaces={["lithophane"]}>
+    <RouteMessages namespaces={["lithophane"]} locale={locale}>
       <AppJsonLd locale={locale} namespace="lithophane" path="/image/lithophane" />
       {children}
     </RouteMessages>
