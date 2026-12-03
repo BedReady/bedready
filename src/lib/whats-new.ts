@@ -43,6 +43,16 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
     area: "converter",
+    text: "The converter page and the Orca filament pages load faster: they are served ready-made again instead of being rebuilt on every visit.",
+  },
+  {
+    date: "2026-12-03",
+    area: "converter",
+    text: "Drop several STL files, or a Printables ZIP of them, and the converter builds one multicolor 3MF: each STL becomes a part on the slot you pick, either kept where it was designed to sit or laid out side by side. It then converts for your printer like any other file.",
+  },
+  {
+    date: "2026-12-03",
+    area: "converter",
     text: "New single-nozzle targets: Creality Ender-3 V3 and Bambu Lab A1 without an AMS. A file that changes color by height keeps its colors as pauses written into the file, listed on the page so you can swap the filament at each one; check the first pause on your printer, as these haven't been confirmed on real hardware yet. Colors painted side by side merge into one.",
   },
   {

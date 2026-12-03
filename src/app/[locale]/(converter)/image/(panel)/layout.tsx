@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function ImageLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
-    <RouteMessages namespaces={["convert", "image", "lithophane"]}>
+    <RouteMessages namespaces={["convert", "image", "lithophane"]} locale={locale}>
       <AppJsonLd locale={locale} namespace="image" path="/image" />
       {children}
     </RouteMessages>

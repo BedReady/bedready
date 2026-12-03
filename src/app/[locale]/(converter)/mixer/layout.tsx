@@ -24,7 +24,7 @@ export async function generateMetadata({
 export default async function MixerLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
-    <RouteMessages namespaces={["mixer"]}>
+    <RouteMessages namespaces={["mixer"]} locale={locale}>
       <AppJsonLd locale={locale} namespace="mixer" path="/mixer" />
       {children}
     </RouteMessages>

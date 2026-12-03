@@ -21,7 +21,7 @@ export async function generateMetadata({
 export default async function CalibrateLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
-    <RouteMessages namespaces={["calibrate"]}>
+    <RouteMessages namespaces={["calibrate"]} locale={locale}>
       <AppJsonLd locale={locale} namespace="calibrate" path="/calibrate" />
       {children}
     </RouteMessages>
