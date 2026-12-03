@@ -110,7 +110,8 @@
     "insMatched": "割り当て済み"
   },
   "lang": {
-    "label": "言語"
+    "label": "言語",
+    "englishOnly": "このページは英語のみです"
   },
   "convert": {
     "dropTitle": ".3mf または .stl ファイルをここにドロップ",
