@@ -2765,6 +2765,7 @@ export type CleanTarget =
   | "elegoo-centauri-carbon-canvas"
   | "bambu-a1-no-ams"
   | "creality-ender-3-v3"
+  | "bambu-h2d"
   | "prusa-mk4s"
   | "prusa-mk4-mmu3"
   | "prusa-mk4s-mmu3"
