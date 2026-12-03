@@ -149,3 +149,17 @@ test("the site layout sends only the shared namespaces (the converter's strings 
   assert.deepEqual(Object.keys(pickClientMessages(all)).sort(), [...SHARED_NAMESPACES].sort());
   assert.ok(!SHARED_NAMESPACES.includes("convert" as never), "convert is 29 KB: per route only");
 });
+
+// Every <RouteMessages> passes its route's locale, and RouteMessages sets it before reading messages.
+// Without that next-intl reads the locale from the request headers, which makes the route dynamic:
+// /convert and /orca-filaments were rendered on every request (~430 ms) while listed as prerendered
+// (bedready review, 2026-12-03).
+test("every RouteMessages gets the route's locale, and sets it before reading messages", () => {
+  const missing = walk("src/app").filter((f) => {
+    const src = readFileSync(f, "utf8");
+    return [...src.matchAll(/<RouteMessages\b[^>]*>/g)].some((m) => !/\blocale=\{/.test(m[0]));
+  });
+  assert.deepEqual(missing, [], "pass locale={locale} (from the layout's params)");
+  const rm = readFileSync("src/components/RouteMessages.tsx", "utf8");
+  assert.match(rm, /setRequestLocale\(locale\)[\s\S]*getMessages\(\{ locale \}\)/);
+});

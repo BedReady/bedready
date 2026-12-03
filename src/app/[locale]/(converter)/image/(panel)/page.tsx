@@ -424,7 +424,7 @@ export default function ImagePage() {
           {/* Preview + palette */}
           <div className="mt-6 grid gap-5 sm:grid-cols-[1fr_auto]">
             <div className="rounded-lg border border-line bg-surface-2 p-3">
-              <canvas ref={previewCanvas} className="mx-auto max-h-[360px] w-auto rounded-lg [image-rendering:pixelated]" />
+              <canvas ref={previewCanvas} role="img" aria-label={t("preview2dLabel", { colors })} className="mx-auto max-h-[360px] w-auto rounded-lg [image-rendering:pixelated]" />
             </div>
             {/* This palette is the FLAT quantiser's, and it is computed the moment an image loads —
                 relief mode never uses it. Turning relief on used to leave four unrelated swatches
@@ -457,7 +457,7 @@ export default function ImagePage() {
               <p className="mb-1.5 text-xs font-medium text-fg-muted">
                 {hueforge ? t("preview3dFlat") : relief ? t("preview3dRelief") : t("preview3d")}
               </p>
-              <PaintPreview mesh={preview} colorForState={colorForState} colorKey={colorKey} />
+              <PaintPreview mesh={preview} colorForState={colorForState} colorKey={colorKey} label={t("preview3dLabel")} />
             </div>
           )}
 
