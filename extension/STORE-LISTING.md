@@ -4,9 +4,17 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
-- **0.6.15** (in this repo, not submitted): a project from a bigger bed (Bambu H2D, Prusa XL) with
-  several plates now has every plate's parts and prime tower moved onto the U1's plates, not only
-  single-plate files.
+- **0.6.15** (prepared Dec 3 for Chrome + Firefox; **not submitted — needs Turki's OK**; replaces
+  0.6.14 if that is still in review):
+  - New printers: Bambu Lab H2D, P2S, and A1 without an AMS; Prusa MK4S without an MMU; Anycubic
+    Kobra S1 and Kobra 3; Creality Hi and Ender-3 V3; Elegoo Centauri Carbon.
+  - One-nozzle printers (A1 without AMS, Ender-3 V3, MK4S): a file that changes color by height gets a
+    pause or color change (M600 on the MK4S) at each height, listed in the editor. Labelled as pauses
+    in the file; the printer's own stop is not claimed.
+  - Prusa projects keep height-based color changes (MMU3, CORE One INDX, XL) instead of dropping them.
+  - A project from a bigger bed with several plates has every plate's parts and prime tower moved
+    onto the U1's plates, not only single-plate files.
+  - No permission changes.
 - **0.6.14** (Chrome + AMO 6795642 submitted Dec 2, in review): new target, Bambu Lab A1 mini. A layout made for a bigger Bambu bed is
   moved onto its 180 mm bed, with the prime tower, and the fit warning names the printer you chose.
 - **0.6.13** (never uploaded; folded into 0.6.14): new targets, Prusa XL 5T and 2T: a Bambu Studio or Orca file becomes a
@@ -104,7 +112,7 @@ The Chrome dashboard has no name field: the name is the manifest's `name`, so re
 shipping a version (0.6.1 did). AMO's listing name is edited on AMO and can be set to match.
 
 **Summary (≤132 chars):**
-Make any multicolor 3MF print on your printer: Snapmaker U1, Bambu, Prusa or Creality. Right from the download page. Free, private.
+Make any multicolor 3MF print on your printer: Snapmaker U1, Bambu, Prusa, Creality, Anycubic or Elegoo. Free and private.
 
 **Category:** Productivity *(alt: Functionality & UI)*
 
@@ -127,8 +135,8 @@ for the printer its creator used. Open it on a different printer and you get the
 scrambled color slots, parts off the bed and broken filament-change pauses. BedReady fixes that in
 one click, right on the download page:
 
-• Converts for the Snapmaker U1, Bambu Lab X1 Carbon, P1S, A1 and A1 mini, Prusa MK4/MK4S + MMU3,
-  CORE One INDX and XL, and Creality K2 Plus, or as a plain 3MF for any slicer
+• Converts for the Snapmaker U1 and for Bambu Lab, Prusa, Creality, Anycubic and Elegoo printers
+  (pick yours in the toolbar button), or as a plain 3MF for any slicer
 • Bambu and Orca files for Prusa printers become real PrusaSlicer projects, each color on its tool
 • Maps painted multicolor onto your printer's slots: colors kept exactly, including text & logos
 • KEEPS the creator's print settings (layer height, walls, infill, speeds), not just the colors
@@ -136,7 +144,8 @@ one click, right on the download page:
 • MORE COLORS THAN SLOTS: on the U1, Full Spectrum reproduces extra colors by mixing 2-3 filaments,
   from your own filaments (CMYK or any 4), with color matching tuned to what the U1 really prints
 • Fixes the spool-swap pauses and the prime tower (the #1 cause of failed multicolor prints)
-• Detects height-banded models and tells you the exact filament-swap heights
+• Detects height-banded models and tells you the exact filament-swap heights; on a one-nozzle
+  printer, the file pauses at each one so you can change the filament
 • On MakerWorld, a "Download for <your printer>" button right under "Open in Bambu Studio"
 
 Choose your printer (and, on a U1, your nozzle size) in the toolbar button. Files already set up for
