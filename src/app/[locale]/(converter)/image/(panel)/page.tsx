@@ -14,6 +14,7 @@ import PlateHeads from "@/components/PlateHeads";
 import NoticeIcon from "@/components/NoticeIcon";
 import { imageRecipeQuery, parseImageRecipe } from "@/lib/image-recipe";
 import { Link } from "@/i18n/navigation";
+import NumberField from "@/components/NumberField";
 
 // three.js only loads once a preview mesh exists (matches the converter's on-demand PaintPreview).
 const PaintPreview = dynamic(() => import("@/components/PaintPreview"), {
@@ -447,11 +448,11 @@ export default function ImagePage() {
             </label>
             <label className="text-xs text-fg-muted">
               {t("labelSize")}
-              <input type="number" min={20} max={250} value={sizeMM} onChange={(e) => setSizeMM(Math.max(20, Math.min(250, Number(e.target.value) || 100)))} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg" />
+              <NumberField min={20} max={250} value={sizeMM} onChange={setSizeMM} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg" />
             </label>
             <label className="text-xs text-fg-muted">
               {t("labelThickness")}
-              <input type="number" min={1} max={10} step={0.2} value={thickness} onChange={(e) => setThickness(Math.max(1, Math.min(10, Number(e.target.value) || 2.4)))} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg" />
+              <NumberField min={1} max={10} step={0.2} value={thickness} onChange={setThickness} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg" />
             </label>
             <label className="flex items-center gap-2 text-xs text-fg-muted sm:col-span-3">
               <input type="checkbox" checked={relief} onChange={(e) => setRelief(e.target.checked)} className="h-4 w-4 rounded border-line" />
