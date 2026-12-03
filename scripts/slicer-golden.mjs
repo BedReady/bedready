@@ -1021,9 +1021,15 @@ const CASES = [
     ["bambu-a1-no-ams", "bambu", "Bambu Lab A1"],
     ["creality-ender-3-v3", "upstream", "Creality Ender-3 V3"],
     ["bambu-a1", "bambu", "Bambu Lab A1", "control"],
+    ["prusa-mk4s", "prusa", "MK4S"],
+    ["prusa-mk4-mmu3", "prusa", "MK4ISMMU3", "multi"],
   ].map(([target, slicer, model, control]) => ({
+    // PrusaSlicer: a colour change becomes the printer's own M600 (one tool); on an MMU the by-height
+    // changes stay tool changes (Prusa_Slicer_custom_gcode_per_print_z.xml, prusaPerHeight).
     name: `${target}-by-height-3`,
-    what: `Bambu P1S project changing filament by height (3 colours) → ${model}, one nozzle: two pauses`,
+    what: control
+      ? `Bambu P1S project changing filament by height (3 colours) → ${model}: three tools, by height`
+      : `Bambu P1S project changing filament by height (3 colours) → ${model}, one nozzle: two colour changes`,
     slicer,
     pla: false,
     async build() {
@@ -1038,13 +1044,19 @@ const CASES = [
         `<mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`;
       const r = await cleanThreeMF(zipFile(files, "tower.3mf"), target);
       if (!control && (r.swaps ?? []).length !== 2) throw new Error(`expected 2 swaps, got ${(r.swaps ?? []).length}`);
-      // One nozzle: Bambu's start script still selects T0; a Creality single-nozzle profile selects none.
-      return { bytes: await blobBytes(r), expectTools: control ? 3 : slicer === "upstream" ? 0 : 1 };
+      // One nozzle: Bambu's start script still selects T0; a Creality single-nozzle profile selects none,
+      // and neither does PrusaSlicer on an MK4S. The control and the MMU print three tools.
+      return { bytes: await blobBytes(r), expectTools: control ? 3 : slicer === "upstream" || slicer === "prusa" ? 0 : 1 };
     },
     check(gcode, fail) {
       const m = gcodeConfig(gcode, "printer_model");
       if (m !== model) fail(`printer_model ${m ?? "(none)"}, expected ${model}`);
-      if (control) return;
+      if (control) return; // the 4-slot A1 and the MMU: tool changes, counted by expectTools
+      if (slicer === "prusa") {
+        const m600 = (gcode.match(/^M600\b/gm) ?? []).length;
+        if (m600 !== 2) fail(`${m600} M600 colour changes in the G-code, expected 2`);
+        return;
+      }
       // The printer preset's own pause command, once at each height (Bambu "M400 U1", Creality "PAUSE").
       const pause = gcodeConfig(gcode, "machine_pause_gcode");
       const body = gcode.split("\n").filter((l) => !l.startsWith(";"));

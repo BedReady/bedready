@@ -10,7 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
 import { cleanThreeMF } from "./convert.ts";
-import { toPrusaProject, PRUSA_LAYER_RANGES } from "./prusa-project.ts";
+import { toPrusaProject, PRUSA_LAYER_RANGES, PRUSA_PER_HEIGHT } from "./prusa-project.ts";
 import { MACHINES } from "./targets.ts";
 
 const INDX4 = MACHINES["prusa-core-one-indx-4t"];
@@ -100,8 +100,9 @@ test("prusa project: per-height colors, height ranges and part settings are repo
   const parts = [{ id: 2, subtype: "normal_part", name: "body", extra: `<metadata key="sparse_infill_density" value="40%"/>` }];
   const z = zipSync({ ...source(parts), "Metadata/layer_config_ranges.xml": strToU8(lcr), "Metadata/custom_gcode_per_layer.xml": strToU8(cg) }, { level: 0 });
   const r = await cleanThreeMF(new File([z as BlobPart], "t.3mf"), "prusa-core-one-indx-4t");
-  // Height ranges are translated now (PrusaSlicer's own ranges file); the other two are still reported.
-  assert.deepEqual([...(r.untranslated ?? [])].sort(), ["part_settings", "per_height_colors"]);
+  // Height ranges and per-height colours are translated now (PrusaSlicer's own files); part settings
+  // are still reported.
+  assert.deepEqual([...(r.untranslated ?? [])].sort(), ["part_settings"]);
   // A plain file reports nothing.
   const plain = await cleanThreeMF(new File([zipSync(source([{ id: 2, subtype: "normal_part", name: "body" }])) as BlobPart], "p.3mf"), "prusa-core-one-indx-4t");
   assert.deepEqual(plain.untranslated, []);
@@ -129,4 +130,20 @@ test("prusa project: height ranges go to PrusaSlicer's own ranges file, extruder
   assert.equal((meshes.match(/mmu_segmentation=/g) ?? []).length, 1);
   assert.equal((meshes.match(/<triangle v1="\d+" v2="\d+" v3="\d+"\/>/g) ?? []).length, 3);
   assert.ok(!(r.untranslated ?? []).includes("height_ranges"));
+});
+
+// Per-height colours (custom_gcode_per_layer.xml) were dropped from every Prusa project (2026-12-03).
+test("prusa project: by-height tool changes are PrusaSlicer's own per-height file — tool changes on an MMU, M600 colour changes on one tool", async () => {
+  const cg = `<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="5" type="2" extruder="2" color="#00FF00" extra="" gcode="tool_change"/><layer top_z="7" type="1" extruder="1" color="" extra="" gcode="M601"/></plate></custom_gcodes_per_layer>`;
+  const z = zipSync({ ...source([{ id: 2, subtype: "normal_part", name: "body" }]), "Metadata/custom_gcode_per_layer.xml": strToU8(cg) }, { level: 0 });
+  const mmu = unzipSync(new Uint8Array(await (await cleanThreeMF(new File([z as BlobPart], "t.3mf"), "prusa-mk4-mmu3")).blob.arrayBuffer()));
+  const multi = strFromU8(mmu[PRUSA_PER_HEIGHT]);
+  assert.match(multi, /<code print_z="5" type="2" extruder="2"/);
+  assert.match(multi, /<code print_z="7" type="1"/, "the source's own pause carries over");
+  assert.match(multi, /<mode value="MultiAsSingle"\/>/);
+  const one = await cleanThreeMF(new File([z as BlobPart], "t.3mf"), "prusa-mk4s");
+  const single = strFromU8(unzipSync(new Uint8Array(await one.blob.arrayBuffer()))[PRUSA_PER_HEIGHT]);
+  assert.match(single, /<code print_z="5" type="0" extruder="1" color="#00FF00"[^>]*gcode="M600"/);
+  assert.match(single, /<mode value="SingleExtruder"\/>/);
+  assert.equal(one.swaps.length, 1);
 });
