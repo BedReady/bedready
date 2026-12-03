@@ -1101,6 +1101,24 @@ const CASES = [
       return { bytes, expectTools: 2 };
     },
   },
+  {
+    // Dev Hub (2026-12-03): HueForge beyond four filaments. Six filaments, one band each; the 5th and
+    // 6th share heads with earlier ones, and the file pauses (custom_gcode_per_layer type 1) for the swap.
+    name: "hueforge-relief-6",
+    what: "HueForge relief with six filaments → U1: four heads, a swap pause written as the printer's own pause command",
+    slicer: "orca",
+    pla: true,
+    async build() {
+      const filaments = ["#111111", "#5A2D82", "#C21807", "#1F4FD8", "#F2C200", "#F5F5F5"].map((hex) => ({ hex }));
+      const res = imageToHueForgeU1(gradientImage(), { filaments, maxColors: 6, widthMm: 40, name: "golden6" });
+      if (!res) throw new Error("imageToHueForgeU1 returned null");
+      if (res.swaps.length < 1) throw new Error("expected swaps beyond four filaments");
+      const xml = strFromU8(unzipSync(res.bytes)["Metadata/layer_config_ranges.xml"]);
+      const heads = new Set([...xml.matchAll(/<option opt_key="extruder">(\d+)<\/option>/g)].map((m) => m[1]));
+      return { bytes: res.bytes, expectTools: heads.size, pauses: new Set(res.swaps.map((x) => x.z)).size };
+    },
+    check: (gcode, fail, built) => hueforgePauses(gcode, fail, built),
+  },
   // ---- The image tools for other printers (2026-12-03) ----
   // Each builds the tool's real U1 file with its own case's builder, then retargets it exactly as
   // the image page's printer picker does (cleanThreeMF), and slices it in that printer's own slicer.
@@ -1110,6 +1128,8 @@ const CASES = [
     ["hueforge-relief", "bambu-x1c", "bambu", "HueForge relief → Bambu X1C: settings read, colour by height"],
     ["lithophane-colour", "bambu-x1c", "bambu", "Colour lithophane → Bambu X1C: 100% infill pattern Bambu accepts, four filaments"],
     ["image-flat-panel", "bambu-a1-mini", "bambu", "Flat image plate (painted panel → U1 stamp) → Bambu A1 mini: producer stamped, ooze prevention off"],
+    ["hueforge-relief-6", "bambu-x1c", "bambu", "Six-filament HueForge relief → Bambu X1C: four filaments, the swap pause kept"],
+    ["hueforge-relief-6", "prusa-mk4-mmu3", "prusa", "Six-filament HueForge relief → Prusa MK4 + MMU3: four tools, the swap pause kept (PrusaSlicer's own file)"],
   ].map(([from, target, slicer, what]) => ({
     name: `image-${from}-to-${target}`,
     what,
@@ -1118,11 +1138,22 @@ const CASES = [
     async build() {
       const src = await CASES_BY_NAME[from].build();
       const r = await cleanThreeMF(new File([src.bytes], `${from}.3mf`, { type: "model/3mf" }), target);
-      return { bytes: await blobBytes(r), expectTools: src.expectTools };
+      return { bytes: await blobBytes(r), expectTools: src.expectTools, pauses: src.pauses };
     },
-    ...(slicer === "bambu" ? { check: (gcode, fail) => { const m = gcodeConfig(gcode, "printer_model"); if (!/^Bambu Lab /.test(m ?? "")) fail(`printer_model ${m}`); } } : {}),
+    check: (gcode, fail, built) => {
+      if (slicer === "bambu") { const m = gcodeConfig(gcode, "printer_model"); if (!/^Bambu Lab /.test(m ?? "")) fail(`printer_model ${m}`); }
+      if (built?.pauses) hueforgePauses(gcode, fail, built);
+    },
   })),
 ];
+// A many-filament relief's swap pauses: the printer preset's own pause command (Orca/Bambu
+// machine_pause_gcode, PrusaSlicer pause_print_gcode), once per pause height in the file.
+function hueforgePauses(gcode, fail, built) {
+  const pause = (gcodeConfig(gcode, "machine_pause_gcode") ?? gcodeConfig(gcode, "pause_print_gcode") ?? "").split("\\n")[0].trim();
+  if (!pause) return fail("no pause command in the printer settings");
+  const n = gcode.split("\n").filter((l) => !l.startsWith(";") && l.trim() === pause).length;
+  if (n !== built.pauses) fail(`${n} pauses ("${pause}") in the G-code, expected ${built.pauses}`);
+}
 const CASES_BY_NAME = Object.fromEntries(CASES.map((c) => [c.name, c]));
 // The /image flat plate, built exactly as the page builds it: 4 colours, 60 mm, 2.4 mm thick, then the
 // U1 stamp (makeAndDownload). Not a golden case of its own: its U1 file is the panel the converter tests.
@@ -1211,7 +1242,7 @@ async function runCase(c) {
     if (c.slicer === "bambu") used = used.filter((t) => t < 255);
     if (used.length !== built.expectTools) fail(`tools used: ${used.map((t) => `T${t}`).join(" ") || "none"} (${used.length}), expected ${built.expectTools}`);
     if (c.pla) checkPla(sliced.gcode, used, fail);
-    c.check?.(sliced.gcode, fail);
+    c.check?.(sliced.gcode, fail, built);
   }
 
   if (UPSTREAM_ORCA && c.slicer === "orca") {

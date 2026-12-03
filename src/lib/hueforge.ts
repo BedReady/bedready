@@ -63,7 +63,7 @@ export type Mesh = { triangles: Triangle[]; sizeMm: { x: number; y: number; z: n
 /** One options bag shared across the engine; every field is optional with a documented default. */
 export type HueForgeOpts = {
   anneal?: number; baseLayers?: number; cellMm?: number; chromaWeight?: number; denoise?: number; dither?: boolean | number;
-  heightMm?: number; layerH?: number; monotonic?: boolean; passes?: number; reps?: number;
+  heightMm?: number; layerH?: number; maxFilaments?: number; monotonic?: boolean; passes?: number; reps?: number;
   seed?: number; smooth?: number; switchPenalty?: number; tdScale?: number; totalLayers?: number;
   widthMm?: number;
 };
@@ -444,7 +444,7 @@ function enhancePalette(hexes: string[], satBoost?: number): string[] {
 }
 
 function suggestFilaments(img: ImageLike, owned?: OwnedFilament[] | null, maxColors?: number): Filament[] {
-  const K = Math.max(2, Math.min(8, Math.round(maxColors || U1_HEADS)));
+  const K = Math.max(2, Math.min(10, Math.round(maxColors || U1_HEADS)));
   const centroids = enhancePalette(kmeans(img, K));
   const ownedList = (owned || []).filter((it) => it && KC.hexToRgb(it.color) !== null);
 
@@ -1111,7 +1111,8 @@ function planPainting(img: ImageLike, filaments: Filament[], opts?: HueForgeOpts
   const heightMm = Number(opts.heightMm) > 0 ? Number(opts.heightMm) : 2.4;
   const totalLayers = Math.max(4, Math.round(heightMm / layerH));
   const baseLayers = Math.max(1, opts.baseLayers != null ? Number(opts.baseLayers) | 0 : Math.max(2, Math.round(0.4 / layerH)));
-  const fils = (filaments || []).filter((f) => f && KC.hexToRgb(f.hex)!).slice(0, U1_HEADS);
+  // Four by default (the U1's heads); more only when the caller plans the swaps (hueforge-pipeline).
+  const fils = (filaments || []).filter((f) => f && KC.hexToRgb(f.hex)!).slice(0, Math.max(1, opts.maxFilaments ?? U1_HEADS));
   if (!fils.length) return null;
   // Solve at PRINT resolution: one grid cell ≈ one dither cell ≈ ~nozzle width, so the
   // error-diffused heights stay printable (no sub-nozzle spikes) and the mesh stays a
@@ -1134,6 +1135,7 @@ function planPainting(img: ImageLike, filaments: Filament[], opts?: HueForgeOpts
     // maps to a smooth top colour. This is the single biggest print-cleanliness win.
     switchPenalty: opts.switchPenalty != null ? opts.switchPenalty : 1.0,
     anneal: opts.anneal, seed: opts.seed, tdScale, chromaWeight: opts.chromaWeight,
+    monotonic: opts.monotonic,
   });
   const solve = solveFromSequence(solveImg, fils, seq, { layerH, baseLayers, dither: opts.dither === true, tdScale, chromaWeight: opts.chromaWeight, smooth: opts.smooth });
   const bands = sequenceToBands(seq, fils, layerH);

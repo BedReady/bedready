@@ -37,6 +37,11 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
+    area: "image",
+    text: "HueForge height bands now go up to 10 filaments. Up to 4 print on their own; each one beyond 4 shares a head, and the file pauses at that height for a spool swap. The swaps are listed after you download.",
+  },
+  {
+    date: "2026-12-03",
     area: "converter",
     text: "After converting, the page now says how to open the file in your printer's slicer (Snapmaker Orca, Bambu Studio, PrusaSlicer or OrcaSlicer): open it as a project so the colors and settings come with it.",
   },
