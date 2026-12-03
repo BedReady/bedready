@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
     area: "converter",
+    text: "Converting several files at once now converts them for the printer you chose, and the ZIP is named for it (bedready-batch.bambu-x1c.zip), not always for the U1. The 3D and color previews are now announced to screen readers, and the image tools no longer describe themselves as U1-only.",
+  },
+  {
+    date: "2026-12-03",
+    area: "converter",
     text: "New single-nozzle targets: Creality Ender-3 V3 and Bambu Lab A1 without an AMS. A file that changes color by height keeps its colors as pauses written into the file, listed on the page so you can swap the filament at each one; check the first pause on your printer, as these haven't been confirmed on real hardware yet. Colors painted side by side merge into one.",
   },
   {

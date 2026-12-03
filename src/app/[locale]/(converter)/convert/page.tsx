@@ -1072,6 +1072,8 @@ export default function ConvertPage() {
   // Batch convert: run each dropped .3mf through the standard U1 conversion (creator's print settings
   // preserved) and hand back a single ZIP. Files that fail are skipped and named, not fatal to the rest.
   async function batchConvert(files: File[]) {
+    // Named for the printer it converts for: "u1", or the target's id ("bambu-x1c").
+    const batchSlug = targetId === "u1" ? "u1" : targetId;
     const list = files.filter((f) => /\.3mf$/i.test(f.name));
     if (list.length === 0) {
       setBatchState("error");
@@ -1088,8 +1090,9 @@ export default function ConvertPage() {
       setBatchProgress(i / list.length);
       setBatchMsg(t("batchProgress", { i: i + 1, n: list.length, name: list[i].name }));
       try {
-        const r = await cleanThreeMFAsync(list[i], "u1", fileIndependentOpts());
-        out.push({ name: list[i].name.replace(/\.3mf$/i, "") + ".u1.3mf", bytes: new Uint8Array(await r.blob.arrayBuffer()) });
+        // For the printer chosen on the page (the U1 by default): U1-only options only for the U1.
+        const r = await cleanThreeMFAsync(list[i], targetId, targetId === "u1" ? fileIndependentOpts() : {});
+        out.push({ name: list[i].name.replace(/\.3mf$/i, "") + `.${batchSlug}.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
         bumpConvertCount();
       } catch (e) {
         console.error("[batch]", list[i].name, e);
@@ -1102,8 +1105,8 @@ export default function ConvertPage() {
       return;
     }
     setBatchProgress(1);
-    deliver(new Blob([zipFiles(out) as BlobPart]), "bedready-batch.u1.zip");
-    track("convert_success", { ...acquisitionProps(), mode: "u1", profile: "batch", colors: 0, reduced: false });
+    deliver(new Blob([zipFiles(out) as BlobPart]), `bedready-batch.${batchSlug}.zip`);
+    track("convert_success", { ...acquisitionProps(), mode: targetId === "u1" ? "u1" : "retarget", profile: "batch", colors: 0, reduced: false });
     setBatchState("done");
     setBatchMsg(
       failed.length
@@ -1835,9 +1838,10 @@ export default function ConvertPage() {
                   compareColorForState={originalColorForState}
                   labels={[t("compareOriginal"), t("comparePrinted")]}
                   colorKey={colorKey}
+                  label={t("preview3dLabel")}
                 />
               ) : (
-                <PaintPreview mesh={viewMesh} colorForState={colorForState} colorKey={colorKey} />
+                <PaintPreview mesh={viewMesh} colorForState={colorForState} colorKey={colorKey} label={t("preview3dLabel")} />
               ))}
           </div>
 
