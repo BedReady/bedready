@@ -37,6 +37,11 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
+    area: "image",
+    text: "HueForge height bands now go up to 10 filaments. Up to 4 print on their own; each one beyond 4 shares a head, and the file pauses at that height for a spool swap. The swaps are listed after you download.",
+  },
+  {
+    date: "2026-12-03",
     area: "converter",
     text: "New target: Prusa MK4S without an MMU. A file that changes color by height becomes a PrusaSlicer project with a color change (M600) at each height, listed on the page. Height-based color changes now also carry over to the MMU3, CORE One INDX and XL instead of being dropped.",
   },

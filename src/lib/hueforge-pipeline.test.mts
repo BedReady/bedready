@@ -121,3 +121,50 @@ test("picks filaments from pickFrom when given, and builds the relief from the i
   assert.ok(picked.filaments.some((f) => isRed(f.hex)), `pickFrom's red is picked: ${picked.filaments.map((f) => f.hex)}`);
   assert.equal(picked.solve.width, W, "the relief is still built from the image");
 });
+
+// Beyond four filaments (Dev Hub, 2026-12-03): the U1 has four heads, so the 5th+ filament shares a
+// head and the file pauses for the swap — one band per filament, darkest first, so K filaments cost
+// exactly K−4 swaps.
+const SIX = ["#101010", "#5A2D82", "#C21807", "#1F4FD8", "#F2C200", "#F5F5F5"].map((hex) => ({ hex }));
+
+test("six filaments: four heads, two swap pauses, every range on a real head", () => {
+  const r = imageToHueForgeU1(photo(48, 36), { filaments: SIX, maxColors: 6, widthMm: 60, name: "six" });
+  assert.ok(r);
+  assert.equal(r.filaments.length, r.plan.colorCount, "the filaments the plan uses, heads' first spools first");
+  // Each swap's outgoing colour is the spool that head started with.
+  for (const sw of r.swaps) assert.equal(r.filaments[sw.toolhead - 1].hex.toUpperCase(), sw.fromColour.toUpperCase());
+  assert.equal(r.swaps.length, r.plan.colorCount - 4, "one swap per used filament beyond four");
+  assert.ok(r.plan.colorCount >= 5);
+  assert.equal(r.plan.automatic, false);
+  const z = unzipSync(r.bytes);
+  const ranges = strFromU8(z["Metadata/layer_config_ranges.xml"]);
+  const exts = [...ranges.matchAll(/opt_key="extruder">(\d+)</g)].map((m) => +m[1]);
+  assert.ok(exts.every((e) => e >= 1 && e <= 4), `extruders ${exts}`);
+  // One pause per distinct swap height: swaps whose heads are both free are batched into one stop.
+  const pauses = [...strFromU8(z["Metadata/custom_gcode_per_layer.xml"]).matchAll(/type="1"[^>]*gcode="M600"/g)];
+  assert.equal(pauses.length, new Set(r.swaps.map((s) => s.z)).size);
+  assert.ok(pauses.length >= 1);
+  const cfg = JSON.parse(strFromU8(z["Metadata/project_settings.config"]));
+  assert.equal(cfg.filament_colour.length, 4, "four loaded spools at the start");
+  // Swaps are bottom-up and each names the colour going in.
+  assert.ok(r.swaps[0].z <= r.swaps[1].z);
+  assert.ok(r.swaps.every((s) => SIX.some((f) => f.hex.toUpperCase() === s.toColour.toUpperCase())));
+});
+
+test("four filaments or fewer: no pauses file, no swaps (unchanged)", () => {
+  const r = imageToHueForgeU1(photo(48, 36), { filaments: SIX.slice(0, 4), maxColors: 4, widthMm: 60 });
+  assert.ok(r);
+  assert.equal(r.swaps.length, 0);
+  assert.equal(r.plan.automatic, true);
+  assert.equal(unzipSync(r.bytes)["Metadata/custom_gcode_per_layer.xml"], undefined);
+});
+
+test("ten filaments is the cap", () => {
+  const ten = [...SIX, ...["#2E7D32", "#FF7F50", "#8B4513", "#808080"].map((hex) => ({ hex }))];
+  const r = imageToHueForgeU1(photo(48, 36), { filaments: [...ten, { hex: "#00FFFF" }], maxColors: 12, widthMm: 60 });
+  assert.ok(r);
+  assert.ok(r.filaments.length <= 10);
+  // The optimiser may give a filament no band; every filament it does use beyond four is one swap.
+  assert.ok(r.plan.colorCount > 4);
+  assert.equal(r.swaps.length, r.plan.colorCount - 4);
+});

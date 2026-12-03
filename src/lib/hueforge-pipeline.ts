@@ -18,6 +18,7 @@ import {
 import { hexToRgb } from "./color-mix";
 import { buildU1_3mf } from "./hueforge-3mf";
 import { pickFilaments } from "./hueforge-palette";
+import { buildBandSwapPlan, type SwapInstruction } from "./swap-pauses";
 
 export type HueForgeOptions = {
   /** Filaments bottom->top. Omitted: suggested from the image (and the maker's spools, if given). */
@@ -51,7 +52,12 @@ export type HueForgeResult = {
   meanDeltaE: number;
   filaments: Filament[];
   sizeMm: { x: number; y: number; z: number };
+  /** Manual spool swaps, bottom first — only with more filaments than the U1's four heads. */
+  swaps: SwapInstruction[];
 };
+
+/** The most filaments a relief may use: four on the heads, the rest by swap pauses. */
+export const HUEFORGE_MAX_COLORS = 10;
 
 /**
  * The engine describes bands as 1-based LAYER ranges; the assembler wants Z heights per head.
@@ -85,7 +91,7 @@ export function imageToHueForgeU1(img: ImageLike, opts: HueForgeOptions = {}): H
 
   const layerH = Number(opts.layerH) > 0 ? Number(opts.layerH) : DEFAULT_LAYER_H;
   const widthMm = Number(opts.widthMm) > 0 ? Number(opts.widthMm) : undefined;
-  const heads = Math.min(U1_HEADS, Math.max(2, opts.maxColors ?? U1_HEADS));
+  const heads = Math.min(HUEFORGE_MAX_COLORS, Math.max(2, Math.round(opts.maxColors ?? U1_HEADS)));
   const filaments = (opts.filaments?.length
     ? opts.filaments
     // From the maker's own spools: the engine's picker, which snaps to them. Otherwise the site's
@@ -105,7 +111,12 @@ export function imageToHueForgeU1(img: ImageLike, opts: HueForgeOptions = {}): H
   // isn't broken up by pixels jumping to a closer hue at the wrong depth. Judged by eye on five
   // portraits: more mid-tones on every face, no new colour casts.
   const gray = opts.grayscale && !opts.filaments?.length && !opts.owned?.length;
+  // Above the U1's four heads every filament prints in ONE band, darkest first (classic HueForge):
+  // with filaments returning at scattered heights each return would be another manual swap.
+  const extra = filaments.length > U1_HEADS;
   const plan = planPainting(img, filaments, {
+    maxFilaments: HUEFORGE_MAX_COLORS,
+    ...(extra ? { monotonic: true } : {}),
     layerH,
     widthMm,
     heightMm: 3.2,
@@ -118,11 +129,37 @@ export function imageToHueForgeU1(img: ImageLike, opts: HueForgeOptions = {}): H
   const mesh = heightfieldToMesh(plan.solve, { widthMm, layerH });
   if (!mesh.triangleCount) return null;
 
+  // More filaments than heads: the 5th and later share a head with an earlier one, and the file
+  // pauses (M600, the converter's own swap pause) one layer before each needs loading. The same planner
+  // as the converter's painted band swaps (swap-pauses.ts buildBandSwapPlan).
+  let bands = plan.bands;
+  let slotFilaments = plan.filaments;
+  let swaps: SwapInstruction[] = [];
+  let listed = plan.filaments;
+  let customGcodeXml: string | undefined;
+  if (plan.filaments.length > U1_HEADS) {
+    const colours = plan.filaments.map((f) => f.hex);
+    const swapPlan = buildBandSwapPlan(
+      plan.bands.map((b) => ({ state: b.head + 1, z0: b.z0, z1: b.z1 })),
+      colours, "M600", layerH, plan.bands[0].head + 1,
+    );
+    swaps = swapPlan.instructions;
+    customGcodeXml = swaps.length ? swapPlan.customGcodeXml : undefined;
+    bands = plan.bands.map((b) => ({ ...b, head: swapPlan.headOf.get(b.head + 1) ?? 0 }));
+    // Each head starts with the first filament assigned to it (headOf keeps first-appearance order).
+    slotFilaments = [];
+    for (const [state, head] of swapPlan.headOf) if (slotFilaments[head] === undefined) slotFilaments[head] = plan.filaments[state - 1];
+    // What the page lists as "load these": T1–T4's first spools, then the ones swapped in, in the order
+    // they go in — only filaments the plan uses (the optimiser can leave one without a band).
+    listed = [...swapPlan.headOf.keys()].map((state) => plan.filaments[state - 1]);
+  }
+
   const bytes = buildU1_3mf({
     triangles: mesh.triangles,
-    bands: plan.bands,
+    bands,
     // Indexed by head: a filament can recur in several bands, so the bands can't name the slots.
-    filaments: plan.filaments,
+    filaments: slotFilaments,
+    customGcodeXml,
     layerH,
     name: opts.name || "hueforge",
     sizeMm: mesh.sizeMm,
@@ -134,9 +171,10 @@ export function imageToHueForgeU1(img: ImageLike, opts: HueForgeOptions = {}): H
     bytes,
     solve: plan.solve,
     // Every head stays loaded for the whole print, so a sequence over ≤4 filaments never needs a reload.
-    plan: { heads: U1_HEADS, colorCount: used, automatic: plan.filaments.length <= U1_HEADS },
+    plan: { heads: U1_HEADS, colorCount: used, automatic: swaps.length === 0 },
+    swaps,
     meanDeltaE: plan.meanDeltaE,
-    filaments: plan.filaments,
+    filaments: listed,
     sizeMm: mesh.sizeMm,
   };
 }

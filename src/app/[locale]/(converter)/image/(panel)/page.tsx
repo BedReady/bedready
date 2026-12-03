@@ -131,6 +131,9 @@ export default function ImagePage() {
   const [hueforge, setHueforge] = useState(false);
   // Relief in black, greys and white rather than the photo's own colours.
   const [hfGray, setHfGray] = useState(false);
+  // HueForge's own filament count (2–10): above the U1's four heads the file pauses for a spool swap
+  // (hueforge-pipeline). The flat plate keeps the shared 2–4 colour select.
+  const [hfColors, setHfColors] = useState(4);
   // Full colour (fullcolour.ts): C/M/Y chosen per pixel over a white base, instead of filaments
   // swapped at global heights. A different print from the height-band relief, so its own style.
   const [hfFull, setHfFull] = useState(false);
@@ -139,7 +142,7 @@ export default function ImagePage() {
   // "Colors used", which comes from the flat-panel quantiser. Downloading a file containing four
   // colours the page never displayed is a good way to lose someone's trust in the output.
   const [hfQuality, setHfQuality] = useState<
-    { deltaE: number; colors: number; automatic: boolean; filaments: { hex: string; name?: string | null }[]; preview: string | null; gray: boolean } | null
+    { deltaE: number; colors: number; automatic: boolean; filaments: { hex: string; name?: string | null }[]; preview: string | null; gray: boolean; swaps: { z: number; toolhead: number; fromColour: string; toColour: string }[] } | null
   >(null);
   const rawPixels = useRef<{ px: Uint8ClampedArray; w: number; h: number } | null>(null);
   const fileRef = useRef<File | null>(null); // re-read at print resolution for the relief
@@ -267,7 +270,7 @@ export default function ImagePage() {
       // for everyone who only wants the flat panel.
       const { imageToHueForgeU1 } = await import("@/lib/hueforge-pipeline");
       const r = imageToHueForgeU1({ data: px.px, width: px.w, height: px.h }, {
-        maxColors: colors,
+        maxColors: hfColors,
         grayscale: hfGray,
         widthMm: sizeMM,
         pickFrom: { data: pickPx.px, width: pickPx.w, height: pickPx.h },
@@ -283,6 +286,7 @@ export default function ImagePage() {
         filaments: r.filaments.map((f) => ({ hex: f.hex, name: f.name })),
         preview: previewUrl(r.solve.preview, r.solve.width, r.solve.height),
         gray: hfGray,
+        swaps: r.swaps.map(({ z, toolhead, fromColour, toColour }) => ({ z, toolhead, fromColour, toColour })),
       });
       download(await forTarget(r.bytes, base, target), `${base}.hueforge.${targetSlug(target)}.3mf`);
       setStatus("done");
@@ -526,6 +530,21 @@ export default function ImagePage() {
                   {t("hfStyleFull")}
                 </button>
               </div>
+              {!hfFull && (
+                <>
+                  <label className="mt-3 block text-sm font-medium text-fg-muted">
+                    {t("hfFilamentsLabel")}
+                    <select
+                      value={hfColors}
+                      onChange={(e) => { setHfColors(Number(e.target.value)); setHfQuality(null); }}
+                      className="mt-1 block rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal text-fg"
+                    >
+                      {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => <option key={k} value={k} className="bg-surface">{t("nFilaments", { count: k })}</option>)}
+                    </select>
+                  </label>
+                  {hfColors > 4 && <p className="mt-2 max-w-prose text-xs text-fg-subtle">{t("hfManyNote")}</p>}
+                </>
+              )}
               {hfFull && (
                 <>
                   <p className="mt-2 max-w-prose text-xs text-fg-subtle">{t("hfFullNote")}</p>
@@ -606,6 +625,28 @@ export default function ImagePage() {
               {/* Not in black and white: that is scored against the colour photo, so it is always "loose",
                   and the visitor chose it knowing the colours go. */}
               {hfQuality.deltaE > 10 && !hfQuality.gray && <p className="mt-2 text-amber-300">{t("hfLooseMatch")}</p>}
+            </div>
+          )}
+          {/* More filaments than heads: the swaps the file pauses for, bottom first. Labelled like the
+              converter's swap plan: on another printer, pauses in the file, check on your printer. */}
+          {hfQuality && hfQuality.swaps.length > 0 && (
+            <div className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/[0.06] px-5 py-4 text-sm text-amber-100" data-testid="relief-swaps">
+              <p className="font-semibold">{t("hfSwapTitle", { count: new Set(hfQuality.swaps.map((x) => x.z)).size })}</p>
+              <p className="mt-1 text-xs text-amber-200">{onU1 ? t("hfSwapNote") : t("hfSwapNoteOther", { printer })}</p>
+              <ol className="mt-2 list-decimal space-y-1 ps-5">
+                {hfQuality.swaps.map((x, i) => (
+                  <li key={i} className="text-amber-50">
+                    <span className="inline-flex flex-wrap items-center gap-1.5" dir="ltr">
+                      <span className="tabular-nums">{x.z.toFixed(2)} mm · T{x.toolhead}</span>
+                      <span className="h-3.5 w-3.5 rounded border border-line" style={{ background: x.fromColour }} aria-hidden />
+                      <span className="tabular-nums">{x.fromColour}</span>
+                      <span aria-hidden>→</span>
+                      <span className="h-3.5 w-3.5 rounded border border-line" style={{ background: x.toColour }} aria-hidden />
+                      <span className="tabular-nums">{x.toColour}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
             </div>
           )}
 

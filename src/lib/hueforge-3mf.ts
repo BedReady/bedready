@@ -43,6 +43,8 @@ export type BuildU1Opts = {
   /** Per-head colours; falls back to the band colours when absent. */
   filaments?: (string | { hex?: string })[];
   firstLayerH?: number;
+  /** Metadata/custom_gcode_per_layer.xml — the swap pauses when a relief has more filaments than heads. */
+  customGcodeXml?: string;
 };
 export type BuildFlatOpts = {
   parts: FlatPart[];
@@ -430,6 +432,7 @@ function buildU1_3mf(o: BuildU1Opts): Uint8Array | null {
     { name: 'Metadata/model_settings.config', data: modelSettingsXml(name, tx, ty, hasThumb) },
     { name: 'Metadata/layer_config_ranges.xml', data: layerRangesXml(o.bands, layerH, firstLayerH) },
   ];
+  if (o.customGcodeXml) members.push({ name: 'Metadata/custom_gcode_per_layer.xml', data: o.customGcodeXml });
   if (hasThumb) {
     // PNGs are already-compressed — STORE them (deflate can't help and just burns time).
     members.push({ name: 'Metadata/plate_1.png', data: thumb!, store: true });
