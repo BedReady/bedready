@@ -217,3 +217,50 @@ export function buildBandSwapPlan(
 
   return { instructions, headOf: remap, customGcodeXml };
 }
+
+// ── One nozzle ────────────────────────────────────────────────────────────────────────────────────
+// A single-nozzle printer (an Ender, an A1 without AMS) has one filament path, so a file that changes
+// filament BY HEIGHT keeps its colours only as pauses: every tool change (type 2) becomes a pause
+// (type 1) at that height, which Bambu Studio and OrcaSlicer write as the printer preset's own pause
+// command; the person swaps the filament while it waits. What the printer then does with that pause is its firmware's business: the
+// page says "pauses in the file — check on your printer", and nothing here claims more (Dev Hub,
+// 2026-12-03). A colour change to the colour already loaded is dropped.
+
+/**
+ * Rewrite a custom_gcode_per_layer.xml for one nozzle. `colours`: the source slots' colours (0-based);
+ * `firstSlot`: the source slot printing at the bottom (1-based). Returns the XML, the swap list for the
+ * page, and the slot loaded first. Non-tool-change layers (pauses, custom G-code) are kept as they are.
+ */
+export function singleNozzleColourChanges(
+  xml: string,
+  colours: string[],
+  firstSlot = 1,
+): { xml: string; instructions: SwapInstruction[] } {
+  const instructions: SwapInstruction[] = [];
+  let loaded = firstSlot;
+  const colourOf = (slot: number, attr?: string) => (attr && attr.trim() ? attr : colours[slot - 1] ?? "");
+  const out = xml.replace(/<layer\b([^>]*?)\/?>/g, (raw, attrText: string) => {
+    const attrs: Record<string, string> = {};
+    for (const a of attrText.matchAll(/(\w+)\s*=\s*"([^"]*)"/g)) attrs[a[1]] = a[2];
+    if (attrs.type !== "2") return raw;
+    const slot = parseInt(attrs.extruder ?? "0", 10);
+    if (!(slot >= 1) || slot === loaded) return "";
+    const z = parseFloat(attrs.top_z);
+    const toColour = colourOf(slot, attrs.color);
+    instructions.push({
+      z: Number.isFinite(z) ? z : 0,
+      toolhead: 1,
+      fromSlot: loaded,
+      toSlot: slot,
+      fromColour: colours[loaded - 1] ?? "",
+      toColour,
+      label: `Z ${Number.isFinite(z) ? z.toFixed(2) : "?"} mm: change to ${toColour || `filament ${slot}`}`,
+    });
+    loaded = slot;
+    // A pause (type 1), not a colour change (type 0): sliced from the CLI, Bambu Studio 2.9.2 and
+    // OrcaSlicer 2.5.3 left a colour change on the loaded extruder as an empty block, while a pause
+    // becomes the printer preset's own pause command (Bambu "M400 U1", Creality "PAUSE").
+    return layerXml({ ...attrs, type: "1", extruder: "1", color: toColour, extra: `Change filament to ${toColour || `filament ${slot}`}`, gcode: "" });
+  });
+  return { xml: out, instructions };
+}

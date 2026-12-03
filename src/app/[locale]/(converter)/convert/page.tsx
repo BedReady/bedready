@@ -2911,7 +2911,11 @@ export default function ConvertPage() {
       {status === "done" && swapPlan.length > 0 && (
         <div className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/[0.06] px-5 py-4 text-sm text-amber-100">
           <p className="font-semibold">{t("swapPlanTitle", { count: swapPlan.length })}</p>
-          <p className="mt-1 text-xs text-amber-200">{t("swapPlanNote")}</p>
+          {/* Another printer: the pauses are in the file, but no one here has seen that printer stop at
+              them, so the page says to check (Dev Hub, 2026-12-03). */}
+          <p className="mt-1 text-xs text-amber-200">
+            {targetId === "u1" ? t("swapPlanNote") : t("swapPlanNoteOther", { printer: MACHINES[targetId]?.name ?? "" })}
+          </p>
           <ol className="mt-2 list-decimal space-y-1 pl-5">
             {swapPlan.map((s, i) => (
               <li key={i} className="text-amber-50">{s.label}</li>

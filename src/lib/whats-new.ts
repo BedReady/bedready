@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
     area: "converter",
+    text: "New single-nozzle targets: Creality Ender-3 V3 and Bambu Lab A1 without an AMS. A file that changes color by height keeps its colors as pauses written into the file, listed on the page so you can swap the filament at each one; check the first pause on your printer, as these haven't been confirmed on real hardware yet. Colors painted side by side merge into one.",
+  },
+  {
+    date: "2026-12-03",
+    area: "converter",
     text: "New targets: Bambu Lab P2S, Anycubic Kobra S1 and Kobra 3, Creality Hi, and Elegoo Centauri Carbon with CANVAS. A Bambu Studio or Orca file converts for each with four colors, under that printer's own preset in OrcaSlicer or Bambu Studio.",
   },
   {

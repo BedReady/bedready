@@ -1012,6 +1012,45 @@ const CASES = [
     },
     check: (gcode, fail) => bambuModel(gcode, "Bambu Lab P2S", fail),
   },
+  // ---- Single-nozzle printers (2026-12-03): a file that changes filament by height (tool changes at
+  // 5 and 10 mm) keeps its colours as colour-change pauses on the one nozzle. The G-code must carry
+  // the slicer's own colour change at those heights; whether the printer then pauses is its firmware's
+  // business ("pauses in the file, check on your printer"). ----
+  ...[
+    ["bambu-a1-no-ams", "bambu", "Bambu Lab A1"],
+    ["creality-ender-3-v3", "upstream", "Creality Ender-3 V3"],
+    ["bambu-a1", "bambu", "Bambu Lab A1", "control"],
+  ].map(([target, slicer, model, control]) => ({
+    name: `${target}-by-height-3`,
+    what: `Bambu P1S project changing filament by height (3 colours) → ${model}, one nozzle: two pauses`,
+    slicer,
+    pla: false,
+    async build() {
+      const files = bambuProject(
+        [{ name: "tower", at: [128, 128], extruder: 1, mesh: boxMesh([-10, -10, 0], [10, 10, 15]) }],
+        { ...P1S_PLA(["#E0E0E0", "#C21807", "#1F4FD8"]), curr_bed_type: "High Temp Plate" },
+      );
+      files["Metadata/custom_gcode_per_layer.xml"] =
+        `<?xml version="1.0" encoding="utf-8"?><custom_gcodes_per_layer><plate><plate_info id="1"/>` +
+        `<layer top_z="5" type="2" extruder="2" color="#C21807" extra="" gcode="tool_change"/>` +
+        `<layer top_z="10" type="2" extruder="3" color="#1F4FD8" extra="" gcode="tool_change"/>` +
+        `<mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`;
+      const r = await cleanThreeMF(zipFile(files, "tower.3mf"), target);
+      if (!control && (r.swaps ?? []).length !== 2) throw new Error(`expected 2 swaps, got ${(r.swaps ?? []).length}`);
+      // One nozzle: Bambu's start script still selects T0; a Creality single-nozzle profile selects none.
+      return { bytes: await blobBytes(r), expectTools: control ? 3 : slicer === "upstream" ? 0 : 1 };
+    },
+    check(gcode, fail) {
+      const m = gcodeConfig(gcode, "printer_model");
+      if (m !== model) fail(`printer_model ${m ?? "(none)"}, expected ${model}`);
+      if (control) return;
+      // The printer preset's own pause command, once at each height (Bambu "M400 U1", Creality "PAUSE").
+      const pause = gcodeConfig(gcode, "machine_pause_gcode");
+      const body = gcode.split("\n").filter((l) => !l.startsWith(";"));
+      const n = pause ? body.filter((l) => l.trim() === pause.trim()).length : 0;
+      if (n !== 2) fail(`${n} pauses ("${pause ?? "?"}") in the G-code, expected 2`);
+    },
+  })),
   // ---- The image tools for other printers (2026-12-03) ----
   // Each builds the tool's real U1 file with its own case's builder, then retargets it exactly as
   // the image page's printer picker does (cleanThreeMF), and slices it in that printer's own slicer.

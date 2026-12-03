@@ -279,6 +279,7 @@
     "serverOptionalNote": "任意 — ファイルをアップロードします。何も保存されません。",
     "swapPlanTitle": "スプール交換プラン（{count} 回の一時停止）",
     "swapPlanNote": "U1 はこれらの高さで一時停止します — スプールを交換してから再開してください。先に Snapmaker Orca で再スライスしてください。",
+    "swapPlanNoteOther": "ファイルにはこれらの高さで一時停止が書き込まれており、{printer} はそこで止まってフィラメントを交換できるはずです。実機の {printer} ではまだ確認されていません。長時間の印刷を任せる前に、最初の一時停止を見守ってください。",
     "whatChanged": "あなたの U1 向けの変更点",
     "diffPrinterLabel": "プリンタープロファイル",
     "diffSwapped": "差し替え",

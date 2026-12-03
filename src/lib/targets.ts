@@ -276,6 +276,24 @@ const RETARGET: Machine[] = [
     printerModel: "Elegoo Centauri Carbon",
     printerSettingsId: "Elegoo Centauri Carbon 0.4 nozzle", printerVariant: "0.4",
   },
+  // Single-nozzle printers (2026-12-03): one filament path, so a file that changes colour by height keeps
+  // its colours as colour-change pauses (swap-pauses.ts singleNozzleColourChanges), and painted colours
+  // side by side merge into one. The page says the pauses are in the file and to check them on the
+  // printer: nothing here has been confirmed on a real Ender or A1.
+  {
+    // Bambu's own A1 preset, printing from its one spool holder: identity as bambu-a1, one filament.
+    id: "bambu-a1-no-ams", name: "Bambu Lab A1 (no AMS)", vendor: "Bambu Lab", flavour: "bambu",
+    toolheads: 1, buildMM: 256, buildZMM: 256, bed: { x: 256, y: 256, z: 256 }, nozzle: 0.4,
+    printerModel: "Bambu Lab A1",
+    printerSettingsId: "Bambu Lab A1 0.4 nozzle", printerVariant: "0.4",
+  },
+  {
+    // OrcaSlicer 2.5.3's own preset (Creality/machine/"Creality Ender-3 V3 0.4 nozzle.json": 220×220×250).
+    id: "creality-ender-3-v3", name: "Creality Ender-3 V3", vendor: "Creality", flavour: "orca",
+    toolheads: 1, buildMM: 220, buildZMM: 250, bed: { x: 220, y: 220, z: 250 }, nozzle: 0.4,
+    printerModel: "Creality Ender-3 V3",
+    printerSettingsId: "Creality Ender-3 V3 0.4 nozzle", printerVariant: "0.4",
+  },
   {
     id: "creality-k2", name: "Creality K2 Plus", vendor: "Creality", flavour: "orca",
     toolheads: 4, buildMM: 350, buildZMM: 350, bed: { x: 350, y: 350, z: 350 }, nozzle: 0.4,

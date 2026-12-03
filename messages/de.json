@@ -279,6 +279,7 @@
     "serverOptionalNote": "Optional — lädt deine Datei hoch; nichts wird gespeichert.",
     "swapPlanTitle": "Spulenwechsel-Plan ({count, plural, one {# Pause} other {# Pausen}})",
     "swapPlanNote": "Der U1 hält bei diesen Höhen an — Spule wechseln, dann fortsetzen. Zuerst in Snapmaker Orca neu slicen.",
+    "swapPlanNoteOther": "An diesen Höhen stehen Pausen in der Datei, damit der {printer} dort für den Filamentwechsel anhält. Auf einem echten {printer} ist das noch nicht bestätigt: Beobachte die erste Pause, bevor du einen langen Druck allein lässt.",
     "whatChanged": "Was sich für deinen U1 geändert hat",
     "diffPrinterLabel": "Druckerprofil",
     "diffSwapped": "getauscht",

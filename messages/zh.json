@@ -279,6 +279,7 @@
     "serverOptionalNote": "可选 — 会上传你的文件；不存储任何内容。",
     "swapPlanTitle": "换料计划（{count} 次暂停）",
     "swapPlanNote": "U1 将在这些高度暂停 — 更换料卷后再继续。请先在 Snapmaker Orca 中重新切片。",
+    "swapPlanNoteOther": "文件在这些高度写入了暂停，{printer} 应在此停下以便更换耗材。这尚未在实机 {printer} 上确认：在无人看管长时间打印前，请先观察第一次暂停。",
     "whatChanged": "为你的 U1 做了哪些更改",
     "diffPrinterLabel": "打印机配置",
     "diffSwapped": "已从",
