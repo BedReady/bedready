@@ -409,7 +409,7 @@ export function toPrusaProject(
   entries: Record<string, Uint8Array>,
   machine: Machine,
   input: PrusaProjectInput,
-): { out: Record<string, Uint8Array>; removed: string[]; painted: boolean; untranslated: PrusaUntranslated[] } {
+): { out: Record<string, Uint8Array>; removed: string[]; painted: boolean; untranslated: PrusaUntranslated[]; perHeight: { z: number; toSlot: number; colour: string }[] } {
   const slots = Math.max(1, machine.toolheads);
   const blends = (input.blends ?? []).slice(0, Math.max(0, MAX_PAINT_STATE - slots));
   const toSlot = (filament: number): number => {
@@ -458,6 +458,8 @@ export function toPrusaProject(
   const baseFor = (path: string, oid: string) => (rangeMeshes.has(`${path.replace(/^\//, "")}#${oid}`) ? 0 : baseOf(path, oid));
   const flat = flattenNonModelParts(texts, parts, baseFor, (f) => (f <= 0 ? 0 : toSlot(f)), paintTriangle);
   if (heightRanges) untranslated.delete("height_ranges");
+  const perHeight = prusaPerHeight(entries, toSlot, slots === 1, input.colours ?? []);
+  if (perHeight) untranslated.delete("per_height_colors");
   // PrusaSlicer reads Slic3r_PE_model.config (volume ranges, types, matrices, editable text) only as a
   // PrusaSlicer project, which the root model says with slic3rpe:Version3mf. Without it the flattened
   // object loaded as "outside of the print volume" and nothing sliced (2026-12-01, PrusaSlicer 2.9.7).
@@ -524,8 +526,9 @@ export function toPrusaProject(
   out["Metadata/Slic3r_PE.config"] = strToU8(prusaProjectConfig(machine, input.colours, input.types));
   if (flat.config) out[PRUSA_MODEL_CONFIG] = strToU8(flat.config);
   if (heightRanges) out[PRUSA_LAYER_RANGES] = strToU8(heightRanges);
+  if (perHeight) out[PRUSA_PER_HEIGHT] = strToU8(perHeight.xml);
   if (blends.length) out[FULL_SPECTRUM_FILE] = strToU8(fullSpectrumJson(machine, input.colours, blends));
-  return { out, removed, painted, untranslated: [...untranslated] };
+  return { out, removed, painted, untranslated: [...untranslated], perHeight: perHeight?.changes ?? [] };
 }
 
 export const PRUSA_MODEL_CONFIG = "Metadata/Slic3r_PE_model.config";
@@ -539,6 +542,57 @@ export const PRUSA_MODEL_CONFIG = "Metadata/Slic3r_PE_model.config";
  * (image tools → Prusa XL, 2026-12-03). Null when the file has no ranges.
  */
 export const PRUSA_LAYER_RANGES = "Metadata/Prusa_Slicer_layer_config_ranges.xml";
+export const PRUSA_PER_HEIGHT = "Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml";
+
+/**
+ * Bambu/Orca per-height G-code (Metadata/custom_gcode_per_layer.xml) as PrusaSlicer's own file
+ * (PrusaSlicer 2.9 Format/3mf.cpp _add_custom_gcode_per_print_z_file_to_archive: <code print_z type
+ * extruder color extra gcode/> + <mode>; types ColorChange 0, PausePrint 1, ToolChange 2, Custom 4).
+ * It was dropped and only reported ("per_height_colors"). On a ONE-tool printer (an MK4S without MMU)
+ * each filament change becomes a colour change, which PrusaSlicer writes as the printer's own
+ * color_change_gcode (M600 on Prusa firmware), and a change to the loaded colour is dropped; on a
+ * multi-tool printer it stays a tool change, through the same slot map as the paint. Pauses and custom
+ * G-code carry over. Null when the file has no per-height entries.
+ */
+export function prusaPerHeight(
+  entries: Record<string, Uint8Array>,
+  toSlot: (filament: number) => number,
+  single: boolean,
+  colours: string[],
+): { xml: string; changes: { z: number; toSlot: number; colour: string }[] } | null {
+  const file = Object.keys(entries).find((p) => (p.split("/").pop() ?? "").toLowerCase() === "custom_gcode_per_layer.xml");
+  if (!file) return null;
+  const codes: string[] = [];
+  const changes: { z: number; toSlot: number; colour: string }[] = [];
+  let loaded = 1;
+  const attr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  for (const m of strFromU8(entries[file]).matchAll(/<layer\b([^>]*?)\/?>/g)) {
+    const a: Record<string, string> = {};
+    for (const kv of m[1].matchAll(/(\w+)\s*=\s*"([^"]*)"/g)) a[kv[1]] = kv[2];
+    const z = parseFloat(a.top_z);
+    if (!Number.isFinite(z)) continue;
+    const type = parseInt(a.type ?? "", 10);
+    const ext = parseInt(a.extruder ?? "1", 10) || 1;
+    if (type === 2) {
+      const colour = a.color || colours[ext - 1] || "";
+      if (single) {
+        if (ext === loaded) continue;
+        loaded = ext;
+        changes.push({ z, toSlot: 1, colour });
+        codes.push(`<code print_z="${z}" type="0" extruder="1" color="${attr(colour)}" extra="" gcode="M600"/>`);
+      } else {
+        const t = toSlot(ext);
+        changes.push({ z, toSlot: t, colour });
+        codes.push(`<code print_z="${z}" type="2" extruder="${t}" color="${attr(colour)}" extra="" gcode="tool_change"/>`);
+      }
+    } else if (type === 0 || type === 1 || type === 4) {
+      codes.push(`<code print_z="${z}" type="${type}" extruder="${single ? 1 : toSlot(ext)}" color="${attr(a.color ?? "")}" extra="${attr(a.extra ?? "")}" gcode="${attr(a.gcode ?? "")}"/>`);
+    }
+  }
+  if (!codes.length) return null;
+  const mode = single ? "SingleExtruder" : "MultiAsSingle";
+  return { xml: `<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_print_z bed_idx="0">\n${codes.join("\n")}\n<mode value="${mode}"/>\n</custom_gcodes_per_print_z>\n`, changes };
+}
 
 /** "path#objectid" of every mesh belonging to a root object that has height ranges (by position). */
 function meshesWithRanges(texts: Record<string, string>, entries: Record<string, Uint8Array>): Set<string> {

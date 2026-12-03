@@ -43,6 +43,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
     area: "converter",
+    text: "New target: Prusa MK4S without an MMU. A file that changes color by height becomes a PrusaSlicer project with a color change (M600) at each height, listed on the page. Height-based color changes now also carry over to the MMU3, CORE One INDX and XL instead of being dropped.",
+  },
+  {
+    date: "2026-12-03",
+    area: "converter",
     text: "Pages that exist only in English, such as the guides and printer comparisons, now say so beside the language menu, instead of quietly staying in English when you pick another language.",
   },
   {

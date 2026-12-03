@@ -286,6 +286,15 @@ const RETARGET: Machine[] = [
     printerModel: "Bambu Lab H2D",
     printerSettingsId: "Bambu Lab H2D 0.4 nozzle", printerVariant: "0.4",
   },
+  // Prusa's MK4S printing from one spool, no MMU: a PrusaSlicer project like the other Prusa targets.
+  // Identity from PrusaSlicer 2.9.7's bundled PrusaResearch profile ("Original Prusa MK4S 0.4 nozzle":
+  // printer_model MK4S, 250×210, max height 220). By-height colours become PrusaSlicer colour changes,
+  // which it writes as the printer's own M600 (prusa-project.ts prusaPerHeight).
+  {
+    id: "prusa-mk4s", name: "Prusa MK4S", vendor: "Prusa Research", flavour: "prusa",
+    toolheads: 1, buildMM: 250, buildZMM: 220, bed: { x: 250, y: 210, z: 220 }, nozzle: 0.4,
+    printerModel: "MK4S", printerSettingsId: "Original Prusa MK4S 0.4 nozzle", printerVariant: "0.4",
+  },
   // Single-nozzle printers (2026-12-03): one filament path, so a file that changes colour by height keeps
   // its colours as colour-change pauses (swap-pauses.ts singleNozzleColourChanges), and painted colours
   // side by side merge into one. The page says the pauses are in the file and to check them on the

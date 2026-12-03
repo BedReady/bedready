@@ -2766,6 +2766,7 @@ export type CleanTarget =
   | "bambu-a1-no-ams"
   | "creality-ender-3-v3"
   | "bambu-h2d"
+  | "prusa-mk4s"
   | "prusa-mk4-mmu3"
   | "prusa-mk4s-mmu3"
   | "prusa-core-one-indx-8t"
@@ -3099,7 +3100,14 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
       painted: project.painted,
       manual,
       preserved: false,
-      swaps: [],
+      // One-tool Prusa (an MK4S without MMU): the colour changes PrusaSlicer will stop at, for the page.
+      swaps: slots === 1
+        ? project.perHeight.map((c, i, all) => ({
+            z: c.z, toolhead: 1, fromSlot: 1, toSlot: 1,
+            fromColour: i ? all[i - 1].colour : useColours[0] ?? "", toColour: c.colour,
+            label: `Z ${c.z.toFixed(2)} mm: change to ${c.colour || "the next filament"}`,
+          }))
+        : [],
       diff: null,
       untranslated: project.untranslated,
     };
