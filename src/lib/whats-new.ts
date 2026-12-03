@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
     area: "converter",
+    text: "After converting, the page now says how to open the file in your printer's slicer (Snapmaker Orca, Bambu Studio, PrusaSlicer or OrcaSlicer): open it as a project so the colors and settings come with it.",
+  },
+  {
+    date: "2026-12-03",
+    area: "converter",
     text: "New target: Bambu Lab H2D. A Bambu Studio or Orca file converts for the dual-nozzle H2D with four colors; Bambu Studio assigns each filament to a nozzle itself.",
   },
   {
