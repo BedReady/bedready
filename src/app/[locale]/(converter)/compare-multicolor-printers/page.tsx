@@ -41,7 +41,7 @@ const faq = [
   },
   {
     q: "Is BedReady tied to one printer?",
-    a: "No. It started U1-first but now retargets .3mf files between the U1, Bambu (X1C/P1S/A1), Prusa (MK4+MMU3) and Creality (K2 Plus), in your browser, free. The verified-profile library is U1-focused, but the converter is machine-agnostic.",
+    a: "No. It started U1-first but now retargets .3mf files between the U1, Bambu (X1C/P1S/P2S/A1/A1 mini), Prusa (MK4+MMU3, CORE One INDX, XL), Creality (K2 Plus, Hi), Anycubic (Kobra S1, Kobra 3) and Elegoo (Centauri Carbon + CANVAS), in your browser, free. The verified-profile library is U1-focused, but the converter is machine-agnostic.",
   },
 ];
 
