@@ -38,6 +38,7 @@ export default function PaintPreview({
   colorKey,
   compareColorForState,
   labels,
+  label,
 }: {
   mesh: MeshData;
   colorForState: (state: number) => string;
@@ -45,7 +46,11 @@ export default function PaintPreview({
   compareColorForState?: (state: number) => string;
   /** [left, right] captions for compare mode. */
   labels?: [string, string];
+  /** What a screen reader hears for the canvas (it is an image to them: role="img"). */
+  label?: string;
 }) {
+  const labelRef = useRef(label);
+  labelRef.current = label;
   const mountRef = useRef<HTMLDivElement>(null);
   const geomRef = useRef<THREE.BufferGeometry | null>(null);
   // The original-colour buffer for compare mode, and whether it is on. Refs, because the render loop is
@@ -88,6 +93,9 @@ export default function PaintPreview({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     mount.appendChild(renderer.domElement);
+    // A WebGL canvas is silent to a screen reader; name it as the picture it is.
+    renderer.domElement.setAttribute("role", "img");
+    if (labelRef.current) renderer.domElement.setAttribute("aria-label", labelRef.current);
 
     // Procedural studio environment for soft, even lighting (metalness 0 → no mirror reflections, just a
     // flattering ambient that keeps hues true). Dim the fill light since the env now carries most of it.

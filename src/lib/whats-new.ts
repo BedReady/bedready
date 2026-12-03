@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
     area: "converter",
+    text: "Converting several files at once now converts them for the printer you chose, and the ZIP is named for it (bedready-batch.bambu-x1c.zip), not always for the U1. The 3D and color previews are now announced to screen readers, and the image tools no longer describe themselves as U1-only.",
+  },
+  {
+    date: "2026-12-03",
+    area: "converter",
     text: "The converter page and the Orca filament pages load faster: they are served ready-made again instead of being rebuilt on every visit.",
   },
   {
