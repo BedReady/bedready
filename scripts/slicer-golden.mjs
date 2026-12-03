@@ -39,6 +39,7 @@ import { buildFlatU1_3mf } from "../src/lib/hueforge-3mf.ts";
 import { imageToHueForgeU1 } from "../src/lib/hueforge-pipeline.ts";
 import { planLithophane } from "../src/lib/lithophane.ts";
 import { quantize, buildPanelMesh, buildImage3MF } from "../src/lib/image-model.ts";
+import { stlSetTo3MF } from "../src/lib/stl-set.ts";
 import { lithophaneTo3MF } from "../src/lib/lithophane-3mf.ts";
 import { planFullColour } from "../src/lib/fullcolour.ts";
 import { fullColourTo3MF } from "../src/lib/fullcolour-3mf.ts";
@@ -1051,6 +1052,27 @@ const CASES = [
       if (n !== 2) fail(`${n} pauses ("${pause ?? "?"}") in the G-code, expected 2`);
     },
   })),
+  {
+    // Item 3 (2026-12-03): a multicolour set published as one STL per colour, designed in the same
+    // coordinates (a base and a cap on it), built into one 3MF with a part per STL on its own slot.
+    name: "stl-set-keep-2",
+    what: "Two STLs designed to fit (base + cap, far from the origin) → one U1 3MF, a part per slot: T0 and T1",
+    slicer: "orca",
+    pla: true,
+    async build() {
+      const box = (x0, y0, z0, x1, y1, z1) => {
+        const v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+        const f = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
+        return strToU8(`solid b\n${f.map((t) => `facet normal 0 0 0\n outer loop\n${t.map((i) => `  vertex ${v[i].join(" ")}`).join("\n")}\n endloop\nendfacet`).join("\n")}\nendsolid b\n`);
+      };
+      const bytes = stlSetTo3MF(
+        [{ name: "base", bytes: box(100, 100, 50, 140, 140, 53) }, { name: "cap", bytes: box(110, 110, 53, 130, 130, 56) }],
+        [0, 1], ["#202020", "#C21807", "#1F4FD8", "#F5F5F5"], "keep", "golden-set",
+      );
+      if (!bytes) throw new Error("stlSetTo3MF returned null");
+      return { bytes, expectTools: 2 };
+    },
+  },
   // ---- The image tools for other printers (2026-12-03) ----
   // Each builds the tool's real U1 file with its own case's builder, then retargets it exactly as
   // the image page's printer picker does (cleanThreeMF), and slices it in that printer's own slicer.
