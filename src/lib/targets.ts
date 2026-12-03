@@ -238,6 +238,44 @@ const RETARGET: Machine[] = [
     printerModel: "XL2IS", printerSettingsId: "Original Prusa XL - 2T Input Shaper 0.4 nozzle", printerVariant: "0.4",
     prusaColorMix: true,
   },
+  // Bambu's newer bed-slinger-free P2S with the AMS. Identity from Bambu's own profiles (Bambu Studio
+  // 2.09.02.62 / OrcaSlicer 2.5.3 BBL machine/"Bambu Lab P2S 0.4 nozzle.json", bed from
+  // fdm_bbl_3dp_001_common): 256×256×256.
+  {
+    id: "bambu-p2s", name: "Bambu Lab P2S", vendor: "Bambu Lab", flavour: "bambu",
+    toolheads: 4, buildMM: 256, buildZMM: 256, bed: { x: 256, y: 256, z: 256 }, nozzle: 0.4,
+    printerModel: "Bambu Lab P2S",
+    printerSettingsId: "Bambu Lab P2S 0.4 nozzle", printerVariant: "0.4",
+  },
+  // Orca-family multi-colour printers (2026-12-03). Identity from OrcaSlicer 2.5.3's own vendor profiles
+  // (resources/profiles/<Vendor>/machine/…), the slicer these printers' owners use; four filaments with
+  // each maker's feeder (ACE Pro, CFS, CANVAS).
+  {
+    id: "anycubic-kobra-s1", name: "Anycubic Kobra S1", vendor: "Anycubic", flavour: "orca",
+    toolheads: 4, buildMM: 250, buildZMM: 250, bed: { x: 250, y: 250, z: 250 }, nozzle: 0.4,
+    printerModel: "Anycubic Kobra S1",
+    printerSettingsId: "Anycubic Kobra S1 0.4 nozzle", printerVariant: "0.4",
+  },
+  {
+    id: "anycubic-kobra-3", name: "Anycubic Kobra 3", vendor: "Anycubic", flavour: "orca",
+    toolheads: 4, buildMM: 255, buildZMM: 260, bed: { x: 255, y: 255, z: 260 }, nozzle: 0.4,
+    printerModel: "Anycubic Kobra 3",
+    printerSettingsId: "Anycubic Kobra 3 0.4 nozzle", printerVariant: "0.4",
+  },
+  {
+    id: "creality-hi", name: "Creality Hi", vendor: "Creality", flavour: "orca",
+    toolheads: 4, buildMM: 260, buildZMM: 300, bed: { x: 260, y: 260, z: 300 }, nozzle: 0.4,
+    printerModel: "Creality Hi",
+    printerSettingsId: "Creality Hi 0.4 nozzle", printerVariant: "0.4",
+  },
+  // With the CANVAS feeder (four filaments). The plain Centauri Carbon prints one colour; the app keeps
+  // that profile as "elegoo-centauri-carbon", so this one has its own id.
+  {
+    id: "elegoo-centauri-carbon-canvas", name: "Elegoo Centauri Carbon + CANVAS", vendor: "Elegoo", flavour: "orca",
+    toolheads: 4, buildMM: 256, buildZMM: 256, bed: { x: 256, y: 256, z: 256 }, nozzle: 0.4,
+    printerModel: "Elegoo Centauri Carbon",
+    printerSettingsId: "Elegoo Centauri Carbon 0.4 nozzle", printerVariant: "0.4",
+  },
   {
     id: "creality-k2", name: "Creality K2 Plus", vendor: "Creality", flavour: "orca",
     toolheads: 4, buildMM: 350, buildZMM: 350, bed: { x: 350, y: 350, z: 350 }, nozzle: 0.4,

@@ -37,6 +37,11 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
+    area: "converter",
+    text: "New targets: Bambu Lab P2S, Anycubic Kobra S1 and Kobra 3, Creality Hi, and Elegoo Centauri Carbon with CANVAS. A Bambu Studio or Orca file converts for each with four colors, under that printer's own preset in OrcaSlicer or Bambu Studio.",
+  },
+  {
+    date: "2026-12-03",
     area: "image",
     text: "The image tools now print on more than the U1: pick a Bambu Lab, Prusa or Creality printer under “Print on”, and the flat plate, HueForge, full-color and lithophane downloads come out ready for it. Sizes follow that printer's bed, and the page says when a printer that purges at every color change will make full color slow.",
   },

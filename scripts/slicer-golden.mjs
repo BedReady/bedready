@@ -968,6 +968,50 @@ const CASES = [
       if (pm && !/MMU3/.test(pm)) fail(`printer_model is ${pm}, expected an MMU3 model`);
     },
   },
+  // ---- Orca-family multi-colour targets (2026-12-03): the painted P1S cube → each printer, sliced in
+  // upstream OrcaSlicer 2.5.3 (the slicer these printers' owners use; its own vendor presets). ----
+  ...[
+    ["anycubic-kobra-s1", "Anycubic Kobra S1"],
+    ["anycubic-kobra-3", "Anycubic Kobra 3"],
+    ["creality-hi", "Creality Hi"],
+    ["elegoo-centauri-carbon-canvas", "Elegoo Centauri Carbon"],
+  ].map(([target, model]) => ({
+    name: `${target}-from-p1s-painted-4`,
+    what: `Bambu P1S project, a cube painted in four colours → ${model}: slices in OrcaSlicer on four tools`,
+    slicer: "upstream",
+    // One hotend fed four filaments (ACE Pro, CFS, CANVAS): only the active tool gets temperatures,
+    // so not checkPla's per-tool rule; the check below asks for the fixture's 220 °C and 55 °C.
+    pla: false,
+    async build() {
+      const files = bambuProject(
+        [{ name: "cube", at: [128, 128], mesh: boxMesh([-15, -15, 0], [15, 15, 20], { front: "4", right: "8", back: "0C", left: "1C" }) }],
+        { ...P1S_PLA(["#202020", "#C21807", "#1F4FD8", "#E0E0E0"]), curr_bed_type: "High Temp Plate" },
+      );
+      const r = await cleanThreeMF(zipFile(files, "painted.3mf"), target);
+      return { bytes: await blobBytes(r), expectTools: 4 };
+    },
+    check(gcode, fail) {
+      const m = gcodeConfig(gcode, "printer_model");
+      if (m !== model) fail(`printer_model ${m ?? "(none)"}, expected ${model}`);
+      if (!/\bS220\b/.test(gcode.split("\n").filter((l) => /^M10[49]\b/.test(l)).join("\n"))) fail("the nozzle never heats to the fixture's 220 °C");
+      if (!bedTemps(gcode).includes(55)) fail(`bed ${[...new Set(bedTemps(gcode))].join("/")}: expected the High Temp Plate's 55 °C`);
+    },
+  })),
+  {
+    name: "bambu-p2s-from-p1s-painted-4",
+    what: "Bambu P1S project, a cube painted in four colours → Bambu P2S: slices in Bambu Studio on four tools",
+    slicer: "bambu",
+    pla: false, // bambuModel checks the temperatures
+    async build() {
+      const files = bambuProject(
+        [{ name: "cube", at: [128, 128], mesh: boxMesh([-15, -15, 0], [15, 15, 20], { front: "4", right: "8", back: "0C", left: "1C" }) }],
+        { ...P1S_PLA(["#202020", "#C21807", "#1F4FD8", "#E0E0E0"]), curr_bed_type: "High Temp Plate" },
+      );
+      const r = await cleanThreeMF(zipFile(files, "painted.3mf"), "bambu-p2s");
+      return { bytes: await blobBytes(r), expectTools: 4 };
+    },
+    check: (gcode, fail) => bambuModel(gcode, "Bambu Lab P2S", fail),
+  },
   // ---- The image tools for other printers (2026-12-03) ----
   // Each builds the tool's real U1 file with its own case's builder, then retargets it exactly as
   // the image page's printer picker does (cleanThreeMF), and slices it in that printer's own slicer.
@@ -1036,7 +1080,8 @@ function checkPla(gcode, used, fail) {
 function bambuModel(gcode, want, fail) {
   const got = gcodeConfig(gcode, "printer_model");
   if (got !== want) fail(`printer_model ${got ?? "(none)"}, expected ${want}`);
-  if (!/^;=+ machine: /m.test(gcode)) fail("no Bambu start script (the printer preset's G-code did not load)");
+  // Bambu's start scripts open with a banner: ";===== machine: A1 …" or ";======== P2S start gcode".
+  if (!/^;=+ ?(machine: |[\w ]*start gcode)/im.test(gcode)) fail("no Bambu start script (the printer preset's G-code did not load)");
   if (!/^M10[49] .*S220\b/m.test(gcode)) fail("the nozzle never heats to the fixture's 220 °C");
   if (!/^M1[49]0 S55\b/m.test(gcode)) fail("the bed never heats to the High Temp Plate's 55 °C");
 }
@@ -1047,10 +1092,10 @@ async function runCase(c) {
   mkdirSync(dir, { recursive: true });
   const failures = [];
   const fail = (m) => failures.push(m);
-  const bin = c.slicer === "orca" ? ORCA : c.slicer === "bambu" ? BAMBU : PRUSA;
+  const bin = c.slicer === "orca" ? ORCA : c.slicer === "bambu" ? BAMBU : c.slicer === "upstream" ? UPSTREAM_ORCA : PRUSA;
   if (!bin) {
-    const msg = `${c.slicer === "orca" ? "Snapmaker Orca (ORCA_BIN)" : c.slicer === "bambu" ? "Bambu Studio (BAMBU_BIN)" : "PrusaSlicer (PRUSA_BIN)"} not found`;
-    return SKIP_MISSING || c.slicer === "bambu" ? { c, skipped: msg, failures } : { c, failures: [msg] };
+    const msg = `${c.slicer === "orca" ? "Snapmaker Orca (ORCA_BIN)" : c.slicer === "bambu" ? "Bambu Studio (BAMBU_BIN)" : c.slicer === "upstream" ? "OrcaSlicer (UPSTREAM_ORCA_BIN)" : "PrusaSlicer (PRUSA_BIN)"} not found`;
+    return SKIP_MISSING || c.slicer === "bambu" || c.slicer === "upstream" ? { c, skipped: msg, failures } : { c, failures: [msg] };
   }
 
   let built;
@@ -1062,7 +1107,7 @@ async function runCase(c) {
   const input = join(dir, `${c.name}.3mf`);
   writeFileSync(input, built.bytes);
 
-  const sliced = c.slicer === "orca" ? sliceOrca(input, dir, c.plate) : c.slicer === "bambu" ? sliceBambu(input, dir, c.plate) : slicePrusa(input, dir);
+  const sliced = c.slicer === "orca" ? sliceOrca(input, dir, c.plate) : c.slicer === "bambu" ? sliceBambu(input, dir, c.plate) : c.slicer === "upstream" ? sliceUpstreamOrca(input, dir) : slicePrusa(input, dir);
   writeFileSync(join(dir, "slicer.log"), sliced.log);
   if (sliced.status !== 0) fail(`slicer exited ${sliced.status}`);
   const errLine = sliced.log.split("\n").find((l) => SLICER_ERRORS.test(l));
