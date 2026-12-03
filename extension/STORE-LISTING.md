@@ -104,7 +104,7 @@ The Chrome dashboard has no name field: the name is the manifest's `name`, so re
 shipping a version (0.6.1 did). AMO's listing name is edited on AMO and can be set to match.
 
 **Summary (≤132 chars):**
-Convert MakerWorld & Bambu multicolor 3MF files to print on the Snapmaker U1 — right from the download page. Free, private.
+Make any multicolor 3MF print on your printer: Snapmaker U1, Bambu, Prusa or Creality. Right from the download page. Free, private.
 
 **Category:** Productivity *(alt: Functionality & UI)*
 
@@ -120,40 +120,42 @@ dashboard offers a per-language listing; the English description is used whereve
 
 **Detailed description:**
 ```
-The most complete way to make multicolor 3D-print files work on the Snapmaker U1.
+Make multicolor 3D-print files work on YOUR printer: Snapmaker U1, Bambu Lab, Prusa or Creality.
 
-When you download a .3mf from MakerWorld, Bambu, Printables, or Thingiverse, it's sliced for a
-different printer — drop it into Snapmaker Orca and you get the wrong profile, scrambled color
-slots, and broken filament-change pauses. BedReady fixes all of that in one click, right on the
-download page. Most converters stop at swapping the profile and mapping colors. BedReady keeps going:
+When you download a .3mf from MakerWorld, Printables, Thingiverse or a creator's site, it's set up
+for the printer its creator used. Open it on a different printer and you get the wrong profile,
+scrambled color slots, parts off the bed and broken filament-change pauses. BedReady fixes that in
+one click, right on the download page:
 
-• Swaps the foreign printer profile for the real Snapmaker U1 profile
-• Maps painted multicolor onto the U1's 4 slots — colors kept exactly, including text & logos
-• KEEPS the creator's print settings (layer height, walls, infill, speeds) — not just the colors
-• MORE THAN 4 COLORS: Full Spectrum reproduces extra colors by dithering 2- and 3-filament mixes
-• Mix from your own filaments (CMYK or any 4), with color matching tuned to what the U1 really prints
-• Detects height-banded models and tells you the exact filament-swap heights
+• Converts for the Snapmaker U1, Bambu Lab X1 Carbon, P1S, A1 and A1 mini, Prusa MK4/MK4S + MMU3,
+  CORE One INDX and XL, and Creality K2 Plus, or as a plain 3MF for any slicer
+• Bambu and Orca files for Prusa printers become real PrusaSlicer projects, each color on its tool
+• Maps painted multicolor onto your printer's slots: colors kept exactly, including text & logos
+• KEEPS the creator's print settings (layer height, walls, infill, speeds), not just the colors
+• Fits layouts made for a bigger bed onto yours, plate by plate, prime tower included
+• MORE COLORS THAN SLOTS: on the U1, Full Spectrum reproduces extra colors by mixing 2-3 filaments,
+  from your own filaments (CMYK or any 4), with color matching tuned to what the U1 really prints
 • Fixes the spool-swap pauses and the prime tower (the #1 cause of failed multicolor prints)
-• On MakerWorld, a "Download for U1" button right under "Open in Bambu Studio"
+• Detects height-banded models and tells you the exact filament-swap heights
+• On MakerWorld, a "Download for <your printer>" button right under "Open in Bambu Studio"
 
-It runs ENTIRELY in your browser — your file is never uploaded to a server. Free, no account.
-
-Prefer not to install? The same converter, plus a library of files with profiles tested to print on
-a U1, is free at bedready.io.
-
-Not on a U1? Choose your printer in the toolbar button — several Bambu Lab, Prusa and Creality
-multicolor printers are supported — or save a clean generic 3MF for any slicer. U1 owners can also
-pick their nozzle size. Files already set up for your printer are left
-exactly as downloaded, and you can switch automatic conversion off or keep the original too.
+Choose your printer (and, on a U1, your nozzle size) in the toolbar button. Files already set up for
+your printer are left exactly as downloaded, and you can switch automatic conversion off or keep the
+original too.
 
 Want to choose which color goes in which slot? "Edit colors on bedready.io" opens the full editor —
 3D preview, slot mapping, Full Spectrum — with your file already loaded. It is handed over inside your
 browser; it still never touches a server.
 
+It runs ENTIRELY in your browser: your file is never uploaded to a server. Free, no account.
+
 Works on MakerWorld, Bambu Lab, Printables, and Thingiverse.
 
-Not affiliated with, endorsed by, or sponsored by Snapmaker, Bambu Lab, or MakerWorld.
-"Snapmaker" and "U1" are trademarks of their respective owners.
+Prefer not to install? The same converter is free at bedready.io, and a library of files with
+profiles tested to print is at makerrun.com.
+
+Not affiliated with, endorsed by, or sponsored by Snapmaker, Bambu Lab, Prusa Research, Creality or
+MakerWorld. Product names are trademarks of their respective owners.
 ```
 
 > **Rejected 2026-10-29 (Keyword Spam, "Yellow Argon")** for listing printer models in the
