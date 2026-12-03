@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-03",
     area: "converter",
+    text: "New target: Prusa MK4S without an MMU. A file that changes color by height becomes a PrusaSlicer project with a color change (M600) at each height, listed on the page. Height-based color changes now also carry over to the MMU3, CORE One INDX and XL instead of being dropped.",
+  },
+  {
+    date: "2026-12-03",
+    area: "converter",
     text: "Converting several files at once now converts them for the printer you chose, and the ZIP is named for it (bedready-batch.bambu-x1c.zip), not always for the U1. The 3D and color previews are now announced to screen readers, and the image tools no longer describe themselves as U1-only.",
   },
   {
