@@ -86,6 +86,7 @@ import MyFilaments from "@/components/MyFilaments";
 import { matchToSpools } from "@/lib/spool-match";
 import { planColorMix } from "@/lib/prusa-project";
 import { absoluteUrl } from "@/lib/origin";
+import { stlsFromZip, stlSetTo3MF, STL_SET_LIMITS, type StlPart, type Arrange } from "@/lib/stl-set";
 
 /** Vercel's request-body ceiling for the server converter (4.5 MB), less a margin for the multipart
  *  envelope. A file over this can't reach the route at all — see serverCanTake. */
@@ -106,6 +107,10 @@ function padN(arr: string[], n: number): string[] {
 // take a tab (or the desktop app hosting it) down. Shown in amber so the cheap plates are obvious.
 const HEAVY_PLATE = 120 * 1024 * 1024;
 
+// The STL set's starting slot colours: four that tell parts apart at a glance. The person sets the real
+// filament colours in the normal flow once the set is one 3MF (the page's own slots start all white).
+const STL_SET_SLOTS = ["#202020", "#C21807", "#1F4FD8", "#F5F5F5"];
+
 export default function ConvertPage() {
   const t = useTranslations("convert");
   const format = useFormatter();
@@ -120,6 +125,9 @@ export default function ConvertPage() {
   // A picked plain .stl (geometry only). Kept in a distinct branch from the .3mf state machine — an STL
   // has no colours/profile, so it doesn't run analyze/convert; it just offers a one-click wrap-to-3MF.
   const [stlFile, setStlFile] = useState<File | null>(null);
+  // Several STLs, or a ZIP of them (a Printables download): one part per STL, each on the slot the person
+  // picks, combined into one 3MF that then goes through the normal flow (lib/stl-set.ts; Figma 47:247).
+  const [stlSet, setStlSet] = useState<{ name: string; parts: StlPart[]; heads: number[]; arrange: Arrange } | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [mesh, setMesh] = useState<MeshData | null>(null);
   const [meshLoading, setMeshLoading] = useState(false);
@@ -343,6 +351,7 @@ export default function ConvertPage() {
 
   // Clear everything back to the initial drop-a-file state (keeps the profile-mode preference).
   function resetAll() {
+    setStlSet(null);
     setFile(null);
     // `stlFile` is the OTHER thing a person can have picked, and leaving it set here strands them:
     // the file picker is gated on `!file && !stlFile`, so "Convert another" would return to a screen
@@ -480,8 +489,62 @@ export default function ConvertPage() {
     }
   }
 
+  async function pickMany(fs: File[]) {
+    if (!fs.length) return;
+    const zip = fs.find((f) => /\.zip$/i.test(f.name));
+    const stls = fs.filter((f) => /\.stl$/i.test(f.name));
+    if (zip || stls.length > 1) {
+      let parts: StlPart[];
+      try {
+        parts = zip
+          ? stlsFromZip(new Uint8Array(await zip.arrayBuffer()))
+          : await Promise.all(stls.slice(0, STL_SET_LIMITS.files).map(async (f) => ({ name: f.name.replace(/\.stl$/i, ""), bytes: new Uint8Array(await f.arrayBuffer()) })));
+      } catch {
+        // A ZIP too big to open, or not a ZIP at all.
+        setStatus("error");
+        setMessage(t("stlSetEmpty"));
+        return;
+      }
+      if (!parts.length) {
+        setStatus("error");
+        setMessage(t("stlSetEmpty"));
+        return;
+      }
+      if (parts.length === 1) {
+        await pick(new File([parts[0].bytes as BlobPart], `${parts[0].name}.stl`));
+        return;
+      }
+      setFile(null);
+      setStlFile(null);
+      setAnalysis(null);
+      setMesh(null);
+      setStatus("idle");
+      setMessage("");
+      setWarn("");
+      setStlSet({ name: (zip ? zip.name.replace(/\.zip$/i, "") : parts[0].name) || "multicolor", parts, heads: parts.map((_, i) => i % 4), arrange: "keep" });
+      return;
+    }
+    await pick(fs[0]);
+  }
+
+  // The STL set → one 3MF → the normal flow, as if that 3MF had been dropped.
+  async function combineStlSet() {
+    if (!stlSet) return;
+    const bytes = stlSetTo3MF(stlSet.parts, stlSet.heads, STL_SET_SLOTS, stlSet.arrange, stlSet.name);
+    if (!bytes) {
+      setStatus("error");
+      setMessage(t("stlSetEmpty"));
+      return;
+    }
+    const name = stlSet.name;
+    setStlSet(null);
+    track("stl_set_to_3mf");
+    await pick(new File([bytes as BlobPart], `${name}.3mf`, { type: "model/3mf" }));
+  }
+
   async function pick(f: File | undefined) {
     if (!f) return;
+    setStlSet(null);
     const lower = f.name.toLowerCase();
     if (lower.endsWith(".stl")) {
       // STL branch: geometry only. Reset the 3mf state machine and show the wrap-to-3MF panel instead.
@@ -1235,7 +1298,7 @@ export default function ConvertPage() {
   // The converter keeps the source file's own support setting (preserve mode) — this just tells the user
   // whether this particular model is likely to need them. Skipped when the preview mesh is unavailable.
   // A file is in play: the page stops being an argument for the converter and becomes the converter.
-  const busy = !!(file || stlFile);
+  const busy = !!(file || stlFile || stlSet);
 
   const overhang = useMemo(
     () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? overhangReport(mesh.positions) : null),
@@ -1397,7 +1460,7 @@ export default function ConvertPage() {
         onDrop={(e) => {
           e.preventDefault();
           setDragOver(false);
-          pick(e.dataTransfer.files?.[0]);
+          void pickMany(Array.from(e.dataTransfer.files ?? []));
         }}
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
@@ -1414,7 +1477,7 @@ export default function ConvertPage() {
         <PlateHeads />
         <div className={busy ? "" : "mt-2 sm:mt-6"}>
           <p className={`font-semibold text-[#eeece6] ${busy ? "text-base" : "text-xl sm:text-2xl"}`} style={{ fontStretch: "112%" }}>
-            {file ? file.name : stlFile ? stlFile.name : (
+            {file ? file.name : stlFile ? stlFile.name : stlSet ? t("stlSetPlate", { name: stlSet.name, count: stlSet.parts.length }) : (
               <>
                 {/* Nobody drags a file on a phone: say "tap" there. */}
                 <span className="sm:hidden">{t("dropTitleTouch")}</span>
@@ -1423,12 +1486,12 @@ export default function ConvertPage() {
             )}
           </p>
           {/* dropSub ("or click to choose one") repeats the touch heading, so it is desktop-only. */}
-          <p className={`mt-1.5 text-sm text-[#d2cec5] ${file || stlFile ? "" : "hidden sm:block"}`}>{file ? t("dropReady") : stlFile ? t("stlReady") : t("dropSub")}</p>
-          {!file && !stlFile && (
+          <p className={`mt-1.5 text-sm text-[#d2cec5] ${file || stlFile || stlSet ? "" : "hidden sm:block"}`}>{file ? t("dropReady") : stlFile ? t("stlReady") : stlSet ? t("stlSetSub") : t("dropSub")}</p>
+          {!file && !stlFile && !stlSet && (
             <p className="mt-4 text-xs text-[#a9a59b]">{t("dropHint")}</p>
           )}
         </div>
-        <input ref={inputRef} type="file" accept=".3mf,.stl" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+        <input ref={inputRef} type="file" accept=".3mf,.stl,.zip" multiple className="hidden" onChange={(e) => { void pickMany(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
       </div>
 
       {/* ── THE REASSURANCE, BELOW THE ACTION ───────────────────────────────────────────────────
@@ -1510,7 +1573,7 @@ export default function ConvertPage() {
 
       {/* The other ways in, as ruled rows rather than two tinted cards. Idle only; the single-file
           flow is untouched. */}
-      {status === "idle" && !file && !stlFile && (
+      {status === "idle" && !file && !stlFile && !stlSet && (
         <div className="measure-full mt-16 border-b border-line sm:mt-20">
           <section className="grid items-center gap-3 border-t border-line py-6 sm:grid-cols-[18rem_minmax(0,1fr)_auto] sm:gap-10">
             <h2 className="text-lg font-semibold text-fg">{t("batchTitle")}</h2>
@@ -1556,6 +1619,52 @@ export default function ConvertPage() {
             </Link>
           </section>
         </div>
+      )}
+
+      {stlSet && (
+        <section className="mt-6 rounded-lg border border-line bg-surface-2 p-5" aria-labelledby="stl-set-title">
+          <h2 id="stl-set-title" className="text-sm font-semibold text-fg">{t("stlSetTitle")}</h2>
+          <ul className="mt-3 space-y-2">
+            {stlSet.parts.map((p, i) => (
+              <li key={i} className="flex flex-wrap items-center gap-3">
+                <span className="min-w-0 flex-1 truncate text-sm text-fg">{p.name}.stl</span>
+                <span role="radiogroup" aria-label={t("stlSetSlotFor", { name: p.name })} className="flex gap-1.5">
+                  {[0, 1, 2, 3].map((h) => (
+                    <button
+                      key={h}
+                      type="button"
+                      role="radio"
+                      aria-checked={stlSet.heads[i] === h}
+                      onClick={() => setStlSet({ ...stlSet, heads: stlSet.heads.map((x, j) => (j === i ? h : x)) })}
+                      className={`flex items-center gap-1.5 rounded-lg border bg-surface px-2 py-1 text-xs text-fg ${stlSet.heads[i] === h ? "border-fg border-2" : "border-line"}`}
+                    >
+                      <span aria-hidden="true" className="h-3 w-3 rounded-full border border-line" style={{ background: STL_SET_SLOTS[h] }} />
+                      T{h + 1}
+                    </button>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4">
+            <p className="text-sm font-medium text-fg-muted">{t("stlSetArrange")}</p>
+            <div role="group" aria-label={t("stlSetArrange")} className="mt-2 inline-flex flex-wrap rounded-lg border border-line bg-surface-2 p-1 text-sm">
+              {(["keep", "row"] as const).map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  aria-pressed={stlSet.arrange === a}
+                  onClick={() => setStlSet({ ...stlSet, arrange: a })}
+                  className={`rounded-lg px-3 py-1.5 ${stlSet.arrange === a ? "bg-violet-600 text-on-accent" : "text-fg-muted hover:text-fg"}`}
+                >
+                  {a === "keep" ? t("stlSetKeep") : t("stlSetRow")}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-fg-subtle">{t("stlSetHint")}</p>
+          </div>
+          <button onClick={combineStlSet} className="btn-primary btn-md mt-4">{t("stlSetCombine")}</button>
+        </section>
       )}
 
       {stlFile && (
