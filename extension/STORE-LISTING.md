@@ -4,7 +4,9 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
-- **0.6.17** (in this repo, not submitted): no behaviour change. The extension bundles the converter's
+- **0.6.17** (in this repo, not submitted): a .3mf that expands like a zip bomb (an entry past 50 MB
+  and over 100× its compressed size) is refused early instead of filling the worker's memory; real
+  models measured at most 12.1×. Also no behaviour change from #189: The extension bundles the converter's
   swap-pause planner, which gained an optional head count for HueForge reliefs (bedready #189), so its
   build changed; it gets its own version so no two different builds are called 0.6.16. Ship with the
   next real change. **No permission changes.**
