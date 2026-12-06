@@ -4,7 +4,11 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
-- **0.6.16** (in this repo, not submitted): privacy hardening from the Dec 6 review. The kept original
+- **0.6.17** (in this repo, not submitted): no behaviour change. The extension bundles the converter's
+  swap-pause planner, which gained an optional head count for HueForge reliefs (bedready #189), so its
+  build changed; it gets its own version so no two different builds are called 0.6.16. Ship with the
+  next real change. **No permission changes.**
+- **0.6.16** (Firefox AMO 6817014 submitted Dec 6; Chrome zip handed to Turki, sha256 84645f1d…5650): privacy hardening from the Dec 6 review. The kept original
   for "Edit colours on bedready.io" goes only to the editor tab the extension itself opened, within two
   minutes of opening it (a bedready.io page opened any other way gets nothing); the toast's open-editor
   message is accepted only from the extension's own content script. **No permission changes**, and
