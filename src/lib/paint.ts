@@ -37,6 +37,8 @@ export function boundedUnzip(
   ratio?: { max: number; minBytes: number },
 ): {
   out: Record<string, Uint8Array>; inflated: number; overflow: boolean; entryOverflow: { name: string; size: number } | null;
+  /** What the headers of the entries seen claim, uninflated. For messages only: never trusted for a cap. */
+  declared: number;
   ratioOverflow: { name: string; size: number; compressed: number } | null;
 } {
   const out: Record<string, Uint8Array> = {};
@@ -44,8 +46,10 @@ export function boundedUnzip(
   let overflow = false;
   let entryOverflow: { name: string; size: number } | null = null;
   let ratioOverflow: { name: string; size: number; compressed: number } | null = null;
+  let declared = 0;
   let failure: Error | null = null;
   const uz = new Unzip((file) => {
+    if (typeof file.originalSize === "number" && file.originalSize > 0 && keep(file.name)) declared += file.originalSize;
     if (overflow || entryOverflow || ratioOverflow || failure || !keep(file.name)) return;
     const limit = maxEntry(file.name);
     const compressed = ratioBase(file.size, buf.length);
@@ -95,7 +99,7 @@ export function boundedUnzip(
     uz.push(buf.subarray(o, o + SLICE), o + SLICE >= buf.length);
   }
   if (failure) throw failure;
-  return { out, inflated, overflow, entryOverflow, ratioOverflow };
+  return { out, inflated, overflow, entryOverflow, ratioOverflow, declared };
 }
 
 export function normalizeHex(h: string): string {

@@ -107,12 +107,14 @@ export function boundedUnzipOrThrow(buf: Uint8Array, keep?: (name: string) => bo
   // Every entry is capped at MAX_TEXT_ENTRY (512 MB), not only the text ones a string must hold: a binary
   // entry had no cap but the 800 MB total (the largest real one measured is 118 MB). The ratio guard
   // refuses a bomb at 50 MB of work instead of 800 (2026-12 review; real entries are at most 12.1×).
-  const { out, inflated, overflow, entryOverflow, ratioOverflow } = boundedUnzip(buf, MAX_ZIP_INFLATED, () => MAX_TEXT_ENTRY, keep, ZIP_BOMB_RATIO);
+  const { out, inflated, overflow, entryOverflow, ratioOverflow, declared } = boundedUnzip(buf, MAX_ZIP_INFLATED, () => MAX_TEXT_ENTRY, keep, ZIP_BOMB_RATIO);
   if (ratioOverflow) {
     throw new ThreeMFError("looks_like_zip_bomb", Math.round(ratioOverflow.size / MB), Math.round(ratioOverflow.compressed / MB));
   }
   if (overflow) {
-    throw new ThreeMFError("expands_too_large", Math.round(inflated / MB), Math.round(MAX_ZIP_INFLATED / MB));
+    // Inflation stops just past the cap, so `inflated` reads as the cap itself ("800 MB, over the 800 MB
+    // limit"). The page names the file's real size: the headers' total when it is larger. Message only.
+    throw new ThreeMFError("expands_too_large", Math.round(Math.max(inflated, declared) / MB), Math.round(MAX_ZIP_INFLATED / MB));
   }
   if (entryOverflow) {
     throw new ThreeMFError("expands_too_large", Math.round(entryOverflow.size / MB), Math.round(MAX_TEXT_ENTRY / MB));

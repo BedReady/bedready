@@ -20,7 +20,7 @@ export const OVERSIZED_FIXTURE = "test-results/.fixtures/oversized-plates.3mf";
 
 /** Plates 2..N: bulk, never inflated, present only to push the declared total past the cap. */
 const FILLER_PLATES = 8;
-const FILLER_VERTS = 4_000_000; // ~105 MB per entry
+const FILLER_VERTS = 4_300_000; // ~110 MB per entry (realisticVertices: whole 256 KB blocks)
 
 /**
  * Plate 1: real geometry, and the only plate any test extracts.
@@ -66,6 +66,31 @@ function realPlate(): string {
 /** Uncompressed bytes the finished archive declares — the number safeUnzip's cap is measured against. */
 export let declaredBytes = 0;
 
+/**
+ * `count` vertex lines that compress like a real model's (about 7×), not like one line repeated.
+ *
+ * The filler used to be `<vertex x="1" y="2" z="3"/>` four million times: about 1000× compression,
+ * which is a zip bomb's signature and no real model's (382 real files measured at most 12.1×). The
+ * converter's ratio guard (Dec 2026) now refuses that before the size cap is ever reached, so this
+ * fixture stopped testing the oversized-project path. Random coordinates in a 256 KB block, repeated:
+ * deflate cannot reach back further than 32 KB, so the repeats do not collapse, and the block is
+ * generated once, so the fixture still builds in seconds.
+ */
+function realisticVertices(count: number): string {
+  let x = 7;
+  const rnd = () => ((x = (x * 1103515245 + 12345) >>> 0) / 4294967296);
+  const lines: string[] = [];
+  let len = 0;
+  while (len < 256 * 1024) {
+    const l = `<vertex x="${(rnd() * 200 - 100).toFixed(3)}" y="${(rnd() * 200 - 100).toFixed(3)}" z="${(rnd() * 50).toFixed(3)}"/>`;
+    lines.push(l);
+    len += l.length;
+  }
+  const block = lines.join("");
+  // Whole blocks only (no cut vertex), sized like the old filler: `count` lines of 26 bytes, ~105 MB.
+  return block.repeat(Math.max(1, Math.round((count * 26) / block.length)));
+}
+
 export function buildOversizedFixture(): Uint8Array {
   const plates = [
     { rootId: 20, part: "3D/Objects/object_1.model" },
@@ -95,7 +120,7 @@ ${plates.map((p, i) => `  <plate><metadata key="plater_id" value="${i + 1}"/><me
   // holds more than this single copy of the input.
   const filler = strToU8(
     `<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><object id="1" type="model"><mesh>`
-      + `<vertices>${'<vertex x="1" y="2" z="3"/>'.repeat(FILLER_VERTS)}</vertices>`
+      + `<vertices>${realisticVertices(FILLER_VERTS)}</vertices>`
       + `<triangles><triangle v1="0" v2="1" v3="2"/></triangles>`
       + `</mesh></object></resources><build/></model>`,
   );
