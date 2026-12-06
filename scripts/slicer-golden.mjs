@@ -1130,6 +1130,8 @@ const CASES = [
     ["image-flat-panel", "bambu-a1-mini", "bambu", "Flat image plate (painted panel → U1 stamp) → Bambu A1 mini: producer stamped, ooze prevention off"],
     ["hueforge-relief-6", "bambu-x1c", "bambu", "Six-filament HueForge relief → Bambu X1C: four filaments, the swap pause kept"],
     ["hueforge-relief-6", "prusa-mk4-mmu3", "prusa", "Six-filament HueForge relief → Prusa MK4 + MMU3: four tools, the swap pause kept (PrusaSlicer's own file)"],
+    ["hueforge-relief-5-heads8", "prusa-core-one-indx-8t", "prusa", "Five-filament HueForge relief for 8 heads → Prusa CORE One INDX 8T: five tools, no pause"],
+    ["hueforge-relief-8-heads8", "prusa-core-one-indx-8t", "prusa", "Eight-filament HueForge relief for 8 heads → Prusa CORE One INDX 8T: eight tools, no pause"],
   ].map(([from, target, slicer, what]) => ({
     name: `image-${from}-to-${target}`,
     what,
@@ -1142,7 +1144,7 @@ const CASES = [
     },
     check: (gcode, fail, built) => {
       if (slicer === "bambu") { const m = gcodeConfig(gcode, "printer_model"); if (!/^Bambu Lab /.test(m ?? "")) fail(`printer_model ${m}`); }
-      if (built?.pauses) hueforgePauses(gcode, fail, built);
+      if (built && built.pauses != null) hueforgePauses(gcode, fail, built);
     },
   })),
 ];
@@ -1155,6 +1157,21 @@ function hueforgePauses(gcode, fail, built) {
   if (n !== built.pauses) fail(`${n} pauses ("${pause}") in the G-code, expected ${built.pauses}`);
 }
 const CASES_BY_NAME = Object.fromEntries(CASES.map((c) => [c.name, c]));
+// Dev Hub (2026-12-06): HueForge reliefs built for an 8-head toolchanger (5 and 8 filaments, 5 and 8 slots,
+// no pauses). Not golden cases of their own — a U1 has 4 heads — only the files the INDX 8T cases retarget.
+for (const k of [5, 8]) {
+  CASES_BY_NAME[`hueforge-relief-${k}-heads8`] = {
+    async build() {
+      const filaments = ["#111111", "#5A2D82", "#C21807", "#1F4FD8", "#F2C200", "#F5F5F5", "#2E7D32", "#FF7F50"].slice(0, k).map((hex) => ({ hex }));
+      const res = imageToHueForgeU1(gradientImage(), { filaments, maxColors: k, heads: 8, widthMm: 40, name: `golden${k}h8` });
+      if (!res) throw new Error("imageToHueForgeU1 returned null");
+      if (res.swaps.length) throw new Error(`expected no swaps on 8 heads, got ${res.swaps.length}`);
+      const xml = strFromU8(unzipSync(res.bytes)["Metadata/layer_config_ranges.xml"]);
+      const heads = new Set([...xml.matchAll(/<option opt_key="extruder">(\d+)<\/option>/g)].map((m) => m[1]));
+      return { bytes: res.bytes, expectTools: heads.size, pauses: 0 };
+    },
+  };
+}
 // The /image flat plate, built exactly as the page builds it: 4 colours, 60 mm, 2.4 mm thick, then the
 // U1 stamp (makeAndDownload). Not a golden case of its own: its U1 file is the panel the converter tests.
 CASES_BY_NAME["image-flat-panel"] = {

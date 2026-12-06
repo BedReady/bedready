@@ -1480,7 +1480,7 @@
     "hfStyleBands": "Höhenstufen (bis zu 10 Farben)",
     "hfFilamentsLabel": "Filamente",
     "nFilaments": "{count, plural, one {# Filament} other {# Filamente}}",
-    "hfManyNote": "Bis zu 4 drucken von selbst auf den Köpfen. Jedes weitere teilt sich einen Kopf: Die Datei pausiert an dieser Höhe, damit du die Spule wechseln kannst.",
+    "hfManyNote": "Bis zu {heads} drucken von selbst auf den Köpfen. Jedes weitere teilt sich einen Kopf: Die Datei pausiert an dieser Höhe, damit du die Spule wechseln kannst.",
     "hfSwapTitle": "Spulenwechsel-Plan ({count, plural, one {# Pause} other {# Pausen}})",
     "hfSwapNote": "Der U1 hält bei diesen Höhen an — Spule wechseln, dann fortsetzen. Zuerst in Snapmaker Orca neu slicen.",
     "hfSwapNoteOther": "An diesen Höhen stehen Pausen in der Datei, damit der {printer} dort für den Filamentwechsel anhält. Auf einem echten {printer} ist das noch nicht bestätigt: Beobachte die erste Pause, bevor du einen langen Druck allein lässt.",

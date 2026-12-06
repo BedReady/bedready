@@ -54,3 +54,12 @@ export function targetGroups(): { vendor: string; machines: Machine[] }[] {
 export function printerLabel(m: Machine): string {
   return m.id === U1.id ? "Snapmaker U1" : m.name;
 }
+
+/**
+ * Heads a HueForge relief may use with no spool swap: the U1's 4, or a bigger toolchanger's own (the
+ * Prusa CORE One INDX 8T holds 8, the XL 5T 5), up to the relief's limit of 10. A printer that feeds
+ * from an AMS, MMU or CFS lists its slots as toolheads, so it gets its slot count (4).
+ */
+export function reliefHeads(m: Machine): number {
+  return m.id === U1.id ? 4 : Math.max(1, Math.min(10, m.toolheads));
+}

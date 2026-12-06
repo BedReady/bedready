@@ -25,6 +25,12 @@ export type HueForgeOptions = {
   filaments?: Filament[];
   owned?: OwnedFilament[] | null;
   maxColors?: number;
+  /**
+   * Heads on the printer the relief is for: the U1's 4 by default; a toolchanger with more (Prusa
+   * CORE One INDX 8T, XL 5T) holds that many filaments with no swap. The file is still built as a U1
+   * project and retargeted, but with this many slots.
+   */
+  heads?: number;
   /** Suggest only black, greys and white. Ignored when `filaments` or `owned` is given. */
   grayscale?: boolean;
   /**
@@ -113,7 +119,8 @@ export function imageToHueForgeU1(img: ImageLike, opts: HueForgeOptions = {}): H
   const gray = opts.grayscale && !opts.filaments?.length && !opts.owned?.length;
   // Above the U1's four heads every filament prints in ONE band, darkest first (classic HueForge):
   // with filaments returning at scattered heights each return would be another manual swap.
-  const extra = filaments.length > U1_HEADS;
+  const physical = Math.min(HUEFORGE_MAX_COLORS, Math.max(1, Math.round(opts.heads ?? U1_HEADS)));
+  const extra = filaments.length > physical;
   const plan = planPainting(img, filaments, {
     maxFilaments: HUEFORGE_MAX_COLORS,
     ...(extra ? { monotonic: true } : {}),
@@ -137,11 +144,11 @@ export function imageToHueForgeU1(img: ImageLike, opts: HueForgeOptions = {}): H
   let swaps: SwapInstruction[] = [];
   let listed = plan.filaments;
   let customGcodeXml: string | undefined;
-  if (plan.filaments.length > U1_HEADS) {
+  if (plan.filaments.length > physical) {
     const colours = plan.filaments.map((f) => f.hex);
     const swapPlan = buildBandSwapPlan(
       plan.bands.map((b) => ({ state: b.head + 1, z0: b.z0, z1: b.z1 })),
-      colours, "M600", layerH, plan.bands[0].head + 1,
+      colours, "M600", layerH, plan.bands[0].head + 1, physical,
     );
     swaps = swapPlan.instructions;
     customGcodeXml = swaps.length ? swapPlan.customGcodeXml : undefined;
@@ -160,6 +167,8 @@ export function imageToHueForgeU1(img: ImageLike, opts: HueForgeOptions = {}): H
     // Indexed by head: a filament can recur in several bands, so the bands can't name the slots.
     filaments: slotFilaments,
     customGcodeXml,
+    // Slots in the file: 4 as always, unless more filaments fit on a bigger toolchanger's heads.
+    heads: Math.max(U1_HEADS, Math.min(physical, slotFilaments.length)),
     layerH,
     name: opts.name || "hueforge",
     sizeMm: mesh.sizeMm,
@@ -171,7 +180,7 @@ export function imageToHueForgeU1(img: ImageLike, opts: HueForgeOptions = {}): H
     bytes,
     solve: plan.solve,
     // Every head stays loaded for the whole print, so a sequence over ≤4 filaments never needs a reload.
-    plan: { heads: U1_HEADS, colorCount: used, automatic: swaps.length === 0 },
+    plan: { heads: physical, colorCount: used, automatic: swaps.length === 0 },
     swaps,
     meanDeltaE: plan.meanDeltaE,
     filaments: listed,
