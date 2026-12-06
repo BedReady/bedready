@@ -28,7 +28,8 @@ type State =
  * (GET /api/v1/designs?source=<model URL>&verified=true): a listing → link to it; none → "Request
  * one" (/requests/new). Uploading stays, behind "I designed this model", for the one person who may.
  *
- * The model link arrives from the extension (`?src=`, its model page) or is pasted. Only model pages
+ * The model link arrives from the extension (`?src=`, its model page, filled in but looked up only on a
+ * click) or is pasted. Only model pages
  * on MakerWorld, Printables and Thingiverse are accepted (model-source.ts), and the lookup goes
  * through convertApi() like every other request this site makes. A 503 means the lookup itself is
  * down, which is NOT "no listing", so it says so instead of offering a request.
@@ -56,10 +57,11 @@ export default function VerifiedProfileFinder({ initialSource, printerName, prin
     }
   }
 
-  // Arrived with the model page from the extension: look it up straight away.
+  // Arrived with the model page from the extension: the link is filled in, but nothing is sent until the
+  // person clicks Find. Looking it up on arrival sent the model page to makerrun.com (and with it the
+  // visitor's IP) without a click, which broke "nothing leaves your browser" (privacy review, Dec 2026).
   useEffect(() => {
-    if (initialSource && parseModelSource(initialSource)) void lookup(initialSource);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the source we arrived with
+    if (initialSource) setInput(initialSource);
   }, [initialSource]);
 
   return (

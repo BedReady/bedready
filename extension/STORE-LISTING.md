@@ -4,6 +4,11 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.16** (in this repo, not submitted): privacy hardening from the Dec 6 review. The kept original
+  for "Edit colours on bedready.io" goes only to the editor tab the extension itself opened, within two
+  minutes of opening it (a bedready.io page opened any other way gets nothing); the toast's open-editor
+  message is accepted only from the extension's own content script. **No permission changes**, and
+  still no data collected (Firefox `data_collection_permissions: none` holds: nothing new is sent).
 - **0.6.15** (prepared Dec 3 for Chrome + Firefox; **not submitted — needs Turki's OK**; replaces
   0.6.14 if that is still in review):
   - New printers: Bambu Lab H2D, P2S, and A1 without an AMS; Prusa MK4S without an MMU; Anycubic

@@ -7,7 +7,7 @@
 // Simple files (≤4 colours or unpainted) stay drop-and-go: analyse, convert, done.
 import { analyzeThreeMF, cleanThreeMF, convertWarnings, detectProfile, download, isWebKit, OVER_FOUR_KEYS, type Analysis, type ConvertWarning } from "../../src/lib/convert";
 import { configFamily, U1_NOZZLES, U1_TESTED_NOZZLE } from "../../src/lib/targets";
-import { stash, canHandOff, editorUrl, bytesToBase64 } from "./handoff";
+import { stash, grant, canHandOff, editorUrl, bytesToBase64 } from "./handoff";
 import { t, warningText, localizeDocument } from "./i18n";
 import { TARGETS, loadSettings, saveSettings, machineOf, quickOpts, shortName, suffixOf, alreadyFor, DEFAULTS, type Settings } from "./settings";
 
@@ -84,7 +84,10 @@ editBtn.addEventListener("click", () => {
   void (async () => {
     if (!current) return;
     const handed = canHandOff(api) && (await stash(current, current.name).catch(() => false));
-    await api.tabs.create({ url: editorUrl(api, settings.target, handed) });
+    // The tab opened here is the only one that may take the file (handoff.ts grant).
+    if (handed) await grant(null).catch(() => {});
+    const tab = await api.tabs.create({ url: editorUrl(api, settings.target, handed) });
+    if (handed) await grant(tab?.id).catch(() => {});
     if (!handed) status.textContent = t("openedSite", { file: current.name });
   })();
 });
