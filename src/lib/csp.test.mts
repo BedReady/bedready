@@ -25,7 +25,8 @@ async function cspUnder(apiOrigin: string | undefined): Promise<string> {
     const mod = await import(`../../next.config.mjs?v=${encodeURIComponent(String(apiOrigin))}`);
     const headers = await mod.default.headers();
     const all = headers.flatMap((h: { headers: { key: string; value: string }[] }) => h.headers);
-    const csp = all.find((h: { key: string }) => /content-security-policy/i.test(h.key));
+    // The ENFORCED policy, by exact name: a Content-Security-Policy-Report-Only header rides alongside.
+    const csp = all.find((h: { key: string }) => h.key.toLowerCase() === "content-security-policy");
     assert.ok(csp, "no Content-Security-Policy header is sent at all");
     return csp.value;
   } finally {
@@ -85,4 +86,16 @@ test("the policy still carries the directives that are not about the API", async
   for (const d of ["default-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "worker-src 'self' blob:"]) {
     assert.ok(csp.includes(d), `lost \`${d}\` — the converter runs its parser in a Worker`);
   }
+});
+
+// Dec 2026 review: Trusted Types as evidence only. Report-only, so it can never break a page; it reports to
+// /api/client-error (MakerRun's, which logs CSP reports without the sample or a query).
+test("Trusted Types rides along report-only, and the enforced policy does not require it", async () => {
+  const mod = await import("../../next.config.mjs?v=tt");
+  const all = (await mod.default.headers()).flatMap((h: { headers: { key: string; value: string }[] }) => h.headers);
+  const ro = all.find((h: { key: string }) => h.key === "Content-Security-Policy-Report-Only");
+  assert.ok(ro, "no report-only header");
+  assert.equal(ro.value, "require-trusted-types-for 'script'; report-uri /api/client-error");
+  const enforced = all.find((h: { key: string }) => h.key === "Content-Security-Policy");
+  assert.doesNotMatch(enforced.value, /trusted-types/, "Trusted Types must not be ENFORCED");
 });
