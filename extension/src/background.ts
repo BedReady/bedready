@@ -10,7 +10,7 @@
 import { cleanThreeMF, detectProfile } from "../../src/lib/convert";
 import { loadSettings, machineOf, quickOpts, shortName, suffixOf, isOurOutput, isFreshDownload, filenameFromDisposition, looksMachineNamed, alreadyFor, type Settings } from "./settings";
 import { checkFit } from "../../src/lib/fit-check";
-import { stash, take, sweep, keptSource, SWEEP_ALARM, editorUrl, bytesToBase64 } from "./handoff";
+import { stash, take, grant, sweep, keptSource, SWEEP_ALARM, editorUrl, bytesToBase64 } from "./handoff";
 import { sourcePage } from "../../src/lib/source-page";
 import { t } from "./i18n";
 
@@ -277,24 +277,30 @@ api?.runtime?.onMessage?.addListener(
 // The toast's "Edit colours" link: open /convert for the chosen printer, with our id so the page can
 // fetch the file kept above. Opened from here, not the content script, because only the extension can
 // name its own id and open a tab without the host page's popup blocker in the way.
-api?.runtime?.onMessage?.addListener((msg: { type?: string }) => {
+// Only our own content script may ask (privacy review, Dec 2026): a message from any other sender is
+// ignored. Opening the tab grants it the kept file (handoff.ts grant), so the page that opens is the only
+// one that can take it.
+api?.runtime?.onMessage?.addListener((msg: { type?: string }, sender: { id?: string; tab?: { id?: number } }) => {
   if (msg?.type !== "bedready-open-editor") return;
+  if (sender?.id !== api?.runtime?.id || !sender?.tab) return;
   void (async () => {
     const s = await loadSettings();
-    await api.tabs.create({ url: editorUrl(api, s.target, true, await keptSource().catch(() => null)) });
+    await grant(null).catch(() => {});
+    const tab = await api.tabs.create({ url: editorUrl(api, s.target, true, await keptSource().catch(() => null)) });
+    await grant(tab?.id).catch(() => {});
   })();
 });
 
 // bedready.io/convert asking for that file. `externally_connectable` already limits who can call;
 // the origin is checked again so a future manifest edit cannot quietly widen it. One take, then gone.
 api?.runtime?.onMessageExternal?.addListener(
-  (msg: { type?: string }, sender: { url?: string; origin?: string }, sendResponse: (r: unknown) => void) => {
+  (msg: { type?: string }, sender: { url?: string; origin?: string; tab?: { id?: number } }, sendResponse: (r: unknown) => void) => {
     let origin = sender?.origin || "";
     try { origin ||= new URL(sender?.url || "").origin; } catch { /* no url */ }
     if (origin !== "https://bedready.io" || msg?.type !== "bedready-take-file") return;
     void (async () => {
       try {
-        const got = await take();
+        const got = await take(Date.now(), sender?.tab?.id ?? null);
         if (!got) return sendResponse({ ok: false });
         sendResponse({ ok: true, name: got.name, b64: bytesToBase64(new Uint8Array(await got.blob.arrayBuffer())) });
       } catch {

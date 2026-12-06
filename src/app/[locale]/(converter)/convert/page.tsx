@@ -77,6 +77,7 @@ const PaintPreview = dynamic(() => import("@/components/PaintPreview"), {
 });
 import ShareBedReady from "@/components/ShareBedReady";
 import VerifiedProfileFinder from "@/components/VerifiedProfileFinder";
+import { errorCode } from "@/lib/error-code";
 import VerifiedForYourPrinter from "@/components/VerifiedForYourPrinter";
 import ConvertCapture from "@/components/ConvertCapture";
 import ExtensionDoneCard from "@/components/ExtensionDoneCard";
@@ -226,7 +227,14 @@ export default function ConvertPage() {
   const [modelSource, setModelSource] = useState<string | null>(null);
   useEffect(() => {
     const src = new URLSearchParams(window.location.search).get("src");
-    if (src) setModelSource(src);
+    if (!src) return;
+    setModelSource(src);
+    // Out of the address bar at once, like ?ext= below: left there, the model page went out with every
+    // analytics event and error report from this tab, and into any link copied from it (privacy review,
+    // Dec 2026). The analytics beforeSend drops query strings too (SiteAnalytics.tsx).
+    const url = new URL(window.location.href);
+    url.searchParams.delete("src");
+    window.history.replaceState(window.history.state, "", url);
   }, []);
   // Which library preset each slot is NAMED after. Naming only — no print setting changes.
   const [filamentBrand, setFilamentBrand] = useState<FilamentBrand>("source");
@@ -445,10 +453,10 @@ export default function ConvertPage() {
     }
   }
 
-  // Anonymous failure telemetry — stage + short reason, never the file or its contents.
+  // Anonymous failure telemetry — stage + a fixed error code (lib/error-code.ts), never the message: a
+  // JSON error quoted the file's own text (privacy review, Dec 2026).
   function trackFail(stage: string, e?: unknown) {
-    const reason = e instanceof Error ? e.message.slice(0, 120) : "";
-    track("convert_fail", { stage, reason });
+    track("convert_fail", { stage, reason: errorCode(e) });
   }
 
   // STRICTLY OPT-IN: only when the user clicks, send the actual .3mf so we can fix the edge case.

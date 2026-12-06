@@ -31,7 +31,7 @@
  */
 import { Encode_Sans, IBM_Plex_Sans_Arabic, IBM_Plex_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
-import { Analytics } from "@vercel/analytics/next";
+import SiteAnalytics from "@/components/SiteAnalytics";
 import AcquisitionCapture from "@/components/AcquisitionCapture";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
@@ -133,7 +133,7 @@ export default async function RootLayout({
 
               The skip link above targets `#main-content`, which each group shell renders. */}
           {children}
-          <Analytics />
+          <SiteAnalytics />
           <AcquisitionCapture />
         </NextIntlClientProvider>
       </body>

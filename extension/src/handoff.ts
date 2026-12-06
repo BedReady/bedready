@@ -34,6 +34,23 @@ export const MAX_HANDOFF_BYTES = 40 * 1024 * 1024;
 
 type Entry = { name: string; blob: Blob; at: number; src?: string | null };
 
+// Only the editor tab the extension itself just opened may take the file (privacy review, Dec 2026).
+// `externally_connectable` lets any bedready.io/convert page ask, and before 0.6.16 one opened by hand
+// or by another site got the kept original without the person doing anything. Now opening the editor
+// — always after a click, in the popup or the toast — writes a grant naming that tab, and `take` hands
+// the file only to that tab within GRANT_MS. Anyone else gets nothing, and the file stays for the right tab.
+const GRANT_KEY = "grant";
+export const GRANT_MS = 2 * 60 * 1000;
+type Grant = { at: number; tab: number | null };
+
+/**
+ * Allow one take: call before opening the editor (tab unknown yet, `null`) and again with the new
+ * tab's id. A null tab allows any tab, so only the short window before the id is known is unbound.
+ */
+export async function grant(tab: number | null | undefined, now = Date.now()): Promise<void> {
+  await run("readwrite", (s) => s.put({ at: now, tab: tab ?? null } satisfies Grant, GRANT_KEY));
+}
+
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB, 1);
@@ -89,8 +106,14 @@ export async function keptSource(now = Date.now()): Promise<string | null> {
   return e && now - e.at <= TTL_MS ? sourcePage(e.src) : null;
 }
 
-/** The kept file, once, if it is fresh. */
-export async function take(now = Date.now()): Promise<{ name: string; blob: Blob } | null> {
+/**
+ * The kept file, once, if it is fresh — and only for the tab `grant` named, within GRANT_MS. A request
+ * without a matching grant gets null and leaves the file where it is.
+ */
+export async function take(now = Date.now(), tab?: number | null): Promise<{ name: string; blob: Blob } | null> {
+  const g = (await run<Grant | undefined>("readonly", (s) => s.get(GRANT_KEY))) ?? null;
+  if (!g || now - g.at > GRANT_MS || now < g.at || (g.tab !== null && g.tab !== tab)) return null;
+  await run("readwrite", (s) => s.delete(GRANT_KEY));
   const e = (await run<Entry | undefined>("readonly", (s) => s.get(KEY))) ?? null;
   await run("readwrite", (s) => s.delete(KEY));
   if (!e || !(e.blob instanceof Blob) || now - e.at > TTL_MS) return null;

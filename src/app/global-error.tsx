@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { reloadOnceForChunkError } from "@/lib/chunk-reload";
+import { errorPagePath } from "@/lib/analytics-url";
 
 // Root error boundary — catches failures above the locale layout (where the localized error.tsx can't
 // run). Must render its own <html>/<body>. Reports to the lightweight client-error sink.
@@ -11,7 +12,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
     try {
       navigator.sendBeacon?.(
         "/api/client-error",
-        JSON.stringify({ message: error.message, stack: error.stack, digest: error.digest, url: location.href }),
+        JSON.stringify({ message: error.message, stack: error.stack, digest: error.digest, url: errorPagePath(location) }),
       );
     } catch {
       /* ignore */

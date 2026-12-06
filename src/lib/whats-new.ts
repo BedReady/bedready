@@ -36,6 +36,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-06",
+    area: "converter",
+    text: "Privacy: the model page a file came from no longer leaves your browser unless you ask. The verified-profile lookup waits for your click, the link is removed from the address bar, and analytics and error reports carry only the page's path. The extension now hands its kept file only to the editor tab it opened itself.",
+  },
+  {
     date: "2026-12-03",
     area: "image",
     text: "HueForge height bands now go up to 10 filaments. Up to 4 print on their own; each one beyond 4 shares a head, and the file pauses at that height for a spool swap. The swaps are listed after you download.",

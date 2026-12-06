@@ -42,3 +42,34 @@ test("a sweep deletes an untaken file once it is past the limit, and only then",
   assert.ok(!data.has("pending"));
   assert.equal(await take(), null);
 });
+
+// Privacy review (Dec 2026): only the tab the extension opened may take the file, within GRANT_MS.
+const { grant, GRANT_MS } = await import("../../extension/src/handoff.ts");
+
+test("take: no grant, no file — and the file stays for the right tab", async () => {
+  data.clear();
+  await stash(new Blob(["PK"]), "a.3mf");
+  assert.equal(await take(Date.now(), 7), null, "a page the extension did not open gets nothing");
+  assert.ok(data.has("pending"), "the file is still kept");
+});
+
+test("take: the granted tab gets it once; another tab, or after the window, does not", async () => {
+  data.clear();
+  const now = Date.now();
+  await stash(new Blob(["PK"]), "a.3mf");
+  await grant(5, now);
+  assert.equal(await take(now + 1000, 6), null, "wrong tab");
+  assert.equal(await take(now + GRANT_MS + 1, 5), null, "too late");
+  await grant(5, now);
+  const got = await take(now + 1000, 5);
+  assert.equal(got?.name, "a.3mf");
+  assert.equal(await take(now + 2000, 5), null, "once");
+});
+
+test("take: a grant made before the tab id was known lets the first asker take it", async () => {
+  data.clear();
+  const now = Date.now();
+  await stash(new Blob(["PK"]), "b.3mf");
+  await grant(null, now);
+  assert.equal((await take(now + 500, 9))?.name, "b.3mf");
+});

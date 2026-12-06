@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { reloadOnceForChunkError } from "@/lib/chunk-reload";
+import { errorPagePath } from "@/lib/analytics-url";
 
 // Localized error boundary for the locale segment. Catches render/runtime errors and offers a retry.
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -14,7 +15,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
     try {
       navigator.sendBeacon?.(
         "/api/client-error",
-        JSON.stringify({ message: error.message, stack: error.stack, digest: error.digest, url: location.href }),
+        JSON.stringify({ message: error.message, stack: error.stack, digest: error.digest, url: errorPagePath(location) }),
       );
     } catch {
       /* ignore */
