@@ -12,6 +12,20 @@ import createNextIntlPlugin from "next-intl/plugin";
 // force every page dynamic and break the ISR caching the app relies on; the policy still restricts
 // script/connect ORIGINS, which is the meaningful defense given the stored-XSS sinks are escaped.
 //
+// Reviewed again Dec 2026 (security review item 4) and KEPT, as an accepted risk: removing
+// 'unsafe-inline' from script-src needs a per-request nonce (Next.js writes inline flight-data and theme
+// scripts on every page, and their content differs per page and build, so hashes cannot cover them). A
+// nonce comes from the request, which makes every page dynamic and undoes the static caching that took
+// /convert, the front page and /orca-filaments from ~430 ms to ~0.2 s TTFB (#181). What this policy does
+// hold: scripts only from self, Turnstile and Vercel Analytics; connections only to self (and the
+// convert API); no plugins, no <base>, no framing, forms only to self; and the review found no XSS sink.
+// style-src 'unsafe-inline' stays too: React's style={} attributes need it, and it guards CSS injection only.
+//
+// To gather evidence instead of guessing, a REPORT-ONLY Trusted Types policy rides alongside
+// (CSP_TRUSTED_TYPES_REPORT_ONLY below): it blocks nothing, and every DOM-XSS sink the page writes to
+// is reported to /api/client-error, which MakerRun logs as one line of facts (route shape, script
+// path:line, never the sample or a query — makerrun lib/csp-report.ts). Read the logs after a week.
+//
 // TO ROLL BACK: rename the `Content-Security-Policy` header below to
 // `Content-Security-Policy-Report-Only`. That reverts to observe-only in one line with no other
 // change. Do that first if anything breaks, then diagnose from the console.
@@ -75,6 +89,9 @@ const CSP = [
   "frame-src https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
 ].join("; ");
+
+/** Report-only: blocks nothing; see the Dec 2026 note at the top of this file. */
+export const CSP_TRUSTED_TYPES_REPORT_ONLY = "require-trusted-types-for 'script'; report-uri /api/client-error";
 
 /**
  * Where `/api/*` on this host is proxied to.
@@ -152,6 +169,7 @@ const nextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           { key: "X-DNS-Prefetch-Control", value: "on" },
           { key: "Content-Security-Policy", value: CSP },
+          { key: "Content-Security-Policy-Report-Only", value: CSP_TRUSTED_TYPES_REPORT_ONLY },
         ],
       },
     ];
