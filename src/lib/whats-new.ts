@@ -37,6 +37,11 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-06",
+    area: "image",
+    text: "HueForge on a bigger toolchanger: for the Prusa CORE One INDX 8T up to 8 filaments print on their own heads with no spool swap (5 on the XL 5T). Swap pauses start only past the printer's own heads.",
+  },
+  {
+    date: "2026-12-06",
     area: "converter",
     text: "Safer file reading: a .3mf that expands far more than any real model (a damaged file or a \"zip bomb\") is now refused early with a clear message, instead of filling your browser's memory first. Every real model that converted before still converts.",
   },

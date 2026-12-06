@@ -1481,7 +1481,7 @@
     "hfStyleBands": "Bandas de altura (hasta 10 colores)",
     "hfFilamentsLabel": "Filamentos",
     "nFilaments": "{count, plural, one {# filamento} other {# filamentos}}",
-    "hfManyNote": "Hasta 4 se imprimen solos en los cabezales. Cada uno más allá de 4 comparte un cabezal: el archivo se pausa a esa altura para que cambies la bobina.",
+    "hfManyNote": "Hasta {heads} se imprimen solos en los cabezales. Cada uno más allá de {heads} comparte un cabezal: el archivo se pausa a esa altura para que cambies la bobina.",
     "hfSwapTitle": "Plan de cambio de bobina ({count, plural, one {# pausa} other {# pausas}})",
     "hfSwapNote": "La U1 se detendrá a estas alturas — cambia la bobina y reanuda. Vuelve a laminar primero en Snapmaker Orca.",
     "hfSwapNoteOther": "El archivo lleva pausas a estas alturas para que la {printer} se detenga y cambies el filamento. Aún no se ha confirmado en una {printer} real: vigila la primera pausa antes de dejar sola una impresión larga.",

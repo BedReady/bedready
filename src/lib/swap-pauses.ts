@@ -71,18 +71,19 @@ export function insertSwapPauses(
   colours: string[],
   pauseGcode: string,
   layerHeight?: number,
+  physical = N_PHYSICAL, // heads on the printer: the U1's 4, or more for a relief built for a bigger toolchanger
 ): { xml: string; instructions: SwapInstruction[] } {
   if (detectConflicts(remap).size === 0) return { xml, instructions: [] };
 
   const extToPhys = new Map<number, number>();
-  for (const [src, phys] of remap) if (phys >= 0) extToPhys.set(src, phys % N_PHYSICAL);
+  for (const [src, phys] of remap) if (phys >= 0) extToPhys.set(src, phys % physical);
 
   // Initial spool on each head = its lowest-numbered source slot.
   const loadedInit = new Map<number, number>();
   for (const src of [...remap.keys()].sort((a, b) => a - b)) {
     const phys = remap.get(src)!;
     if (phys < 0) continue;
-    const h = phys % N_PHYSICAL;
+    const h = phys % physical;
     if (!loadedInit.has(h)) loadedInit.set(h, src);
   }
 
@@ -186,6 +187,7 @@ export function buildBandSwapPlan(
   pauseGcode: string,
   layerHeight?: number,
   baseState?: number,
+  physical = N_PHYSICAL,
 ): { instructions: SwapInstruction[]; headOf: Map<number, number>; customGcodeXml: string } {
   // Distinct band colours in order of first appearance up the Z axis. Seed the base colour first so it
   // lands on head 0 (slot 1) — unpainted faces have no paint_color and print on the base extruder, so the
@@ -197,13 +199,13 @@ export function buildBandSwapPlan(
   // globally optimal when a reused head's colour returns higher up, but correct, and fine in the ≤5-swap
   // sweet spot this feature targets.
   const remap = new Map<number, number>();
-  order.forEach((s, i) => remap.set(s, i % N_PHYSICAL));
+  order.forEach((s, i) => remap.set(s, i % physical));
 
   const tags = bands
     .map((b) => `<layer top_z="${b.z0}" type="2" extruder="${b.state}" color="${colours[b.state - 1] ?? ""}"/>`)
     .join("");
   const xml = `<custom_gcodes_per_layer><plate>${tags}</plate></custom_gcodes_per_layer>`;
-  const { instructions } = insertSwapPauses(xml, remap, colours, pauseGcode, layerHeight);
+  const { instructions } = insertSwapPauses(xml, remap, colours, pauseGcode, layerHeight, physical);
 
   // A painted band model already maps each colour to its head via the paint remap, so the only thing the
   // output needs from the custom-gcode file is a PAUSE at each manual-swap height (one per distinct Z,

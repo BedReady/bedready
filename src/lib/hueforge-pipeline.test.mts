@@ -168,3 +168,50 @@ test("ten filaments is the cap", () => {
   assert.ok(r.plan.colorCount > 4);
   assert.equal(r.swaps.length, r.plan.colorCount - 4);
 });
+
+// Dev Hub (2026-12-06): a relief for a printer with more heads (Prusa CORE One INDX 8T) holds that many
+// filaments with no swap. The 4-head U1 path is unchanged. Vectors: 4, 5 and 8 filaments on 8 heads.
+const EIGHT = [...SIX, ...["#2E7D32", "#FF7F50"].map((hex) => ({ hex }))];
+for (const k of [4, 5, 8]) {
+  test(`${k} filaments on an 8-head printer: no swaps, no pause file, ${Math.max(4, k)} slots`, () => {
+    const r = imageToHueForgeU1(photo(48, 36), { filaments: EIGHT.slice(0, k), maxColors: k, heads: 8, widthMm: 60 });
+    assert.ok(r);
+    assert.equal(r.swaps.length, 0);
+    assert.equal(r.plan.heads, 8);
+    assert.equal(r.plan.automatic, true);
+    const z = unzipSync(r.bytes);
+    assert.equal(z["Metadata/custom_gcode_per_layer.xml"], undefined);
+    const cfg = JSON.parse(strFromU8(z["Metadata/project_settings.config"]));
+    assert.equal(cfg.filament_colour.length, Math.max(4, k), "4 slots as always, or one per filament");
+    // Every per-slot list grew with it, or the retarget reads a 5th filament with no settings.
+    assert.equal(cfg.filament_type.length, Math.max(4, k));
+    const exts = [...strFromU8(z["Metadata/layer_config_ranges.xml"]).matchAll(/opt_key="extruder">(\d+)</g)].map((m) => +m[1]);
+    assert.ok(exts.every((e) => e >= 1 && e <= Math.max(4, k)), `extruders ${exts}`);
+  });
+}
+
+test("the U1 (4 heads) is unchanged: 4 filaments make the same file with or without heads: 4", () => {
+  const a = imageToHueForgeU1(photo(48, 36), { filaments: SIX.slice(0, 4), widthMm: 60, name: "same" });
+  const b = imageToHueForgeU1(photo(48, 36), { filaments: SIX.slice(0, 4), widthMm: 60, name: "same", heads: 4 });
+  assert.ok(a && b);
+  const cfg = (r: typeof a) => strFromU8(unzipSync(r!.bytes)["Metadata/project_settings.config"]);
+  assert.equal(cfg(a), cfg(b));
+});
+
+test("ten filaments on 8 heads: two swaps beyond the eighth", () => {
+  const ten = [...EIGHT, ...["#8B4513", "#808080"].map((hex) => ({ hex }))];
+  const r = imageToHueForgeU1(photo(48, 36), { filaments: ten, maxColors: 10, heads: 8, widthMm: 60 });
+  assert.ok(r);
+  assert.equal(r.swaps.length, r.plan.colorCount - 8);
+  const exts = [...strFromU8(unzipSync(r.bytes)["Metadata/layer_config_ranges.xml"]).matchAll(/opt_key="extruder">(\d+)</g)].map((m) => +m[1]);
+  assert.ok(exts.every((e) => e >= 1 && e <= 8));
+});
+
+test("reliefHeads: the U1 4, the INDX 8T 8, the XL 5T 5, AMS printers their 4 slots", async () => {
+  const { reliefHeads } = await import("./image-targets.ts");
+  const { MACHINES, U1 } = await import("./targets.ts");
+  assert.equal(reliefHeads(U1), 4);
+  assert.equal(reliefHeads(MACHINES["prusa-core-one-indx-8t"]), 8);
+  assert.equal(reliefHeads(MACHINES["prusa-xl-5t"]), 5);
+  assert.equal(reliefHeads(MACHINES["bambu-x1c"]), 4);
+});
