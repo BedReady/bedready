@@ -1480,7 +1480,7 @@
     "hfStyleBands": "高度分层（最多 10 色）",
     "hfFilamentsLabel": "耗材",
     "nFilaments": "{count} 种耗材",
-    "hfManyNote": "最多 4 种耗材可在打印头上自动打印。超过 4 种时，多出的耗材共用一个打印头：文件会在该高度暂停，方便你更换料卷。",
+    "hfManyNote": "最多 {heads} 种耗材可在打印头上自动打印。超过 {heads} 种时，多出的耗材共用一个打印头：文件会在该高度暂停，方便你更换料卷。",
     "hfSwapTitle": "换料计划（{count} 次暂停）",
     "hfSwapNote": "U1 将在这些高度暂停 — 更换料卷后再继续。请先在 Snapmaker Orca 中重新切片。",
     "hfSwapNoteOther": "文件在这些高度写入了暂停，{printer} 应在此停下以便更换耗材。这尚未在实机 {printer} 上确认：在无人看管长时间打印前，请先观察第一次暂停。",

@@ -1480,7 +1480,7 @@
     "hfStyleBands": "Height bands (up to 10 colors)",
     "hfFilamentsLabel": "Filaments",
     "nFilaments": "{count, plural, one {# filament} other {# filaments}}",
-    "hfManyNote": "Up to 4 print on the heads by themselves. Each one beyond 4 shares a head: the file pauses at that height so you can swap the spool.",
+    "hfManyNote": "Up to {heads} print on the heads by themselves. Each one beyond {heads} shares a head: the file pauses at that height so you can swap the spool.",
     "hfSwapTitle": "Spool-swap plan ({count, plural, one {# pause} other {# pauses}})",
     "hfSwapNote": "The U1 will pause at these heights — swap the spool, then resume. Re-slice in Snapmaker Orca first.",
     "hfSwapNoteOther": "Pauses are written into the file at these heights, so the {printer} should stop there for you to change the filament. This hasn't been confirmed on a real {printer} yet: watch the first pause before leaving a long print.",

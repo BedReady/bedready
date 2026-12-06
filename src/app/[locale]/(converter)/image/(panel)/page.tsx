@@ -17,7 +17,7 @@ import { Link } from "@/i18n/navigation";
 import NumberField from "@/components/NumberField";
 import { isHeic, looksHeic } from "@/lib/heic";
 import PrinterPicker, { storedImageTarget } from "@/components/PrinterPicker";
-import { bedShortSide, isToolchanger, printerLabel, targetSlug } from "@/lib/image-targets";
+import { bedShortSide, isToolchanger, printerLabel, reliefHeads, targetSlug } from "@/lib/image-targets";
 import { forTarget } from "@/lib/image-retarget";
 import { U1, type Machine } from "@/lib/targets";
 
@@ -271,6 +271,8 @@ export default function ImagePage() {
       const { imageToHueForgeU1 } = await import("@/lib/hueforge-pipeline");
       const r = imageToHueForgeU1({ data: px.px, width: px.w, height: px.h }, {
         maxColors: hfColors,
+        // The chosen printer's heads: past them the file pauses for a spool swap (an INDX 8T holds 8).
+        heads: reliefHeads(target),
         grayscale: hfGray,
         widthMm: sizeMM,
         pickFrom: { data: pickPx.px, width: pickPx.w, height: pickPx.h },
@@ -542,7 +544,7 @@ export default function ImagePage() {
                       {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => <option key={k} value={k} className="bg-surface">{t("nFilaments", { count: k })}</option>)}
                     </select>
                   </label>
-                  {hfColors > 4 && <p className="mt-2 max-w-prose text-xs text-fg-subtle">{t("hfManyNote")}</p>}
+                  {hfColors > reliefHeads(target) && <p className="mt-2 max-w-prose text-xs text-fg-subtle">{t("hfManyNote", { heads: reliefHeads(target) })}</p>}
                 </>
               )}
               {hfFull && (

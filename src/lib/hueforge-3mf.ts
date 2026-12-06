@@ -45,6 +45,8 @@ export type BuildU1Opts = {
   firstLayerH?: number;
   /** Metadata/custom_gcode_per_layer.xml — the swap pauses when a relief has more filaments than heads. */
   customGcodeXml?: string;
+  /** Slots in the file (default 4, the U1's heads). More only for a relief bound for a bigger toolchanger. */
+  heads?: number;
 };
 export type BuildFlatOpts = {
   parts: FlatPart[];
@@ -371,7 +373,8 @@ function layerRangesXml(bands: SwapBand[], layerH: number, firstLayerH: number):
   return '<?xml version="1.0" encoding="utf-8"?>\n<objects>\n <object id="1">\n' + ranges + '\n </object>\n</objects>\n';
 }
 
-function pad4<T>(arr: T[], fill: T): T[] { const out = arr.slice(0, 4); while (out.length < 4) out.push(fill); return out; }
+function pad4<T>(arr: T[], fill: T): T[] { return padN(arr, 4, fill); }
+function padN<T>(arr: T[], n: number, fill: T): T[] { const out = arr.slice(0, n); while (out.length < n) out.push(fill); return out; }
 
 /**
  * @param {{ triangles:Array, bands:Array<{z0,z1,head,hex}>, layerH:number, name?:string,
@@ -403,7 +406,14 @@ function buildU1_3mf(o: BuildU1Opts): Uint8Array | null {
   const filHex = Array.isArray(o.filaments) && o.filaments.length
     ? o.filaments.map((f) => String((typeof f === "object" && f?.hex) || f || "#FFFFFF").toUpperCase())
     : o.bands.map((b) => String(b.hex || '#FFFFFF').toUpperCase());
-  cfg.filament_colour = pad4(filHex, '#FFFFFF');
+  const heads = Math.max(4, Math.min(10, Math.round(o.heads ?? 4)));
+  if (heads > 4) {
+    // Every per-filament (and per-head) list in the U1 template has 4 entries. For a relief with more
+    // slots, repeat them out to `heads`: the retarget then keeps the filament values and replaces the
+    // per-head ones with the target printer's preset. A 4-slot file is unchanged.
+    for (const [k, v] of Object.entries(cfg)) if (Array.isArray(v) && v.length === 4) cfg[k] = Array.from({ length: heads }, (_, n) => v[n % 4]);
+  }
+  cfg.filament_colour = padN(filHex, heads, '#FFFFFF');
   // 0 = nobody asked; layerRangesXml then derives the coarse base itself.
   const firstLayerH = Number(o.firstLayerH) > 0 ? Number(o.firstLayerH) : 0;
   cfg.layer_height = String(layerH);
