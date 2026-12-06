@@ -12,21 +12,47 @@ import { Unzip, UnzipInflate, strFromU8, strToU8 } from "fflate";
  * and counting what comes out bounds the work by the cap, whatever the headers say. safeUnzip and
  * the preview both read archives through this; makerrun runs both on its server too.
  */
+/** The compressed size a ratio is measured against: the header's, never more than the whole archive. */
+export function ratioBase(headerSize: number | undefined, archiveLength: number): number {
+  return Math.max(1, Math.min(typeof headerSize === "number" && headerSize > 0 ? headerSize : archiveLength, archiveLength));
+}
+
+/** Has an entry, `inflated` bytes so far from `compressed`, expanded like a zip bomb? */
+export function exceedsRatio(inflated: number, compressed: number, ratio: { max: number; minBytes: number }): boolean {
+  return inflated > ratio.minBytes && inflated > ratio.max * compressed;
+}
+
 export function boundedUnzip(
   buf: Uint8Array,
   maxTotal: number,
   maxEntry: (name: string) => number = () => Infinity,
   /** Entries to inflate; the rest are skipped without decompressing. */
   keep: (name: string) => boolean = () => true,
-): { out: Record<string, Uint8Array>; inflated: number; overflow: boolean; entryOverflow: { name: string; size: number } | null } {
+  /**
+   * Zip-bomb guard by compression ratio (2026-12 review): an entry is refused once it has inflated past
+   * `minBytes` AND more than `max` times its compressed size. The compressed size is the header's, but
+   * never more than the whole archive, so a lying header cannot buy a bomb room. Real .3mf entries
+   * measured at most 12.1× (382 files, 1,462 entries over 1 MB); bombs run near 1000×.
+   */
+  ratio?: { max: number; minBytes: number },
+): {
+  out: Record<string, Uint8Array>; inflated: number; overflow: boolean; entryOverflow: { name: string; size: number } | null;
+  /** What the headers of the entries seen claim, uninflated. For messages only: never trusted for a cap. */
+  declared: number;
+  ratioOverflow: { name: string; size: number; compressed: number } | null;
+} {
   const out: Record<string, Uint8Array> = {};
   let inflated = 0;
   let overflow = false;
   let entryOverflow: { name: string; size: number } | null = null;
+  let ratioOverflow: { name: string; size: number; compressed: number } | null = null;
+  let declared = 0;
   let failure: Error | null = null;
   const uz = new Unzip((file) => {
-    if (overflow || entryOverflow || failure || !keep(file.name)) return;
+    if (typeof file.originalSize === "number" && file.originalSize > 0 && keep(file.name)) declared += file.originalSize;
+    if (overflow || entryOverflow || ratioOverflow || failure || !keep(file.name)) return;
     const limit = maxEntry(file.name);
+    const compressed = ratioBase(file.size, buf.length);
     const chunks: Uint8Array[] = [];
     let size = 0;
     file.ondata = (err, chunk, final) => {
@@ -34,9 +60,14 @@ export function boundedUnzip(
         failure = err;
         return;
       }
-      if (overflow || entryOverflow) return;
+      if (overflow || entryOverflow || ratioOverflow) return;
       size += chunk.length;
       inflated += chunk.length;
+      if (ratio && exceedsRatio(size, compressed, ratio)) {
+        ratioOverflow = { name: file.name, size, compressed };
+        file.terminate();
+        return;
+      }
       if (inflated > maxTotal || size > limit) {
         if (inflated > maxTotal) overflow = true;
         else entryOverflow = { name: file.name, size };
@@ -68,7 +99,7 @@ export function boundedUnzip(
     uz.push(buf.subarray(o, o + SLICE), o + SLICE >= buf.length);
   }
   if (failure) throw failure;
-  return { out, inflated, overflow, entryOverflow };
+  return { out, inflated, overflow, entryOverflow, ratioOverflow, declared };
 }
 
 export function normalizeHex(h: string): string {
@@ -272,6 +303,8 @@ export type MeshData = {
 
 /** Real bytes one preview may inflate. The same ceiling safeUnzip puts on a conversion. */
 export const MAX_PREVIEW_INFLATED = 800 * 1024 * 1024;
+/** The zip-bomb ratio guard every 3MF read uses (see boundedUnzip's `ratio`). */
+export const ZIP_BOMB_RATIO = { max: 100, minBytes: 50 * 1024 * 1024 };
 /** Triangles we actually render. Bigger models are SAMPLED down to this (every Nth triangle) so the
  *  preview shows the shape + colours without the full memory/parse cost — the full model still converts. */
 export const PREVIEW_BUDGET = 2_000_000;
@@ -372,8 +405,8 @@ export function recipesFromFullSpectrum(entries: Record<string, Uint8Array>): Ma
 }
 
 export function extractMeshFromBuffer(buf: Uint8Array, maxFaces = PREVIEW_BUDGET, hardCap = HARD_CAP): MeshData {
-  const unzipped = boundedUnzip(buf, MAX_PREVIEW_INFLATED);
-  if (unzipped.overflow) {
+  const unzipped = boundedUnzip(buf, MAX_PREVIEW_INFLATED, () => Infinity, () => true, ZIP_BOMB_RATIO);
+  if (unzipped.overflow || unzipped.ratioOverflow) {
     // Too big to inflate is too big to preview: the same "skipped" answer as past hardCap.
     return { positions: new Float32Array(0), mmPerUnit: 1, faceState: new Uint8Array(0), palette: [], usage: [], statesPresent: [], baseState: 1, triangleCount: 0, skipped: true, sampled: false, parts: [], plates: [] };
   }

@@ -9,7 +9,6 @@
 // So these tests check the package the way a slicer does, and they run against the real UI: an
 // oversized upload, the picker that appears only on failure, and the file that comes out the far end.
 import { test, expect, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { openDownload, danglingRels, missingPartRefs, json, text, type Archive } from "./lib/threemf";
 import { OVERSIZED_FIXTURE } from "./global-setup";
 
@@ -22,7 +21,8 @@ import { OVERSIZED_FIXTURE } from "./global-setup";
 // tempting response to a slow test and it would have hidden a fixture that was 30x too expensive.
 test.describe.configure({ timeout: 120_000 });
 
-const fixture = () => readFileSync(OVERSIZED_FIXTURE);
+// Uploaded by path: the fixture now compresses like a real model (~115 MB on disk), and Playwright
+// refuses an in-memory buffer over 50 MB. The old ~1000× filler was a zip bomb the converter now refuses.
 
 // The picker renders "Plate N" and a size label as adjacent spans. Their text content runs together
 // ("Plate 1" + "2 MB" -> "Plate 12 MB"), which is why the button now carries an explicit aria-label
@@ -33,21 +33,13 @@ const plateButtons = (page: Page) => page.getByRole("button", { name: /^Plate \d
 /** Upload the oversized project and wait for the plate picker to appear. */
 async function openPicker(page: Page) {
   await page.goto("/convert");
-  await page.locator('input[type="file"]').first().setInputFiles({
-    name: "big-project.3mf",
-    mimeType: "model/3mf",
-    buffer: fixture(),
-  });
+  await page.locator('input[type="file"]').first().setInputFiles(OVERSIZED_FIXTURE);
   await expect(page.getByRole("heading", { name: /convert them one at a time/i })).toBeVisible();
 }
 
 test("an oversized project offers its plates instead of just refusing", async ({ page }) => {
   await page.goto("/convert");
-  await page.locator('input[type="file"]').first().setInputFiles({
-    name: "big-project.3mf",
-    mimeType: "model/3mf",
-    buffer: fixture(),
-  });
+  await page.locator('input[type="file"]').first().setInputFiles(OVERSIZED_FIXTURE);
 
   // The refusal has to state the real expanded size, not the cap — "over the limit" without a number
   // reads as a bug in the site rather than a fact about the file.

@@ -20,7 +20,7 @@ const MAX_ZIP_INFLATED = 800 * 1024 * 1024; // 800 MB decompressed (sum of entri
  * discarded, so a legitimate 228 MB multi-plate model just produced "Couldn't read that 3MF." The
  * numbers travel with the error now so the page can say what actually happened and what to do.
  */
-export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf";
+export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb";
 
 export class ThreeMFError extends Error {
   constructor(
@@ -104,9 +104,17 @@ export function readThreeMF(buf: Uint8Array): Record<string, Uint8Array> {
  * inflate; the inflated-size caps hold for those whatever the zip headers claim.
  */
 export function boundedUnzipOrThrow(buf: Uint8Array, keep?: (name: string) => boolean): Record<string, Uint8Array> {
-  const { out, inflated, overflow, entryOverflow } = boundedUnzip(buf, MAX_ZIP_INFLATED, (name) => (TEXT_ENTRY.test(name) ? MAX_TEXT_ENTRY : Infinity), keep);
+  // Every entry is capped at MAX_TEXT_ENTRY (512 MB), not only the text ones a string must hold: a binary
+  // entry had no cap but the 800 MB total (the largest real one measured is 118 MB). The ratio guard
+  // refuses a bomb at 50 MB of work instead of 800 (2026-12 review; real entries are at most 12.1×).
+  const { out, inflated, overflow, entryOverflow, ratioOverflow, declared } = boundedUnzip(buf, MAX_ZIP_INFLATED, () => MAX_TEXT_ENTRY, keep, ZIP_BOMB_RATIO);
+  if (ratioOverflow) {
+    throw new ThreeMFError("looks_like_zip_bomb", Math.round(ratioOverflow.size / MB), Math.round(ratioOverflow.compressed / MB));
+  }
   if (overflow) {
-    throw new ThreeMFError("expands_too_large", Math.round(inflated / MB), Math.round(MAX_ZIP_INFLATED / MB));
+    // Inflation stops just past the cap, so `inflated` reads as the cap itself ("800 MB, over the 800 MB
+    // limit"). The page names the file's real size: the headers' total when it is larger. Message only.
+    throw new ThreeMFError("expands_too_large", Math.round(Math.max(inflated, declared) / MB), Math.round(MAX_ZIP_INFLATED / MB));
   }
   if (entryOverflow) {
     throw new ThreeMFError("expands_too_large", Math.round(entryOverflow.size / MB), Math.round(MAX_TEXT_ENTRY / MB));
@@ -137,7 +145,7 @@ const tooManyColours = (n: number) => new Error(`This .3mf declares ${n} filamen
 // first (O(N²) a round) and leave the expensive mix test for the last few. Real palettes rarely
 // exceed it, so their result is unchanged.
 const EXHAUSTIVE_DROP_MAX = 8;
-import { boundedUnzip, remapPaintCode, dominantState, applyPrusaVolumePaint, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
+import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
 import { toPrusaProject, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
 import { insertSwapPauses, buildBandSwapPlan, singleNozzleColourChanges, type SwapInstruction } from "./swap-pauses";

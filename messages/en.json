@@ -396,6 +396,7 @@
     "blendTip": "<lead>For clean blends:</lead> Full Spectrum fakes colors by stacking ultra-thin layers, so <b>translucent</b> filaments (light diffuses across layers) blend far better than opaque ones, which tend to show fine stripes — most on flat top surfaces and shallow slopes. Keep the mix layer height ≤ 0.1 mm and the effect stays invisible at arm’s length.",
     "msgTooLarge": "This file is {size} MB — over the {cap} MB limit for in-browser conversion. If it holds several plates, export just the plate you need from Orca and convert that; a single plate is usually a fraction of the size.",
     "msgExpandsTooLarge": "This file unpacks to {size} MB, over the {cap} MB limit a browser tab can handle. If it holds several plates, export just the plate you need from Orca and convert that.",
+    "msgZipBomb": "This file expands far more than any real 3D model would, so it was not opened. It looks damaged or deliberately built to overload your browser. Download it again from where you got it.",
     "platePickTitle": "This project has {count, plural, one {# plate} other {# plates}} — convert them one at a time",
     "platePickBody": "The whole file is too big for the browser at once, but each plate is small. Pick one and it converts normally; come back for the next.",
     "plateN": "Plate {index}",
