@@ -610,13 +610,16 @@ export default function ConvertPage() {
       // someone with a legitimate 228 MB multi-plate model that we "couldn't read" it sends them
       // looking for a problem with their file that isn't there.
       setMessage(
-        e instanceof ThreeMFError && e.code !== "not_3mf" // not a 3MF at all: the plain "couldn't read"
-          ? t(e.code === "too_large" ? "msgTooLarge" : "msgExpandsTooLarge", { size: e.sizeMB, cap: e.capMB })
-          : t("msgReadFail"),
+        e instanceof ThreeMFError && e.code === "looks_like_zip_bomb"
+          ? t("msgZipBomb")
+          : e instanceof ThreeMFError && e.code !== "not_3mf" // not a 3MF at all: the plain "couldn't read"
+            ? t(e.code === "too_large" ? "msgTooLarge" : "msgExpandsTooLarge", { size: e.sizeMB, cap: e.capMB })
+            : t("msgReadFail"),
       );
       // Too big as one archive doesn't mean too big per plate. Reading the layout inflates only the
       // metadata entries, so this is safe even on a file we just refused to open.
-      if (e instanceof ThreeMFError && e.code !== "not_3mf") {
+      // Not after a zip bomb: nothing more is read from a file that expands like one.
+      if (e instanceof ThreeMFError && e.code !== "not_3mf" && e.code !== "looks_like_zip_bomb") {
         try {
           // peekPlates only inflates metadata (~80 KB), and `raw` is released on return.
           const found = peekPlates(new Uint8Array(await f.arrayBuffer())).filter((pl) => pl.bytes > 0);

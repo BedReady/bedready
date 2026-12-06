@@ -396,6 +396,7 @@
     "blendTip": "<lead>Pour des mélanges nets :</lead> Full Spectrum simule les couleurs en empilant des couches ultrafines ; les filaments <b>translucides</b> (la lumière se diffuse entre les couches) se mélangent donc bien mieux que les opaques, qui tendent à laisser de fines rayures — surtout sur les surfaces supérieures planes et les pentes douces. Garde la hauteur de couche de mélange à ≤ 0,1 mm et l’effet reste invisible à bout de bras.",
     "msgTooLarge": "Ce fichier fait {size} Mo — au-delà de la limite de {cap} Mo pour la conversion dans le navigateur. S’il contient plusieurs plateaux, exporte depuis Orca uniquement celui dont tu as besoin et convertis-le ; un seul plateau ne pèse en général qu’une fraction du total.",
     "msgExpandsTooLarge": "Ce fichier se décompresse à {size} Mo, au-delà de la limite de {cap} Mo qu’un onglet de navigateur peut traiter. S’il contient plusieurs plateaux, exporte depuis Orca uniquement celui dont tu as besoin.",
+    "msgZipBomb": "Ce fichier se décompresse bien plus qu’un vrai modèle 3D, il n’a donc pas été ouvert. Il semble endommagé ou conçu exprès pour surcharger ton navigateur. Télécharge-le à nouveau depuis sa source.",
     "platePickTitle": "Ce projet compte {count, plural, one {# plateau} other {# plateaux}} — convertis-les un par un",
     "platePickBody": "Le fichier entier est trop lourd pour le navigateur d’un seul coup, mais chaque plateau est petit. Choisis-en un : il se convertit normalement, puis reviens pour le suivant.",
     "plateN": "Plateau {index}",

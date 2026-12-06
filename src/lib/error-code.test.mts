@@ -21,3 +21,9 @@ test("wiring: the converter's failure event sends errorCode, not the message", (
   assert.match(fn, /errorCode\(e\)/);
   assert.doesNotMatch(fn, /\.message/);
 });
+
+test("errorCode: the converter's typed errors report their own code", async () => {
+  const { ThreeMFError } = await import("./convert.ts");
+  assert.equal(errorCode(new ThreeMFError("looks_like_zip_bomb", 60, 0)), "looks_like_zip_bomb");
+  assert.equal(errorCode(new ThreeMFError("expands_too_large", 900, 800)), "expands_too_large");
+});

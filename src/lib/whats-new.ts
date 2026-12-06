@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-06",
     area: "converter",
+    text: "Safer file reading: a .3mf that expands far more than any real model (a damaged file or a \"zip bomb\") is now refused early with a clear message, instead of filling your browser's memory first. Every real model that converted before still converts.",
+  },
+  {
+    date: "2026-12-06",
+    area: "converter",
     text: "Privacy: the model page a file came from no longer leaves your browser unless you ask. The verified-profile lookup waits for your click, the link is removed from the address bar, and analytics and error reports carry only the page's path. The extension now hands its kept file only to the editor tab it opened itself.",
   },
   {

@@ -396,6 +396,7 @@
     "blendTip": "<lead>Für saubere Mischungen:</lead> Full Spectrum täuscht Farben durch das Stapeln hauchdünner Schichten vor. <b>Transluzente</b> Filamente (das Licht streut über die Schichten) mischen sich deshalb weit besser als opake, die feine Streifen zeigen — vor allem auf flachen Oberseiten und flachen Schrägen. Halte die Mischschichthöhe bei ≤ 0,1 mm, dann bleibt der Effekt auf Armlänge unsichtbar.",
     "msgTooLarge": "Diese Datei ist {size} MB groß — mehr als das Limit von {cap} MB für die Konvertierung im Browser. Wenn sie mehrere Platten enthält, exportiere in Orca nur die benötigte Platte und konvertiere diese; eine einzelne Platte ist meist nur ein Bruchteil so groß.",
     "msgExpandsTooLarge": "Diese Datei entpackt sich auf {size} MB und liegt damit über dem Limit von {cap} MB, das ein Browser-Tab verarbeiten kann. Wenn sie mehrere Platten enthält, exportiere in Orca nur die benötigte Platte.",
+    "msgZipBomb": "Diese Datei entpackt sich viel stärker, als ein echtes 3D-Modell es je täte, deshalb wurde sie nicht geöffnet. Sie scheint beschädigt oder absichtlich so gebaut, dass sie deinen Browser überlastet. Lade sie dort, wo du sie her hast, erneut herunter.",
     "platePickTitle": "Dieses Projekt hat {count, plural, one {# Platte} other {# Platten}} — konvertiere sie einzeln",
     "platePickBody": "Die ganze Datei ist auf einmal zu groß für den Browser, aber jede Platte ist klein. Wähle eine aus, sie wird normal konvertiert; komm dann für die nächste zurück.",
     "plateN": "Platte {index}",

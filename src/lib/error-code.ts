@@ -12,6 +12,9 @@ const RULES: [RegExp, string][] = [
 
 export function errorCode(e: unknown): string {
   if (!(e instanceof Error)) return "unknown";
+  // The converter's own typed errors carry a fixed code already (ThreeMFError: too_large, looks_like_zip_bomb…).
+  const own = (e as { code?: unknown }).code;
+  if (typeof own === "string" && /^[a-z_]{2,30}$/.test(own)) return own;
   if (e.name === "SyntaxError") return "bad_json";
   for (const [re, code] of RULES) if (re.test(e.message)) return code;
   return /^[A-Za-z]{1,30}$/.test(e.name) ? e.name.toLowerCase() : "error";
