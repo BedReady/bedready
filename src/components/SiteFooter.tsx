@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import Link from "@/components/SiteLink";
 import FeedbackLink from "@/components/FeedbackLink";
 import { SOURCE_REPO_URL, REDDIT_URL, SPONSOR_URL, KHAYT_URL } from "@/lib/links";
+import { REFERRAL_REL, referralUrl } from "@/lib/referrals";
 
 /**
  * The footer, shared by both shells.
@@ -34,6 +35,7 @@ import { SOURCE_REPO_URL, REDDIT_URL, SPONSOR_URL, KHAYT_URL } from "@/lib/links
  */
 export default function SiteFooter() {
   const t = useTranslations("footer");
+  const r = useTranslations("referral");
   return (
     <footer className="border-t border-line bg-surface-2">
       <div className="page-read py-10 text-sm text-fg-subtle">
@@ -107,6 +109,15 @@ export default function SiteFooter() {
               </li>
               <li><a href={KHAYT_URL} target="_blank" rel="noopener noreferrer" className="block py-1 hover:text-fg">{t("khayt")}</a></li>
               <li><a href={SPONSOR_URL} target="_blank" rel="noopener noreferrer" className="block py-1 hover:text-fg">{t("sponsor")}</a></li>
+              {/* Turki's referral links (Dec 2026): each labelled where it is, in the page's language. */}
+              {([["snowpod", r("footerSnowpod")], ["revopoint", r("footerRevopoint")]] as const).map(([id, name]) => (
+                <li key={id} className="py-1">
+                  <a href={referralUrl(id)} target="_blank" rel={REFERRAL_REL} className="hover:text-fg">
+                    {name}<span aria-hidden="true"> ↗</span>
+                  </a>{" "}
+                  <span className="text-xs text-fg-subtle">{r("footerLabel")}</span>
+                </li>
+              ))}
             </ul>
           </div>
         </div>

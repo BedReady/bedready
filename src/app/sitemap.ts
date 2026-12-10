@@ -86,7 +86,7 @@ function entries(path: string, priority: number, changeFrequency: "weekly" | "mo
 }
 
 /** Translated tool pages below a top-level converter route (see `nested` below). */
-const NESTED_TOOL_ROUTES = ["image/lithophane"] as const;
+const NESTED_TOOL_ROUTES = ["image/lithophane", "changes/referrals"] as const;
 
 const englishOnly = new Set<string>(ENGLISH_ONLY_ROUTES);
 

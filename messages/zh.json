@@ -1794,5 +1794,25 @@
       "extension": "扩展"
     },
     "note": "条目以英文撰写。2026 年 11 月之前的更改见 GitHub 上的项目历史。"
+  },
+  "referral": {
+    "label": "推荐链接",
+    "labelPlural": "推荐链接",
+    "footerSnowpod": "Snowpod：真正的金属 3D 打印",
+    "footerRevopoint": "Revopoint",
+    "footerLabel": "（推荐链接）",
+    "snowpodTitle": "Snowpod：在家或桌面上进行真正的金属 3D 打印",
+    "revopointTitle": "Revopoint：3D 扫描仪",
+    "cta": "查看众筹页面",
+    "ctaRevopoint": "查看 Revopoint",
+    "disclosure": "这是一个推荐链接；如果你支持该项目，我们可能会获得奖励。",
+    "disclosureBoth": "这些是推荐链接；如果你通过它们支持或购买，我们可能会获得奖励。",
+    "disclosureBuy": "这是一个推荐链接；如果你通过它购买，我们可能会获得奖励。",
+    "postTitle": "推荐链接：Snowpod 和 Revopoint",
+    "postIntro": "我们分享的两个链接。两者都是推荐链接，并已如此标注。",
+    "snowpodBody": "Snowpod 是一个真正的金属 3D 打印众筹项目。详情请见众筹页面。",
+    "revopointBody": "Revopoint 生产 3D 扫描仪。详情请见其页面。",
+    "newsLabel": "新闻",
+    "metaDescription": "指向 Snowpod（真正的金属 3D 打印）和 Revopoint（3D 扫描仪）的推荐链接。"
   }
 }

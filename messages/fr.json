@@ -1794,5 +1794,25 @@
       "extension": "Extension"
     },
     "note": "Les entrées sont rédigées en anglais. Les changements antérieurs à novembre 2026 figurent dans l’historique du projet sur GitHub."
+  },
+  "referral": {
+    "label": "Lien de recommandation",
+    "labelPlural": "Liens de recommandation",
+    "footerSnowpod": "Snowpod : impression 3D en vrai métal",
+    "footerRevopoint": "Revopoint",
+    "footerLabel": "(lien de recommandation)",
+    "snowpodTitle": "Snowpod : impression 3D en vrai métal, chez toi ou sur ton bureau",
+    "revopointTitle": "Revopoint : scanners 3D",
+    "cta": "Voir la campagne",
+    "ctaRevopoint": "Voir Revopoint",
+    "disclosure": "Ceci est un lien de recommandation ; nous pouvons recevoir une récompense si tu soutiens la campagne.",
+    "disclosureBoth": "Ce sont des liens de recommandation ; nous pouvons recevoir une récompense si tu soutiens ou achètes par leur biais.",
+    "disclosureBuy": "Ceci est un lien de recommandation ; nous pouvons recevoir une récompense si tu achètes par ce lien.",
+    "postTitle": "Liens de recommandation : Snowpod et Revopoint",
+    "postIntro": "Deux liens que nous partageons. Ce sont tous deux des liens de recommandation, signalés comme tels.",
+    "snowpodBody": "Snowpod est une campagne d’impression 3D en vrai métal. Les détails sont sur la page de la campagne.",
+    "revopointBody": "Revopoint fabrique des scanners 3D. Les détails sont sur sa page.",
+    "newsLabel": "Actualités",
+    "metaDescription": "Liens de recommandation vers Snowpod (impression 3D en vrai métal) et Revopoint (scanners 3D)."
   }
 }

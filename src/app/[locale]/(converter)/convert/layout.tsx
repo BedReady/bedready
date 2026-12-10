@@ -23,7 +23,7 @@ export async function generateMetadata({
 export default async function ConvertLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
-    <RouteMessages namespaces={["convert", "egress"]} locale={locale}>
+    <RouteMessages namespaces={["convert", "egress", "referral"]} locale={locale}>
       <EgressRecorder />
       {children}
     </RouteMessages>
