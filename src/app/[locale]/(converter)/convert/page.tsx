@@ -82,6 +82,7 @@ import VerifiedForYourPrinter from "@/components/VerifiedForYourPrinter";
 import ConvertCapture from "@/components/ConvertCapture";
 import ExtensionDoneCard from "@/components/ExtensionDoneCard";
 import OpenInSlicer from "@/components/OpenInSlicer";
+import ReferralLinksCard from "@/components/ReferralLinksCard";
 import LoadSheetButton from "@/components/LoadSheetButton";
 import SendToKhaytButton from "@/components/SendToKhaytButton";
 import MyFilaments from "@/components/MyFilaments";
@@ -1583,6 +1584,9 @@ export default function ConvertPage() {
               })}
             </p>
           </div>
+
+          {/* Turki's referral links (Figma 58:321), labelled as such; idle page only, never mid-conversion. */}
+          <ReferralLinksCard className="measure-full mt-12" />
         </>
       )}
 

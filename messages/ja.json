@@ -1794,5 +1794,25 @@
       "extension": "拡張機能"
     },
     "note": "各項目は英語で書かれています。2026年11月より前の変更は GitHub のプロジェクト履歴にあります。"
+  },
+  "referral": {
+    "label": "紹介リンク",
+    "labelPlural": "紹介リンク",
+    "footerSnowpod": "Snowpod：本物の金属 3D プリント",
+    "footerRevopoint": "Revopoint",
+    "footerLabel": "（紹介リンク）",
+    "snowpodTitle": "Snowpod：自宅やデスクで本物の金属 3D プリント",
+    "revopointTitle": "Revopoint：3D スキャナー",
+    "cta": "キャンペーンを見る",
+    "ctaRevopoint": "Revopoint を見る",
+    "disclosure": "これは紹介リンクです。支援いただくと、私たちが特典を受け取る場合があります。",
+    "disclosureBoth": "これらは紹介リンクです。これらを通じて支援・購入いただくと、私たちが特典を受け取る場合があります。",
+    "disclosureBuy": "これは紹介リンクです。このリンクから購入いただくと、私たちが特典を受け取る場合があります。",
+    "postTitle": "紹介リンク：Snowpod と Revopoint",
+    "postIntro": "私たちが紹介している 2 つのリンクです。どちらも紹介リンクで、その旨を表示しています。",
+    "snowpodBody": "Snowpod は本物の金属 3D プリントのキャンペーンです。詳細はキャンペーンページをご覧ください。",
+    "revopointBody": "Revopoint は 3D スキャナーのメーカーです。詳細はそのページをご覧ください。",
+    "newsLabel": "ニュース",
+    "metaDescription": "Snowpod（本物の金属 3D プリント）と Revopoint（3D スキャナー）への紹介リンク。"
   }
 }

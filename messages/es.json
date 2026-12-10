@@ -1794,5 +1794,25 @@
       "extension": "Extensión"
     },
     "note": "Las entradas están en inglés. Los cambios anteriores a noviembre de 2026 están en el historial del proyecto en GitHub."
+  },
+  "referral": {
+    "label": "Enlace de referido",
+    "labelPlural": "Enlaces de referido",
+    "footerSnowpod": "Snowpod: impresión 3D en metal real",
+    "footerRevopoint": "Revopoint",
+    "footerLabel": "(enlace de referido)",
+    "snowpodTitle": "Snowpod: impresión 3D en metal real en casa o en tu escritorio",
+    "revopointTitle": "Revopoint: escáneres 3D",
+    "cta": "Ver la campaña",
+    "ctaRevopoint": "Ver Revopoint",
+    "disclosure": "Este es un enlace de referido; podemos recibir una recompensa si apoyas la campaña.",
+    "disclosureBoth": "Son enlaces de referido; podemos recibir una recompensa si apoyas o compras a través de ellos.",
+    "disclosureBuy": "Este es un enlace de referido; podemos recibir una recompensa si compras a través de él.",
+    "postTitle": "Enlaces de referido: Snowpod y Revopoint",
+    "postIntro": "Dos enlaces que compartimos. Ambos son enlaces de referido y están marcados como tales.",
+    "snowpodBody": "Snowpod es una campaña de impresión 3D en metal real. Los detalles están en la página de la campaña.",
+    "revopointBody": "Revopoint fabrica escáneres 3D. Los detalles están en su página.",
+    "newsLabel": "Novedades",
+    "metaDescription": "Enlaces de referido a Snowpod (impresión 3D en metal real) y Revopoint (escáneres 3D)."
   }
 }

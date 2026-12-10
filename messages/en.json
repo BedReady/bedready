@@ -1794,5 +1794,25 @@
       "extension": "Extension"
     },
     "note": "Entries are written in English. Changes before November 2026 are in the project’s history on GitHub."
+  },
+  "referral": {
+    "label": "Referral link",
+    "labelPlural": "Referral links",
+    "footerSnowpod": "Snowpod: real metal 3D printing",
+    "footerRevopoint": "Revopoint",
+    "footerLabel": "(referral link)",
+    "snowpodTitle": "Snowpod: real metal 3D printing at home or on your desk",
+    "revopointTitle": "Revopoint: 3D scanners",
+    "cta": "See the campaign",
+    "ctaRevopoint": "See Revopoint",
+    "disclosure": "This is a referral link; we may earn a reward if you back it.",
+    "disclosureBoth": "These are referral links; we may earn a reward if you back or buy through them.",
+    "disclosureBuy": "This is a referral link; we may earn a reward if you buy through it.",
+    "postTitle": "Referral links: Snowpod and Revopoint",
+    "postIntro": "Two links we share. Both are referral links, labelled as such.",
+    "snowpodBody": "Snowpod is a campaign for real metal 3D printing. The details are on the campaign page.",
+    "revopointBody": "Revopoint makes 3D scanners. The details are on its page.",
+    "newsLabel": "News",
+    "metaDescription": "Referral links to Snowpod (real metal 3D printing) and Revopoint (3D scanners)."
   }
 }

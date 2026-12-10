@@ -4,6 +4,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { alternates } from "@/lib/seo";
 import { WHATS_NEW, whatsNewByDay, type WhatsNewArea } from "@/lib/whats-new";
+import Link from "@/components/SiteLink";
+import { REFERRALS_POST_PATH } from "@/lib/referrals";
 
 export async function generateMetadata({
   params,
@@ -39,6 +41,7 @@ export default function ChangesPage({ params }: { params: Promise<{ locale: stri
   const { locale } = use(params);
   setRequestLocale(locale);
   const t = useTranslations("changes");
+  const r = useTranslations("referral");
   const format = useFormatter();
   const days = whatsNewByDay(WHATS_NEW);
 
@@ -49,6 +52,12 @@ export default function ChangesPage({ params }: { params: Promise<{ locale: stri
       <div className="measure-full">
         <h1 className="max-w-[40rem] text-3xl font-semibold tracking-tight text-fg sm:text-5xl">{t("title")}</h1>
         <p className="mt-5 max-w-[40rem] text-lg text-fg-muted">{t("intro")}</p>
+        {/* News: the referral-links post, labelled as such (Turki, Dec 2026). */}
+        <p className="mt-6 text-sm text-fg-muted">
+          <span className="eyebrow me-2">{r("newsLabel")}</span>
+          <Link href={REFERRALS_POST_PATH} className="text-violet-300 hover:underline">{r("postTitle")}</Link>{" "}
+          <span className="text-xs text-fg-subtle">{r("footerLabel")}</span>
+        </p>
       </div>
 
       <div className="measure-full mt-12">
