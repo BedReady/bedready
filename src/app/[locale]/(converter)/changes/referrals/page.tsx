@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { alternates } from "@/lib/seo";
 import { REFERRAL_REL, REFERRALS_POST_PATH, referralUrl } from "@/lib/referrals";
 
-// The referral-links post (Turki, Dec 10 2026): Snowpod and Revopoint, each with the disclosure under
+// The referral-links post (Turki, Dec 10 2026): Snowpod, Revopoint and Axiloop (Dec 11), each with the disclosure under
 // it. Nothing is claimed beyond the names: the campaign pages block automated fetches, so no spec,
 // price or date was verified (lib/referrals.ts).
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -21,6 +21,7 @@ export default function ReferralsPost({ params }: { params: Promise<{ locale: st
   const items = [
     { id: "snowpod", name: "Snowpod", body: t("snowpodBody"), cta: t("cta"), disclosure: t("disclosure") },
     { id: "revopoint", name: "Revopoint", body: t("revopointBody"), cta: t("ctaRevopoint"), disclosure: t("disclosureBuy") },
+    { id: "axiloop", name: "Axiloop", body: t("axiloopBody"), cta: t("ctaAxiloop"), disclosure: t("disclosureAny") },
   ] as const;
   return (
     <main className="page-read py-12">
