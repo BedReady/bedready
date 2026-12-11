@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-11",
     area: "converter",
+    text: "Each slide of the referral banner on the converter page now says what the product is, in one line from the maker's own page, with a link to see it on Kickstarter. Every slide is still marked as a referral link.",
+  },
+  {
+    date: "2026-12-11",
+    area: "converter",
     text: "For a while, a banner at the top of the converter page rotates through three referral links (Snowpod, Revopoint MIRACO 2 and the new one, Axiloop MC8), each marked as a referral link. It pauses on hover, on focus or with its pause button, and stays still if your system asks for reduced motion. Axiloop is also in the footer and the referral-links post.",
   },
   {

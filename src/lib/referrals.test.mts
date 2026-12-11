@@ -33,7 +33,7 @@ test("every placement opens in a new tab with REFERRAL_REL and shows a referral 
 test("the label and disclosure exist in every language; Arabic uses «رابط إحالة»", () => {
   for (const l of LOCALES) {
     const m = JSON.parse(read(`../../messages/${l}.json`)).referral;
-    for (const k of ["label", "labelPlural", "footerLabel", "disclosure", "disclosureBuy", "disclosureAny", "footerAxiloop", "ctaAxiloop", "axiloopBody", "carousel", "slide", "slideOf", "pause", "play", "goTo"]) assert.ok(m?.[k], `${l}.referral.${k}`);
+    for (const k of ["label", "labelPlural", "footerLabel", "disclosure", "disclosureBuy", "disclosureAny", "footerAxiloop", "ctaAxiloop", "axiloopBody", "carousel", "slide", "slideOf", "pause", "play", "goTo", "descSnowpod", "descRevopoint", "descAxiloop", "bannerCta"]) assert.ok(m?.[k], `${l}.referral.${k}`);
   }
   assert.equal(JSON.parse(read("../../messages/ar.json")).referral.label, "رابط إحالة");
 });
@@ -73,4 +73,20 @@ test("banner images: self-hosted webp files that exist, with width, height and t
   assert.equal(imgs.length, 3);
   for (const [, path] of imgs) assert.ok(readFileSync(new URL(`../../public${path}`, import.meta.url)).length > 500, path);
   assert.match(src, /<img src=\{IMAGES\[r\.id\]\.src\} width=\{IMAGES\[r\.id\]\.width\} height=\{IMAGES\[r\.id\]\.height\} alt=\{NAMES\[r\.id\]\}/);
+});
+
+test("every banner slide carries the maker's one-line description and the Kickstarter call to action, exactly", () => {
+  const src = read("../components/ReferralBanner.tsx");
+  assert.match(src, /t\(DESC_KEY\[r\.id\]\)/);
+  assert.match(src, /t\("bannerCta"\)/);
+  const en = JSON.parse(read("../../messages/en.json")).referral;
+  assert.equal(en.descSnowpod, "Metal 3D printing on your desktop — prints real stainless-steel parts.");
+  assert.equal(en.descAxiloop, "Multi-color 3D printer with 8 independent tool heads.");
+  assert.equal(en.descRevopoint, "Standalone 3D scanner — scan without a computer.");
+  assert.equal(en.bannerCta, "See it on Kickstarter");
+  for (const l of LOCALES) {
+    const m = JSON.parse(read(`../../messages/${l}.json`)).referral;
+    assert.match(m.bannerCta, /Kickstarter/, l);
+    for (const k of ["descSnowpod", "descRevopoint", "descAxiloop"]) assert.doesNotMatch(m[k], /[$€£¥%]|20\d\d|off|rabatt|descuento|réduction/i, `${l}.${k}: no prices, discounts or dates`);
+  }
 });

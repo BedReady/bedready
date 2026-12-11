@@ -1820,6 +1820,10 @@
     "slideOf": "Diapositive {n} sur {total}",
     "pause": "Mettre en pause la bannière défilante",
     "play": "Relancer la bannière défilante",
-    "goTo": "Aller à la diapositive {n} : {name}"
+    "goTo": "Aller à la diapositive {n} : {name}",
+    "descSnowpod": "L’impression 3D métal sur ton bureau : imprime de vraies pièces en acier inoxydable.",
+    "descAxiloop": "Imprimante 3D multicolore à 8 têtes d’outil indépendantes.",
+    "descRevopoint": "Scanner 3D autonome : scanne sans ordinateur.",
+    "bannerCta": "Voir sur Kickstarter"
   }
 }

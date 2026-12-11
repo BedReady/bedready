@@ -1820,6 +1820,10 @@
     "slideOf": "Slide {n} of {total}",
     "pause": "Pause the rotating banner",
     "play": "Play the rotating banner",
-    "goTo": "Go to slide {n}: {name}"
+    "goTo": "Go to slide {n}: {name}",
+    "descSnowpod": "Metal 3D printing on your desktop — prints real stainless-steel parts.",
+    "descAxiloop": "Multi-color 3D printer with 8 independent tool heads.",
+    "descRevopoint": "Standalone 3D scanner — scan without a computer.",
+    "bannerCta": "See it on Kickstarter"
   }
 }

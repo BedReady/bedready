@@ -1820,6 +1820,10 @@
     "slideOf": "スライド {n}/{total}",
     "pause": "切り替わるバナーを一時停止",
     "play": "切り替わるバナーを再生",
-    "goTo": "スライド {n} へ：{name}"
+    "goTo": "スライド {n} へ：{name}",
+    "descSnowpod": "デスクトップで金属 3D プリント——本物のステンレス鋼パーツを造形。",
+    "descAxiloop": "8 つの独立ツールヘッドを備えたマルチカラー 3D プリンター。",
+    "descRevopoint": "スタンドアロン 3D スキャナー——パソコンなしでスキャン。",
+    "bannerCta": "Kickstarter で見る"
   }
 }
