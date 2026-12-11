@@ -110,7 +110,7 @@ export default function SiteFooter() {
               <li><a href={KHAYT_URL} target="_blank" rel="noopener noreferrer" className="block py-1 hover:text-fg">{t("khayt")}</a></li>
               <li><a href={SPONSOR_URL} target="_blank" rel="noopener noreferrer" className="block py-1 hover:text-fg">{t("sponsor")}</a></li>
               {/* Turki's referral links (Dec 2026): each labelled where it is, in the page's language. */}
-              {([["snowpod", r("footerSnowpod")], ["revopoint", r("footerRevopoint")]] as const).map(([id, name]) => (
+              {([["snowpod", r("footerSnowpod")], ["revopoint", r("footerRevopoint")], ["axiloop", r("footerAxiloop")]] as const).map(([id, name]) => (
                 <li key={id} className="py-1">
                   <a href={referralUrl(id)} target="_blank" rel={REFERRAL_REL} className="hover:text-fg">
                     {name}<span aria-hidden="true"> ↗</span>
