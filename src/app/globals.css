@@ -761,6 +761,8 @@ h1 {
 @media (min-width: 640px) { .ref-banner-link { gap: 1.25rem; padding-inline: 0 1.5rem; } }
 .ref-banner-link:focus-visible { outline: 2px solid var(--brand-1); outline-offset: -2px; }
 .ref-banner-text { display: flex; flex-direction: column; gap: 0.1875rem; padding-block: 0.5rem; min-width: 0; flex: 1; }
+.ref-banner-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.5rem; }
+.ref-banner-tag { font-size: 0.6875rem; font-weight: 600; line-height: 1rem; padding: 0 0.4375rem; border: 1px solid var(--border); border-radius: 999px; color: var(--fg-muted); white-space: nowrap; }
 .ref-banner-label { font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-subtle); }
 .ref-banner-name { align-self: flex-start; font-size: 1.125rem; font-weight: 700; font-stretch: 125%; line-height: 1.15; }
 @media (min-width: 640px) { .ref-banner-name { font-size: 1.625rem; } }

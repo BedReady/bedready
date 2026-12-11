@@ -126,7 +126,12 @@ export default function ReferralBanner() {
                 <img src={IMAGES[r.id].src} width={IMAGES[r.id].width} height={IMAGES[r.id].height} alt={NAMES[r.id]} decoding="async" />
               </span>
               <span className="ref-banner-text">
-                <span className="ref-banner-label">{t("label")}</span>
+                {/* Turki, Dec 11: a text tag, not Kickstarter's logo (its brand terms need written permission for
+                    third-party use), in the site's own colours and font, never Kickstarter green. */}
+                <span className="ref-banner-tags">
+                  <span className="ref-banner-tag">{t("kickstarterTag")}</span>
+                  <span className="ref-banner-label">{t("label")}</span>
+                </span>
                 <span className="ref-banner-name" dir="ltr">{NAMES[r.id]}</span>
                 <span className="ref-banner-desc">{t(DESC_KEY[r.id])}</span>
                 <span className="ref-banner-cta ref-banner-cta-inline">{t("bannerCta")}<span aria-hidden="true"> {arrow}</span></span>
