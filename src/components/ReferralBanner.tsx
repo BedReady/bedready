@@ -15,7 +15,7 @@
 //   only drives the dots, the timer and the "Slide n of 3" status.
 // - Fixed heights (.ref-banner in globals.css), so the hero below never moves.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { REFERRAL_REL, REFERRALS, type ReferralId } from "@/lib/referrals";
 
 const ROTATE_MS = 6000;
@@ -23,14 +23,16 @@ const ROTATE_MS = 6000;
 const NAMES: Record<ReferralId, string> = { snowpod: "Snowpod", revopoint: "Revopoint MIRACO 2", axiloop: "Axiloop MC8" };
 // Sources: ~/Khayt-referral-assets/MANIFEST.md, "Dev Hub picks". Sizes are the files' own.
 const IMAGES: Record<ReferralId, { src: string; width: number; height: number }> = {
-  snowpod: { src: "/referrals/snowpod.webp", width: 175, height: 240 },
-  revopoint: { src: "/referrals/revopoint.webp", width: 320, height: 274 },
-  axiloop: { src: "/referrals/axiloop.webp", width: 320, height: 267 },
+  snowpod: { src: "/referrals/snowpod.webp", width: 234, height: 320 },
+  revopoint: { src: "/referrals/revopoint.webp", width: 448, height: 384 },
+  axiloop: { src: "/referrals/axiloop.webp", width: 448, height: 373 },
 };
-const CTA_KEY = { snowpod: "cta", revopoint: "ctaRevopoint", axiloop: "ctaAxiloop" } as const;
+// One line per product from the maker's own page (Turki, Dec 11: "no one will click just for the name").
+const DESC_KEY = { snowpod: "descSnowpod", revopoint: "descRevopoint", axiloop: "descAxiloop" } as const;
 
 export default function ReferralBanner() {
   const t = useTranslations("referral");
+  const arrow = useLocale() === "ar" ? "←" : "→";
   const track = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
   // null until mounted: the server can't know the motion preference, so nothing rotates before then.
@@ -126,9 +128,10 @@ export default function ReferralBanner() {
               <span className="ref-banner-text">
                 <span className="ref-banner-label">{t("label")}</span>
                 <span className="ref-banner-name" dir="ltr">{NAMES[r.id]}</span>
-                <span className="ref-banner-cta ref-banner-cta-inline">{t(CTA_KEY[r.id])}<span aria-hidden="true"> ↗</span></span>
+                <span className="ref-banner-desc">{t(DESC_KEY[r.id])}</span>
+                <span className="ref-banner-cta ref-banner-cta-inline">{t("bannerCta")}<span aria-hidden="true"> {arrow}</span></span>
               </span>
-              <span className="ref-banner-cta ref-banner-cta-btn btn-secondary btn-sm">{t(CTA_KEY[r.id])}<span aria-hidden="true"> ↗</span></span>
+              <span className="ref-banner-cta ref-banner-cta-btn btn-secondary btn-sm">{t("bannerCta")}<span aria-hidden="true"> {arrow}</span></span>
             </a>
           </div>
         ))}

@@ -1820,6 +1820,10 @@
     "slideOf": "Diapositiva {n} de {total}",
     "pause": "Pausar el banner rotativo",
     "play": "Reproducir el banner rotativo",
-    "goTo": "Ir a la diapositiva {n}: {name}"
+    "goTo": "Ir a la diapositiva {n}: {name}",
+    "descSnowpod": "Impresión 3D en metal en tu escritorio: imprime piezas reales de acero inoxidable.",
+    "descAxiloop": "Impresora 3D multicolor con 8 cabezales independientes.",
+    "descRevopoint": "Escáner 3D autónomo: escanea sin ordenador.",
+    "bannerCta": "Verlo en Kickstarter"
   }
 }

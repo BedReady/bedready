@@ -1820,6 +1820,10 @@
     "slideOf": "Folie {n} von {total}",
     "pause": "Wechselndes Banner anhalten",
     "play": "Wechselndes Banner abspielen",
-    "goTo": "Zu Folie {n}: {name}"
+    "goTo": "Zu Folie {n}: {name}",
+    "descSnowpod": "Metall-3D-Druck auf dem Schreibtisch – druckt echte Teile aus Edelstahl.",
+    "descAxiloop": "Mehrfarbiger 3D-Drucker mit 8 unabhängigen Werkzeugköpfen.",
+    "descRevopoint": "Eigenständiger 3D-Scanner – scannt ohne Computer.",
+    "bannerCta": "Auf Kickstarter ansehen"
   }
 }

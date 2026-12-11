@@ -735,14 +735,14 @@ h1 {
 }
 
 /* ── TEMPORARY referral banner (components/ReferralBanner.tsx; Figma 66:18) ─────────────────────────
-   Fixed heights so the hero never moves: a 112px slide on phones, 96px from `sm`, plus a 32px control
-   row. The images are the makers' own, self-hosted (public/referrals/). Delete this block with the
+   Fixed heights so the hero never moves: a 160px slide on phones, 144px from `sm`, plus a 32px control
+   row (name, a description line that may wrap to 3 lines on a phone, and the call to action). The images are the makers' own, self-hosted (public/referrals/). Delete this block with the
    banner. */
-.ref-banner { position: relative; height: 9rem; }
-@media (min-width: 640px) { .ref-banner { height: 8rem; } }
+.ref-banner { position: relative; height: 12rem; }
+@media (min-width: 640px) { .ref-banner { height: 11rem; } }
 .ref-banner-track {
   display: flex;
-  height: 7rem;
+  height: 10rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
@@ -751,7 +751,7 @@ h1 {
   touch-action: manipulation;
 }
 .ref-banner-track::-webkit-scrollbar { display: none; }
-@media (min-width: 640px) { .ref-banner-track { height: 6rem; } }
+@media (min-width: 640px) { .ref-banner-track { height: 9rem; } }
 @media (prefers-reduced-motion: no-preference) { .ref-banner-track { scroll-behavior: smooth; } }
 .ref-banner-slide { flex: 0 0 100%; scroll-snap-align: center; }
 .ref-banner-link {
@@ -760,10 +760,12 @@ h1 {
 }
 @media (min-width: 640px) { .ref-banner-link { gap: 1.25rem; padding-inline: 0 1.5rem; } }
 .ref-banner-link:focus-visible { outline: 2px solid var(--brand-1); outline-offset: -2px; }
-.ref-banner-text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; flex: 1; }
+.ref-banner-text { display: flex; flex-direction: column; gap: 0.1875rem; padding-block: 0.5rem; min-width: 0; flex: 1; }
 .ref-banner-label { font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-subtle); }
-.ref-banner-name { align-self: flex-start; font-size: 1.375rem; font-weight: 700; font-stretch: 125%; line-height: 1.15; }
-@media (min-width: 640px) { .ref-banner-name { font-size: 1.875rem; } }
+.ref-banner-name { align-self: flex-start; font-size: 1.125rem; font-weight: 700; font-stretch: 125%; line-height: 1.15; }
+@media (min-width: 640px) { .ref-banner-name { font-size: 1.625rem; } }
+.ref-banner-desc { font-size: 0.8125rem; line-height: 1.35; color: var(--fg-muted); }
+@media (min-width: 640px) { .ref-banner-desc { font-size: 0.9375rem; } }
 .ref-banner-cta-inline { font-size: 0.8125rem; font-weight: 600; }
 .ref-banner-cta-btn { display: none; flex-shrink: 0; }
 @media (min-width: 640px) { .ref-banner-cta-inline { display: none; } .ref-banner-cta-btn { display: inline-block; } }
@@ -771,8 +773,8 @@ h1 {
 
 /* The maker's product image, flush with the slide's start edge. Snowpod's studio shot is portrait, so it
    sits whole on its own backdrop grey; the others fill the slot. */
-.ref-banner-img { flex-shrink: 0; align-self: stretch; width: 6rem; overflow: hidden; background: #000; }
-@media (min-width: 640px) { .ref-banner-img { width: 8.5rem; } }
+.ref-banner-img { flex-shrink: 0; align-self: stretch; width: 7rem; overflow: hidden; background: #000; }
+@media (min-width: 640px) { .ref-banner-img { width: 12rem; } }
 .ref-banner-img img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .ref-banner-img-snowpod { background: rgb(210 210 210); }
 .ref-banner-img-snowpod img { object-fit: contain; }
@@ -794,3 +796,10 @@ h1 {
 .ref-banner-dot[aria-current="true"] { width: 32px; }
 .ref-banner-dot[aria-current="true"]::before { width: 20px; background: var(--accent); border-color: var(--accent); }
 .ref-banner-pause:focus-visible, .ref-banner-dot:focus-visible { outline: 2px solid var(--brand-1); outline-offset: 1px; border-radius: 6px; }
+/* The narrowest phones (under 360px): a slimmer image and a taller slide, so the longest description
+   (French, three or four lines) still fits whole, never truncated. */
+@media (max-width: 359px) {
+  .ref-banner { height: 13.5rem; }
+  .ref-banner-track { height: 11.5rem; }
+  .ref-banner-img { width: 5rem; }
+}
