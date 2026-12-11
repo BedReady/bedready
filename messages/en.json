@@ -1824,6 +1824,7 @@
     "descSnowpod": "Metal 3D printing on your desktop — prints real stainless-steel parts.",
     "descAxiloop": "Multi-color 3D printer with 8 independent tool heads.",
     "descRevopoint": "Standalone 3D scanner — scan without a computer.",
-    "bannerCta": "See it on Kickstarter"
+    "bannerCta": "See it on Kickstarter",
+    "kickstarterTag": "Kickstarter project"
   }
 }
