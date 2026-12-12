@@ -199,7 +199,7 @@
     "batchNoFiles": "Nenhum arquivo .3mf encontrado — o modo em lote converte arquivos .3mf para a U1.",
     "batchNoneConverted": "Não foi possível converter nenhum desses arquivos. Talvez não sejam projetos .3mf multicoloridos.",
     "batchDone": "Pronto — {count, plural, one {# arquivo convertido} other {# arquivos convertidos}}. ZIP baixado.",
-    "batchDonePartial": "Pronto — {done} convertidos, {failed} ignorados ({names}). ZIP baixado.",
+    "batchDonePartial": "Pronto — {done, plural, one {# convertido} other {# convertidos}}, {failed, plural, one {# ignorado} other {# ignorados}} ({names}). ZIP baixado.",
     "batchNote": "Roda inteiramente no seu navegador — nada é enviado. Para ajustar cores por arquivo, usar o Full Spectrum ou outra impressora de destino, converta um de cada vez acima.",
     "presetsLabel": "Predefinições",
     "presetsEmpty": "Salve suas configurações de destino e de cor para reutilizar no próximo arquivo.",
@@ -280,7 +280,7 @@
     "platesFitButton": "Converter um arquivo por placa",
     "splitSub": "— cada peça com as próprias cores",
     "splitDesc": "Baixa um .zip em que cada peça é um .3mf próprio de placa única, centralizado na mesa e convertido separadamente — assim os 4 slots de cada arquivo têm só as cores daquela peça. Imprima um de cada vez, trocando o filamento entre as peças. Abra cada um no Snapmaker Orca.",
-    "oneFilePer": "Um arquivo por",
+    "splitScopeLabel": "O que cada arquivo contém",
     "plate": "Placa",
     "part": "Peça",
     "splitScopePlate": "Mantém o agrupamento por placa do arquivo — um .3mf por placa.",
@@ -295,7 +295,7 @@
     "whatChanged": "O que mudou para a sua U1",
     "diffPrinterLabel": "Perfil da impressora",
     "diffSwapped": "trocado",
-    "diffSetTo": "definido como",
+    "diffSetToPrinter": "definido como <to>{printer}</to>",
     "diffModePreserve": "suas configurações de impressão mantidas",
     "diffModeStamp": "perfil testado da U1",
     "diffTower": "Torre de purga ajustada para padrões seguros para a U1 (parede com nervuras) — evita a falha multicolorida mais comum da U1",
@@ -364,9 +364,8 @@
     "mfApply": "Carregar meus filamentos nos cabeçotes",
     "mfApplied": "{count, plural, one {# filamento carregado} other {# filamentos carregados}} nos cabeçotes.",
     "resultLookWrong": "O resultado parece errado?",
-    "sendUsFile": "envie o arquivo para nós",
+    "resultSendFix": "<send>envie o arquivo para nós</send> (envio opcional) e vamos corrigir.",
     "reportSending": "enviando…",
-    "optInFix": "(envio opcional) e vamos corrigir.",
     "tryServerInstead": "Tente converter no nosso servidor",
     "serverFallbackNote": "Alternativa opcional para arquivos que o navegador não consegue processar — envia seu arquivo e o converte no nosso servidor. Nada é armazenado.",
     "serverTooLarge": "Grande demais para o conversor no servidor (limite de envio de 4,5 MB), então este só pode ser convertido no seu navegador.",
@@ -898,16 +897,6 @@
       "notePlaceholder": "O que o comprador recebe, entrega, contato",
       "displayOnly": "O preço é apenas exibido. O BedReady nunca o cobra e não tem como saber se você foi pago."
     }
-  },
-  "notifications": {
-    "loading": "Carregando…",
-    "title": "Notificações",
-    "anonBody": "<link>Entre</link> para ver sua atividade.",
-    "someone": "Alguém",
-    "verbComment": "comentou em",
-    "verbMake": "publicou um make de",
-    "aDesign": "um design",
-    "empty": "Nada por aqui ainda. A atividade nos seus designs aparece aqui."
   },
   "social": {
     "like": {

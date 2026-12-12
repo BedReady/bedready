@@ -199,7 +199,7 @@
     "batchNoFiles": "No se encontraron archivos .3mf — el modo por lotes convierte archivos .3mf a U1.",
     "batchNoneConverted": "No se pudo convertir ninguno de esos archivos. Puede que no sean proyectos .3mf multicolor.",
     "batchDone": "Listo — {count, plural, one {# archivo convertido} other {# archivos convertidos}}. ZIP descargado.",
-    "batchDonePartial": "Listo — {done} convertidos, {failed} omitidos ({names}). ZIP descargado.",
+    "batchDonePartial": "Listo — {done, plural, one {# convertido} other {# convertidos}}, {failed, plural, one {# omitido} other {# omitidos}} ({names}). ZIP descargado.",
     "batchNote": "Se ejecuta completamente en tu navegador — nada se sube. Para ajustar el color por archivo, Full Spectrum u otra impresora de destino, convierte de uno en uno arriba.",
     "presetsLabel": "Ajustes guardados",
     "presetsEmpty": "Guarda tu impresora y ajustes de color para reutilizarlos en el próximo archivo.",
@@ -280,7 +280,7 @@
     "platesFitButton": "Convertir un archivo por placa",
     "splitSub": "— cada parte con sus propios colores",
     "splitDesc": "Descarga un .zip donde cada parte es su propio .3mf de una sola placa, centrado en la cama y convertido por separado — así las 4 ranuras de cada archivo contienen solo los colores de esa parte. Imprímelas de una en una, cambiando el filamento entre partes. Abre cada una en Snapmaker Orca.",
-    "oneFilePer": "Un archivo por",
+    "splitScopeLabel": "Qué contiene cada archivo",
     "plate": "Placa",
     "part": "Parte",
     "splitScopePlate": "Mantiene la agrupación por placas del archivo — un .3mf por placa.",
@@ -295,7 +295,7 @@
     "whatChanged": "Qué cambió para tu U1",
     "diffPrinterLabel": "Perfil de impresora",
     "diffSwapped": "cambiado de",
-    "diffSetTo": "establecido en",
+    "diffSetToPrinter": "establecido en <to>{printer}</to>",
     "diffModePreserve": "mantuvo tus ajustes de impresión",
     "diffModeStamp": "perfil U1 probado",
     "diffTower": "Torre de purga puesta en valores seguros para la U1 (pared con nervios) — evita el fallo multicolor más común de la U1",
@@ -344,9 +344,8 @@
     "subdivideDesc": "<b>Activado:</b> la U1 divide cada capa en subcapas más finas dentro de las zonas mezcladas, así las mezclas se ven más suaves — sobre todo en las superficies orientadas hacia arriba. <b>Desactivado:</b> menos cambios de filamento → impresiones más rápidas y menos desperdicio de purga, pero mezclas algo más bastas. Lo dejamos activado porque una impresión de prueba real se veía claramente mejor con él; desactívalo si te importan más el tiempo de impresión o el desperdicio de filamento.",
     "reportSentImprove": "Gracias: archivo enviado. Lo usaremos para mejorar el conversor.",
     "resultLookWrong": "¿El resultado se ve mal?",
-    "sendUsFile": "envíanos el archivo",
+    "resultSendFix": "<send>envíanos el archivo</send> (subida voluntaria) y lo arreglaremos.",
     "reportSending": "enviando…",
-    "optInFix": "(subida voluntaria) y lo arreglaremos.",
     "tryServerInstead": "Prueba a convertir en nuestro servidor",
     "serverFallbackNote": "Alternativa opcional para archivos que el navegador no puede procesar: sube tu archivo y lo convierte en nuestro servidor. No se almacena nada.",
     "serverTooLarge": "Demasiado grande para el conversor del servidor (límite de subida de 4,5 MB); este archivo solo se convierte en tu navegador.",
@@ -898,16 +897,6 @@
       "notePlaceholder": "Qué recibe el comprador, entrega, contacto",
       "displayOnly": "El precio solo se muestra. BedReady nunca lo cobra y no puede saber si te han pagado."
     }
-  },
-  "notifications": {
-    "loading": "Cargando…",
-    "title": "Notificaciones",
-    "anonBody": "<link>Inicia sesión</link> para ver tu actividad.",
-    "someone": "Alguien",
-    "verbComment": "comentó en",
-    "verbMake": "publicó un make de",
-    "aDesign": "un diseño",
-    "empty": "Nada todavía. La actividad en tus diseños aparece aquí."
   },
   "social": {
     "like": {

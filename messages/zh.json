@@ -280,7 +280,7 @@
     "platesFitButton": "按打印板各转换一个文件",
     "splitSub": "— 每个部件各含自身颜色",
     "splitDesc": "下载一个 .zip，其中每个部件都是各自的单盘 .3mf，在打印床上居中并单独转换 — 因此每个文件的 4 个槽位仅含该部件的颜色。逐个打印，在部件之间更换耗材。在 Snapmaker Orca 中分别打开。",
-    "oneFilePer": "每个文件对应",
+    "splitScopeLabel": "每个文件包含",
     "plate": "盘面",
     "part": "部件",
     "splitScopePlate": "保留文件的盘面分组 — 每个盘面一个 .3mf。",
@@ -295,7 +295,7 @@
     "whatChanged": "为你的 U1 做了哪些更改",
     "diffPrinterLabel": "打印机配置",
     "diffSwapped": "已从",
-    "diffSetTo": "已设为",
+    "diffSetToPrinter": "已设为 <to>{printer}</to>",
     "diffModePreserve": "保留了你的打印设置",
     "diffModeStamp": "经测试的 U1 配置",
     "diffTower": "擦料塔已设为 U1 安全默认值（肋壁）— 可避免 U1 最常见的多色失败",
@@ -344,9 +344,8 @@
     "subdivideDesc": "<b>开启：</b>U1 会在混色区域把每一层拆分为更薄的子层，混色因此更平滑 — 在朝上的表面尤其明显。<b>关闭：</b>换料次数更少 → 打印更快、擦料浪费更少，但混色略粗。我们默认开启，因为实际测试打印开启后明显更好看；如果你更在意打印时间或耗材浪费，可以关掉。",
     "reportSentImprove": "谢谢——文件已发送。我们会用它来改进转换器。",
     "resultLookWrong": "结果看起来不对？",
-    "sendUsFile": "把文件发给我们",
+    "resultSendFix": "<send>把文件发给我们</send>（自愿上传），我们会修复它。",
     "reportSending": "发送中…",
-    "optInFix": "（自愿上传），我们会修复它。",
     "tryServerInstead": "改用我们的服务器进行转换",
     "serverFallbackNote": "针对浏览器无法处理的文件的可选备用方案——上传你的文件并在我们的服务器上转换。不会存储任何内容。",
     "serverTooLarge": "文件超过服务器转换的上传上限（4.5 MB），因此只能在浏览器中转换。",
@@ -898,16 +897,6 @@
       "notePlaceholder": "买家会得到什么、配送、联系方式",
       "displayOnly": "价格仅作展示。BedReady 从不收取，也无法得知你是否已收到款项。"
     }
-  },
-  "notifications": {
-    "loading": "加载中…",
-    "title": "通知",
-    "anonBody": "<link>登录</link>以查看你的动态。",
-    "someone": "有人",
-    "verbComment": "评论了",
-    "verbMake": "发布了一个 make：",
-    "aDesign": "某个设计",
-    "empty": "暂时还没有内容。你设计的相关动态会显示在这里。"
   },
   "social": {
     "like": {

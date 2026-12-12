@@ -280,7 +280,7 @@
     "platesFitButton": "Eine Datei pro Platte erstellen",
     "splitSub": "— jedes Teil mit eigenen Farben",
     "splitDesc": "Lädt eine .zip herunter, in der jedes Teil eine eigene Einzelplatten-.3mf ist, auf dem Bett zentriert und einzeln umgewandelt — sodass die 4 Slots jeder Datei nur die Farben dieses Teils enthalten. Drucke sie einzeln und wechsle das Filament zwischen den Teilen. Öffne jede in Snapmaker Orca.",
-    "oneFilePer": "Eine Datei pro",
+    "splitScopeLabel": "Inhalt jeder Datei",
     "plate": "Platte",
     "part": "Teil",
     "splitScopePlate": "Behält die Plattengruppierung der Datei — eine .3mf pro Platte.",
@@ -295,7 +295,7 @@
     "whatChanged": "Was sich für deinen U1 geändert hat",
     "diffPrinterLabel": "Druckerprofil",
     "diffSwapped": "getauscht",
-    "diffSetTo": "gesetzt auf",
+    "diffSetToPrinter": "gesetzt auf <to>{printer}</to>",
     "diffModePreserve": "deine Druckeinstellungen beibehalten",
     "diffModeStamp": "getestetes U1-Profil",
     "diffTower": "Reinigungsturm auf U1-sichere Standardwerte (Rippenwand) gesetzt — verhindert den häufigsten Mehrfarb-Fehler des U1",
@@ -344,9 +344,8 @@
     "subdivideDesc": "<b>An:</b> Der U1 teilt jede Schicht in gemischten Bereichen in dünnere Unterschichten, sodass Mischungen glatter wirken — besonders auf nach oben zeigenden Flächen. <b>Aus:</b> weniger Filamentwechsel → schnellere Drucke und weniger Purge-Abfall, aber etwas gröbere Mischungen. Wir lassen es an, weil ein echter Testdruck damit sichtbar besser aussah; schalte es aus, wenn dir Druckzeit oder Filamentverbrauch wichtiger sind.",
     "reportSentImprove": "Danke – Datei gesendet. Wir nutzen sie, um den Konverter zu verbessern.",
     "resultLookWrong": "Ergebnis sieht falsch aus?",
-    "sendUsFile": "sende uns die Datei",
+    "resultSendFix": "<send>sende uns die Datei</send> (freiwilliger Upload) und wir beheben es.",
     "reportSending": "wird gesendet …",
-    "optInFix": "(freiwilliger Upload) und wir beheben es.",
     "tryServerInstead": "Stattdessen auf unserem Server konvertieren",
     "serverFallbackNote": "Optionale Ausweichlösung für Dateien, die der Browser nicht verarbeiten kann – deine Datei wird hochgeladen und auf unserem Server konvertiert. Es wird nichts gespeichert.",
     "serverTooLarge": "Zu groß für den Server-Konverter (Upload-Limit 4,5 MB) – diese Datei wird nur in deinem Browser konvertiert.",
@@ -898,16 +897,6 @@
       "notePlaceholder": "Was der Käufer bekommt, Lieferung, Kontakt",
       "displayOnly": "Der Preis wird nur angezeigt. BedReady zieht ihn nie ein und kann nicht erkennen, ob du bezahlt wurdest."
     }
-  },
-  "notifications": {
-    "loading": "Lädt…",
-    "title": "Benachrichtigungen",
-    "anonBody": "<link>Melde dich an</link>, um deine Aktivität zu sehen.",
-    "someone": "Jemand",
-    "verbComment": "kommentierte",
-    "verbMake": "hat einen Make gepostet von",
-    "aDesign": "ein Design",
-    "empty": "Noch nichts. Aktivität zu deinen Designs erscheint hier."
   },
   "social": {
     "like": {

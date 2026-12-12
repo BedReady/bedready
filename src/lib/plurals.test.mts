@@ -58,3 +58,22 @@ test("locales without a plural distinction are left alone rather than forced int
     assert.ok(!msg.includes("plural"), `${locale} should not carry a plural block`);
   }
 });
+
+test("the batch summary agrees with its counts where the language inflects the word", () => {
+  // Dec 2026: "1 convertidos" read wrong in pt-BR/es/fr; English "converted" needs no plural.
+  const one = (l: string) =>
+    String(new IntlMessageFormat(messageAt(l, "convert.batchDonePartial")!, l).format({ done: 1, failed: 1, names: "a.3mf" }));
+  for (const l of LOCALES) assert.doesNotThrow(() => one(l), l);
+  assert.match(one("pt-BR"), /1 convertido, 1 ignorado /);
+  assert.match(one("es"), /1 convertido, 1 omitido /);
+  assert.match(one("fr"), /1 converti, 1 ignoré /);
+});
+
+test("sentences built around a button or a name are one message, with their tag, in every locale", () => {
+  // They were fragments joined in code ("set to" + printer), which fixed the English word order on
+  // every language: Turkish and Japanese put the printer before the verb.
+  for (const l of LOCALES) {
+    assert.match(messageAt(l, "convert.resultSendFix")!, /<send>[^<]+<\/send>/, `${l}: resultSendFix`);
+    assert.match(messageAt(l, "convert.diffSetToPrinter")!, /<to>\{printer\}<\/to>/, `${l}: diffSetToPrinter`);
+  }
+});
