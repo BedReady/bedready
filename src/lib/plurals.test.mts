@@ -17,7 +17,13 @@ import { LOCALES as SITE_LOCALES } from "../i18n/locales.ts";
 const LOCALES = [...SITE_LOCALES];
 
 /** Keys that take a count and must read correctly at 1. `path` is dotted into the message file. */
-const COUNTED = [{ path: "design.downloadsCount", arg: "count" }];
+// design.downloadsCount was the first entry; the library page that rendered it never existed here and
+// the key went in the dead-key cleanup (Dec 2026). These are counts the converter shows.
+const COUNTED = [
+  { path: "convert.batchDone", arg: "count" },
+  { path: "convert.previewHeader", arg: "count" },
+  { path: "convert.swapPlanTitle", arg: "count" },
+];
 
 function messageAt(locale: string, path: string): string | undefined {
   const file = JSON.parse(readFileSync(`messages/${locale}.json`, "utf8"));
@@ -40,13 +46,14 @@ test("every counted string formats without throwing, at every plural boundary", 
   }
 });
 
-test("English says '1 download', not '1 downloads'", () => {
-  const msg = messageAt("en", "design.downloadsCount")!;
+test("English says '1 file', not '1 files'", () => {
+  // The original bug was "1 downloads" on a library page; the same rule, on a string this site renders.
+  const msg = messageAt("en", "convert.batchDone")!;
   const one = String(new IntlMessageFormat(msg, "en").format({ count: 1 }));
   const two = String(new IntlMessageFormat(msg, "en").format({ count: 2 }));
-  assert.match(one, /\b1 download\b/);
-  assert.ok(!/1 downloads/.test(one), "the reported bug: a singular count with a plural noun");
-  assert.match(two, /\b2 downloads\b/);
+  assert.match(one, /\b1 file\b/);
+  assert.ok(!/1 files/.test(one), "a singular count with a plural noun");
+  assert.match(two, /\b2 files\b/);
 });
 
 test("locales without a plural distinction are left alone rather than forced into one", () => {
@@ -54,7 +61,7 @@ test("locales without a plural distinction are left alone rather than forced int
   // branches that can never differ, and invite a translator to invent a distinction the language
   // does not make.
   for (const locale of ["ja", "zh"]) {
-    const msg = messageAt(locale, "design.downloadsCount")!;
+    const msg = messageAt(locale, "convert.batchDone")!;
     assert.ok(!msg.includes("plural"), `${locale} should not carry a plural block`);
   }
 });

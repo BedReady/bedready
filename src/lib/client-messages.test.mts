@@ -77,8 +77,13 @@ test("every listed namespace exists in the catalogue", () => {
   for (const ns of CLIENT_NAMESPACES) assert.ok(ns in en, ns);
   const picked = pickClientMessages(en, CLIENT_NAMESPACES); // a route asking for all of them
   assert.deepEqual(Object.keys(picked).sort(), [...CLIENT_NAMESPACES].sort());
-  // The point of the exercise: a fraction of the catalogue, not all of it.
-  assert.ok(JSON.stringify(picked).length < JSON.stringify(en).length * 0.6);
+  // The point of the exercise: a fraction of the catalogue, not all of it. This was a size ratio
+  // (< 60%) until the dead-key cleanup (Dec 2026) shrank the catalogue by a third and left the client
+  // share unchanged in bytes. The claim that matters is which namespaces stay on the server.
+  for (const ns of Object.keys(en).filter((n) => !(CLIENT_NAMESPACES as readonly string[]).includes(n))) {
+    assert.ok(!(ns in picked), `${ns} is server-only and must not reach the client`);
+  }
+  assert.ok(JSON.stringify(picked).length < JSON.stringify(en).length);
 });
 
 test("the locale layout passes the picked messages to the provider", () => {
