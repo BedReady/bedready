@@ -1139,7 +1139,7 @@
     "intro": "Lade eine mehrfarbige .3mf hoch und erhalte eine U1-fertige Datei — Farben, Profil und Reinigungsturm erledigt. Kostenlos, im Browser, nichts wird hochgeladen.",
     "ctaConvert": "Datei umwandeln — kostenlos",
     "ctaBrowse": "MakerRun ansehen",
-    "note": "Läuft komplett auf deinem Gerät. Auch als Browser-Erweiterung ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari folgt bald}}) und in 7 Sprachen.",
+    "note": "Läuft komplett auf deinem Gerät. Auch als Browser-Erweiterung ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari folgt bald}}) und in 9 Sprachen.",
     "groups": {
       "slicers": {
         "title": "Funktioniert mit jedem Slicer",
@@ -1198,7 +1198,7 @@
         "title": "Privat & kostenlos",
         "items": {
           "inBrowser": "Läuft komplett im Browser — nichts wird hochgeladen",
-          "freeLangs": "100% kostenlos, in 7 Sprachen",
+          "freeLangs": "100% kostenlos, in 9 Sprachen",
           "extension": "Browser-Erweiterung wandelt auf der Download-Seite um",
           "library": "Bibliothek mit Profilen, die auf einem U1 verifiziert drucken"
         }

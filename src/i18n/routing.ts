@@ -21,7 +21,10 @@ export const localeNames: Record<string, string> = {
   zh: "中文",
   ja: "日本語",
   ar: "العربية",
-  "pt-BR": "Português (Brasil)",
+  // Not "Português (Brasil)": a native <select> is as wide as its longest option, and that one widened
+  // the header switcher from 82 to 133 px and wrapped the header at 768 px. It is the only Portuguese
+  // here, and the option carries lang="pt-BR".
+  "pt-BR": "Português",
   tr: "Türkçe",
 };
 

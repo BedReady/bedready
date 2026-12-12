@@ -54,7 +54,7 @@ test("no TRANSLATION still claims it either", () => {
     ["ja", /スポンサー関係/],
     ["zh", /或赞助|认可或赞助/],
     ["ar", /مموّل|مدعوم من/],
-    ["pt-BR", /patrocinad|patrocínio/i],
+    ["pt-BR", /patrocinad[oa]s?\b|patrocínio/i], // "patrocinado por", not "patrocinador" (a sponsor, named)
     ["tr", /sponsorlu|sponsorluğ/i],
   ];
   const offenders: string[] = [];
