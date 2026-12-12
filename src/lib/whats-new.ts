@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-12",
     area: "converter",
+    text: "On Arabic pages, Orca folder paths and other file names now read left to right in one piece, so a path like %APPDATA%\\Snapmaker_Orca no longer gets split or reordered by the surrounding Arabic text.",
+  },
+  {
+    date: "2026-12-12",
+    area: "converter",
     text: "The header no longer wraps onto two lines on tablets and small laptops in longer languages such as Turkish: below 864 px it shows the menu button. On phones, the long Orca folder paths on the filaments page now wrap instead of making the page scroll sideways.",
   },
   {

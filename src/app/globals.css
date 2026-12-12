@@ -82,6 +82,11 @@ a[class*="text-violet-"]:not([class*="btn"]):not([class*="rounded"]) {
    anywhere: it breaks only a word that would overflow, and leaves tables' column sizing alone. */
 code {
   overflow-wrap: break-word;
+  /* A path, filename or command is left-to-right text even on an Arabic page. Isolated, so a
+     leading "~/" or "%" and a trailing "/" stay with the snippet instead of being reordered into
+     the sentence around it (Dec 2026: "%APPDATA%\…" broke apart on /ar/orca-filaments). */
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 @theme inline {
   /* Set by next/font in the locale layout. The fallbacks matter: Plex has no Arabic or CJK, and

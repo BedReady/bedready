@@ -585,7 +585,7 @@ export default function OrcaFilaments({
             </p>
             <ul className="mt-1 space-y-0.5 text-xs text-fg-subtle">
               {OS_PATHS.map((o) => (
-                <li key={o.os}><span className={o.os === os ? "font-medium text-fg-muted" : ""}>{o.os}:</span> <code dir="ltr" className="text-violet-300">{o.path}</code></li>
+                <li key={o.os} dir="ltr" className="text-left"><span className={o.os === os ? "font-medium text-fg-muted" : ""}>{o.os}:</span> <code dir="ltr" className="text-violet-300">{o.path}</code></li>
               ))}
             </ul>
           </div>
