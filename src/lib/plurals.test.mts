@@ -12,8 +12,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { IntlMessageFormat } from "intl-messageformat";
+import { LOCALES as SITE_LOCALES } from "../i18n/locales.ts";
 
-const LOCALES = ["en", "ar", "de", "es", "fr", "ja", "zh"] as const;
+const LOCALES = [...SITE_LOCALES];
 
 /** Keys that take a count and must read correctly at 1. `path` is dotted into the message file. */
 const COUNTED = [{ path: "design.downloadsCount", arg: "count" }];

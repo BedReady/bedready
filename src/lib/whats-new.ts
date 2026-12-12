@@ -13,7 +13,7 @@
  * - One sentence or two, plain language, about what the USER gets: "Converted Bambu Lab files slice
  *   in Snapmaker Orca again", not "print_compatible_printers is an identity key".
  * - English. The page's own words are translated (messages/<locale>.json, `changes`); entries are
- *   not, because seven languages of every line would trail the code by days. The page marks them
+ *   not, because nine languages of every line would trail the code by days. The page marks them
  *   lang="en" so screen readers and translation tools know.
  * - `date` is the day it went live (merged to main), as YYYY-MM-DD: a calendar date, not an instant.
  * - Extension entries name the version in brackets, e.g. "(0.6.9)", since that is what the store
@@ -35,6 +35,11 @@ export type WhatsNewEntry = {
 };
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  {
+    date: "2026-12-12",
+    area: "converter",
+    text: "bedready.io now speaks Portuguese (Brazil) and Turkish too: the converter, the image tools and every translated page, picked from the language menu. That makes nine languages, the same as the Khayt app. The browser extension gets them in its next release.",
+  },
   {
     date: "2026-12-11",
     area: "converter",

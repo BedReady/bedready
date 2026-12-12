@@ -1,3 +1,5 @@
+import { PREFIXED_LOCALES } from "@/i18n/locales";
+
 /**
  * `/` is the converter.
  *
@@ -28,8 +30,6 @@
  * for a converter-only site and it is a separate decision, deliberately not taken here.
  */
 
-/** Non-default locales. `en` is unprefixed. Mirrors `i18n/routing.ts`. */
-const LOCALES = ["de", "es", "fr", "zh", "ja", "ar"];
 
 /**
  * The path a front-door request should be sent to, or `null` to serve it normally.
@@ -39,8 +39,8 @@ const LOCALES = ["de", "es", "fr", "zh", "ja", "ar"];
  */
 export function frontDoorPath(pathname: string): string | null {
   if (pathname === "/") return "/convert";
-  const m = pathname.match(/^\/([a-z]{2})\/?$/);
-  if (m && LOCALES.includes(m[1]!)) return `/${m[1]}/convert`;
+  const m = pathname.match(/^\/([a-z]{2}(?:-[A-Z]{2})?)\/?$/);
+  if (m && PREFIXED_LOCALES.includes(m[1]!)) return `/${m[1]}/convert`;
   // `/en` is the default locale spelled out (an old link, a hand-typed URL). Unhandled, it fell through
   // to the cross-origin rule and was sent to makerrun.com/en, the other site.
   if (m && m[1] === "en") return "/convert";

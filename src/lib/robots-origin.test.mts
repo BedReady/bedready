@@ -94,7 +94,7 @@ test("sitemap: every language version of a translated page has its own entry wit
   }
   // English-only pages (guides, filaments) stay one entry, no alternates.
   const guide = map.filter((e) => e.url.includes("/guides/") && !e.url.endsWith("/guides"));
-  assert.ok(guide.length > 0 && guide.every((e) => !e.alternates && !/\/(ar|de|es|fr|ja|zh)\//.test(e.url)));
+  assert.ok(guide.length > 0 && guide.every((e) => !e.alternates && !/\/(ar|de|es|fr|ja|zh|pt-BR|tr)\//.test(e.url)));
   assert.equal(new Set(map.map((e) => e.url)).size, map.length, "no URL listed twice");
 });
 test("sitemap: lastmod comes from the What's new log, and pages without an area have none", async () => {

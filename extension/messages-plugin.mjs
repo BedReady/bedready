@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 export const messagesSubset = {
   name: "bedready-messages-subset",
   setup(b) {
-    b.onLoad({ filter: /[\\/]messages[\\/][a-z]{2}\.json$/ }, (args) => {
+    b.onLoad({ filter: /[\\/]messages[\\/][a-z]{2}(?:-[A-Z]{2})?\.json$/ }, (args) => {
       const all = JSON.parse(readFileSync(args.path, "utf8"));
       const convert = Object.fromEntries(Object.entries(all.convert ?? {}).filter(([k]) => k.startsWith("warn")));
       return { contents: JSON.stringify({ ext: all.ext, convert }), loader: "json" };

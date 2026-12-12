@@ -18,9 +18,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { originFor, CONVERTER_ORIGIN, LIBRARY_ORIGIN, crossOriginRedirect } from "./origin.ts";
+import { LOCALES as SITE_LOCALES } from "../i18n/locales.ts";
 
 const CONVERTER_PATHS = ["/convert", "/guides", "/orca-filaments", "/extension", "/image", "/image/lithophane", "/features"];
-const LOCALES = ["en", "de", "es", "fr", "zh", "ja", "ar"];
+const LOCALES = [...SITE_LOCALES];
 
 test("a converter path belongs to the converter under EVERY locale prefix, en included", () => {
   for (const p of CONVERTER_PATHS) {

@@ -3,10 +3,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { REFERRALS, REFERRAL_REL } from "./referrals.ts";
+import { LOCALES as SITE_LOCALES } from "../i18n/locales.ts";
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const PLACES = ["../components/SiteFooter.tsx", "../components/ReferralBanner.tsx", "../app/[locale]/(converter)/changes/referrals/page.tsx"];
-const LOCALES = ["en", "de", "es", "fr", "zh", "ja", "ar"];
+const LOCALES = [...SITE_LOCALES];
 
 test("the exact links, and rel=sponsored noopener", () => {
   assert.deepEqual(REFERRALS.map((r) => r.url), [

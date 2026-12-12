@@ -7,8 +7,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { IntlMessageFormat } from "intl-messageformat";
 import { pickLocale, t, warningText } from "../../extension/src/i18n.ts";
+import { LOCALES as SITE_LOCALES } from "../i18n/locales.ts";
 
-const LOCALES = ["en", "ar", "de", "es", "fr", "ja", "zh"] as const;
+const LOCALES = [...SITE_LOCALES];
 const ext = (l: string) => JSON.parse(readFileSync(`messages/${l}.json`, "utf8")).ext as Record<string, string>;
 const VALUES = { printer: "U1", file: "a.3mf", out: "a.u1.3mf", size: 0.4, total: 6, mixes: 2, kept: 4, count: 3, heads: 4, plates: 2, dx: 1, dy: 2, message: "x" };
 
@@ -35,7 +36,11 @@ test("store descriptions fit Chrome's 132 characters", () => {
 test("the browser's language picks the locale, and anything else falls back to English", () => {
   assert.equal(pickLocale("ar-SA"), "ar");
   assert.equal(pickLocale("zh-TW"), "zh");
-  assert.equal(pickLocale("pt-BR"), "en");
+  assert.equal(pickLocale("pt-BR"), "pt-BR");
+  assert.equal(pickLocale("pt_BR"), "pt-BR");
+  assert.equal(pickLocale("pt-PT"), "pt-BR"); // the only Portuguese there is
+  assert.equal(pickLocale("tr-TR"), "tr");
+  assert.equal(pickLocale("nl-NL"), "en");
   assert.equal(pickLocale(undefined), "en");
   assert.equal(t("buttonReady", { printer: "U1" }, "de"), "✓ U1 bereit");
   assert.equal(t("no-such-key", undefined, "de"), "no-such-key");

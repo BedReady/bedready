@@ -55,8 +55,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { LOCALES as SITE_LOCALES } from "../i18n/locales.ts";
 
-const LOCALES = ["en", "de", "es", "fr", "zh", "ja", "ar"];
+const LOCALES = [...SITE_LOCALES];
 
 /** Every .ts/.tsx under a directory, tests excluded — they quote keys while explaining them. */
 function sourceFiles(dir: string, out: string[] = []): string[] {
@@ -131,6 +132,22 @@ function resolves(messages: unknown, path: string, anyType = false): boolean {
 }
 
 // ────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The Khayt app's languages (Turki, Dec 11 2026: the site speaks every one of them). If the app adds a
+// language, add it here; this test then fails until the site has the file, the routing and the rest.
+const APP_LANGUAGES = ["ar", "de", "en", "es", "fr", "ja", "pt-BR", "tr", "zh"];
+
+test("the site speaks exactly the app's languages: the locale list, routing and messages/ agree", () => {
+  // Rule 0, before parity: parity compares the files that exist, so a language with no file at all,
+  // or a file nobody routes to, passes it. These three must be one set.
+  assert.deepEqual([...SITE_LOCALES].sort(), APP_LANGUAGES, "i18n/locales.ts LOCALES vs the app's languages");
+  const files = readdirSync("messages").filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).sort();
+  assert.deepEqual(files, APP_LANGUAGES, "messages/*.json vs the app's languages");
+  // routing.ts is next-intl's; read its source rather than import it, and require the shared list.
+  assert.match(readFileSync("src/i18n/routing.ts", "utf8"), /^\s*locales: LOCALES,$/m, "routing.ts must use LOCALES from ./locales");
+  const names = readFileSync("src/i18n/routing.ts", "utf8");
+  for (const l of APP_LANGUAGES) assert.match(names, new RegExp(`^\\s*"?${l}"?: "`, "m"), `routing.ts localeNames lacks ${l}`);
+});
 
 test("every locale carries the same keys as English", () => {
   const en = new Set(leafKeys(JSON.parse(readFileSync("messages/en.json", "utf8"))));

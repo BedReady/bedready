@@ -51,7 +51,7 @@ import "../globals.css";
    than prose. Plex Sans carries the prose.
 
    Latin subset only, with the stack falling through to system faces: Plex has no Arabic or CJK
-   coverage, and `ar` / `ja` / `zh` are 3 of the 7 locales — per-glyph fallback handles them. */
+   coverage, and `ar` / `ja` / `zh` are 3 of the 9 locales — per-glyph fallback handles them. */
 const encodeSans = Encode_Sans({
   // Nov 2026 redesign: Plex Sans gave way to Encode Sans, for its width axis — headings are set in
   // the expanded cut (globals.css, "Type: one family, two widths"). One variable file covers every
@@ -61,6 +61,16 @@ const encodeSans = Encode_Sans({
   axes: ["wdth"],
   variable: "--font-encode",
   display: "swap",
+});
+// Turkish (Dec 2026) needs ğ ş ı İ, which are in Encode Sans's latin-ext file, not its latin one.
+// The same family, so a Turkish word doesn't switch typeface mid-letter. Not preloaded: the browser
+// fetches it only when a page draws one of its glyphs (unicode-range), so other locales pay nothing.
+const encodeSansExt = Encode_Sans({
+  subsets: ["latin-ext"],
+  axes: ["wdth"],
+  variable: "--font-encode-ext",
+  display: "swap",
+  preload: false,
 });
 // Arabic is a whole locale, so it gets a designed face rather than the per-glyph system fallback.
 // Not preloaded: only /ar pages draw from it, and the browser fetches it when they do.
@@ -104,7 +114,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={dirOf(locale)}
-      className={`${encodeSans.variable} ${plexArabic.variable} ${plexMono.variable}`}
+      className={`${encodeSans.variable} ${encodeSansExt.variable} ${plexArabic.variable} ${plexMono.variable}`}
       suppressHydrationWarning
     >
       <head>

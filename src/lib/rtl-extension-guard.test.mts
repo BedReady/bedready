@@ -28,6 +28,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { LOCALES as SITE_LOCALES } from "../i18n/locales.ts";
 
 const LRM = "‎";
 const ARABIC = /[؀-ۿ]/;
@@ -78,7 +79,7 @@ test("every locale is checked, not just the one that has the problem today", () 
   // Arabic is the only RTL locale now. `ARABIC.test` is what decides, not the filename — so a
   // Hebrew or Persian locale added later is covered by this same assertion the day its file lands,
   // rather than by somebody remembering this file exists.
-  for (const loc of ["en", "de", "es", "fr", "zh", "ja", "ar"]) {
+  for (const loc of [...SITE_LOCALES]) {
     const m = JSON.parse(readFileSync(`messages/${loc}.json`, "utf8"));
     assert.deepEqual(unguardedExtensions(m), [], `messages/${loc}.json`);
   }

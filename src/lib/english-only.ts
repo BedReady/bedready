@@ -1,3 +1,5 @@
+import { PREFIXED_LOCALES } from "@/i18n/locales";
+
 /**
  * Converter pages written in English only, deliberately: long-form landing and comparison pages whose
  * searches are English, and whose claims about other products go stale faster than six translations
@@ -23,7 +25,7 @@ export const ENGLISH_ONLY_ROUTES = [
   "u1-to-prusa",
 ] as const;
 
-const OTHER_LOCALES = new Set(["de", "es", "fr", "zh", "ja", "ar"]);
+const OTHER_LOCALES = new Set(PREFIXED_LOCALES);
 const ROUTES = new Set<string>(ENGLISH_ONLY_ROUTES);
 
 /**
@@ -48,7 +50,7 @@ export function isEnglishOnlyPath(bare: string): boolean {
  * straight at the English URL so no internal link lands on the redirect.
  */
 export function englishOnlyRedirect(pathname: string): string | null {
-  const m = /^\/([a-z]{2})(\/.*)$/.exec(pathname);
+  const m = /^\/([a-z]{2}(?:-[A-Z]{2})?)(\/.*)$/.exec(pathname);
   if (!m || !OTHER_LOCALES.has(m[1])) return null;
   const bare = m[2].replace(/\/+$/, "") || "/";
   return isEnglishOnlyPath(bare) ? bare : null;

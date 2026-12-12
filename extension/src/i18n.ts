@@ -1,4 +1,4 @@
-// The extension's words, in the browser's language — the same seven bedready.io speaks.
+// The extension's words, in the browser's language — the same nine bedready.io speaks.
 //
 // ── ONE SOURCE, NOT A SECOND COPY ────────────────────────────────────────────────────────────────
 // Until 0.6.0 every string was English in the code, on a product whose site renders seven locales.
@@ -22,18 +22,22 @@ import es from "../../messages/es.json";
 import fr from "../../messages/fr.json";
 import ja from "../../messages/ja.json";
 import zh from "../../messages/zh.json";
+import ptBR from "../../messages/pt-BR.json";
+import tr from "../../messages/tr.json";
 
 declare const browser: any;
 declare const chrome: any;
 const api: any = typeof browser !== "undefined" ? browser : typeof chrome !== "undefined" ? chrome : undefined;
 
 type Bundle = { ext: Record<string, string>; convert?: Record<string, string> };
-const BUNDLES: Record<string, Bundle> = { en, ar, de, es, fr, ja, zh } as unknown as Record<string, Bundle>;
-export type Locale = "en" | "ar" | "de" | "es" | "fr" | "ja" | "zh";
+const BUNDLES: Record<string, Bundle> = { en, ar, de, es, fr, ja, zh, "pt-BR": ptBR, tr } as unknown as Record<string, Bundle>;
+export type Locale = "en" | "ar" | "de" | "es" | "fr" | "ja" | "zh" | "pt-BR" | "tr";
 
-/** "zh-TW" → zh, "pt-BR" → en: the first subtag, if we speak it. */
+/** "zh-TW" → zh, "de-AT" → de: the first subtag, if we speak it. Any Portuguese ("pt", "pt-PT",
+ * "pt_BR") → pt-BR, the only Portuguese we have. */
 export function pickLocale(tag: string | undefined): Locale {
   const base = (tag || "").toLowerCase().split(/[-_]/)[0];
+  if (base === "pt") return "pt-BR";
   return (base in BUNDLES ? base : "en") as Locale;
 }
 
