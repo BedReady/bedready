@@ -280,7 +280,7 @@
     "platesFitButton": "Her tabla için bir dosya dönüştür",
     "splitSub": "— her parça kendi renkleriyle",
     "splitDesc": "Her parçanın tek tablalı ayrı bir .3mf olduğu, baskı tablasında ortalanmış ve ayrı ayrı dönüştürülmüş bir .zip indirir — böylece her dosyanın 4 yuvası yalnızca o parçanın renklerini tutar. Parçalar arasında filament değiştirerek bunları teker teker basın. Her birini Snapmaker Orca’da açın.",
-    "oneFilePer": "Şunun başına bir dosya:",
+    "splitScopeLabel": "Her dosyanın içeriği",
     "plate": "Tabla",
     "part": "Parça",
     "splitScopePlate": "Dosyanın tabla gruplamasını korur — tabla başına bir .3mf.",
@@ -295,7 +295,7 @@
     "whatChanged": "U1’iniz için neler değişti",
     "diffPrinterLabel": "Yazıcı profili",
     "diffSwapped": "değiştirildi",
-    "diffSetTo": "ayarlandı:",
+    "diffSetToPrinter": "<to>{printer}</to> olarak ayarlandı",
     "diffModePreserve": "baskı ayarlarınız korundu",
     "diffModeStamp": "test edilmiş U1 profili",
     "diffTower": "Temizleme kulesi U1 için güvenli varsayılanlara ayarlandı (nervürlü duvar) — U1’in en yaygın çok renkli baskı hatasını önler",
@@ -364,9 +364,8 @@
     "mfApply": "Filamentlerimi kafalara yükle",
     "mfApplied": "{count, plural, one {# filament} other {# filament}} kafalara yüklendi.",
     "resultLookWrong": "Sonuç yanlış mı görünüyor?",
-    "sendUsFile": "dosyayı bize gönderin",
+    "resultSendFix": "dosyayı bize <send>gönderin</send> (isteğe bağlı yükleme), biz de düzeltelim.",
     "reportSending": "gönderiliyor…",
-    "optInFix": "(isteğe bağlı yükleme), biz de düzeltelim.",
     "tryServerInstead": "Bunun yerine sunucumuzda dönüştürmeyi deneyin",
     "serverFallbackNote": "Tarayıcının işleyemediği dosyalar için isteğe bağlı yedek yol — dosyanızı yükler ve sunucumuzda dönüştürür. Hiçbir şey saklanmaz.",
     "serverTooLarge": "Sunucu dönüştürücüsü için çok büyük (4.5 MB yükleme sınırı), bu yüzden bu dosya yalnızca tarayıcınızda dönüştürülür.",
@@ -898,16 +897,6 @@
       "notePlaceholder": "Alıcının aldığı, teslimat, iletişim",
       "displayOnly": "Fiyat yalnızca gösterilir. BedReady bunu asla tahsil etmez ve size ödeme yapılıp yapılmadığını bilemez."
     }
-  },
-  "notifications": {
-    "loading": "Yükleniyor…",
-    "title": "Bildirimler",
-    "anonBody": "Etkinliğinizi görmek için <link>giriş yapın</link>.",
-    "someone": "Biri",
-    "verbComment": "yorum yaptı:",
-    "verbMake": "baskısını paylaştı:",
-    "aDesign": "bir tasarım",
-    "empty": "Henüz bir şey yok. Tasarımlarınızdaki etkinlikler burada görünür."
   },
   "social": {
     "like": {

@@ -199,7 +199,7 @@
     "batchNoFiles": "Aucun fichier .3mf trouvé — le mode par lot convertit les fichiers .3mf vers l'U1.",
     "batchNoneConverted": "Impossible de convertir ces fichiers. Ce ne sont peut-être pas des projets .3mf multicolores.",
     "batchDone": "Terminé — {count, plural, one {# fichier converti} other {# fichiers convertis}}. ZIP téléchargé.",
-    "batchDonePartial": "Terminé — {done} convertis, {failed} ignorés ({names}). ZIP téléchargé.",
+    "batchDonePartial": "Terminé — {done, plural, one {# converti} other {# convertis}}, {failed, plural, one {# ignoré} other {# ignorés}} ({names}). ZIP téléchargé.",
     "batchNote": "S'exécute entièrement dans votre navigateur — rien n'est téléversé. Pour l'ajustement des couleurs par fichier, Full Spectrum ou une autre imprimante cible, convertissez un par un ci-dessus.",
     "presetsLabel": "Préréglages",
     "presetsEmpty": "Enregistrez votre imprimante et vos réglages de couleur pour les réutiliser au prochain fichier.",
@@ -280,7 +280,7 @@
     "platesFitButton": "Convertir un fichier par plateau",
     "splitSub": "— chaque pièce avec ses propres couleurs",
     "splitDesc": "Télécharge un .zip où chaque pièce est son propre .3mf mono-plateau, centré sur le plateau et converti séparément — de sorte que les 4 emplacements de chaque fichier ne contiennent que les couleurs de cette pièce. Imprimez-les une à une en changeant le filament entre les pièces. Ouvrez chacune dans Snapmaker Orca.",
-    "oneFilePer": "Un fichier par",
+    "splitScopeLabel": "Contenu de chaque fichier",
     "plate": "Plateau",
     "part": "Pièce",
     "splitScopePlate": "Conserve le regroupement par plateau du fichier — un .3mf par plateau.",
@@ -295,7 +295,7 @@
     "whatChanged": "Ce qui a changé pour votre U1",
     "diffPrinterLabel": "Profil d'imprimante",
     "diffSwapped": "remplacé",
-    "diffSetTo": "défini sur",
+    "diffSetToPrinter": "défini sur <to>{printer}</to>",
     "diffModePreserve": "vos réglages d'impression conservés",
     "diffModeStamp": "profil U1 testé",
     "diffTower": "Tour de purge réglée sur des valeurs sûres pour la U1 (paroi à nervures) — évite l'échec multicolore le plus courant de la U1",
@@ -344,9 +344,8 @@
     "subdivideDesc": "<b>Activé :</b> l'U1 divise chaque couche en sous-couches plus fines dans les zones mélangées, ce qui rend les mélanges plus lisses — surtout sur les surfaces orientées vers le haut. <b>Désactivé :</b> moins de changements de filament → impressions plus rapides et moins de purge gaspillée, mais des mélanges légèrement plus grossiers. Nous le laissons activé car une vraie impression de test rendait nettement mieux ainsi ; désactivez-le si le temps d'impression ou le gaspillage de filament compte davantage pour vous.",
     "reportSentImprove": "Merci — fichier envoyé. Nous l'utiliserons pour améliorer le convertisseur.",
     "resultLookWrong": "Le résultat semble incorrect ?",
-    "sendUsFile": "envoyez-nous le fichier",
+    "resultSendFix": "<send>envoyez-nous le fichier</send> (envoi facultatif) et nous corrigerons cela.",
     "reportSending": "envoi…",
-    "optInFix": "(envoi facultatif) et nous corrigerons cela.",
     "tryServerInstead": "Essayez plutôt la conversion sur notre serveur",
     "serverFallbackNote": "Solution de secours facultative pour les fichiers que le navigateur ne peut pas traiter — votre fichier est envoyé et converti sur notre serveur. Rien n'est conservé.",
     "serverTooLarge": "Trop volumineux pour le convertisseur serveur (limite d’envoi de 4,5 Mo) : ce fichier se convertit uniquement dans votre navigateur.",
@@ -898,16 +897,6 @@
       "notePlaceholder": "Ce que reçoit l'acheteur, livraison, contact",
       "displayOnly": "Le prix est seulement affiché. BedReady ne l'encaisse jamais et ne peut pas savoir si vous avez été payé."
     }
-  },
-  "notifications": {
-    "loading": "Chargement…",
-    "title": "Notifications",
-    "anonBody": "<link>Connectez-vous</link> pour voir votre activité.",
-    "someone": "Quelqu'un",
-    "verbComment": "a commenté",
-    "verbMake": "a publié un make de",
-    "aDesign": "un design",
-    "empty": "Rien pour l'instant. L'activité sur vos designs apparaît ici."
   },
   "social": {
     "like": {

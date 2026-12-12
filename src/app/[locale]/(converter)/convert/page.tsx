@@ -2846,7 +2846,7 @@ export default function ConvertPage() {
 
           {/* scope */}
           <div className="mt-4">
-            <p className="eyebrow">{t("oneFilePer")}</p>
+            <p className="eyebrow">{t("splitScopeLabel")}</p>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {mesh.plates.length > 1 && (
                 <button
@@ -2977,14 +2977,19 @@ export default function ConvertPage() {
         ) : (
           <p className="mt-3 text-xs text-fg-subtle">
             {t("resultLookWrong")}{" "}
-            <button
-              onClick={() => sendFailingFile("bad-result")}
-              disabled={reportSent === "sending"}
-              className="text-violet-300 underline hover:text-violet-200 disabled:opacity-50"
-            >
-              {reportSent === "sending" ? t("reportSending") : t("sendUsFile")}
-            </button>{" "}
-            {t("optInFix")}
+            {/* One message, the button as its <send> chunk, so each language orders the sentence itself
+                (Turkish puts the link on the verb, at the end). */}
+            {t.rich("resultSendFix", {
+              send: (chunks) => (
+                <button
+                  onClick={() => sendFailingFile("bad-result")}
+                  disabled={reportSent === "sending"}
+                  className="text-violet-300 underline hover:text-violet-200 disabled:opacity-50"
+                >
+                  {reportSent === "sending" ? t("reportSending") : chunks}
+                </button>
+              ),
+            })}
           </p>
         )
       )}
@@ -2995,8 +3000,12 @@ export default function ConvertPage() {
           <ul className="mt-3 space-y-1.5 text-fg-muted">
             <li>
               {t("diffPrinterLabel")}{" "}
-              {diff.printerFrom ? <>{t("diffSwapped")} <span className="text-fg-muted">{diff.printerFrom}</span> →{" "}</> : t("diffSetTo") + " "}
-              <span className="font-medium text-fg">{diff.printerTo}</span>{" "}
+              {diff.printerFrom ? (
+                <>{t("diffSwapped")} <span className="text-fg-muted">{diff.printerFrom}</span> →{" "}<span className="font-medium text-fg">{diff.printerTo}</span></>
+              ) : (
+                // One message, so the printer can come before the verb ("U1 olarak ayarlandı", "U1 に設定").
+                t.rich("diffSetToPrinter", { printer: diff.printerTo, to: (chunks) => <span className="font-medium text-fg">{chunks}</span> })
+              )}{" "}
               <span className="text-fg-subtle">
                 ({diff.mode === "preserve" ? t("diffModePreserve") : t("diffModeStamp")})
               </span>

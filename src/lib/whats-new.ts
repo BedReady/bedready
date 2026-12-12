@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-12",
     area: "converter",
+    text: "A few converter sentences read more naturally in other languages: after converting, \"set to U1\" and \"send us the file\" now follow each language's own word order, the split option is labelled \"What each file holds\", and in Portuguese, Spanish and French the batch summary now uses the singular for one file.",
+  },
+  {
+    date: "2026-12-12",
+    area: "converter",
     text: "bedready.io now speaks Portuguese (Brazil) and Turkish too: the converter, the image tools and every translated page, picked from the language menu. That makes nine languages, the same as the Khayt app. The browser extension gets them in its next release.",
   },
   {
