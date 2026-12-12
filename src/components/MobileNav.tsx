@@ -86,7 +86,7 @@ export default function MobileNav({ variant = "library" }: { variant?: "converte
   const links = variant === "converter" ? converterLinks : libraryLinks;
 
   return (
-    <div className="sm:hidden">
+    <div className="nav:hidden">
       <button
         ref={btnRef}
         onClick={() => setOpen((v) => !v)}

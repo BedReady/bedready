@@ -72,6 +72,17 @@ a[class*="text-violet-"]:not([class*="btn"]):not([class*="rounded"]) {
 
 /* Expose the tokens as Tailwind colour utilities: bg-app, bg-surface, bg-surface-2/3, text-fg,
    text-fg-muted, text-fg-subtle, border-line. `inline` = resolve var() at use so .dark overrides win. */
+/* The converter header's switch from menu button to full nav (ConverterHeader, MobileNav): the
+   narrowest width every language's nav fits on one row, plus room for font differences. */
+@theme {
+  --breakpoint-nav: 54rem;
+}
+/* Folder paths and other long tokens in <code> wrap inside their column instead of running off a
+   phone screen (/orca-filaments overflowed by 33 px at 360 px in every language). break-word, not
+   anywhere: it breaks only a word that would overflow, and leaves tables' column sizing alone. */
+code {
+  overflow-wrap: break-word;
+}
 @theme inline {
   /* Set by next/font in the locale layout. The fallbacks matter: Plex has no Arabic or CJK, and
      ar/ja/zh are 3 of the 7 locales, so those scripts fall through per-glyph to the system face. */

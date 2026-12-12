@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-12",
     area: "converter",
+    text: "The header no longer wraps onto two lines on tablets and small laptops in longer languages such as Turkish: below 864 px it shows the menu button. On phones, the long Orca folder paths on the filaments page now wrap instead of making the page scroll sideways.",
+  },
+  {
+    date: "2026-12-12",
+    area: "converter",
     text: "A few converter sentences read more naturally in other languages: after converting, \"set to U1\" and \"send us the file\" now follow each language's own word order, the split option is labelled \"What each file holds\", and in Portuguese, Spanish and French the batch summary now uses the singular for one file.",
   },
   {
