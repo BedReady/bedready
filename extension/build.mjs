@@ -38,11 +38,12 @@ await build({
 });
 console.log("✓ built extension/dist/{content,popup,background}.js");
 
-// _locales: the manifest's description and toolbar tooltip in the seven languages the site speaks,
+// _locales: the manifest's description and toolbar tooltip in every language the site speaks,
 // generated from messages/<locale>.json (`ext.storeDescription`, `ext.actionTitle`) so they cannot
 // drift from it. Written into extension/ too (gitignored), because load-unpacked and the installed
 // test read the folder, and a manifest with `default_locale` refuses to load without _locales.
-const STORE_LOCALES = { en: "en", ar: "ar", de: "de", es: "es", fr: "fr", ja: "ja", zh: "zh_CN" };
+// Store folder names use an underscore (pt_BR); the site's use a hyphen (pt-BR).
+const STORE_LOCALES = { en: "en", ar: "ar", de: "de", es: "es", fr: "fr", ja: "ja", zh: "zh_CN", "pt-BR": "pt_BR", tr: "tr" };
 const localeFiles = {};
 rmSync(r("_locales"), { recursive: true, force: true });
 for (const [site, store] of Object.entries(STORE_LOCALES)) {

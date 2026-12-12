@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { SPONSORSHIP_NOTE, SPONSOR_LABEL, SPONSOR_LINK_REL } from "./sponsor.ts";
+import { LOCALES as SITE_LOCALES } from "../i18n/locales.ts";
 
 const SLOT_SRC = readFileSync("src/components/SponsorSlot.tsx", "utf8");
 /**
@@ -21,7 +22,7 @@ const SLOT_SRC = readFileSync("src/components/SponsorSlot.tsx", "utf8");
  * `//` is left alone because stripping it would eat the `https://` in a URL.
  */
 const SLOT = SLOT_SRC.replace(/\/\*[\s\S]*?\*\//g, "");
-const LOCALES = ["en", "de", "es", "fr", "zh", "ja", "ar"];
+const LOCALES = [...SITE_LOCALES];
 
 function pages(dir = "src/app"): string[] {
   const out: string[] = [];
@@ -53,6 +54,8 @@ test("no TRANSLATION still claims it either", () => {
     ["ja", /スポンサー関係/],
     ["zh", /或赞助|认可或赞助/],
     ["ar", /مموّل|مدعوم من/],
+    ["pt-BR", /patrocinad[oa]s?\b|patrocínio/i], // "patrocinado por", not "patrocinador" (a sponsor, named)
+    ["tr", /sponsorlu|sponsorluğ/i],
   ];
   const offenders: string[] = [];
   for (const [locale, claim] of CLAIMS) {

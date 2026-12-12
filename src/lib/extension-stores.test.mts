@@ -8,8 +8,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { IntlMessageFormat } from "intl-messageformat";
 import { installTargetFor, safariArg, SAFARI_LIVE } from "./extension-stores.ts";
+import { LOCALES as SITE_LOCALES } from "../i18n/locales.ts";
 
-const LOCALES = ["en", "ar", "de", "es", "fr", "ja", "zh"];
+const LOCALES = [...SITE_LOCALES];
 const SAFARI_KEYS = ["extension.intro", "extension.metaDescription", "extension.desktopOnly", "features.note"];
 
 const get = (m: Record<string, unknown>, k: string) =>

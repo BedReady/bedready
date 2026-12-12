@@ -7,6 +7,7 @@ import { zipSync, strToU8 } from "fflate";
 import { IntlMessageFormat } from "intl-messageformat";
 import { checkFit, colourCount, fitLine, fitTone, parseFitLine, FIT_LINE_KEYS, type FitLineInput } from "./fit-check.ts";
 import { MACHINES, U1 } from "./targets.ts";
+import { LOCALES as SITE_LOCALES } from "../i18n/locales.ts";
 
 const PAL = ["#000000", "#FFFFFF", "#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#FF00FF", "#00FFFF"];
 
@@ -139,7 +140,7 @@ test("the tone: the bed is the one hard no; merged or unchecked is a caution", (
 test("every line key has a translation that formats with the params it is given, in every locale", () => {
   const KEYS = FIT_LINE_KEYS;
   const values = { count: 6, printer: "U1", plates: 3, heads: 4 };
-  for (const l of ["en", "ar", "de", "es", "fr", "ja", "zh"]) {
+  for (const l of [...SITE_LOCALES]) {
     const ext = JSON.parse(readFileSync(`messages/${l}.json`, "utf8")).ext as Record<string, string>;
     for (const k of [...KEYS, "fitCheck", "fitChecking", "fitFailed", "fitOpen", "fitTitle"]) {
       assert.ok(ext[k], `${l}: ext.${k} missing`);

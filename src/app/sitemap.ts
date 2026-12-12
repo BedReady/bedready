@@ -4,6 +4,7 @@ import { CONVERTER_ORIGIN, CONVERTER_ROUTES } from "@/lib/origin";
 import { GUIDES } from "@/lib/guides";
 import { ENGLISH_ONLY_ROUTES } from "@/lib/english-only";
 import { WHATS_NEW, type WhatsNewArea } from "@/lib/whats-new";
+import { PREFIXED_LOCALES } from "@/i18n/locales";
 
 /**
  * The converter's sitemap.
@@ -25,7 +26,7 @@ import { WHATS_NEW, type WhatsNewArea } from "@/lib/whats-new";
  * judgement no directory listing contains.
  */
 const BASE = CONVERTER_ORIGIN;
-const LOCALES = ["de", "es", "fr", "zh", "ja", "ar"]; // en is the default (unprefixed)
+const LOCALES = PREFIXED_LOCALES; // en is the default (unprefixed)
 
 /** Pages worth ranking above the rest. Anything unlisted gets the default. */
 const PRIORITY: Record<string, number> = {

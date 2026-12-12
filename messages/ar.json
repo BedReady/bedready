@@ -1139,7 +1139,7 @@
     "intro": "أفلِت ملف ‎.3mf‎ متعدد الألوان لتحصل على ملف جاهز لِSnapmaker U1 — الألوان والملف التعريفي وبرج التنظيف، كلها معالَجة. مجاني، في متصفحك، دون رفع أي شيء.",
     "ctaConvert": "حوِّل ملفًا — مجانًا",
     "ctaBrowse": "تصفّح ‎MakerRun",
-    "note": "يعمل بالكامل على جهازك. متاح أيضًا كإضافة متصفّح ({safari, select, live {‎Chrome و‎Edge و‎Firefox و‎Safari} other {‎Chrome و‎Edge و‎Firefox، ونسخة ‎Safari قريبًا}}) وبسبع لغات.",
+    "note": "يعمل بالكامل على جهازك. متاح أيضًا كإضافة متصفّح ({safari, select, live {‎Chrome و‎Edge و‎Firefox و‎Safari} other {‎Chrome و‎Edge و‎Firefox، ونسخة ‎Safari قريبًا}}) وبتسع لغات.",
     "groups": {
       "slicers": {
         "title": "يعمل مع أي مقطّع",
@@ -1198,7 +1198,7 @@
         "title": "خاص ومجاني",
         "items": {
           "inBrowser": "يعمل بالكامل في متصفحك — دون رفع أي شيء",
-          "freeLangs": "مجاني 100%، وبسبع لغات",
+          "freeLangs": "مجاني 100%، وبتسع لغات",
           "extension": "إضافة المتصفّح تحوّل في صفحة التنزيل",
           "library": "مكتبة بملفات تعريف مثبت أنها تُطبع على U1"
         }

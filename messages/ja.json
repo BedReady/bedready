@@ -1139,7 +1139,7 @@
     "intro": "マルチカラーの .3mf をドロップするだけで、Snapmaker U1 対応ファイルに — 色・プロファイル・プライムタワーをすべて処理。無料、ブラウザ内、何もアップロードしません。",
     "ctaConvert": "ファイルを変換 — 無料",
     "ctaBrowse": "MakerRun を見る",
-    "note": "完全にお使いのデバイス上で動作。ブラウザ拡張機能（{safari, select, live {Chrome・Edge・Firefox・Safari} other {Chrome・Edge・Firefox。Safari 版は近日公開}}）としても、7 言語でも利用できます。",
+    "note": "完全にお使いのデバイス上で動作。ブラウザ拡張機能（{safari, select, live {Chrome・Edge・Firefox・Safari} other {Chrome・Edge・Firefox。Safari 版は近日公開}}）としても、9 言語でも利用できます。",
     "groups": {
       "slicers": {
         "title": "どのスライサーにも対応",
@@ -1198,7 +1198,7 @@
         "title": "プライベートで無料",
         "items": {
           "inBrowser": "完全にブラウザ内で動作 — 何もアップロードしません",
-          "freeLangs": "100% 無料、7 言語対応",
+          "freeLangs": "100% 無料、9 言語対応",
           "extension": "ブラウザ拡張機能がダウンロードページで変換",
           "library": "U1 で印刷検証済みのプロファイル付きライブラリ"
         }

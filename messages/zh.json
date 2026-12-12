@@ -1139,7 +1139,7 @@
     "intro": "拖入一个多色 .3mf，即可获得适配 Snapmaker U1 的文件 — 颜色、配置和擦料塔都已处理。免费、在浏览器中、不上传任何内容。",
     "ctaConvert": "转换文件 — 免费",
     "ctaBrowse": "浏览 MakerRun",
-    "note": "完全在你的设备上运行。也提供浏览器扩展（{safari, select, live {Chrome、Edge、Firefox、Safari} other {Chrome、Edge、Firefox；Safari 版即将推出}}），并支持 7 种语言。",
+    "note": "完全在你的设备上运行。也提供浏览器扩展（{safari, select, live {Chrome、Edge、Firefox、Safari} other {Chrome、Edge、Firefox；Safari 版即将推出}}），并支持 9 种语言。",
     "groups": {
       "slicers": {
         "title": "兼容各种切片软件",
@@ -1198,7 +1198,7 @@
         "title": "私密且免费",
         "items": {
           "inBrowser": "完全在你的浏览器中运行 — 不上传任何内容",
-          "freeLangs": "100% 免费，支持 7 种语言",
+          "freeLangs": "100% 免费，支持 9 种语言",
           "extension": "浏览器扩展可在下载页面直接转换",
           "library": "配有经 U1 实测可打印配置的素材库"
         }

@@ -1139,7 +1139,7 @@
     "intro": "Déposez un .3mf multicolore et obtenez un fichier prêt pour la Snapmaker U1 — couleurs, profil et tour de purge gérés. Gratuit, dans votre navigateur, rien n'est envoyé.",
     "ctaConvert": "Convertir un fichier — gratuit",
     "ctaBrowse": "Parcourir MakerRun",
-    "note": "Tout se passe sur votre appareil. Aussi en extension de navigateur ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox ; Safari bientôt}}) et en 7 langues.",
+    "note": "Tout se passe sur votre appareil. Aussi en extension de navigateur ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox ; Safari bientôt}}) et en 9 langues.",
     "groups": {
       "slicers": {
         "title": "Compatible avec tout trancheur",
@@ -1198,7 +1198,7 @@
         "title": "Privé & gratuit",
         "items": {
           "inBrowser": "Tout se passe dans votre navigateur — rien n'est envoyé",
-          "freeLangs": "100% gratuit, en 7 langues",
+          "freeLangs": "100% gratuit, en 9 langues",
           "extension": "L'extension de navigateur convertit sur la page de téléchargement",
           "library": "Bibliothèque de profils vérifiés pour imprimer sur une U1"
         }

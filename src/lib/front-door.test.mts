@@ -14,6 +14,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { frontDoorPath } from "./front-door.ts";
+import { PREFIXED_LOCALES } from "../i18n/locales.ts";
 
 test("`/` reaches the converter", () => {
   assert.equal(frontDoorPath("/"), "/convert");
@@ -22,7 +23,7 @@ test("`/` reaches the converter", () => {
 test("every locale root is a front door, not just the English one", () => {
   // `/de` is where the language switcher lands. Left out, English is fixed and six locales still
   // land on a 404 — a fix that looks finished and is not.
-  for (const l of ["de", "es", "fr", "zh", "ja", "ar"]) {
+  for (const l of [...PREFIXED_LOCALES]) {
     assert.equal(frontDoorPath(`/${l}`), `/${l}/convert`, `/${l}`);
     assert.equal(frontDoorPath(`/${l}/`), `/${l}/convert`, `/${l}/ (trailing slash)`);
   }

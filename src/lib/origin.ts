@@ -1,3 +1,4 @@
+import { LOCALE_SEGMENT, isLocale } from "@/i18n/locales";
 /**
  * Which origin owns a path.
  *
@@ -100,7 +101,6 @@ export const CONVERTER_ROUTES = [
  * The comment this replaces already described the failure — "every non-English converter URL would
  * be attributed to the library" — and then omitted the one locale that makes it true for English.
  */
-const LOCALES = ["en", "de", "es", "fr", "zh", "ja", "ar"];
 
 /**
  * Strip a leading locale segment so `/de/convert` and `/convert` resolve to the same owner.
@@ -110,8 +110,8 @@ const LOCALES = ["en", "de", "es", "fr", "zh", "ja", "ar"];
  * after the split, when there is a wrong domain to point at.
  */
 function withoutLocale(path: string): string {
-  const m = path.match(/^\/([a-z]{2})(?=\/|$)/);
-  return m && LOCALES.includes(m[1]!) ? path.slice(m[0].length) || "/" : path;
+  const m = path.match(LOCALE_SEGMENT);
+  return m && isLocale(m[1]) ? path.slice(m[0].length) || "/" : path;
 }
 
 /**

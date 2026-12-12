@@ -21,6 +21,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { CONVERTER_ROUTES, CONVERTER_ORIGIN, LIBRARY_ORIGIN, originFor, absoluteUrl } from "./origin.ts";
+import { PREFIXED_LOCALES } from "../i18n/locales.ts";
 
 const CONVERTER_GROUP = "src/app/[locale]/(converter)";
 
@@ -43,7 +44,7 @@ test("a converter path resolves to the converter origin, at every locale", () =>
   // The locale prefix must not change the owner. Without stripping it, every non-English converter
   // URL would be attributed to the library — six locales' canonicals pointing at the wrong domain,
   // and only after the split, when there is a wrong domain to point at.
-  for (const l of ["de", "es", "fr", "zh", "ja", "ar"]) {
+  for (const l of [...PREFIXED_LOCALES]) {
     assert.equal(originFor(`/${l}/convert`), CONVERTER_ORIGIN, `/${l}/convert went to the library`);
   }
 });

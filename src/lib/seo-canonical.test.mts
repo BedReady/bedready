@@ -11,8 +11,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { alternates, canonicalOnly } from "./seo.ts";
+import { LOCALES as SITE_LOCALES } from "../i18n/locales.ts";
 
-const LOCALES = ["en", "de", "es", "fr", "zh", "ja", "ar"];
+const LOCALES = [...SITE_LOCALES];
 
 test("each locale canonicalises to its own URL", () => {
   assert.equal(alternates("/convert", "en").canonical, "https://bedready.io/convert");
@@ -32,7 +33,7 @@ test("the canonical is always one of the page's own declared alternates", () => 
 
 test("hreflang still advertises every locale, unchanged", () => {
   const a = alternates("/convert", "de");
-  assert.deepEqual(Object.keys(a.languages).sort(), ["ar", "de", "en", "es", "fr", "ja", "x-default", "zh"]);
+  assert.deepEqual(Object.keys(a.languages).sort(), ["ar", "de", "en", "es", "fr", "ja", "pt-BR", "tr", "x-default", "zh"]);
   assert.equal(a.languages["x-default"], "https://bedready.io/convert", "x-default stays on English");
 });
 

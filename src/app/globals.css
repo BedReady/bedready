@@ -75,7 +75,7 @@ a[class*="text-violet-"]:not([class*="btn"]):not([class*="rounded"]) {
 @theme inline {
   /* Set by next/font in the locale layout. The fallbacks matter: Plex has no Arabic or CJK, and
      ar/ja/zh are 3 of the 7 locales, so those scripts fall through per-glyph to the system face. */
-  --font-sans: var(--font-encode), var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-encode), var(--font-encode-ext), var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", monospace;
 
   --color-app: var(--bg);

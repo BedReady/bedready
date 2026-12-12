@@ -1139,7 +1139,7 @@
     "intro": "Drop in a multicolor .3mf and get a Snapmaker U1-ready file — colors, profile, and prime tower all handled. Free, in your browser, nothing uploaded.",
     "ctaConvert": "Convert a file — free",
     "ctaBrowse": "Browse MakerRun",
-    "note": "Runs entirely on your device. Also available as a browser extension ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari coming soon}}) and in 7 languages.",
+    "note": "Runs entirely on your device. Also available as a browser extension ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari coming soon}}) and in 9 languages.",
     "groups": {
       "slicers": {
         "title": "Works with any slicer",
@@ -1198,7 +1198,7 @@
         "title": "Private & free",
         "items": {
           "inBrowser": "Runs entirely in your browser — nothing is uploaded",
-          "freeLangs": "100% free, in 7 languages",
+          "freeLangs": "100% free, in 9 languages",
           "extension": "Browser extension converts on the download page",
           "library": "Library of files with profiles verified to print on a U1"
         }

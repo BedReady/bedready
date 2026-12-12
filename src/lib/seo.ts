@@ -1,7 +1,7 @@
 // Build a page's self-canonical + hreflang alternates. Mirrors the sitemap's `alts()`: en is unprefixed
 // (the default locale), the others are /<locale><path>. Pass a path with a leading slash, or "" for home.
 import { originFor, absoluteUrl } from "@/lib/origin";
-const LOCALES = ["de", "es", "fr", "zh", "ja", "ar"];
+import { PREFIXED_LOCALES as LOCALES } from "@/i18n/locales";
 
 // Normalize: home is "" not "/" (a trailing slash makes locale alternates `/de/`, which 308-redirect
 // to `/de` — Google wants hreflang/canonical to point at the final 200 URL). Strip any trailing slash
