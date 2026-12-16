@@ -70,6 +70,9 @@
     "dropTitle": "Bir .3mf veya .stl dosyasını buraya bırakın",
     "dropSub": "ya da seçmek için tıklayın",
     "dropReady": "Hazır — aşağıdan bir çıktı seçin",
+    "dropUnreadable": "Bu dosya açılamadı — başka bir dosya seçin",
+    "readFailNext": "Dilimleyicinizde açılıyorsa .3mf projesi olarak yeniden kaydedip o kopyayı deneyin — ya da bize gönderin, inceleyelim.",
+    "chooseAnother": "Başka dosya seç",
     "stlReady": "STL hazır — aşağıda 3MF olarak paketleyin",
     "stlTitle": "STL — yalnızca geometri",
     "stlNote": "STL dosyaları yalnızca şekli taşır — renk ve baskı profili yoktur. Akışa dahil etmek için 3MF olarak paketleyin.",
@@ -885,7 +888,12 @@
     "body": "Bu dosya veya sayfa yok — taşınmış ya da kaldırılmış olabilir.",
     "convert": "Dosya dönüştür",
     "makerrun": "MakerRun’ı ziyaret edin",
-    "standaloneNote": "BedReady dosya dönüştürür. MakerRun ise doğrulanmış dosyaların bulunduğu kardeş sitesidir."
+    "standaloneNote": "BedReady dosya dönüştürür. MakerRun ise doğrulanmış dosyaların bulunduğu kardeş sitesidir.",
+    "toolsLabel": "Ya da bir araç açın",
+    "image": "Görsel → renkli baskı",
+    "hueforge": "HueForge kabartma",
+    "lithophane": "Renkli litofan",
+    "mixer": "Renk karıştırıcı"
   },
   "error": {
     "title": "Bir şeyler ters gitti",

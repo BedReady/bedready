@@ -36,6 +36,16 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-16",
+    area: "image",
+    text: "The image tool picks colors better: a logo with a small blue or yellow area now keeps those colors instead of turning them near-white, and no color is ever listed twice. On phones, the page no longer scrolls sideways once a picture is loaded.",
+  },
+  {
+    date: "2026-12-16",
+    area: "converter",
+    text: "If the converter can't open a file, it now says so on the plate and hides the output options, with two next steps: choose another file, or send it to us. A mistyped address now shows a proper \"page not found\" in your language, with links to the converter and the image tools.",
+  },
+  {
     date: "2026-12-12",
     area: "converter",
     text: "On Arabic pages, Orca folder paths and other file names now read left to right in one piece, so a path like %APPDATA%\\Snapmaker_Orca no longer gets split or reordered by the surrounding Arabic text.",

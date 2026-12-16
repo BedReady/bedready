@@ -70,6 +70,9 @@
     "dropTitle": "Drop a .3mf or .stl file here",
     "dropSub": "or click to choose one",
     "dropReady": "Ready — choose an output below",
+    "dropUnreadable": "Couldn't open this file — choose another",
+    "readFailNext": "If it opens in your slicer, save it again as a .3mf project and try that copy — or send it to us and we'll look into it.",
+    "chooseAnother": "Choose another file",
     "stlReady": "STL ready — wrap it as a 3MF below",
     "stlTitle": "STL — geometry only",
     "stlNote": "STL files carry only the shape — no colors and no print profile. Wrap it as a 3MF to bring it into the pipeline.",
@@ -885,7 +888,12 @@
     "body": "That file or page doesn’t exist — it may have been moved or removed.",
     "convert": "Convert a file",
     "makerrun": "Visit MakerRun",
-    "standaloneNote": "BedReady converts files. MakerRun is its sister site, where the verified files live."
+    "standaloneNote": "BedReady converts files. MakerRun is its sister site, where the verified files live.",
+    "toolsLabel": "Or open a tool",
+    "image": "Image → color print",
+    "hueforge": "HueForge relief",
+    "lithophane": "Color lithophane",
+    "mixer": "Color mixer"
   },
   "error": {
     "title": "Something went wrong",

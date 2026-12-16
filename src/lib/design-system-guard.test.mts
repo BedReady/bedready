@@ -202,6 +202,7 @@ test("every converter page uses .page-read, so the logo and the headline share a
   const hits: string[] = [];
   for (const f of walk(group, ".tsx")) {
     if (!f.endsWith("/page.tsx")) continue;
+    if (f.includes("/[...")) continue; // the catch-all renders no <main>: it calls notFound()
     const src = readFileSync(f, "utf8");
     // Both spellings: `className="…"` and `className={`…`}`. NotFoundBody is written the second
     // way, so a rule that only reads the first would have called a page compliant by not reading

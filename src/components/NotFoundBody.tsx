@@ -49,18 +49,28 @@ export default function NotFoundBody({ standalone = false }: { standalone?: bool
           </span>
         </Link>
       )}
-      <p className="text-6xl font-bold text-violet-400">404</p>
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-fg">{t("title")}</h1>
+      {/* Dec 2026 review: the violet "404" was the retired palette, and the only ways on were the
+          converter and the sister site. Now the CMYK rule the site uses everywhere, and the four
+          tools a mistyped link most likely meant. Figma 85:572 / 85:634. */}
+      <p className="text-6xl font-bold tracking-tight text-fg" style={{ fontStretch: "112%" }}>404</p>
+      <span aria-hidden className="brand-rule mt-3 block h-1 w-32 rounded-full" />
+      <h1 className="mt-5 text-2xl font-semibold tracking-tight text-fg">{t("title")}</h1>
       <p className="mt-2 max-w-sm text-fg-muted">{t("body")}</p>
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link href="/convert" className="btn-primary btn-md">
-          {t("convert")}
+      <Link href="/convert" className="btn-primary btn-md mt-8">
+        {t("convert")}
+      </Link>
+      <p className="mt-6 text-sm text-fg-subtle">{t("toolsLabel")}</p>
+      <ul className="mt-3 flex flex-wrap justify-center gap-2">
+        <li><Link href="/image" className="btn-secondary btn-sm">{t("image")}</Link></li>
+        <li><Link href="/image?mode=hueforge" className="btn-secondary btn-sm">{t("hueforge")}</Link></li>
+        <li><Link href="/image/lithophane" className="btn-secondary btn-sm">{t("lithophane")}</Link></li>
+        <li><Link href="/mixer" className="btn-secondary btn-sm">{t("mixer")}</Link></li>
+      </ul>
+      {standalone && (
+        <Link href="/verified" className="mt-8 text-sm font-medium text-fg-muted hover:text-fg">
+          {t("makerrun")} <span aria-hidden className="text-[0.85em] text-fg-subtle">↗</span>
         </Link>
-        <Link href="/verified" className="btn-secondary btn-md">
-          {t("makerrun")}
-          <span aria-hidden className="text-[0.85em] text-fg-subtle">↗</span>
-        </Link>
-      </div>
+      )}
       {standalone && (
         <p className="mt-10 text-xs text-fg-subtle">{t("standaloneNote")}</p>
       )}

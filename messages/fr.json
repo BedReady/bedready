@@ -70,6 +70,9 @@
     "dropTitle": "Déposez un fichier .3mf ou .stl ici",
     "dropSub": "ou cliquez pour en choisir un",
     "dropReady": "Prêt — choisissez une sortie ci-dessous",
+    "dropUnreadable": "Impossible d’ouvrir ce fichier — choisissez-en un autre",
+    "readFailNext": "S’il s’ouvre dans votre trancheur, réenregistrez-le comme projet .3mf et essayez cette copie — ou envoyez-le-nous et nous y jetterons un œil.",
+    "chooseAnother": "Choisir un autre fichier",
     "stlReady": "STL prêt — emballez-le en 3MF ci-dessous",
     "stlTitle": "STL — géométrie uniquement",
     "stlNote": "Les fichiers STL ne contiennent que la forme — ni couleurs ni profil d'impression. Emballez-le en 3MF pour l'intégrer au pipeline.",
@@ -885,7 +888,12 @@
     "body": "Ce fichier ou cette page n’existe pas — il a peut-être été déplacé ou supprimé.",
     "convert": "Convertir un fichier",
     "makerrun": "Aller sur MakerRun",
-    "standaloneNote": "BedReady convertit des fichiers. MakerRun est son site jumeau, où vivent les fichiers vérifiés."
+    "standaloneNote": "BedReady convertit des fichiers. MakerRun est son site jumeau, où vivent les fichiers vérifiés.",
+    "toolsLabel": "Ou ouvrez un outil",
+    "image": "Image → impression couleur",
+    "hueforge": "Relief HueForge",
+    "lithophane": "Lithophanie couleur",
+    "mixer": "Mélangeur de couleurs"
   },
   "error": {
     "title": "Une erreur est survenue",

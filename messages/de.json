@@ -70,6 +70,9 @@
     "dropTitle": "Lege eine .3mf- oder .stl-Datei hier ab",
     "dropSub": "oder klicken zum Auswählen",
     "dropReady": "Bereit – wähle unten ein Ausgabeformat",
+    "dropUnreadable": "Diese Datei lässt sich nicht öffnen – wähle eine andere",
+    "readFailNext": "Wenn sie sich in deinem Slicer öffnen lässt, speichere sie dort erneut als .3mf-Projekt und versuche es mit dieser Kopie – oder schick sie uns, dann sehen wir sie uns an.",
+    "chooseAnother": "Andere Datei wählen",
     "stlReady": "STL bereit – unten als 3MF verpacken",
     "stlTitle": "STL – nur Geometrie",
     "stlNote": "STL-Dateien enthalten nur die Form – keine Farben und kein Druckprofil. Als 3MF verpacken, um sie in die Pipeline zu bringen.",
@@ -885,7 +888,12 @@
     "body": "Diese Datei oder Seite existiert nicht – sie wurde möglicherweise verschoben oder entfernt.",
     "convert": "Datei konvertieren",
     "makerrun": "Zu MakerRun",
-    "standaloneNote": "BedReady konvertiert Dateien. MakerRun ist die Schwesterseite, auf der die geprüften Dateien liegen."
+    "standaloneNote": "BedReady konvertiert Dateien. MakerRun ist die Schwesterseite, auf der die geprüften Dateien liegen.",
+    "toolsLabel": "Oder öffne ein Werkzeug",
+    "image": "Bild → Farbdruck",
+    "hueforge": "HueForge-Relief",
+    "lithophane": "Farb-Lithophanie",
+    "mixer": "Farbmischer"
   },
   "error": {
     "title": "Etwas ist schiefgelaufen",

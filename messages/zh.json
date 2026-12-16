@@ -70,6 +70,9 @@
     "dropTitle": "将 .3mf 或 .stl 文件拖放到此处",
     "dropSub": "或点击选择文件",
     "dropReady": "已就绪 — 在下方选择输出",
+    "dropUnreadable": "无法打开此文件 — 请选择其他文件",
+    "readFailNext": "如果它能在你的切片软件中打开，请重新另存为 .3mf 项目再试一次 — 或者把它发给我们，我们来看看。",
+    "chooseAnother": "选择其他文件",
     "stlReady": "STL 已就绪 — 在下方封装为 3MF",
     "stlTitle": "STL — 仅几何体",
     "stlNote": "STL 文件仅包含形状 — 没有颜色，也没有打印配置。将其封装为 3MF 以纳入处理流程。",
@@ -885,7 +888,12 @@
     "body": "该文件或页面不存在——可能已被移动或删除。",
     "convert": "转换文件",
     "makerrun": "前往 MakerRun",
-    "standaloneNote": "BedReady 负责转换文件。MakerRun 是它的姊妹站，已验证的文件都在那里。"
+    "standaloneNote": "BedReady 负责转换文件。MakerRun 是它的姊妹站，已验证的文件都在那里。",
+    "toolsLabel": "或打开一个工具",
+    "image": "图片 → 彩色打印",
+    "hueforge": "HueForge 浮雕",
+    "lithophane": "彩色透光浮雕",
+    "mixer": "混色器"
   },
   "error": {
     "title": "出了点问题",
