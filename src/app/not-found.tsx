@@ -18,8 +18,8 @@ import { CONVERTER_ORIGIN, LIBRARY_ORIGIN } from "@/lib/origin";
  * resolve. That failure is the whole reason this page is hand-inlined.
  *
  * `global-error.tsx` sits at the same level and made the same trade for the same reason; this
- * deliberately matches its approach — inline styles, English only, the light default theme, and the
- * spectrum sweep so it still reads as BedReady.
+ * deliberately matches its approach — inline styles and English only — with the current tokens and
+ * the OS dark mode.
  */
 export default function NotFound() {
   return (
@@ -30,53 +30,40 @@ export default function NotFound() {
           <head>, which is the only mechanism available here: metadata exports are ignored in
           not-found.tsx (probed) and a page reached this way never had a generateMetadata to run. */}
       <title>Page not found</title>
-    <main
-      style={{
-        maxWidth: 520,
-        margin: "0 auto",
-        padding: "96px 24px",
-        textAlign: "center",
-        fontFamily: "system-ui, sans-serif",
-        color: "#0f172a",
-      }}
-    >
-      <p style={{ fontSize: 44, fontWeight: 800, margin: 0, color: "#7c3aed", letterSpacing: "-0.02em" }}>404</p>
-      <h1 style={{ fontSize: 22, fontWeight: 700, margin: "12px 0 0" }}>Page not found</h1>
-      <p style={{ color: "#334155", margin: "8px 0 0", lineHeight: 1.6 }}>
-        That file or page doesn’t exist — it may have been moved or removed.
-      </p>
-      <div style={{ marginTop: 28, display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-        <a
-          href={`${CONVERTER_ORIGIN}/convert`}
-          style={{
-            backgroundImage: "linear-gradient(100deg, #6d28d9, #155e75 55%, #3f6212)",
-            color: "#fff",
-            fontWeight: 600,
-            padding: "10px 20px",
-            borderRadius: 8,
-            textDecoration: "none",
-          }}
-        >
-          Convert a file
-        </a>
-        <a
-          href={`${LIBRARY_ORIGIN}/verified`}
-          style={{
-            border: "1px solid #e2e8f0",
-            color: "#0f172a",
-            fontWeight: 600,
-            padding: "10px 20px",
-            borderRadius: 8,
-            textDecoration: "none",
-          }}
-        >
-          Visit MakerRun ↗
-        </a>
+      {/* Dec 2026 review: this page still had the retired violet "404" and violet→green gradient
+          button, and stayed white in dark mode. Same hand-inlined approach (no globals.css here),
+          with the current tokens: aluminium #f3f4f1 and ink, and the OS dark mode via a media query
+          (there is no theme script above the locale layout). Figma 85:662. Since the [...rest]
+          catch-all, only URLs no locale can claim reach this page. */}
+      <style>{`
+        .nf{--bg:#f3f4f1;--fg:#16171a;--muted:#393b40;--subtle:#53565c;--line:#d9dad4;--on:#f7f7f4;
+          min-height:100vh;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif}
+        @media (prefers-color-scheme:dark){.nf{--bg:#24231f;--fg:#eeece6;--muted:#d2cec5;--subtle:#b3afa5;--line:#45433c;--on:#1d1b17}}
+        .nf main{max-width:520px;margin:0 auto;padding:96px 24px;text-align:center}
+        .nf .rule{display:block;width:128px;height:4px;border-radius:2px;margin:12px auto 0;
+          background:linear-gradient(90deg,#00a3d9 0 25%,#e6007e 25% 50%,#ffd200 50% 75%,var(--fg) 75%)}
+        .nf a{font-weight:600;padding:10px 20px;border-radius:8px;text-decoration:none}
+        .nf .primary{background:var(--fg);color:var(--on)}
+        .nf .secondary{border:1px solid var(--line);color:var(--fg)}
+      `}</style>
+      <div className="nf">
+        <main>
+          <p style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>BedReady</p>
+          <p style={{ fontSize: 52, fontWeight: 800, margin: "28px 0 0", letterSpacing: "-0.02em", lineHeight: 1 }}>404</p>
+          <span className="rule" aria-hidden />
+          <h1 style={{ fontSize: 22, fontWeight: 700, margin: "20px 0 0" }}>Page not found</h1>
+          <p style={{ color: "var(--muted)", margin: "8px 0 0", lineHeight: 1.6 }}>
+            That file or page doesn’t exist — it may have been moved or removed.
+          </p>
+          <div style={{ marginTop: 28, display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+            <a className="primary" href={`${CONVERTER_ORIGIN}/convert`}>Convert a file</a>
+            <a className="secondary" href={`${LIBRARY_ORIGIN}/verified`}>Visit MakerRun ↗</a>
+          </div>
+          <p style={{ marginTop: 40, fontSize: 13, color: "var(--subtle)", lineHeight: 1.6 }}>
+            BedReady converts the file. MakerRun is its sister site, where the verified files live.
+          </p>
+        </main>
       </div>
-      <p style={{ marginTop: 40, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
-        BedReady converts the file. MakerRun is its sister site, where the verified files live.
-      </p>
-    </main>
     </>
   );
 }

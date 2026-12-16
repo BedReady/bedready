@@ -28,6 +28,8 @@ const CONVERTER_GROUP = "src/app/[locale]/(converter)";
 test("CONVERTER_ROUTES matches the (converter) route group on disk", () => {
   const onDisk = readdirSync(CONVERTER_GROUP)
     .filter((d) => statSync(join(CONVERTER_GROUP, d)).isDirectory())
+    // The [...rest] catch-all is not a page with an origin: it only calls notFound() (asserted below).
+    .filter((d) => !d.startsWith("[..."))
     .sort();
   assert.deepEqual(
     [...CONVERTER_ROUTES].sort(),
@@ -100,4 +102,11 @@ test("no module outside origin.ts hardcodes the production origin in code", () =
       "constants grew this way, one file at a time, and after the split each one is a URL naming the " +
       "wrong domain:\n  " + offenders.join("\n  "),
   );
+});
+
+test("the (converter) catch-all only sends unknown paths to the localised 404", () => {
+  // Dec 2026 review: without it, /ar/anything got the root 404 — English, no header or footer.
+  const src = readFileSync(join(CONVERTER_GROUP, "[...rest]", "page.tsx"), "utf8");
+  assert.match(src, /\bnotFound\(\)/);
+  assert.doesNotMatch(src, /<main|return\s*\(/, "a catch-all that renders something would shadow the 404");
 });

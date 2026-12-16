@@ -211,6 +211,9 @@ export default function ConvertPage() {
   // When the whole-file read fails on size, we look at the plate layout (which costs ~80 KB and a few
   // ms, since nothing decompresses) and offer them one at a time instead of a dead end.
   const [plateOptions, setPlateOptions] = useState<PlateInfo[] | null>(null);
+  // Why the chosen 3MF could not be opened: "unreadable" (not a 3MF, or broken) gets the send-us-the-file
+  // offer; "size" (refused as too large or zip-bomb-like) does not, and keeps the plate picker.
+  const [readError, setReadError] = useState<"unreadable" | "size" | null>(null);
   const [plateBusy, setPlateBusy] = useState<number | null>(null);
   // NOTE: the archive bytes are deliberately NOT kept in state. Holding a 228 MB Uint8Array in a
   // React state slot pins it for as long as the picker is on screen, and it stacks with the plate
@@ -575,6 +578,8 @@ export default function ConvertPage() {
     }
     setStlFile(null);
     setPlateOptions(null);
+    setReadError(null);
+    setReportSent("idle");
     setFile(f);
     setStatus("ready");
     setMessage(f.name);
@@ -608,6 +613,7 @@ export default function ConvertPage() {
       setMeshLoading(false); // <- was missing: the spinner ran forever after a failed read
       setAnalysis(null);
       setStatus("error");
+      setReadError(e instanceof ThreeMFError && e.code !== "not_3mf" ? "size" : "unreadable");
       // Say what actually happened. A rejected-for-size file is not a corrupt file, and telling
       // someone with a legitimate 228 MB multi-plate model that we "couldn't read" it sends them
       // looking for a problem with their file that isn't there.
@@ -1412,6 +1418,12 @@ export default function ConvertPage() {
     else if (selKind === "part") setSel(`part:${(selIdx + delta + mesh.parts.length) % mesh.parts.length}`);
   };
 
+  // A file was chosen but could not be opened (Dec 2026 review): the plate said "Ready — choose an output
+  // below" over a "couldn't read" notice, with every option and Clean for U1 still live. Nothing that
+  // acts on the file renders while this holds; the notice says why and what to do instead.
+  const unreadable = !!file && status === "error" && !analysis;
+  const usable = !!file && !unreadable;
+
   return (
     <main className={`page-read py-10${mesh ? " tool-split" : ""}`}>
       <script
@@ -1506,7 +1518,7 @@ export default function ConvertPage() {
             )}
           </p>
           {/* dropSub ("or click to choose one") repeats the touch heading, so it is desktop-only. */}
-          <p className={`mt-1.5 text-sm text-[#d2cec5] ${file || stlFile || stlSet ? "" : "hidden sm:block"}`}>{file ? t("dropReady") : stlFile ? t("stlReady") : stlSet ? t("stlSetSub") : t("dropSub")}</p>
+          <p className={`mt-1.5 text-sm text-[#d2cec5] ${file || stlFile || stlSet ? "" : "hidden sm:block"}`}>{unreadable ? t("dropUnreadable") : file ? t("dropReady") : stlFile ? t("stlReady") : stlSet ? t("stlSetSub") : t("dropSub")}</p>
           {!file && !stlFile && !stlSet && (
             <p className="mt-4 text-xs text-[#a9a59b]">{t("dropHint")}</p>
           )}
@@ -1712,10 +1724,32 @@ export default function ConvertPage() {
           down. `!analysis` distinguishes it from a later conversion error, which still reports below
           next to the output buttons it belongs to, so the message is never shown twice. */}
       {status === "error" && !analysis && (
-        <p role="alert" className="notice notice-warn mt-4">
-          <NoticeIcon level="warn" />
-          <span>{message}</span>
-        </p>
+        <div role="alert" className={`notice mt-4 ${unreadable ? "notice-error" : "notice-warn"}`}>
+          <NoticeIcon level={unreadable ? "error" : "warn"} />
+          <div className="min-w-0">
+            <p className={unreadable ? "font-semibold text-fg" : ""}>{message}</p>
+            {unreadable && readError === "unreadable" && <p className="mt-1">{t("readFailNext")}</p>}
+            {unreadable && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button onClick={() => inputRef.current?.click()} className="btn-secondary btn-sm">
+                  {t("chooseAnother")}
+                </button>
+                {readError === "unreadable" && reportSent !== "done" && (
+                  <button
+                    onClick={() => sendFailingFile("read-error")}
+                    disabled={reportSent === "sending"}
+                    className="btn-secondary btn-sm"
+                  >
+                    {reportSent === "sending" ? t("reportSendingCap") : t("sendUsFileFix")}
+                  </button>
+                )}
+              </div>
+            )}
+            {unreadable && readError === "unreadable" && (
+              <p className="mt-2 text-xs text-fg-subtle">{reportSent === "done" ? t("reportSentFix") : t("sendFileDebugNote")}</p>
+            )}
+          </div>
+        </div>
       )}
       {plateOptions && plateOptions.length > 1 && (
         <section className="mt-4 rounded-lg border border-violet-400/30 bg-violet-400/[0.06] p-5">
@@ -1757,7 +1791,7 @@ export default function ConvertPage() {
           Target-printer picker. Default = Snapmaker U1 so every existing flow is unchanged. Same-ecosystem
           printers keep their settings (the file's profile is retargeted); other ecosystems are saved as a
           clean Generic 3MF you assign to that printer in its own slicer. */}
-      {file && (() => {
+      {usable && (() => {
         const srcFam = analysis?.flavour ? configFamily(analysis.flavour) : null;
         const keeps = RETARGET_MACHINES.filter((m) => srcFam !== null && configFamily(m.flavour) === srcFam);
         // Bambu/Orca → Prusa is no longer a Generic 3MF: it is a PrusaSlicer project with the painting on
@@ -2598,7 +2632,7 @@ export default function ConvertPage() {
         </div>
       )}
 
-      {file && (
+      {usable && (
         <div className="mt-6 rounded-lg border border-line bg-surface-2 p-4">
           <p className="text-sm font-medium text-fg-muted">{targetId === "u1" ? t("settingsTitle") : t("printSettingsTitle")}</p>
           {targetId === "u1" && (<>
@@ -2758,7 +2792,7 @@ export default function ConvertPage() {
       )}
 
       {/* Save/reuse the target + color settings across files (localStorage; file-specific state excluded). */}
-      {file && <ConvertPresets current={presetSettings} onApply={applyPreset} />}
+      {usable && <ConvertPresets current={presetSettings} onApply={applyPreset} />}
 
       {/* ── THE MOMENT THE WHOLE PAGE CONVERGES ON ────────────────────────────────────────────────
           These were four identical 144×218px tiles at the bottom of a 2,991px page. The primary one
@@ -2779,7 +2813,7 @@ export default function ConvertPage() {
           editor, filaments, profile, nozzle and presets. A one-row bar carries the same action while
           the real button is still BELOW the viewport, and goes away once it is reached or passed
           (so it never covers the footer). Phones only: on a desktop the button is a short scroll. */}
-      {file && status === "ready" && primaryBelow && (
+      {usable && status === "ready" && primaryBelow && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
           <button
             onClick={() => clean(targetId)}
@@ -2790,7 +2824,7 @@ export default function ConvertPage() {
           </button>
         </div>
       )}
-      {file && (
+      {usable && (
         <div className="mt-6">
           <button
             ref={primaryRef}
@@ -2880,7 +2914,7 @@ export default function ConvertPage() {
         </details>
       )}
 
-      {file && bigFile && status !== "working" && (
+      {usable && bigFile && status !== "working" && (
         <div className="mt-3 rounded-lg border border-line bg-surface-2 px-5 py-3 text-sm">
           <p className="text-fg-muted">
             {t("bigFileNote")}

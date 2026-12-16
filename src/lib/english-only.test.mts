@@ -12,6 +12,7 @@ const english = new Set<string>(ENGLISH_ONLY_ROUTES);
 test("every converter page translates its body, or is listed as English-only and says so to search engines", () => {
   const wrong: string[] = [];
   for (const r of readdirSync(DIR)) {
+    if (r.startsWith("[...")) continue; // the catch-all renders no body: it calls notFound()
     const f = `${DIR}/${r}/page.tsx`;
     if (!existsSync(f)) continue;
     const src = readFileSync(f, "utf8");

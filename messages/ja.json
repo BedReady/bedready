@@ -70,6 +70,9 @@
     "dropTitle": ".3mf または .stl ファイルをここにドロップ",
     "dropSub": "またはクリックして選択",
     "dropReady": "準備完了 — 下で出力を選択",
+    "dropUnreadable": "このファイルを開けませんでした — 別のファイルを選んでください",
+    "readFailNext": "スライサーで開ける場合は、.3mf プロジェクトとして保存し直し、そのコピーでお試しください。または、ファイルを送っていただければ調べます。",
+    "chooseAnother": "別のファイルを選ぶ",
     "stlReady": "STL 準備完了 — 下で 3MF に変換",
     "stlTitle": "STL — ジオメトリのみ",
     "stlNote": "STL ファイルには形状のみが含まれます — 色や印刷プロファイルはありません。3MF に変換してパイプラインに取り込みます。",
@@ -885,7 +888,12 @@
     "body": "そのファイルまたはページは存在しません。移動または削除された可能性があります。",
     "convert": "ファイルを変換",
     "makerrun": "MakerRun へ",
-    "standaloneNote": "BedReady はファイルを変換します。MakerRun はその姉妹サイトで、検証済みのファイルが集まっています。"
+    "standaloneNote": "BedReady はファイルを変換します。MakerRun はその姉妹サイトで、検証済みのファイルが集まっています。",
+    "toolsLabel": "またはツールを開く",
+    "image": "画像 → カラープリント",
+    "hueforge": "HueForge レリーフ",
+    "lithophane": "カラーリトフェイン",
+    "mixer": "カラーミキサー"
   },
   "error": {
     "title": "問題が発生しました",

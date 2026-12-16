@@ -70,6 +70,9 @@
     "dropTitle": "Suelta un archivo .3mf o .stl aquí",
     "dropSub": "o haz clic para elegir uno",
     "dropReady": "Listo — elige una salida abajo",
+    "dropUnreadable": "No se pudo abrir este archivo: elige otro",
+    "readFailNext": "Si se abre en tu laminador, vuelve a guardarlo como proyecto .3mf y prueba con esa copia, o envíanoslo y lo revisaremos.",
+    "chooseAnother": "Elegir otro archivo",
     "stlReady": "STL listo — envuélvelo como 3MF abajo",
     "stlTitle": "STL — solo geometría",
     "stlNote": "Los archivos STL solo llevan la forma — sin colores ni perfil de impresión. Envuélvelo como 3MF para incorporarlo al flujo.",
@@ -885,7 +888,12 @@
     "body": "Ese archivo o página no existe; puede que se haya movido o eliminado.",
     "convert": "Convertir un archivo",
     "makerrun": "Ir a MakerRun",
-    "standaloneNote": "BedReady convierte archivos. MakerRun es su sitio hermano, donde están los archivos verificados."
+    "standaloneNote": "BedReady convierte archivos. MakerRun es su sitio hermano, donde están los archivos verificados.",
+    "toolsLabel": "O abre una herramienta",
+    "image": "Imagen → impresión a color",
+    "hueforge": "Relieve HueForge",
+    "lithophane": "Litofanía a color",
+    "mixer": "Mezclador de color"
   },
   "error": {
     "title": "Algo salió mal",

@@ -456,6 +456,13 @@ body {
 }
 .notice-ok > svg { color: #065f46; }
 .dark .notice-ok > svg { color: #6ee7b7; }
+.notice-error {
+  border-color: color-mix(in srgb, #dc2626 34%, transparent);
+  background-color: color-mix(in srgb, #dc2626 7%, transparent);
+  color: var(--fg-muted);
+}
+.notice-error > svg { color: #b91c1c; }
+.dark .notice-error > svg { color: #fca5a5; }
 
 /* ── Icon buttons ──────────────────────────────────────────────────────────────────────────────
    A control whose label is a glyph still needs a target a finger can hit. The slot-reorder arrows

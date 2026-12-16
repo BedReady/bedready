@@ -23,18 +23,31 @@ export type PanelMesh = {
   palette: string[];
 };
 
-// ---------- colour quantization (median cut — deterministic) ----------
+// ---------- colour quantization (weighted histogram, variance cut + k-means — deterministic) ----------
 
 function hex(r: number, g: number, b: number): string {
   const h = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
   return ("#" + h(r) + h(g) + h(b)).toUpperCase();
 }
 
-type Box = { px: number[] }; // indices into a flat [r,g,b] pixel list
+/** One histogram cell: how many pixels fell in it, and their summed colour (so its mean is exact). */
+type Bin = { n: number; r: number; g: number; b: number };
 
 /**
- * Median-cut quantization of RGBA pixels to at most `k` colours (k clamped to 1..4 for the U1).
+ * Quantization of RGBA pixels to at most `k` distinct colours (k clamped to 1..4 for the U1).
  * `pixels` is RGBA (length w*h*4); fully-transparent pixels are ignored. Deterministic.
+ *
+ * Dec 2026 (bedready review): this was a median cut that split each box at its median PIXEL. A logo
+ * of four flat colours, 49 % white, came out as red, white, near-white, white: the cut landed inside
+ * the run of identical white pixels, so white got two slots, and the 11 % blue bar and the yellow
+ * outline had none left and were averaged into their neighbours. Now:
+ *   1. pixels go into a 32×32×32 histogram, each cell weighted by its pixel count;
+ *   2. the box with the largest squared error is split, along its widest-variance axis, at the cut
+ *      that minimises the two halves' error. A box of one cell is never split, so one colour can
+ *      never be divided in two;
+ *   3. a few weighted k-means passes refine the centres (smooth photos get better colours);
+ *   4. centres that land on the same hex are merged, so the palette never repeats a colour and may
+ *      be shorter than `k` when the image has fewer colours.
  */
 export function quantize(
   pixels: Uint8Array | Uint8ClampedArray,
@@ -45,71 +58,126 @@ export function quantize(
 ): Quantized {
   const K = Math.max(1, Math.min(4, k | 0));
   const n = width * height;
-  // Collect opaque RGB samples; remember each pixel's sample slot (or -1 if transparent → treated as base).
-  const rgb: number[] = []; // flat r,g,b
+  // Each opaque pixel's histogram cell; -1 for transparent (treated as base, index 0).
   const pixelSample = new Int32Array(n).fill(-1);
+  const cellOf = new Map<number, number>(); // 15-bit colour key → bin index
+  const bins: Bin[] = [];
   for (let i = 0; i < n; i++) {
-    const a = pixels[i * 4 + 3];
-    if (a < 8) continue; // transparent → leave as base (index 0) later
-    pixelSample[i] = rgb.length / 3;
-    rgb.push(pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2]);
+    if (pixels[i * 4 + 3] < 8) continue;
+    const r = pixels[i * 4], g = pixels[i * 4 + 1], b = pixels[i * 4 + 2];
+    const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    let bi = cellOf.get(key);
+    if (bi === undefined) { bi = bins.length; cellOf.set(key, bi); bins.push({ n: 0, r: 0, g: 0, b: 0 }); }
+    const bin = bins[bi]!;
+    bin.n++; bin.r += r; bin.g += g; bin.b += b;
+    pixelSample[i] = bi;
   }
-  const sampleCount = rgb.length / 3;
-  if (sampleCount === 0) {
+  if (bins.length === 0) {
     // Fully transparent image — one black slot, everything base.
     return { palette: ["#000000"], indices: new Uint8Array(n), width, height };
   }
+  const mean = (bin: Bin, c: 0 | 1 | 2) => (c === 0 ? bin.r : c === 1 ? bin.g : bin.b) / bin.n;
 
-  const boxes: Box[] = [{ px: Array.from({ length: sampleCount }, (_, i) => i) }];
-  const rangeOf = (box: Box) => {
-    let rmin = 255, rmax = 0, gmin = 255, gmax = 0, bmin = 255, bmax = 0;
-    for (const p of box.px) {
-      const r = rgb[p * 3], g = rgb[p * 3 + 1], b = rgb[p * 3 + 2];
-      if (r < rmin) rmin = r; if (r > rmax) rmax = r;
-      if (g < gmin) gmin = g; if (g > gmax) gmax = g;
-      if (b < bmin) bmin = b; if (b > bmax) bmax = b;
+  // ── 2. variance cut ──
+  type Box = { bins: number[]; sse: number };
+  /** Pixel count, and per channel the weighted sum and sum of squares of the cells' means. */
+  const sums = (ids: number[]) => {
+    let w = 0; const s = [0, 0, 0]; const s2 = [0, 0, 0];
+    for (const id of ids) {
+      const bin = bins[id]!;
+      w += bin.n;
+      for (const c of [0, 1, 2] as const) { const m = mean(bin, c); s[c]! += m * bin.n; s2[c]! += m * m * bin.n; }
     }
-    return { r: rmax - rmin, g: gmax - gmin, b: bmax - bmin };
+    return { w, s, s2 };
   };
-  // Split the box with the widest single-channel range until we have K boxes (or can't split further).
+  /** Squared error per channel of a set of cells around its own mean. */
+  const variance = ({ w, s, s2 }: { w: number; s: number[]; s2: number[] }) => [0, 1, 2].map((c) => s2[c]! - (s[c]! * s[c]!) / w);
+  const sseOf = (ids: number[]) => variance(sums(ids)).reduce((a, b) => a + b, 0);
+  const all = bins.map((_, i) => i);
+  const boxes: Box[] = [{ bins: all, sse: sseOf(all) }];
   while (boxes.length < K) {
-    let target = -1, targetRange = -1, axis = 0;
+    let target = -1;
     for (let i = 0; i < boxes.length; i++) {
-      if (boxes[i].px.length < 2) continue;
-      const rg = rangeOf(boxes[i]);
-      const mx = Math.max(rg.r, rg.g, rg.b);
-      if (mx > targetRange) { targetRange = mx; target = i; axis = rg.r === mx ? 0 : rg.g === mx ? 1 : 2; }
+      if (boxes[i]!.bins.length < 2 || boxes[i]!.sse <= 0) continue;
+      if (target < 0 || boxes[i]!.sse > boxes[target]!.sse) target = i;
     }
-    if (target < 0) break; // nothing splittable
-    const box = boxes[target];
-    box.px.sort((p, q) => rgb[p * 3 + axis] - rgb[q * 3 + axis]);
-    const mid = box.px.length >> 1;
-    const a: Box = { px: box.px.slice(0, mid) };
-    const b: Box = { px: box.px.slice(mid) };
-    boxes.splice(target, 1, a, b);
+    if (target < 0) break; // every box is a single colour: nothing left to separate
+    const box = boxes[target]!;
+    const total = sums(box.bins);
+    const v = variance(total);
+    const axis = (v[0]! >= v[1]! && v[0]! >= v[2]! ? 0 : v[1]! >= v[2]! ? 1 : 2) as 0 | 1 | 2;
+    const ids = [...box.bins].sort((p, q) => mean(bins[p]!, axis) - mean(bins[q]!, axis) || p - q);
+    // Running sums along the sorted order give both halves' error at every cut in one pass.
+    let best = 1, bestErr = Infinity;
+    const left = { w: 0, s: [0, 0, 0], s2: [0, 0, 0] };
+    for (let cut = 1; cut < ids.length; cut++) {
+      const bin = bins[ids[cut - 1]!]!;
+      left.w += bin.n;
+      for (const c of [0, 1, 2] as const) { const m = mean(bin, c); left.s[c]! += m * bin.n; left.s2[c]! += m * m * bin.n; }
+      const right = { w: total.w - left.w, s: total.s.map((x, c) => x - left.s[c]!), s2: total.s2.map((x, c) => x - left.s2[c]!) };
+      const err = [...variance(left), ...variance(right)].reduce((a, b) => a + b, 0);
+      if (err < bestErr) { bestErr = err; best = cut; }
+    }
+    const lo = ids.slice(0, best), hi = ids.slice(best);
+    boxes.splice(target, 1, { bins: lo, sse: sseOf(lo) }, { bins: hi, sse: sseOf(hi) });
   }
 
-  // Each box → its average colour. Track sample→box so we can index pixels, and box population for ordering.
-  const sampleBox = new Int32Array(sampleCount);
-  const boxColor: [number, number, number][] = [];
-  boxes.forEach((box, bi) => {
-    let r = 0, g = 0, b = 0;
-    for (const p of box.px) { r += rgb[p * 3]; g += rgb[p * 3 + 1]; b += rgb[p * 3 + 2]; sampleBox[p] = bi; }
-    const c = box.px.length || 1;
-    boxColor.push([r / c, g / c, b / c]);
+  // ── 3. weighted k-means on the bins, seeded by the boxes ──
+  let centres: [number, number, number][] = boxes.map((box) => {
+    let w = 0, r = 0, g = 0, b = 0;
+    for (const id of box.bins) { const bin = bins[id]!; w += bin.n; r += bin.r; g += bin.g; b += bin.b; }
+    return [r / w, g / w, b / w];
   });
+  const binCentre = new Int32Array(bins.length);
+  const assign = () => {
+    let moved = false;
+    for (let i = 0; i < bins.length; i++) {
+      const bin = bins[i]!;
+      const r = bin.r / bin.n, g = bin.g / bin.n, b = bin.b / bin.n;
+      let bc = 0, bd = Infinity;
+      for (let c = 0; c < centres.length; c++) {
+        const [cr, cg, cb] = centres[c]!;
+        const d = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2;
+        if (d < bd) { bd = d; bc = c; }
+      }
+      if (binCentre[i] !== bc) { binCentre[i] = bc; moved = true; }
+    }
+    return moved;
+  };
+  binCentre.fill(-1);
+  for (let iter = 0; iter < 8; iter++) {
+    if (!assign() && iter > 0) break;
+    const acc = centres.map(() => [0, 0, 0, 0]);
+    for (let i = 0; i < bins.length; i++) {
+      const bin = bins[i]!, a = acc[binCentre[i]!]!;
+      a[0]! += bin.n; a[1]! += bin.r; a[2]! += bin.g; a[3]! += bin.b;
+    }
+    // A centre that lost every bin keeps its place; it is merged or dropped below.
+    centres = centres.map((c, j) => { const a = acc[j]!; return a[0]! ? [a[1]! / a[0]!, a[2]! / a[0]!, a[3]! / a[0]!] : c; });
+  }
+  assign();
 
-  // Order palette by popularity (most pixels first) so index 0 is the dominant colour (nice base).
-  const order = boxes.map((box, bi) => ({ bi, count: box.px.length })).sort((x, y) => y.count - x.count);
-  const remap = new Int32Array(boxes.length);
-  order.forEach((o, newIdx) => (remap[o.bi] = newIdx));
-  const palette = order.map((o) => hex(...boxColor[o.bi]));
+  // ── 4. one slot per distinct colour, most-used first ──
+  const counts = centres.map(() => 0);
+  for (let i = 0; i < bins.length; i++) counts[binCentre[i]!]! += bins[i]!.n;
+  const slotOfHex = new Map<string, number>();
+  const palette: string[] = [];
+  const slotCount: number[] = [];
+  const centreSlot = new Int32Array(centres.length).fill(-1);
+  const byUse = centres.map((_, j) => j).filter((j) => counts[j]! > 0).sort((x, y) => counts[y]! - counts[x]! || x - y);
+  for (const j of byUse) {
+    const h = hex(...centres[j]!);
+    let slot = slotOfHex.get(h);
+    if (slot === undefined) { slot = palette.length; slotOfHex.set(h, slot); palette.push(h); slotCount.push(0); }
+    centreSlot[j] = slot;
+    slotCount[slot]! += counts[j]!;
+  }
 
   const indices = new Uint8Array(n);
   if (!opts.dither) {
     for (let i = 0; i < n; i++) {
-      const s = pixelSample[i];
-      indices[i] = s < 0 ? 0 : remap[sampleBox[s]];
+      const s = pixelSample[i]!;
+      indices[i] = s < 0 ? 0 : centreSlot[binCentre[s]!]!;
     }
     return { palette, indices, width, height };
   }
