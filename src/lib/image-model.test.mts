@@ -1,4 +1,4 @@
-// Image → U1 panel engine tests: median-cut quantization, flat painted-panel geometry, and a full
+// Image → U1 panel engine tests: colour quantization, flat painted-panel geometry, and a full
 // round-trip of the emitted .3mf back through the converter's own extractMeshFromBuffer. Run: `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -171,4 +171,38 @@ test("image panels are watertight: every edge is shared by exactly two faces", a
     const open = [...edges.values()].filter((c) => c !== 2).length;
     assert.equal(open, 0, `${"reliefMM" in opts ? "relief" : "flat"}: ${open} edges not shared by exactly two faces`);
   }
+});
+
+// Dec 2026 (bedready review): a logo of four flat colours, 49 % white, came out as red, white,
+// near-white, white. The median cut split the white run in two, and the blue bar and the yellow
+// outline had no slot left. These are the review file's exact colours and proportions.
+function flatImage(parts: [number, number, number, number][]) {
+  const total = parts.reduce((a, p) => a + p[3], 0);
+  const px = new Uint8Array(total * 4);
+  let i = 0;
+  for (const [r, g, b, count] of parts) for (let j = 0; j < count; j++, i++) px.set([r, g, b, 255], i * 4);
+  return { px, w: total, h: 1 };
+}
+
+test("a flat logo keeps every colour it has, however small, once each", () => {
+  const { px, w, h } = flatImage([[255, 255, 255, 78281], [220, 30, 60, 51098], [20, 60, 200, 17029], [250, 210, 0, 13592]]);
+  const q = quantize(px, w, h, 4);
+  assert.deepEqual(q.palette, ["#FFFFFF", "#DC1E3C", "#143CC8", "#FAD200"]);
+});
+
+test("the palette never lists one colour twice, and is shorter when the image has fewer colours", () => {
+  const { px, w, h } = flatImage([[255, 255, 255, 900], [0, 0, 0, 100]]);
+  for (const k of [2, 3, 4]) {
+    const q = quantize(px, w, h, k);
+    assert.deepEqual(q.palette, ["#FFFFFF", "#000000"], `k=${k}`);
+    assert.equal(new Set(q.indices).size, 2);
+  }
+});
+
+test("a smooth photo still gets k distinct colours", () => {
+  const w = 64, h = 64, px = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px.set([x * 4, y * 4, 128, 255], (y * w + x) * 4);
+  const q = quantize(px, w, h, 4);
+  assert.equal(q.palette.length, 4);
+  assert.equal(new Set(q.palette).size, 4);
 });

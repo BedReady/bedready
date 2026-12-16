@@ -428,9 +428,12 @@ export default function ImagePage() {
       {q && (
         <>
           {/* Preview + palette */}
+          {/* min-w-0 + max-w-full: a grid item's min-width is its content's, and the canvas's intrinsic
+              width is the image grid (360 px), so on a 390 px phone the card pushed the page 20 px
+              past the screen (Dec 2026 review). Now the canvas scales down; h-auto keeps its shape. */}
           <div className="mt-6 grid gap-5 sm:grid-cols-[1fr_auto]">
-            <div className="rounded-lg border border-line bg-surface-2 p-3">
-              <canvas ref={previewCanvas} role="img" aria-label={t("preview2dLabel", { colors })} className="mx-auto max-h-[360px] w-auto rounded-lg [image-rendering:pixelated]" />
+            <div className="min-w-0 rounded-lg border border-line bg-surface-2 p-3">
+              <canvas ref={previewCanvas} role="img" aria-label={t("preview2dLabel", { colors })} className="mx-auto h-auto max-h-[360px] w-auto max-w-full rounded-lg [image-rendering:pixelated]" />
             </div>
             {/* This palette is the FLAT quantiser's, and it is computed the moment an image loads —
                 relief mode never uses it. Turning relief on used to leave four unrelated swatches
@@ -439,7 +442,7 @@ export default function ImagePage() {
                 scoped instead, so each palette says which file it belongs to. */}
             {/* data-testid: the e2e suite compares these swatches against the bytes of the file the
                 buttons actually produce — see e2e/image-downloads.spec.ts. */}
-            <div className="flex flex-col gap-2" data-testid="flat-palette">
+            <div className="flex min-w-0 flex-col gap-2" data-testid="flat-palette">
               <p className="text-xs font-medium text-fg-muted">{hueforge ? t("colorsUsedFlat") : t("colorsUsed")}</p>
               {q.palette.map((hex, i) => (
                 <span key={i} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted">
