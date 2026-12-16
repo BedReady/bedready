@@ -21,7 +21,18 @@
     "themeToDark": "ダークテーマに切り替え",
     "themeLight": "ライトモード",
     "themeDark": "ダークモード",
-    "menu": "メニュー"
+    "menu": "メニュー",
+    "tools": "ツール",
+    "more": "その他のツール",
+    "site": "サイト",
+    "image": "画像",
+    "hueforge": "HueForge",
+    "lithophane": "リトフェイン",
+    "converterDesc": "どんな .3mf も → お使いのプリンターへ",
+    "imageDesc": "写真やロゴ → カラープリント",
+    "hueforgeDesc": "写真 → 積層レリーフ",
+    "lithophaneDesc": "光にかざす写真",
+    "stickers": "ステッカー"
   },
   "footer": {
     "tagline": "設計から機種に縛られない。",
@@ -1398,16 +1409,9 @@
     "ctaAxiloop": "Axiloop を見る",
     "disclosureAny": "これは紹介リンクです。このリンクをご利用いただくと、私たちが特典を受け取る場合があります。",
     "axiloopBody": "詳細はそのページをご覧ください。",
-    "carousel": "カルーセル",
-    "slide": "スライド",
-    "slideOf": "スライド {n}/{total}",
-    "pause": "切り替わるバナーを一時停止",
-    "play": "切り替わるバナーを再生",
-    "goTo": "スライド {n} へ：{name}",
     "descSnowpod": "デスクトップで金属 3D プリント——本物のステンレス鋼パーツを造形。",
     "descAxiloop": "8 つの独立ツールヘッドを備えたマルチカラー 3D プリンター。",
     "descRevopoint": "スタンドアロン 3D スキャナー——パソコンなしでスキャン。",
-    "bannerCta": "Kickstarter で見る",
     "kickstarterTag": "Kickstarterプロジェクト"
   }
 }

@@ -21,7 +21,18 @@
     "themeToDark": "Switch to dark theme",
     "themeLight": "Light mode",
     "themeDark": "Dark mode",
-    "menu": "Menu"
+    "menu": "Menu",
+    "tools": "Tools",
+    "more": "More tools",
+    "site": "Site",
+    "image": "Image",
+    "hueforge": "HueForge",
+    "lithophane": "Lithophane",
+    "converterDesc": "Any .3mf → your printer",
+    "imageDesc": "Photo or logo → color print",
+    "hueforgeDesc": "Photo → layered relief",
+    "lithophaneDesc": "A photo that lights up",
+    "stickers": "Stickers"
   },
   "footer": {
     "tagline": "agnostic by design.",
@@ -1398,16 +1409,9 @@
     "ctaAxiloop": "See Axiloop",
     "disclosureAny": "This is a referral link; we may earn a reward if you use it.",
     "axiloopBody": "The details are on its page.",
-    "carousel": "carousel",
-    "slide": "slide",
-    "slideOf": "Slide {n} of {total}",
-    "pause": "Pause the rotating banner",
-    "play": "Play the rotating banner",
-    "goTo": "Go to slide {n}: {name}",
     "descSnowpod": "Metal 3D printing on your desktop — prints real stainless-steel parts.",
     "descAxiloop": "Multi-color 3D printer with 8 independent tool heads.",
     "descRevopoint": "Standalone 3D scanner — scan without a computer.",
-    "bannerCta": "See it on Kickstarter",
     "kickstarterTag": "Kickstarter project"
   }
 }

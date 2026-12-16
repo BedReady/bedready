@@ -21,7 +21,18 @@
     "themeToDark": "Zum dunklen Design wechseln",
     "themeLight": "Heller Modus",
     "themeDark": "Dunkler Modus",
-    "menu": "Menü"
+    "menu": "Menü",
+    "tools": "Werkzeuge",
+    "more": "Weitere Werkzeuge",
+    "site": "Website",
+    "image": "Bild",
+    "hueforge": "HueForge",
+    "lithophane": "Lithophanie",
+    "converterDesc": "Jede .3mf → dein Drucker",
+    "imageDesc": "Foto oder Logo → Farbdruck",
+    "hueforgeDesc": "Foto → Schicht-Relief",
+    "lithophaneDesc": "Ein Foto, das leuchtet",
+    "stickers": "Sticker"
   },
   "footer": {
     "tagline": "geräteunabhängig gedacht.",
@@ -1398,16 +1409,9 @@
     "ctaAxiloop": "Zu Axiloop",
     "disclosureAny": "Das ist ein Empfehlungslink; wir erhalten eventuell eine Prämie, wenn du ihn nutzt.",
     "axiloopBody": "Die Details stehen auf der Seite.",
-    "carousel": "Karussell",
-    "slide": "Folie",
-    "slideOf": "Folie {n} von {total}",
-    "pause": "Wechselndes Banner anhalten",
-    "play": "Wechselndes Banner abspielen",
-    "goTo": "Zu Folie {n}: {name}",
     "descSnowpod": "Metall-3D-Druck auf dem Schreibtisch – druckt echte Teile aus Edelstahl.",
     "descAxiloop": "Mehrfarbiger 3D-Drucker mit 8 unabhängigen Werkzeugköpfen.",
     "descRevopoint": "Eigenständiger 3D-Scanner – scannt ohne Computer.",
-    "bannerCta": "Auf Kickstarter ansehen",
     "kickstarterTag": "Kickstarter-Projekt"
   }
 }

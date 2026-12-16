@@ -3,6 +3,7 @@ import Link from "@/components/SiteLink";
 import Logo from "@/components/Logo";
 import MobileNav from "@/components/MobileNav";
 import NavLink from "@/components/NavLink";
+import ToolsMenu from "@/components/ToolsMenu";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
 import { SOURCE_REPO_URL } from "@/lib/links";
@@ -70,16 +71,20 @@ export default function ConverterHeader() {
             overflowed in every language at 640. `whitespace-nowrap`: a label never breaks in two.
             Figma 81:369. e2e/header-one-row.spec.ts checks every language at the edge. */}
         <nav className="flex items-center gap-4 whitespace-nowrap text-sm text-fg-muted nav:gap-5">
-          <NavLink href="/orca-filaments" className="hidden hover:text-fg nav:block">
-            {t("filaments")}
-          </NavLink>
+          {/* Tools first (Dec 16, Figma 97:727): the four tools and the smaller ones. Filaments moved
+              into it. */}
+          <span className="hidden nav:block">
+            <ToolsMenu />
+          </span>
           {/* Labelled "Guides", because that is where it goes. It said "Help & FAQ" while the footer
               used that same label for `/help` — one name, two destinations, decided by viewport. */}
           <NavLink href="/guides" className="hidden hover:text-fg nav:block">
             {t("guides")}
           </NavLink>
-          <Link href="/app" className="hidden items-center gap-1.5 hover:text-fg nav:inline-flex">
+          {/* ↗ like MakerRun: both leave this site (Dec 13 review). */}
+          <Link href="/app" className="hidden items-center gap-1 hover:text-fg nav:inline-flex">
             {t("app")}
+            <span aria-hidden className="text-[0.75em] text-fg-subtle">↗</span>
           </Link>
           {/* The bridge to the library, by name. `/verified` rather than `/designs` for the same
               reason SiteHeader picks it: proof is the part an in-slicer library cannot copy. */}
