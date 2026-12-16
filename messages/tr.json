@@ -21,7 +21,18 @@
     "themeToDark": "Koyu temaya geç",
     "themeLight": "Açık mod",
     "themeDark": "Koyu mod",
-    "menu": "Menü"
+    "menu": "Menü",
+    "tools": "Araçlar",
+    "more": "Diğer araçlar",
+    "site": "Site",
+    "image": "Görsel",
+    "hueforge": "HueForge",
+    "lithophane": "Litofan",
+    "converterDesc": "Her .3mf → yazıcınıza",
+    "imageDesc": "Fotoğraf ya da logo → renkli baskı",
+    "hueforgeDesc": "Fotoğraf → katmanlı kabartma",
+    "lithophaneDesc": "Işıkla parlayan fotoğraf",
+    "stickers": "Çıkartmalar"
   },
   "footer": {
     "tagline": "tasarımı gereği bağımsız.",
@@ -1398,16 +1409,9 @@
     "ctaAxiloop": "Axiloop’u görün",
     "disclosureAny": "Bu bir yönlendirme bağlantısıdır; kullanırsanız bir ödül kazanabiliriz.",
     "axiloopBody": "Ayrıntılar kendi sayfasında.",
-    "carousel": "karusel",
-    "slide": "slayt",
-    "slideOf": "Slayt {n} / {total}",
-    "pause": "Dönen afişi duraklat",
-    "play": "Dönen afişi oynat",
-    "goTo": "{n}. slayta git: {name}",
     "descSnowpod": "Masaüstünüzde metal 3D baskı — gerçek paslanmaz çelik parçalar basar.",
     "descAxiloop": "8 bağımsız takım kafasına sahip çok renkli 3D yazıcı.",
     "descRevopoint": "Bağımsız 3D tarayıcı — bilgisayar olmadan tarayın.",
-    "bannerCta": "Kickstarter’da görün",
     "kickstarterTag": "Kickstarter projesi"
   }
 }

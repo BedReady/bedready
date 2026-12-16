@@ -54,25 +54,9 @@ function Logo({ sponsor, size }: { sponsor: Sponsor; size: number }) {
 }
 
 /**
- * TOP — a slim line under the header. Text-led on purpose: it sits directly above a headline about
- * what the converter does, and a logo-first banner there reads as an advert competing with it.
+ * BOTTOM — the fuller one, above the footer, where a logo belongs. The top slot is the thin line in
+ * TopStrip.tsx (Dec 16 2026), sharing one sponsor read with this one.
  */
-export function SponsorBarView({ sponsor, copy = ENGLISH }: { sponsor: Sponsor | null; copy?: SponsorCopy }) {
-  if (!sponsor) return null;
-  return (
-    <aside aria-label={copy.label} className="border-b border-line bg-surface-2">
-      <div className="page-read flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-xs">
-        <Label text={copy.label} />
-        <a href={sponsor.url} target="_blank" rel={SPONSOR_LINK_REL} className="min-w-0 text-fg-muted hover:text-fg">
-          <span className="font-medium text-fg">{sponsor.name}</span>
-          {sponsor.tagline ? <span className="hidden sm:inline"> — {sponsor.tagline}</span> : null}
-        </a>
-      </div>
-    </aside>
-  );
-}
-
-/** BOTTOM — the fuller one, above the footer, where a logo belongs. Same company by construction. */
 export function SponsorStripView({ sponsor, copy = ENGLISH }: { sponsor: Sponsor | null; copy?: SponsorCopy }) {
   if (!sponsor) return null;
   return (

@@ -93,7 +93,9 @@ test("every locale carries the replacement promise and the footer renders it", (
 test("both slots are labelled, from one source", () => {
   // Translated since Nov 7, so the label is a prop — but ONE prop, the same in both slots, and the
   // English constant is still the default a caller that passes nothing gets.
-  assert.equal((SLOT.match(/<Label text=\{copy\.label\} \/>/g) ?? []).length, 2, "top and bottom must each carry the label");
+  // Since Dec 16 2026 the top slot is TopStrip, which shares the `sponsor` namespace's label.
+  assert.equal((SLOT.match(/<Label text=\{copy\.label\} \/>/g) ?? []).length, 1, "the bottom slot must carry the label");
+  assert.match(readFileSync("src/components/TopStrip.tsx", "utf8"), /<Tag>\{s\("label"\)\}<\/Tag>/, "the top strip must carry the label");
   assert.match(SLOT, /label: SPONSOR_LABEL/);
   assert.ok(SPONSOR_LABEL.trim().length > 0);
 });
@@ -117,15 +119,19 @@ test("nothing in the slot is styled like MakerRun's verified badge", () => {
 test("every sponsor link is qualified as paid", () => {
   // Google's link-spam policy penalises the site that SELLS an unqualified paid link.
   const anchors = SLOT.match(/<a\b[\s\S]*?>/g) ?? [];
-  assert.ok(anchors.length >= 2, "expected a link in each slot");
+  assert.ok(anchors.length >= 1, "expected a link in the bottom slot");
   for (const a of anchors) assert.match(a, /rel=\{SPONSOR_LINK_REL\}/, `unqualified sponsor link: ${a.slice(0, 50)}`);
+  const top = (readFileSync("src/components/TopStrip.tsx", "utf8").match(/<a\b[\s\S]*?>/g) ?? []).filter((a) => a.includes("sponsor.url"));
+  assert.equal(top.length, 1, "expected one sponsor link in the top strip");
+  assert.match(top[0], /rel=\{SPONSOR_LINK_REL\}/);
   assert.match(SPONSOR_LINK_REL, /\bsponsored\b/);
 });
 
 test("the shell mounts a slot top AND bottom", () => {
   // Four mounts in one file, any of which a refactor can drop without a single other test noticing.
   const shell = readFileSync("src/app/[locale]/(converter)/layout.tsx", "utf8").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
-  assert.match(shell, /<ConverterSponsorBar sponsor=\{sponsor\} \/>/, "no sponsor bar at the top");
+  // Since Dec 16 2026 the top slot is the thin strip it shares with one referral (TopStrip).
+  assert.match(shell, /<TopStrip sponsor=\{sponsor\} copy=\{referralCopy\} \/>/, "no sponsor strip at the top");
   assert.match(shell, /<ConverterSponsorStrip sponsor=\{sponsor\} \/>/, "no sponsor strip at the bottom");
   // One read, handed to both: two reads could straddle a booking's end and show two companies.
   assert.equal((shell.match(/fetchSponsor\(/g) ?? []).length, 1, "the shell must read the sponsor once");

@@ -1,7 +1,9 @@
 import ConverterHeader from "@/components/ConverterHeader";
 import SiteFooter from "@/components/SiteFooter";
-import ConverterSponsorBar, { ConverterSponsorStrip } from "@/components/ConverterSponsorSlots";
+import { ConverterSponsorStrip } from "@/components/ConverterSponsorSlots";
+import TopStrip from "@/components/TopStrip";
 import { fetchSponsor } from "@/lib/sponsor-feed";
+import { getTranslations } from "next-intl/server";
 
 /**
  * The converter's shell — `bedready.io` after the split.
@@ -71,6 +73,12 @@ export default async function ConverterLayout({
   // Read once on the server and handed to both slots, so the bar is in the first paint (no layout
   // shift) and the two slots cannot show different companies. See sponsor-feed.ts.
   const sponsor = await fetchSponsor();
+  const r = await getTranslations({ locale, namespace: "referral" });
+  const referralCopy = {
+    label: r("label"),
+    kickstarterTag: r("kickstarterTag"),
+    desc: { snowpod: r("descSnowpod"), revopoint: r("descRevopoint"), axiloop: r("descAxiloop") },
+  };
   return (
     <>
       <script
@@ -83,7 +91,9 @@ export default async function ConverterLayout({
             visitor crossing between the two sites sees one sponsorship rather than two adverts.
             Outside `#main-content` deliberately: it is chrome, and a skip link that lands on an
             advert is not a skip link. Renders nothing at all when nobody is sponsoring. */}
-        <ConverterSponsorBar sponsor={sponsor} />
+        {/* Dec 16 2026: the sponsor and one referral share this one thin strip (TopStrip); the
+            referral carousel that sat on /convert is gone. */}
+        <TopStrip sponsor={sponsor} copy={referralCopy} />
         {/* `#main-content` is the target of the skip link in the root layout. Both group shells must
             render it, or a keyboard user's first action lands nowhere on half the site. */}
         <div id="main-content" tabIndex={-1} className="flex-1">

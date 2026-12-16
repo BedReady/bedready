@@ -37,6 +37,11 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-16",
+    area: "converter",
+    text: "Every tool is now one click away: a Tools menu leads the header (with the smaller tools under it), and the converter, image, HueForge and lithophane pages share a row of tabs at the top. The sponsor and referral boxes above the converter became one thin line, so the drop zone sits higher.",
+  },
+  {
+    date: "2026-12-16",
     area: "image",
     text: "The image tool picks colors better: a logo with a small blue or yellow area now keeps those colors instead of turning them near-white, and no color is ever listed twice. On phones, the page no longer scrolls sideways once a picture is loaded.",
   },

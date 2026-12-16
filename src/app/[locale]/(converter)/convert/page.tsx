@@ -82,8 +82,7 @@ import VerifiedForYourPrinter from "@/components/VerifiedForYourPrinter";
 import ConvertCapture from "@/components/ConvertCapture";
 import ExtensionDoneCard from "@/components/ExtensionDoneCard";
 import OpenInSlicer from "@/components/OpenInSlicer";
-import ReferralBanner from "@/components/ReferralBanner";
-import { REFERRAL_BANNER_ON } from "@/lib/referrals";
+import ToolTabs from "@/components/ToolTabs";
 import LoadSheetButton from "@/components/LoadSheetButton";
 import SendToKhaytButton from "@/components/SendToKhaytButton";
 import MyFilaments from "@/components/MyFilaments";
@@ -1426,6 +1425,7 @@ export default function ConvertPage() {
 
   return (
     <main className={`page-read py-10${mesh ? " tool-split" : ""}`}>
+      <ToolTabs active="converter" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -1452,9 +1452,6 @@ export default function ConvertPage() {
           So the argument now sits BELOW the thing it is arguing for, and disappears entirely once a
           file is picked: after that the page is a tool, and the marketing above it is 750px the
           visitor has already read and already acted on, in front of every subsequent adjustment. */}
-      {/* TEMPORARY referral banner (Figma 66:18): directly under the header, above the hero; idle page only,
-          never mid-conversion. Switched by REFERRAL_BANNER_ON in lib/referrals.ts. */}
-      {REFERRAL_BANNER_ON && !busy && <div className="measure-full mb-8"><ReferralBanner /></div>}
       {!busy && <ConvertCount className="mb-4 text-sm font-medium tabular-nums text-fg-subtle" />}
       {/* Headline and lede side by side on a desktop, the lede hanging from the headline's baseline
           (Figma: "Converter — Desktop", Hero). Stacked below `lg`. */}

@@ -1,5 +1,6 @@
-// Turki's referral links (Dec 10 2026), placed on bedready.io in three spots: the footer, a card on
-// /convert (the home page; since Dec 11 a TEMPORARY rotating banner, components/ReferralBanner.tsx) and a post at /changes/referrals. The brief's rules, enforced in
+// Turki's referral links (Dec 10 2026), placed on bedready.io in three spots: the footer, the thin
+// strip under the header on every converter-site page (components/TopStrip.tsx; a rotating banner
+// on /convert Dec 11-16) and a post at /changes/referrals. The brief's rules, enforced in
 // referrals.test.mts: the exact links; rel="sponsored noopener" with target="_blank"; a visible
 // "referral link" label in the page's language on every placement; no claims beyond the names (the
 // campaign pages block automated fetches, so nothing about specs, prices or dates was verified); and no
@@ -20,7 +21,9 @@ export const referralUrl = (id: ReferralId): string => REFERRALS.find((r) => r.i
 
 /** TEMPORARY referral banner (Turki, Dec 11 2026): the rotating banner under the header on /convert.
  *  false removes it; nothing else comes back in its place. */
-export const REFERRAL_BANNER_ON = true;
+// One switch for the referral half of the top strip (components/TopStrip.tsx). Until Dec 16 2026 it
+// switched a rotating carousel on /convert; Turki merged it into the one thin strip.
+export const REFERRAL_STRIP_ON = true;
 
 /** The post about the links. Nested under /changes (What's new), so makerrun's /changes redirect covers it. */
 export const REFERRALS_POST_PATH = "/changes/referrals";

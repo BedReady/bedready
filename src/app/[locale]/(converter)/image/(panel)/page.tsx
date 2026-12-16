@@ -12,6 +12,7 @@ import { download } from "@/lib/convert";
 import type { MeshData } from "@/lib/paint";
 import PlateHeads from "@/components/PlateHeads";
 import NoticeIcon from "@/components/NoticeIcon";
+import ToolTabs from "@/components/ToolTabs";
 import { imageRecipeQuery, parseImageRecipe } from "@/lib/image-recipe";
 import { Link } from "@/i18n/navigation";
 import NumberField from "@/components/NumberField";
@@ -380,6 +381,18 @@ export default function ImagePage() {
 
   return (
     <main className="page-read py-10">
+      {/* Image and HueForge are one page: their tabs switch the mode here (file kept) instead of
+          reloading, and write the mode to the URL so a reload or a shared link lands on the same tab. */}
+      <ToolTabs
+        active={hueforge ? "hueforge" : "image"}
+        onPick={(id) => {
+          if (id !== "image" && id !== "hueforge") return false;
+          setHueforge(id === "hueforge");
+          setHfQuality(null);
+          window.history.replaceState(null, "", id === "hueforge" ? "?mode=hueforge" : window.location.pathname);
+          return true;
+        }}
+      />
       <h1 className="text-3xl font-bold text-fg sm:text-4xl">
         {t("heading")} <span className="ml-2 rounded bg-violet-400/15 px-1.5 py-0.5 align-middle text-xs font-semibold text-violet-300">{t("beta")}</span>
       </h1>

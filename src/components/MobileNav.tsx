@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import Link from "@/components/SiteLink";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { MORE_TOOLS, TOOLS } from "@/lib/tools";
 import Icon from "@/components/Icon";
 import { SOURCE_REPO_URL } from "@/lib/links";
 
@@ -59,18 +60,14 @@ export default function MobileNav({ variant = "library" }: { variant?: "converte
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  type Item = { href: string; label: string; external?: boolean; sister?: boolean };
+  type Item = { href: string; label: string; external?: boolean; sister?: boolean; ltr?: boolean };
   // Same items as the inline nav directly above it, in the same order — a menu that reshuffles the
   // page's own navigation makes the small screen a different site.
   const converterLinks: Item[] = [
-    { href: "/convert", label: t("converter") },
-    { href: "/orca-filaments", label: t("filaments") },
     { href: "/guides", label: t("guides") },
-    { href: "/app", label: t("app") },
-    { href: "/mixer", label: t("mixer") },
-    { href: "/calibrate", label: t("calibrate") },
+    { href: "/app", label: t("app"), sister: true },
     { href: "/extension", label: t("extension") },
-    { href: "/verified", label: t("makerrun"), sister: true },
+    { href: "/verified", label: t("makerrun"), sister: true, ltr: true },
   ];
   const libraryLinks: Item[] = [
     { href: "/verified", label: t("library") },
@@ -105,7 +102,30 @@ export default function MobileNav({ variant = "library" }: { variant?: "converte
             onClick={closeToTrigger}
             aria-hidden
           />
-          <nav ref={navRef} className="absolute right-4 top-14 z-50 w-52 overflow-hidden rounded-lg border border-line bg-surface shadow-xl">
+          <nav ref={navRef} className="absolute end-4 top-14 z-50 max-h-[calc(100dvh-4.5rem)] w-64 overflow-y-auto rounded-lg border border-line bg-surface shadow-xl">
+            {variant === "converter" && (
+              <>
+                {/* Tools first (Dec 16, Figma 97:727 M2): the four tools with their promises, then
+                    the smaller ones, then the site. */}
+                <p className="px-4 pt-3 pb-1 text-[0.68rem] font-semibold uppercase tracking-wider text-fg-subtle">{t("tools")}</p>
+                {TOOLS.map((tool) => (
+                  <Link
+                    key={tool.id}
+                    href={tool.href}
+                    aria-current={pathname === tool.href ? "page" : undefined}
+                    className={`block px-4 py-2 hover:bg-surface-3 ${pathname === tool.href ? "bg-surface-2" : ""}`}
+                  >
+                    <span className="block text-sm font-semibold text-fg">{t(tool.id)}</span>
+                    <span className="block text-xs text-fg-subtle">{t(`${tool.id}Desc`)}</span>
+                  </Link>
+                ))}
+                <p className="mt-1 border-t border-line px-4 pt-3 pb-1 text-[0.68rem] font-semibold uppercase tracking-wider text-fg-subtle">{t("more")}</p>
+                {MORE_TOOLS.map((m) => (
+                  <Link key={m.key} href={m.href} className="block px-4 py-2 text-sm text-fg hover:bg-surface-3">{t(m.key)}</Link>
+                ))}
+                <p className="mt-1 border-t border-line px-4 pt-3 pb-1 text-[0.68rem] font-semibold uppercase tracking-wider text-fg-subtle">{t("site")}</p>
+              </>
+            )}
             {links.map((l) => {
               const active = pathname === l.href;
               return (
@@ -115,9 +135,9 @@ export default function MobileNav({ variant = "library" }: { variant?: "converte
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center justify-between gap-2 px-4 py-3 text-sm hover:bg-surface-3 ${
                     active ? "bg-surface-2 font-medium text-fg" : "text-fg"
-                  } ${l.sister ? "border-t border-line font-medium" : ""}`}
+                  }`}
                 >
-                  <span dir={l.sister ? "ltr" : undefined}>{l.label}</span>
+                  <span dir={l.ltr ? "ltr" : undefined}>{l.label}</span>
                   {l.sister && <span aria-hidden className="text-xs text-fg-subtle">↗</span>}
                 </Link>
               );

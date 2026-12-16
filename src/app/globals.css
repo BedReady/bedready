@@ -544,9 +544,14 @@ main.page-read > .page-breakout {
     grid-column: 1;
     max-width: none;
   }
+  /* The tool tabs (ToolTabs, Dec 16) run across both columns; the preview starts beside the title. */
+  main.page-read.tool-split > .tool-tabs {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
   main.page-read.tool-split > .tool-aside {
     grid-column: 2;
-    grid-row: 1 / span 60;
+    grid-row: 2 / span 60;
     position: sticky;
     top: 1.5rem;
     max-height: calc(100vh - 3rem);
@@ -757,74 +762,3 @@ h1 {
   .plate[data-over] .plate-head { transform: none; }
 }
 
-/* ── TEMPORARY referral banner (components/ReferralBanner.tsx; Figma 66:18) ─────────────────────────
-   Fixed heights so the hero never moves: a 160px slide on phones, 144px from `sm`, plus a 32px control
-   row (name, a description line that may wrap to 3 lines on a phone, and the call to action). The images are the makers' own, self-hosted (public/referrals/). Delete this block with the
-   banner. */
-.ref-banner { position: relative; height: 12rem; }
-@media (min-width: 640px) { .ref-banner { height: 11rem; } }
-.ref-banner-track {
-  display: flex;
-  height: 10rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  border-radius: 12px;
-  touch-action: manipulation;
-}
-.ref-banner-track::-webkit-scrollbar { display: none; }
-@media (min-width: 640px) { .ref-banner-track { height: 9rem; } }
-@media (prefers-reduced-motion: no-preference) { .ref-banner-track { scroll-behavior: smooth; } }
-.ref-banner-slide { flex: 0 0 100%; scroll-snap-align: center; }
-.ref-banner-link {
-  display: flex; align-items: center; gap: 0.875rem; height: 100%; overflow: hidden;
-  padding-inline: 0 0.875rem; border-radius: 12px; background: var(--surface-2); color: var(--fg);
-}
-@media (min-width: 640px) { .ref-banner-link { gap: 1.25rem; padding-inline: 0 1.5rem; } }
-.ref-banner-link:focus-visible { outline: 2px solid var(--brand-1); outline-offset: -2px; }
-.ref-banner-text { display: flex; flex-direction: column; gap: 0.1875rem; padding-block: 0.5rem; min-width: 0; flex: 1; }
-.ref-banner-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.5rem; }
-.ref-banner-tag { font-size: 0.6875rem; font-weight: 600; line-height: 1rem; padding: 0 0.4375rem; border: 1px solid var(--border); border-radius: 999px; color: var(--fg-muted); white-space: nowrap; }
-.ref-banner-label { font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-subtle); }
-.ref-banner-name { align-self: flex-start; font-size: 1.125rem; font-weight: 700; font-stretch: 125%; line-height: 1.15; }
-@media (min-width: 640px) { .ref-banner-name { font-size: 1.625rem; } }
-.ref-banner-desc { font-size: 0.8125rem; line-height: 1.35; color: var(--fg-muted); }
-@media (min-width: 640px) { .ref-banner-desc { font-size: 0.9375rem; } }
-.ref-banner-cta-inline { font-size: 0.8125rem; font-weight: 600; }
-.ref-banner-cta-btn { display: none; flex-shrink: 0; }
-@media (min-width: 640px) { .ref-banner-cta-inline { display: none; } .ref-banner-cta-btn { display: inline-block; } }
-.ref-banner-link:hover .ref-banner-cta-btn { border-color: var(--fg-muted); }
-
-/* The maker's product image, flush with the slide's start edge. Snowpod's studio shot is portrait, so it
-   sits whole on its own backdrop grey; the others fill the slot. */
-.ref-banner-img { flex-shrink: 0; align-self: stretch; width: 7rem; overflow: hidden; background: #000; }
-@media (min-width: 640px) { .ref-banner-img { width: 12rem; } }
-.ref-banner-img img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.ref-banner-img-snowpod { background: rgb(210 210 210); }
-.ref-banner-img-snowpod img { object-fit: contain; }
-
-.ref-banner-controls { display: flex; align-items: center; justify-content: flex-end; height: 2rem; gap: 0.25rem; }
-.ref-banner-pause {
-  display: grid; place-items: center; width: 24px; height: 24px; margin-inline-end: 0.25rem;
-  border: 1px solid var(--border); border-radius: 6px; color: var(--fg); cursor: pointer; touch-action: manipulation;
-}
-.ref-icon-pause { width: 9px; height: 10px; border-inline: 3px solid currentColor; }
-.ref-icon-play { width: 0; height: 0; border-block: 5px solid transparent; border-inline-start: 8px solid currentColor; margin-inline-start: 2px; }
-.ref-banner-dot {
-  width: 24px; height: 24px; display: grid; place-items: center; cursor: pointer; touch-action: manipulation;
-}
-.ref-banner-dot::before {
-  content: ""; width: 8px; height: 8px; border-radius: 4px; border: 1.5px solid var(--fg-subtle); background: var(--bg);
-}
-/* The current dot is wider AND filled, not colour alone (WCAG 1.4.1). */
-.ref-banner-dot[aria-current="true"] { width: 32px; }
-.ref-banner-dot[aria-current="true"]::before { width: 20px; background: var(--accent); border-color: var(--accent); }
-.ref-banner-pause:focus-visible, .ref-banner-dot:focus-visible { outline: 2px solid var(--brand-1); outline-offset: 1px; border-radius: 6px; }
-/* The narrowest phones (under 360px): a slimmer image and a taller slide, so the longest description
-   (French, three or four lines) still fits whole, never truncated. */
-@media (max-width: 359px) {
-  .ref-banner { height: 13.5rem; }
-  .ref-banner-track { height: 11.5rem; }
-  .ref-banner-img { width: 5rem; }
-}

@@ -1,5 +1,6 @@
 "use client";
 
+import ToolTabs from "@/components/ToolTabs";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import PlateHeads from "@/components/PlateHeads";
@@ -307,6 +308,7 @@ export default function LithophanePage() {
 
   return (
     <main className={`page-read py-10${photo ? " tool-split" : ""}`}>
+      <ToolTabs active="lithophane" />
       <h1 className="text-2xl font-bold text-fg">{t("title")}</h1>
       <p className="mt-1 text-sm text-fg-muted">{t("subtitle")}</p>
 

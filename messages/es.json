@@ -21,7 +21,18 @@
     "themeToDark": "Cambiar al tema oscuro",
     "themeLight": "Modo claro",
     "themeDark": "Modo oscuro",
-    "menu": "Menú"
+    "menu": "Menú",
+    "tools": "Herramientas",
+    "more": "Más herramientas",
+    "site": "Sitio",
+    "image": "Imagen",
+    "hueforge": "HueForge",
+    "lithophane": "Litofanía",
+    "converterDesc": "Cualquier .3mf → tu impresora",
+    "imageDesc": "Foto o logo → impresión a color",
+    "hueforgeDesc": "Foto → relieve por capas",
+    "lithophaneDesc": "Una foto que se ilumina",
+    "stickers": "Pegatinas"
   },
   "footer": {
     "tagline": "agnóstico por diseño.",
@@ -1398,16 +1409,9 @@
     "ctaAxiloop": "Ver Axiloop",
     "disclosureAny": "Este es un enlace de referido; podemos recibir una recompensa si lo usas.",
     "axiloopBody": "Los detalles están en su página.",
-    "carousel": "carrusel",
-    "slide": "diapositiva",
-    "slideOf": "Diapositiva {n} de {total}",
-    "pause": "Pausar el banner rotativo",
-    "play": "Reproducir el banner rotativo",
-    "goTo": "Ir a la diapositiva {n}: {name}",
     "descSnowpod": "Impresión 3D en metal en tu escritorio: imprime piezas reales de acero inoxidable.",
     "descAxiloop": "Impresora 3D multicolor con 8 cabezales independientes.",
     "descRevopoint": "Escáner 3D autónomo: escanea sin ordenador.",
-    "bannerCta": "Verlo en Kickstarter",
     "kickstarterTag": "Proyecto de Kickstarter"
   }
 }

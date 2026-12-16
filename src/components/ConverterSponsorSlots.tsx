@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { activeSponsor, type Sponsor } from "@/lib/sponsor";
-import { SponsorBarView, SponsorStripView, type SponsorCopy } from "./SponsorSlot";
+import { SponsorStripView, type SponsorCopy } from "./SponsorSlot";
 
 /**
  * The sponsor slots, rendered from the sponsor the SERVER read (`src/lib/sponsor-feed.ts`).
@@ -16,10 +16,6 @@ import { SponsorBarView, SponsorStripView, type SponsorCopy } from "./SponsorSlo
  * a booking may end inside that. On mount each slot re-runs `activeSponsor()` against the visitor's
  * clock and drops an expired sponsor — in an effect, not in render, so hydration still matches.
  */
-export default function ConverterSponsorBar({ sponsor }: { sponsor: Sponsor | null }) {
-  return <SponsorBarView sponsor={useCurrentSponsor(sponsor)} copy={useSponsorCopy()} />;
-}
-
 export function ConverterSponsorStrip({ sponsor }: { sponsor: Sponsor | null }) {
   return <SponsorStripView sponsor={useCurrentSponsor(sponsor)} copy={useSponsorCopy()} />;
 }
@@ -31,7 +27,7 @@ function useSponsorCopy(): SponsorCopy {
 }
 
 /** The server's sponsor, unless its booking has ended since the page was rendered. */
-function useCurrentSponsor(initial: Sponsor | null): Sponsor | null {
+export function useCurrentSponsor(initial: Sponsor | null): Sponsor | null {
   const [sponsor, setSponsor] = useState(initial);
   useEffect(() => {
     setSponsor(activeSponsor(initial ? [initial] : [], new Date()));
