@@ -294,6 +294,11 @@ function readParts(entries: Record<string, Uint8Array>): Map<string, PartInfo> {
 const OBJECT_RE = /<object id="(\d+)"([^>]*)>([\s\S]*?)<\/object>/g;
 const xmlAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
+/** Determinant of a 3MF transform's linear part (rows t[0..2], t[3..5], t[6..8]). Negative = a mirror. */
+function det3(t: number[]): number {
+  return t[0] * (t[4] * t[8] - t[5] * t[7]) - t[1] * (t[3] * t[8] - t[5] * t[6]) + t[2] * (t[3] * t[7] - t[4] * t[6]);
+}
+
 /** Apply a 3MF row-major 3×4 transform ("m00 m01 m02 m10 … m32") to a point. */
 function transformPoint(t: number[] | null, x: number, y: number, z: number): [number, number, number] {
   if (!t) return [x, y, z];
@@ -705,8 +710,16 @@ function flattenNonModelParts(
         vertices.push(`<vertex x="${+x.toFixed(6)}" y="${+y.toFixed(6)}" z="${+z.toFixed(6)}"/>`);
       }
       const base = toSlot(baseOf(c.path, c.oid));
+      // A mirroring transform (negative determinant) turns the baked mesh inside out unless each
+      // triangle's winding is reversed with it. Reversed the way PrusaSlicer's its_flip_triangles does
+      // (swap the 2nd and 3rd vertex), so a painted face reads exactly as it did when PrusaSlicer
+      // flipped the inside-out volume itself on load (Format/3mf.cpp: volume() < 0 → flip_triangles).
+      const mirrored = !!c.t && det3(c.t) < 0;
       for (const tm of meshes[i]!.matchAll(/<triangle\b([^>]*)\/>/g)) {
-        const attrs = tm[1].replace(/\b(v[123])="(\d+)"/g, (_m, k: string, n: string) => `${k}="${parseInt(n, 10) + vOffset}"`);
+        const idx = Object.fromEntries([...tm[1].matchAll(/\b(v[123])="(\d+)"/g)].map((m) => [m[1], m[2]]));
+        const swap: Record<string, string> = mirrored ? { v2: "v3", v3: "v2" } : {};
+        const attrs = tm[1].replace(/\b(v[123])="(\d+)"/g, (_m, k: string, n: string) =>
+          `${k}="${parseInt(idx[swap[k]] ?? n, 10) + vOffset}"`);
         // Only a model part is printed, so only a model part is painted.
         if (isModel) {
           painted = true;

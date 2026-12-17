@@ -147,3 +147,32 @@ test("prusa project: by-height tool changes are PrusaSlicer's own per-height fil
   assert.match(single, /<mode value="SingleExtruder"\/>/);
   assert.equal(one.swaps.length, 1);
 });
+
+// A part placed with a mirroring transform (negative determinant) is baked into its object's one mesh.
+// Its vertices are mirrored, so its triangles must be reversed with them, or the volume is inside out:
+// its normals face inward. PrusaSlicer repairs an inside-out volume on load; other readers may not.
+test("prusa project: a mirrored part's triangles are reversed, so every volume faces outward", () => {
+  const { out } = project([
+    { id: 2, subtype: "normal_part", name: "body" },
+    { id: 3, subtype: "normal_part", name: "mirrored", transform: "-1 0 0 0 1 0 0 0 1 30 0 0" },
+  ]);
+  const root = text(out, "3D/3dmodel.model");
+  const vs = [...root.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"\/>/g)].map((m) => [+m[1], +m[2], +m[3]]);
+  const tris = [...root.matchAll(/<triangle\b[^>]*\/>/g)].map((m) =>
+    ["v1", "v2", "v3"].map((k) => +new RegExp(`\\b${k}="(\\d+)"`).exec(m[0])![1]));
+  const signed = (first: number, last: number) => {
+    let v = 0;
+    for (const [a, b, c] of tris.slice(first, last + 1)) {
+      const [p, q, r] = [vs[a], vs[b], vs[c]];
+      v += (p[0] * (q[1] * r[2] - q[2] * r[1]) - p[1] * (q[0] * r[2] - q[2] * r[0]) + p[2] * (q[0] * r[1] - q[1] * r[0])) / 6;
+    }
+    return v;
+  };
+  const ranges = [...text(out, PRUSA_MODEL_CONFIG).matchAll(/<volume firstid="(\d+)" lastid="(\d+)">/g)].map((m) => [+m[1], +m[2]]);
+  assert.equal(ranges.length, 2);
+  const [body, mirrored] = ranges.map(([f, l]) => signed(f, l));
+  assert.ok(body > 0, `the unmirrored part faces outward (signed volume ${body})`);
+  assert.ok(Math.abs(mirrored - body) < 1e-6, `the mirrored part faces outward too (signed volume ${mirrored}, body ${body})`);
+  // The painted face keeps its paint and its first vertex: PrusaSlicer's own flip swaps the 2nd and 3rd.
+  assert.match(root, /<triangle v1="4" v2="5" v3="6" slic3rpe:mmu_segmentation="[0-9A-Fa-f]+"\/>/);
+});
