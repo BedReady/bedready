@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-17",
     area: "converter",
+    text: "A mirrored part of a multi-part model now arrives right side out in PrusaSlicer projects. Before, its surfaces faced inward until PrusaSlicer repaired it on opening, and slicers that don't repair it could print it wrong.",
+  },
+  {
+    date: "2026-12-17",
+    area: "converter",
     text: "The Eryone filament profiles on the Orca filaments page no longer stop a Snapmaker U1 print with a fan error. They switched a filter fan that Eryone's own printers have and the U1 doesn't; that line is gone. If you installed an Eryone profile before, download it again.",
   },
   {
