@@ -36,6 +36,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-17",
+    area: "converter",
+    text: "The Eryone filament profiles on the Orca filaments page no longer stop a Snapmaker U1 print with a fan error. They switched a filter fan that Eryone's own printers have and the U1 doesn't; that line is gone. If you installed an Eryone profile before, download it again.",
+  },
+  {
     date: "2026-12-16",
     area: "converter",
     text: "Every tool is now one click away: a Tools menu leads the header (with the smaller tools under it), and the converter, image, HueForge and lithophane pages share a row of tabs at the top. The sponsor and referral boxes above the converter became one thin line, so the drop zone sits higher.",

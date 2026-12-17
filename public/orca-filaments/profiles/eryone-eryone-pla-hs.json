@@ -80,7 +80,7 @@
     "1.75"
   ],
   "filament_end_gcode": [
-    "; filament end gcode \nSET_FAN_SPEED FAN=filter_fan SPEED=0"
+    "; filament end gcode "
   ],
   "filament_flow_ratio": [
     "0.99"
@@ -152,7 +152,7 @@
     "0"
   ],
   "filament_start_gcode": [
-    "; filament start gcode\nSET_FAN_SPEED FAN=filter_fan SPEED=1"
+    "; filament start gcode"
   ],
   "filament_toolchange_delay": [
     "0"
