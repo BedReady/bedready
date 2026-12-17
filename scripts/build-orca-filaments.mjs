@@ -14,7 +14,8 @@
  * CONTINUITY (Turki, Nov 19 2026: a refresh must not break anything already out there). The previous
  * output is read before it is replaced, and:
  *   - every profile id it had keeps a profiles/<id>.json: a dropped id's old file is carried over
- *     byte-for-byte, so a saved download link still works;
+ *     byte-for-byte (minus any G-code line naming a fan the U1 lacks), so a saved download link
+ *     still works;
  *   - a dropped id that was renamed (same vendor, same material, the new name is the old one minus a
  *     vendor prefix, e.g. "Anker Generic PLA" → "Generic PLA") is listed in aliases.json → the new id,
  *     and stays out of the manifest (the new one is listed instead);
@@ -55,6 +56,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripForeignFans } from './u1-fans.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '..');
@@ -288,6 +290,9 @@ function normalize(flat, name, vocab, stripStats, version) {
   out.from = 'User';
   out.instantiation = 'true';
   out.compatible_printers = [...U1_PRINTERS];
+  // G-code written for the vendor's own printers can name a fan the U1 lacks (Eryone's filter_fan),
+  // which stops the print with an error. See scripts/u1-fans.mjs.
+  stripForeignFans(out);
   // Fields Snapmaker Orca expects on a user preset. Without `version` (in ITS format) the preset is
   // silently dropped on load — the #1 reason a correctly-placed profile never shows in the dropdown.
   out.compatible_printers_condition = '';
@@ -363,10 +368,13 @@ function carryOver(profiles, presets, prevManifest) {
     for (let hops = 0; t && !byId.has(t) && hops < 20; hops++) t = aliases[t] ?? prevAliases[t] ?? null;
     aliases[id] = t && byId.has(t) ? t : null;
   }
-  // 4. Every dropped id keeps its old file, byte-for-byte.
+  // 4. Every dropped id keeps its old file, byte-for-byte, unless its G-code names a fan the U1
+  //    lacks: a saved link should still give a file that prints.
   for (const id of Object.keys(aliases)) {
     if (!fs.existsSync(prevFile(id))) die(`Continuity: ${id} was in the previous output but profiles/${id}.json is missing there.`);
-    fs.copyFileSync(prevFile(id), path.join(OUT_PROFILES, `${id}.json`));
+    const old = readJson(prevFile(id));
+    if (old && stripForeignFans(old)) fs.writeFileSync(path.join(OUT_PROFILES, `${id}.json`), JSON.stringify(old, null, 2) + '\n');
+    else fs.copyFileSync(prevFile(id), path.join(OUT_PROFILES, `${id}.json`));
   }
   // A legacy entry is listed, so it must not also be produced fresh under the same id.
   for (const p of profiles) if (p.legacy) presets.delete(p.id);
