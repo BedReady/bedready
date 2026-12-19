@@ -1452,25 +1452,12 @@ export default function ConvertPage() {
           So the argument now sits BELOW the thing it is arguing for, and disappears entirely once a
           file is picked: after that the page is a tool, and the marketing above it is 750px the
           visitor has already read and already acted on, in front of every subsequent adjustment. */}
-      {!busy && <ConvertCount className="mb-4 text-sm font-medium tabular-nums text-fg-subtle" />}
-      {/* Headline and lede side by side on a desktop, the lede hanging from the headline's baseline
-          (Figma: "Converter — Desktop", Hero). Stacked below `lg`. */}
-      <div className={busy ? "" : "measure-full lg:flex lg:items-end lg:justify-between lg:gap-12"}>
-        <h1
-          className={
-            busy
-              ? "text-lg font-semibold text-fg"
-              : "text-4xl font-bold leading-[1.02] text-fg sm:text-6xl lg:text-[5.5rem]"
-          }
-        >
-          {t("title")}
-        </h1>
-        {!busy && (
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-fg-muted lg:mt-0 lg:max-w-[24rem] lg:shrink-0 lg:pb-2">
-            {t("intro")}
-          </p>
-        )}
-      </div>
+      {/* The tool-suite title block (Dec 2026, Figma 97:727): the same 32 px title and one-line promise
+          on every tool page, before and after a file is picked. The long lede and the conversion
+          count moved under the plate, into the reassurance below it, so the whole plate fits on a
+          390×844 phone's first screen. */}
+      <h1 className="text-[1.75rem] font-bold leading-tight text-fg sm:text-[2rem]">{t("title")}</h1>
+      <p className="mt-1 text-[0.9375rem] text-fg-muted">{t("promise")}</p>
       {/* The claim, shown (see BeforeAfter) — now BELOW the plate at every width. It used to sit
           above it from `sm` up; once the drop zone became the build plate, the plate is the picture
           the hero needed, and the figure in front of it only pushed it under the fold (its top edge
@@ -1500,11 +1487,11 @@ export default function ConvertPage() {
         }}
         // The build plate (globals.css `.plate`). Dark in both themes, because the object is.
         data-over={dragOver || undefined}
-        className={`plate flex cursor-pointer flex-col items-center text-center ${busy ? "mt-8 gap-3 px-6 pb-6 pt-5" : "measure-full mt-10 gap-6 px-6 pb-12 pt-6 sm:mt-12 sm:gap-12 sm:pb-24 sm:pt-7"}`}
+        className={`plate mt-5 flex cursor-pointer flex-col items-center text-center ${busy ? "gap-3 px-6 pb-6 pt-5" : "gap-4 px-6 pb-8 pt-6 sm:gap-6 sm:pb-10"}`}
       >
         {!busy && <PlateCorners />}
         <PlateHeads />
-        <div className={busy ? "" : "mt-2 sm:mt-6"}>
+        <div className={busy ? "" : "mt-1 sm:mt-2"}>
           <p className={`font-semibold text-[#eeece6] ${busy ? "text-base" : "text-xl sm:text-2xl"}`} style={{ fontStretch: "112%" }}>
             {file ? file.name : stlFile ? stlFile.name : stlSet ? t("stlSetPlate", { name: stlSet.name, count: stlSet.parts.length }) : (
               <>
@@ -1538,6 +1525,11 @@ export default function ConvertPage() {
                 {n}
               </span>
             ))}
+          </div>
+          {/* The lede and the count, moved here from beside the title (tool-suite template, Dec 2026). */}
+          <div className="measure-full mt-8 lg:flex lg:items-start lg:justify-between lg:gap-12">
+            <p className="max-w-2xl text-base leading-relaxed text-fg-muted">{t("intro")}</p>
+            <ConvertCount className="mt-3 shrink-0 text-sm font-medium tabular-nums text-fg-subtle lg:mt-1" />
           </div>
 
           {/* A real sequence (drop → convert → open), so numbered — under a stripe of the four slot
