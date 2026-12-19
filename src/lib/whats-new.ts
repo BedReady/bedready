@@ -36,6 +36,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-19",
+    area: "image",
+    text: "The converter and the image tool now share one layout: a short title and one line saying what the tool does, the drop zone right under it (the whole of it on a phone's first screen), then the printer, the settings and the download. Once a file is in, its preview stays in view beside the settings on any screen from 1024 pixels wide.",
+  },
+  {
     date: "2026-12-17",
     area: "converter",
     text: "A mirrored part of a multi-part model now arrives right side out in PrusaSlicer projects. Before, its surfaces faced inward until PrusaSlicer repaired it on opening, and slicers that don't repair it could print it wrong.",

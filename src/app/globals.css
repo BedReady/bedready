@@ -524,7 +524,8 @@ main.page-read > .page-breakout {
    Once a file is open, the converter is a column of settings and a 3D preview of what they do. On a
    wide screen the preview used to sit in that column like any other block, so changing a nozzle or a
    slot colour near the bottom of the page meant scrolling away from the model it changed — while the
-   right third of the grid stood empty. From 80rem the settings narrow to 40rem and the preview takes
+   right third of the grid stood empty. From 64rem (Dec 2026 tool-suite template, Figma 97:727; it was
+   80rem) the settings narrow to at most 40rem and the preview takes
    that space, from the top of the page, and stays in view (sticky), scrolling inside itself if it is
    taller than the window.
 
@@ -533,11 +534,11 @@ main.page-read > .page-breakout {
    are unchanged and the dozens of settings blocks need no wrapper. Columns follow the writing
    direction, so in Arabic the preview is on the left. (A float was tried first: Chrome will not make a
    floated element sticky.) */
-@media (min-width: 80rem) {
+@media (min-width: 64rem) {
   main.page-read.tool-split {
     display: grid;
-    grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
-    column-gap: 3rem;
+    grid-template-columns: minmax(0, 40rem) minmax(16rem, 1fr);
+    column-gap: 2rem;
     align-items: start;
   }
   main.page-read.tool-split > * {
@@ -558,6 +559,9 @@ main.page-read > .page-breakout {
     overflow-y: auto;
     margin-top: 0;
   }
+}
+@media (min-width: 80rem) {
+  main.page-read.tool-split { column-gap: 3rem; }
 }
 
 .page-breakout {

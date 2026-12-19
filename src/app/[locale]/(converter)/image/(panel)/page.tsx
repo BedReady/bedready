@@ -103,7 +103,6 @@ async function pixelsFromFile(file: File, grid: number): Promise<{ px: Uint8Clam
 
 export default function ImagePage() {
   const t = useTranslations("image");
-  const tl = useTranslations("lithophane");
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
   const [fileName, setFileName] = useState("");
@@ -380,7 +379,7 @@ export default function ImagePage() {
   }
 
   return (
-    <main className="page-read py-10">
+    <main className={`page-read py-10${q ? " tool-split" : ""}`}>
       {/* Image and HueForge are one page: their tabs switch the mode here (file kept) instead of
           reloading, and write the mode to the URL so a reload or a shared link lands on the same tab. */}
       <ToolTabs
@@ -393,29 +392,13 @@ export default function ImagePage() {
           return true;
         }}
       />
-      <h1 className="text-3xl font-bold text-fg sm:text-4xl">
-        {t("heading")} <span className="ml-2 rounded bg-violet-400/15 px-1.5 py-0.5 align-middle text-xs font-semibold text-violet-300">{t("beta")}</span>
+      {/* The tool-suite title block (Dec 2026, Figma 97:727): 32 px title, one-line promise, then the
+          plate. "Print on" follows the plate, and the preview moves beside the settings once an image
+          is loaded. The lithophane link that sat here is the Lithophane tab now. */}
+      <h1 className="text-[1.75rem] font-bold leading-tight text-fg sm:text-[2rem]">
+        {t("heading")} <span className="ms-2 rounded bg-violet-400/15 px-1.5 py-0.5 align-middle text-xs font-semibold text-violet-300">{t("beta")}</span>
       </h1>
-      <p className="mt-2 max-w-2xl text-fg-muted">
-        {t("intro", { colors })}
-      </p>
-      {/* The other photo tool: a backlit print rather than a painted plate. Up here, not beside the
-          mode switches below, because those only appear once a photo is loaded — and someone who came
-          for a lithophane should not have to load one here first to find the way. */}
-      <p className="mt-2 text-sm">
-        <Link href="/image/lithophane" className="font-medium text-violet-300 hover:underline">
-          {tl("title")} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span>
-        </Link>
-      </p>
-
-      {/* Print on (Figma 46:247): the printer the downloads are built for. */}
-      <PrinterPicker
-        value={target}
-        onChange={setTarget}
-        label={t("printOn")}
-        hint={t("printOnHint")}
-        className="mt-5 rounded-lg border border-line bg-surface-2 p-4"
-      />
+      <p className="mt-1 text-[0.9375rem] text-fg-muted">{hueforge ? t("promiseHf") : t("promise")}</p>
 
       {/* Dropzone */}
       <label
@@ -423,7 +406,7 @@ export default function ImagePage() {
         onDragLeave={() => setDragOver(false)}
         onDrop={(e) => { e.preventDefault(); setDragOver(false); onFile(e.dataTransfer.files?.[0]); }}
         data-over={dragOver || undefined}
-        className="plate mt-8 flex cursor-pointer flex-col items-center gap-6 px-6 pb-10 pt-6 text-center focus-within:outline focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[var(--slot-3)]"
+        className="plate mt-5 flex cursor-pointer flex-col items-center gap-4 px-6 pb-8 pt-6 sm:gap-6 text-center focus-within:outline focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[var(--slot-3)]"
       >
         <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
         <PlateHeads />
@@ -438,41 +421,42 @@ export default function ImagePage() {
         </p>
       )}
 
-      {q && (
-        <>
-          {/* Preview + palette */}
-          {/* min-w-0 + max-w-full: a grid item's min-width is its content's, and the canvas's intrinsic
-              width is the image grid (360 px), so on a 390 px phone the card pushed the page 20 px
-              past the screen (Dec 2026 review). Now the canvas scales down; h-auto keeps its shape. */}
-          <div className="mt-6 grid gap-5 sm:grid-cols-[1fr_auto]">
-            <div className="min-w-0 rounded-lg border border-line bg-surface-2 p-3">
-              <canvas ref={previewCanvas} role="img" aria-label={t("preview2dLabel", { colors })} className="mx-auto h-auto max-h-[360px] w-auto max-w-full rounded-lg [image-rendering:pixelated]" />
-            </div>
-            {/* This palette is the FLAT quantiser's, and it is computed the moment an image loads —
-                relief mode never uses it. Turning relief on used to leave four unrelated swatches
-                sitting under a bare "Colors used" heading, above a relief file containing four
-                different ones. Not hidden, because the flat downloads stay available in relief mode:
-                scoped instead, so each palette says which file it belongs to. */}
-            {/* data-testid: the e2e suite compares these swatches against the bytes of the file the
-                buttons actually produce — see e2e/image-downloads.spec.ts. */}
-            <div className="flex min-w-0 flex-col gap-2" data-testid="flat-palette">
-              <p className="text-xs font-medium text-fg-muted">{hueforge ? t("colorsUsedFlat") : t("colorsUsed")}</p>
-              {q.palette.map((hex, i) => (
-                <span key={i} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted">
-                  <span className="h-5 w-5 rounded border border-line" style={{ background: hex }} />
-                  <span dir="ltr" className="tabular-nums">{hex}</span>
-                  {/* The nearest ordinary filament colour, so the swatch says what to load. */}
-                  {nearestFilament(hex) && <span className="text-fg-subtle">{t("nearestFilament", { name: t(`filamentNames.${nearestFilament(hex)}`) })}</span>}
-                  {i === 0 && <span>· {t("base")}</span>}
-                </span>
-              ))}
-              {hueforge && <p className="mt-1 max-w-[16rem] text-xs text-fg-subtle">{t("hfFlatNote")}</p>}
-            </div>
-          </div>
+      {/* The full description, under the plate until an image is picked. */}
+      {!q && <p className="mt-6 max-w-2xl text-sm leading-relaxed text-fg-muted">{t("intro", { colors })}</p>}
 
+      {/* The preview: beside the settings from 64rem, sticky (globals.css "The tool split"); on a
+          phone it follows the plate. */}
+      {/* min-w-0 + max-w-full: a grid item's min-width is its content's, and the canvas's intrinsic
+          width is the image grid (360 px), so on a 390 px phone the card pushed the page 20 px
+          past the screen (Dec 2026 review). Now the canvas scales down; h-auto keeps its shape. */}
+      {q && (
+        <div className="tool-aside mt-6 grid gap-5 sm:grid-cols-[1fr_auto] lg:grid-cols-1">
+          <div className="min-w-0 rounded-lg border border-line bg-surface-2 p-3">
+            <canvas ref={previewCanvas} role="img" aria-label={t("preview2dLabel", { colors })} className="mx-auto h-auto max-h-[360px] w-auto max-w-full rounded-lg [image-rendering:pixelated]" />
+          </div>
+          {/* This palette is the FLAT quantiser's, and it is computed the moment an image loads —
+              relief mode never uses it. Turning relief on used to leave four unrelated swatches
+              sitting under a bare "Colors used" heading, above a relief file containing four
+              different ones. Not hidden, because the flat downloads stay available in relief mode:
+              scoped instead, so each palette says which file it belongs to. */}
+          {/* data-testid: the e2e suite compares these swatches against the bytes of the file the
+              buttons actually produce — see e2e/image-downloads.spec.ts. */}
+          <div className="flex min-w-0 flex-col gap-2" data-testid="flat-palette">
+            <p className="text-xs font-medium text-fg-muted">{hueforge ? t("colorsUsedFlat") : t("colorsUsed")}</p>
+            {q.palette.map((hex, i) => (
+              <span key={i} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted">
+                <span className="h-5 w-5 rounded border border-line" style={{ background: hex }} />
+                <span dir="ltr" className="tabular-nums">{hex}</span>
+                {/* The nearest ordinary filament colour, so the swatch says what to load. */}
+                {nearestFilament(hex) && <span className="text-fg-subtle">{t("nearestFilament", { name: t(`filamentNames.${nearestFilament(hex)}`) })}</span>}
+                {i === 0 && <span>· {t("base")}</span>}
+              </span>
+            ))}
+            {hueforge && <p className="mt-1 max-w-[16rem] text-xs text-fg-subtle">{t("hfFlatNote")}</p>}
+          </div>
           {/* 3D preview — shows the actual plate, including relief height. */}
           {preview && (
-            <div className="mt-5">
+            <div className="sm:col-span-2 lg:col-span-1">
               {/* Same scoping as the palette: this mesh is the flat plate. A HueForge relief has its
                   own geometry, which we do not render — so say what is on screen rather than let it
                   be read as a preview of the file the relief button produces. */}
@@ -482,7 +466,20 @@ export default function ImagePage() {
               <PaintPreview mesh={preview} colorForState={colorForState} colorKey={colorKey} label={t("preview3dLabel")} />
             </div>
           )}
+        </div>
+      )}
 
+      {/* Print on (Figma 46:247): the printer the downloads are built for. */}
+      <PrinterPicker
+        value={target}
+        onChange={setTarget}
+        label={t("printOn")}
+        hint={t("printOnHint")}
+        className="mt-6 rounded-lg border border-line bg-surface-2 p-4"
+      />
+
+      {q && (
+        <>
           {/* Controls */}
           <div className="mt-5 grid gap-4 rounded-lg border border-line bg-surface-2 p-4 sm:grid-cols-3">
             <label className="text-xs text-fg-muted">
