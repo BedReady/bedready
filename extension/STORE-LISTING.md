@@ -4,7 +4,11 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
-- **0.6.17** (in this repo, not submitted): a .3mf that expands like a zip bomb (an entry past 50 MB
+- **0.6.18** (prepared Dec 19 for Chrome + Firefox; Chrome zip for Turki to upload): everything since
+  0.6.16, the last store version. New: the extension speaks Portuguese (Brazil) and Turkish, like the
+  site (bedready #196); a PrusaSlicer project with a mirrored part keeps that part's faces pointing
+  outward instead of inside out (#204). Carries 0.6.17's zip-bomb guard. **No permission changes.**
+- **0.6.17** (in this repo, not submitted; folded into 0.6.18): a .3mf that expands like a zip bomb (an entry past 50 MB
   and over 100× its compressed size) is refused early instead of filling the worker's memory; real
   models measured at most 12.1×. Also no behaviour change from #189: The extension bundles the converter's
   swap-pause planner, which gained an optional head count for HueForge reliefs (bedready #189), so its
