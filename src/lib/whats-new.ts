@@ -36,6 +36,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-19",
+    area: "extension",
+    text: "The browser extension now speaks Portuguese (Brazil) and Turkish, like the site, and a PrusaSlicer project with a mirrored part converts with that part the right way out (0.6.18)",
+  },
+  {
     date: "2026-12-17",
     area: "converter",
     text: "A mirrored part of a multi-part model now arrives right side out in PrusaSlicer projects. Before, its surfaces faced inward until PrusaSlicer repaired it on opening, and slicers that don't repair it could print it wrong.",
