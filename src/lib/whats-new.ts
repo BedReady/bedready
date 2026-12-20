@@ -36,6 +36,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-20",
+    area: "converter",
+    text: "The color mixer, filament calibration, Orca filaments and stickers pages now use the same layout as the converter, with a row at the top to hop between them. The mixer's blends and a sketch of the calibration card (its pad thicknesses and which head loads which filament, taken from the file you download) stay in view beside the settings on wide screens. On Orca filaments, search, filters and the download-all button now sit together right under the title.",
+  },
+  {
     date: "2026-12-19",
     area: "image",
     text: "The converter and the image tool now share one layout: a short title and one line saying what the tool does, the drop zone right under it (the whole of it on a phone's first screen), then the printer, the settings and the download. Once a file is in, its preview stays in view beside the settings on any screen from 1024 pixels wide.",

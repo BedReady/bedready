@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ldJson } from "@/lib/json-ld";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import MoreToolsRow from "@/components/MoreToolsRow";
 import Link from "@/components/SiteLink";
 import { alternates } from "@/lib/seo";
 import OrcaFilaments from "@/components/OrcaFilaments";
@@ -35,9 +36,10 @@ export default async function OrcaFilamentsPage({ params }: { params: Promise<{ 
   ];
 
   return (
-    <main className="page-read py-12">
-      <h1 className="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">{t("heading")}</h1>
-      <p className="mt-4 max-w-2xl text-lg text-fg-muted">{t("intro")}</p>
+    <main className="page-read py-10">
+      <MoreToolsRow active="filaments" />
+      <h1 className="text-[1.75rem] font-bold leading-tight text-fg sm:text-[2rem]">{t("heading")}</h1>
+      <p className="mt-1 text-[0.9375rem] text-fg-muted">{t("promise")}</p>
 
       {/* Once. #4 left this rendered twice, so the page carried two full copies of the catalogue
           (2,542 cards for 1,271 profiles, two search boxes) and ran to 164,000px on a desktop.
@@ -52,8 +54,11 @@ export default async function OrcaFilamentsPage({ params }: { params: Promise<{ 
           They are not decoration and they are not deleted: each one is an internal link to a real
           landing page, and that is worth keeping. It is worth keeping *after* the thing somebody
           came here to use. */}
+      {/* The long intro now follows the tool (Figma 107:18): the promise line above says what it does. */}
+      <p className="mt-12 max-w-2xl text-fg-muted">{t("intro")}</p>
+
       {brands.length > 0 && (
-        <div className="mt-12 flex flex-wrap items-center gap-2">
+        <div className="mt-6 flex flex-wrap items-center gap-2">
           <span className="eyebrow">{t("popularBrands")}</span>
           {brands.map((b) => (
             <Link

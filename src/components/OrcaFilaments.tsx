@@ -443,76 +443,83 @@ export default function OrcaFilaments({
   if (!manifest) return <p className="mt-8 text-sm text-fg-muted">{t("loading")}</p>;
 
   return (
-    <div className="mt-8">
-      {/* Where the folder is + how install works on this browser */}
-      <div className="rounded-lg border border-line bg-surface-2 p-4 text-sm">
-        <p className="text-fg-muted">
-          {directInstall
-            ? t.rich("modeDirect", { b })
-            : os === "macOS" || os === "Windows"
-              ? t.rich("modeDownloadImport", {
-                  b,
-                  code,
-                  os,
-                  dir: os === "macOS" ? "~/Library" : "%APPDATA%",
-                  app: (c) => <Link href="/app" className="text-violet-300 hover:underline">{c}</Link>,
-                })
-              : t.rich("modeBrowserDownload", { b })}
-        </p>
-        <p className="mt-2 text-xs text-fg-subtle">
-          {t("folderLabel", { os: activePath.os })}{" "}
-          <code dir="ltr" className="rounded bg-surface px-1.5 py-0.5 text-violet-300">{activePath.path}</code>
-        </p>
-        <p className="mt-1 text-xs text-fg-subtle">
-          {t.rich("folderVaries", { code })}
-        </p>
-      </div>
+    <div className="mt-5">
+      {/* ── THE SEARCH PLATE (Figma 107:18, Dec 20) ─────────────────────────────────────────────────
+          Search, filters, the count and the bulk button are the tool, so they sit together in one
+          panel straight under the title. The how-it-installs note used to open the page as a
+          three-paragraph box above the search; it is still here, folded into a <details> (its text
+          stays findable with Find in page), and the quit-first warning is one line. */}
+      <div className="page-breakout rounded-lg border border-line bg-surface-2 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchLabel")}
+            className="min-w-0 basis-full rounded-lg sm:flex-[1_1_16rem] sm:basis-auto border border-line bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-violet-400/50 focus:outline-none"
+          />
+          <select value={vendor} onChange={(e) => setVendor(e.target.value)} aria-label={t("brandLabel")} className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg sm:flex-none">
+            <option value="">{t("allBrands")}</option>
+            {manifest.vendors.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+          <select value={type} onChange={(e) => setType(e.target.value)} aria-label={t("materialLabel")} className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg sm:flex-none">
+            <option value="">{t("allMaterials")}</option>
+            {manifest.types.map((ty) => <option key={ty} value={ty}>{ty}</option>)}
+          </select>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          {/* The grid's heading, so the card titles (h3) sit under an h2 rather than straight under the h1. */}
+          <h2 className="text-xs font-normal text-fg-muted">
+            {t("profileCount", { count: shown.length })} · {t("builtFor", { machine: manifest.machine })}
+          </h2>
+          {shown.length > 1 && (
+            <button
+              onClick={installAll}
+              disabled={!!bulk}
+              className="btn-primary btn-sm"
+            >
+              {bulk
+                ? directInstall
+                  ? t("bulkInstalling", { done: bulk.done, total: bulk.total })
+                  : t("bulkZipping", { done: bulk.done, total: bulk.total })
+                : directInstall
+                  ? t("installAll", { count: shown.length })
+                  : t("downloadAll", { count: shown.length })}
+            </button>
+          )}
+        </div>
 
-      {/* Quit-first warning — profiles load at startup */}
-      <p className="notice notice-warn mt-3 text-xs">
-        <NoticeIcon level="warn" />
-        <span>{t("quitFirstWarning")}</span>
-      </p>
+        {/* Quit-first warning — profiles load at startup */}
+        <p className="notice notice-warn mt-3 py-2 text-xs">
+          <NoticeIcon level="warn" />
+          <span>{t("quitFirstWarning")}</span>
+        </p>
 
-      {/* Filters */}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("searchPlaceholder")}
-          aria-label={t("searchLabel")}
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-violet-400/50 focus:outline-none"
-        />
-        <select value={vendor} onChange={(e) => setVendor(e.target.value)} aria-label={t("brandLabel")} className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg">
-          <option value="">{t("allBrands")}</option>
-          {manifest.vendors.map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <select value={type} onChange={(e) => setType(e.target.value)} aria-label={t("materialLabel")} className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg">
-          <option value="">{t("allMaterials")}</option>
-          {manifest.types.map((ty) => <option key={ty} value={ty}>{ty}</option>)}
-        </select>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        {/* The grid's heading, so the card titles (h3) sit under an h2 rather than straight under the h1. */}
-        <h2 className="text-xs font-normal text-fg-subtle">
-          {t("profileCount", { count: shown.length })} · {t("builtFor", { machine: manifest.machine })}
-        </h2>
-        {shown.length > 1 && (
-          <button
-            onClick={installAll}
-            disabled={!!bulk}
-            className="btn-primary btn-sm"
-          >
-            {bulk
-              ? directInstall
-                ? t("bulkInstalling", { done: bulk.done, total: bulk.total })
-                : t("bulkZipping", { done: bulk.done, total: bulk.total })
-              : directInstall
-                ? t("installAll", { count: shown.length })
-                : t("downloadAll", { count: shown.length })}
-          </button>
-        )}
+        {/* Where the folder is + how install works on this browser */}
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer text-xs font-medium text-fg">{t("installHow", { os: activePath.os })}</summary>
+          <p className="mt-2 text-fg-muted">
+            {directInstall
+              ? t.rich("modeDirect", { b })
+              : os === "macOS" || os === "Windows"
+                ? t.rich("modeDownloadImport", {
+                    b,
+                    code,
+                    os,
+                    dir: os === "macOS" ? "~/Library" : "%APPDATA%",
+                    app: (c) => <Link href="/app" className="text-violet-300 hover:underline">{c}</Link>,
+                  })
+                : t.rich("modeBrowserDownload", { b })}
+          </p>
+          <p className="mt-2 text-xs text-fg-subtle">
+            {t("folderLabel", { os: activePath.os })}{" "}
+            <code dir="ltr" className="rounded bg-surface px-1.5 py-0.5 text-violet-300">{activePath.path}</code>
+          </p>
+          <p className="mt-1 text-xs text-fg-subtle">
+            {t.rich("folderVaries", { code })}
+          </p>
+        </details>
       </div>
 
       {/* ── WHY THE CARDS ARE NOT PRIMARY ─────────────────────────────────────────────────────────

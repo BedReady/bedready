@@ -94,12 +94,6 @@ function box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: num
 }
 
 /**
- * Build a printable TD calibration card for one filament.
- *
- * The returned `steps` carry each pad's layer count and bed position, which is what solveTd() needs
- * to match photographed samples back to thicknesses — so the card and the solver cannot drift apart.
- */
-/**
  * Channel-wise contrast between the two filaments, 0..1.
  *
  * The card measures how fast the backing STOPS showing through, so it can only measure what the two
@@ -118,7 +112,24 @@ export function contrastOf(backingHex: string, testHex: string): number {
 /** Below this the card cannot measure anything worth having — see contrastOf. */
 export const MIN_CONTRAST = 0.25;
 
-export function buildSwatchCard(opts: SwatchOptions = {}): SwatchCard | null {
+/** One U1 swap band: heights `z0..z1` print on head `head` (0-based; the U1's head is head + 1). */
+export type SwatchBand = { z0: number; z1: number; head: number; hex: string };
+
+/**
+ * Everything about the card except the file bytes: pad layers, sizes and which head prints what.
+ *
+ * The page's card sketch reads this, and buildSwatchCard() builds the file from this very object, so
+ * the sketch can never show a thickness or a load order the downloaded file does not have.
+ */
+export type SwatchPlan = Omit<SwatchCard, "bytes"> & {
+  bands: SwatchBand[];
+  triangles: Triangle[];
+  name: string;
+  backingHex: string;
+  testHex: string;
+};
+
+export function planSwatchCard(opts: SwatchOptions = {}): SwatchPlan | null {
   const o = { ...DEF, ...opts };
   if (o.steps < 2 || o.layerH <= 0 || o.baseLayers < 1 || o.padMm <= 0) return null;
   if (!HEX6.test(o.backingHex) || !HEX6.test(o.testHex)) return null;
@@ -148,20 +159,42 @@ export function buildSwatchCard(opts: SwatchOptions = {}): SwatchCard | null {
   // `head` is 0-BASED here — the assembler writes extruder = head + 1, matching how
   // stackBandsToSwapBands numbers relief bands. Passing 1 and 2 puts the card on the U1's second and
   // third heads, which still slices and still prints, just with the wrong two spools.
-  const bands = [
+  const bands: SwatchBand[] = [
     { z0: 0, z1: baseZ, head: 0, hex: o.backingHex },
     { z0: baseZ, z1: 1000, head: 1, hex: o.testHex },
   ];
 
-  const bytes = buildU1_3mf({
-    triangles,
-    bands,
+  return {
+    steps,
     layerH: o.layerH,
-    name: o.name ?? `td-swatch-${o.testHex.replace("#", "")}`,
+    baseZ,
     sizeMm: { x: width, y: depth, z: topZ },
-    filaments: [o.backingHex, o.testHex],
+    bands,
+    triangles,
+    name: o.name ?? `td-swatch-${o.testHex.replace("#", "")}`,
+    backingHex: o.backingHex,
+    testHex: o.testHex,
+  };
+}
+
+/**
+ * Build a printable TD calibration card for one filament.
+ *
+ * The returned `steps` carry each pad's layer count and bed position, which is what solveTd() needs
+ * to match photographed samples back to thicknesses — so the card and the solver cannot drift apart.
+ */
+export function buildSwatchCard(opts: SwatchOptions = {}): SwatchCard | null {
+  const plan = planSwatchCard(opts);
+  if (!plan) return null;
+  const bytes = buildU1_3mf({
+    triangles: plan.triangles,
+    bands: plan.bands,
+    layerH: plan.layerH,
+    name: plan.name,
+    sizeMm: plan.sizeMm,
+    filaments: [plan.backingHex, plan.testHex],
   });
-  return bytes ? { bytes, steps, layerH: o.layerH, baseZ, sizeMm: { x: width, y: depth, z: topZ } } : null;
+  return bytes ? { bytes, steps: plan.steps, layerH: plan.layerH, baseZ: plan.baseZ, sizeMm: plan.sizeMm } : null;
 }
 
 // ---------------------------------------------------------------------------

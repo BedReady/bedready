@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { use } from "react";
 import { useTranslations } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import MoreToolsRow from "@/components/MoreToolsRow";
 import { alternates } from "@/lib/seo";
 
 export async function generateMetadata({
@@ -33,11 +34,12 @@ export default function StickersPage({ params }: { params: Promise<{ locale: str
   const t = useTranslations("stickers");
 
   return (
-    <main className="page-read py-12">
-      <h1 className="text-3xl font-semibold tracking-tight text-fg">{t("title")}</h1>
-      <p className="mt-3 max-w-2xl text-fg-muted">{t("intro")}</p>
+    <main className="page-read py-10">
+      <MoreToolsRow active="stickers" />
+      <h1 className="text-[1.75rem] font-bold leading-tight text-fg sm:text-[2rem]">{t("title")}</h1>
+      <p className="mt-1 text-[0.9375rem] text-fg-muted">{t("promise")}</p>
 
-      <div className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3">
+      <div className="page-breakout mt-5 grid grid-cols-2 gap-5 sm:grid-cols-3">
         {STICKERS.map((s) => (
           <div key={s.file} className="flex flex-col items-center rounded-lg border border-line bg-surface-2 p-5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -54,7 +56,8 @@ export default function StickersPage({ params }: { params: Promise<{ locale: str
         ))}
       </div>
 
-      <p className="mt-8 rounded-lg border border-line bg-surface-2 p-4 text-xs text-fg-muted">{t("note")}</p>
+      <p className="mt-8 text-sm text-fg-muted">{t("intro")}</p>
+      <p className="mt-3 rounded-lg border border-line bg-surface-2 p-4 text-xs text-fg-muted">{t("note")}</p>
     </main>
   );
 }

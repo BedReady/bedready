@@ -14,7 +14,6 @@ import PlateHeads from "@/components/PlateHeads";
 import NoticeIcon from "@/components/NoticeIcon";
 import ToolTabs from "@/components/ToolTabs";
 import { imageRecipeQuery, parseImageRecipe } from "@/lib/image-recipe";
-import { Link } from "@/i18n/navigation";
 import NumberField from "@/components/NumberField";
 import { isHeic, looksHeic } from "@/lib/heic";
 import PrinterPicker, { storedImageTarget } from "@/components/PrinterPicker";

@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { unzipSync, strFromU8 } from "fflate";
-import { buildSwatchCard, solveTd, contrastOf, type Sample } from "./swatch-card.ts";
+import { buildSwatchCard, planSwatchCard, solveTd, contrastOf, type Sample } from "./swatch-card.ts";
 
 test("the card steps up exactly one layer per pad", () => {
   const c = buildSwatchCard({ steps: 6, layerH: 0.1, baseLayers: 5 })!;
@@ -144,4 +144,27 @@ test("solveTd reports drift, so a model mismatch cannot hide inside the mean", (
   }));
   const got = solveTd(bent, backing, opaque, 0.08)!;
   assert.ok(got.drift < -0.7, `a downward slide should report drift near -1, got ${got.drift}`);
+});
+
+// The calibration page draws its card sketch (pad thicknesses, size, which head loads what) from
+// planSwatchCard, and the download comes from buildSwatchCard. Dev Hub, Dec 20: the sketch must never
+// carry a separate copy of those numbers. Same inputs → same steps, size and heads, or this fails.
+test("the page's card plan is the file's own geometry and load order", () => {
+  for (const opts of [{}, { steps: 14, layerH: 0.08 }, { steps: 6, layerH: 0.2, backingHex: "#FFFFFF", testHex: "#101010" }]) {
+    const plan = planSwatchCard(opts)!;
+    const card = buildSwatchCard(opts)!;
+    assert.ok(plan && card);
+    assert.deepEqual(plan.steps, card.steps);
+    assert.deepEqual(plan.sizeMm, card.sizeMm);
+    assert.equal(plan.layerH, card.layerH);
+    assert.equal(plan.baseZ, card.baseZ);
+    // The heights each head prints, read back out of the file, are the plan's bands (head is 0-based
+    // in the plan, 1-based in the file) — so "Head 1: backing, Head 2: filament under test" is true.
+    const ranges = strFromU8(unzipSync(card.bytes)["Metadata/layer_config_ranges.xml"]);
+    const inFile = [...ranges.matchAll(/<range min_z="([\d.]+)" max_z="([\d.]+)">\s*<option opt_key="extruder">(\d+)</g)]
+      .map((m) => ({ z0: +m[1], z1: +m[2], head: +m[3] - 1 }));
+    assert.deepEqual(inFile, plan.bands.map(({ z0, z1, head }) => ({ z0, z1, head })));
+    assert.deepEqual(plan.bands.map((b) => b.hex), [plan.backingHex, plan.testHex]);
+  }
+  assert.equal(planSwatchCard({ backingHex: "#101010", testHex: "#111111" }), null, "too little contrast plans nothing");
 });
