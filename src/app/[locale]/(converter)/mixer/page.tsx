@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { mixRgb } from "@/lib/filament-mixer";
 import { mixerQuery, parseMixerQuery } from "@/lib/mixer-link";
+import MoreToolsRow from "@/components/MoreToolsRow";
 
 // "What can my 4 filaments mix?" — a Full Spectrum gamut preview. Enter your 4 loaded filaments
 // (defaults to CMYK) and see every 2-filament blend, with the recipe on hover. Uses the same pigment
@@ -35,7 +36,7 @@ function Swatch({ hex, recipe }: { hex: string; recipe: string }) {
       }}
       title={t("swatchTitle", { recipe, hex })}
       aria-label={t("swatchTitle", { recipe, hex })}
-      className="group relative h-12 w-full rounded-lg ring-1 ring-inset ring-line"
+      className="group relative h-9 w-full rounded-lg ring-1 ring-inset ring-line"
       style={{ background: hex }}
     >
       <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate rounded-b-md bg-black/50 px-1 text-xs leading-5 text-white opacity-0 transition group-hover:opacity-100">
@@ -89,15 +90,18 @@ export default function MixerPage() {
   }, [bases, t]);
 
   return (
-    <main className="page-read py-10">
-      <h1 className="text-3xl font-semibold tracking-tight text-fg">{t("title")}</h1>
-      <p className="mt-2 max-w-2xl text-fg-muted">{t("intro")}</p>
+    <main className="page-read tool-split py-10">
+      <MoreToolsRow active="mixer" />
+      <h1 className="text-[1.75rem] font-bold leading-tight text-fg sm:text-[2rem]">{t("title")}</h1>
+      <p className="mt-1 text-[0.9375rem] text-fg-muted">{t("promise")}</p>
 
       {/* Base filaments */}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {bases.map((b, i) => (
-          <div key={i} className="rounded-lg border border-line bg-surface-2 p-3">
-            <div className="flex items-center gap-2">
+      <section aria-labelledby="mix-bases" className="mt-5 rounded-lg border border-line bg-surface-2 p-4 sm:p-5">
+        <h2 id="mix-bases" className="text-sm font-semibold text-fg">{t("yourFilaments")}</h2>
+        <p className="mt-1 text-xs text-fg-subtle">{t("filamentsHelp")}</p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
+          {bases.map((b, i) => (
+            <div key={i} className="flex items-center gap-2 rounded-lg border border-line bg-surface p-2 sm:gap-3 sm:p-2.5">
               <input
                 type="color"
                 aria-label={t("colorLabel", { n: i + 1 })}
@@ -105,62 +109,68 @@ export default function MixerPage() {
                 onChange={(e) => setBase(i, { hex: e.target.value.toUpperCase() })}
                 className="h-8 w-8 shrink-0 cursor-pointer rounded border border-line bg-transparent"
               />
-              <input
-                aria-label={t("nameLabel", { n: i + 1 })}
-                value={b.label}
-                onChange={(e) => setBase(i, { label: e.target.value })}
-                className="min-w-0 flex-1 rounded border border-line bg-surface px-2 py-1 text-sm text-fg"
-              />
+              <span className="min-w-0 flex-1">
+                <input
+                  aria-label={t("nameLabel", { n: i + 1 })}
+                  value={b.label}
+                  onChange={(e) => setBase(i, { label: e.target.value })}
+                  className="w-full rounded border border-transparent bg-transparent px-1 text-sm text-fg hover:border-line focus:border-line"
+                />
+                <span className="block px-1 text-xs text-fg-subtle" dir="ltr">{b.hex}</span>
+              </span>
             </div>
-            <p className="mt-1 text-center text-xs text-fg-subtle">{b.hex}</p>
-          </div>
-        ))}
-      </div>
-      <div className="mt-2 flex gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            linked.current = false;
-            setBases(defaults());
-            window.history.replaceState(window.history.state, "", window.location.pathname);
-          }}
-          className="rounded-lg border border-line px-3 py-1 text-xs text-fg-muted hover:bg-surface-3"
-        >
-          {t("reset")}
-        </button>
-        <button
-          type="button"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(shareUrl());
-              setLinkCopied(true);
-              setTimeout(() => setLinkCopied(false), 1500);
-            } catch { /* clipboard refused: the address bar already holds the link once anything changed */ }
-          }}
-          className="rounded-lg border border-line px-3 py-1 text-xs text-fg-muted hover:bg-surface-3"
-        >
-          <span aria-live="polite">{linkCopied ? t("linkCopied") : t("copyLink")}</span>
-        </button>
-      </div>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              linked.current = false;
+              setBases(defaults());
+              window.history.replaceState(window.history.state, "", window.location.pathname);
+            }}
+            className="rounded-lg border border-line px-3 py-1 text-xs text-fg-muted hover:bg-surface-3"
+          >
+            {t("reset")}
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(shareUrl());
+                setLinkCopied(true);
+                setTimeout(() => setLinkCopied(false), 1500);
+              } catch { /* clipboard refused: the address bar already holds the link once anything changed */ }
+            }}
+            className="rounded-lg border border-line px-3 py-1 text-xs text-fg-muted hover:bg-surface-3"
+          >
+            <span aria-live="polite">{linkCopied ? t("linkCopied") : t("copyLink")}</span>
+          </button>
+        </div>
+      </section>
 
-      {/* Blends */}
-      {/* The swatch ramps are the page; they get the wider canvas, the copy above keeps the measure. */}
-      <div className="page-breakout mt-8 space-y-4">
-        {rows.map((r, i) => (
-          <div key={i}>
-            <p className="mb-1.5 text-xs font-medium text-fg-muted">
-              {r.a.label} <span className="text-fg-subtle">↔</span> {r.b.label}
-            </p>
-            <div className="grid grid-cols-8 gap-1.5">
-              <Swatch hex={r.a.hex} recipe={t("pure", { name: r.a.label })} />
-              {r.steps.map((s, k) => <Swatch key={k} hex={s.hex} recipe={s.recipe} />)}
-              <Swatch hex={r.b.hex} recipe={t("pure", { name: r.b.label })} />
+      {/* Blends: the result, so from 1024 px it sits beside the filaments and stays in view. */}
+      <aside aria-labelledby="mix-blends" className="tool-aside mt-5 rounded-lg border border-line bg-surface-2 p-4 sm:p-5" data-testid="blends">
+        <h2 id="mix-blends" className="text-sm font-semibold text-fg">{t("blends")}</h2>
+        <p className="mt-1 text-xs text-fg-muted">{t("blendsHelp")}</p>
+        <div className="mt-3 space-y-3">
+          {rows.map((r, i) => (
+            <div key={i}>
+              <p className="mb-1 text-xs font-medium text-fg-muted">
+                {r.a.label} <span className="text-fg-subtle">↔</span> {r.b.label}
+              </p>
+              <div className="grid grid-cols-8 gap-1">
+                <Swatch hex={r.a.hex} recipe={t("pure", { name: r.a.label })} />
+                {r.steps.map((s, k) => <Swatch key={k} hex={s.hex} recipe={s.recipe} />)}
+                <Swatch hex={r.b.hex} recipe={t("pure", { name: r.b.label })} />
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </aside>
 
-      <p className="mt-8 text-xs text-fg-subtle">{t("note")}</p>
+      <p className="mt-8 text-sm text-fg-muted">{t("intro")}</p>
+      <p className="mt-3 text-xs text-fg-subtle">{t("note")}</p>
     </main>
   );
 }
