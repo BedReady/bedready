@@ -1431,5 +1431,11 @@
     "descAxiloop": "8 bağımsız takım kafasına sahip çok renkli 3D yazıcı.",
     "descRevopoint": "Bağımsız 3D tarayıcı — bilgisayar olmadan tarayın.",
     "kickstarterTag": "Kickstarter projesi"
+  },
+  "shareMakerRun": {
+    "prompt": "Başkaları da basabilsin diye MakerRun’da paylaşın. Dosyanız da gelir, yeniden yüklemeniz gerekmez.",
+    "link": "MakerRun’da paylaş",
+    "newTab": "(yeni sekmede açılır)",
+    "dismiss": "Bir daha gösterme"
   }
 }

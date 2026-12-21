@@ -1431,5 +1431,11 @@
     "descAxiloop": "Multi-color 3D printer with 8 independent tool heads.",
     "descRevopoint": "Standalone 3D scanner — scan without a computer.",
     "kickstarterTag": "Kickstarter project"
+  },
+  "shareMakerRun": {
+    "prompt": "Share this on MakerRun so others can print it too. Your file comes along, so there is nothing to upload again.",
+    "link": "Share on MakerRun",
+    "newTab": "(opens in a new tab)",
+    "dismiss": "Don't show this again"
   }
 }

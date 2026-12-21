@@ -1431,5 +1431,11 @@
     "descAxiloop": "8 つの独立ツールヘッドを備えたマルチカラー 3D プリンター。",
     "descRevopoint": "スタンドアロン 3D スキャナー——パソコンなしでスキャン。",
     "kickstarterTag": "Kickstarterプロジェクト"
+  },
+  "shareMakerRun": {
+    "prompt": "MakerRun で共有すれば、ほかの人も印刷できます。ファイルはそのまま引き継がれるので、アップロードし直す必要はありません。",
+    "link": "MakerRun で共有",
+    "newTab": "（新しいタブで開きます）",
+    "dismiss": "今後表示しない"
   }
 }

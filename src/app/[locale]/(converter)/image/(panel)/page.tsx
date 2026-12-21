@@ -9,6 +9,8 @@ import { DEFAULT_CMYW } from "@/lib/lithophane";
 import { nearestFilament } from "@/lib/filament-colors";
 import { cleanThreeMFAsync } from "@/lib/convert-client";
 import { download } from "@/lib/convert";
+import { stageConvertedFile } from "@/lib/convert-handoff";
+import ShareOnMakerRun from "@/components/ShareOnMakerRun";
 import type { MeshData } from "@/lib/paint";
 import PlateHeads from "@/components/PlateHeads";
 import NoticeIcon from "@/components/NoticeIcon";
@@ -103,6 +105,14 @@ async function pixelsFromFile(file: File, grid: number): Promise<{ px: Uint8Clam
 export default function ImagePage() {
   const t = useTranslations("image");
   const [status, setStatus] = useState<Status>("idle");
+  // A file was made on this page: shows "Share on MakerRun" under the download buttons.
+  const [made, setMade] = useState(false);
+  /** Download, and keep the file for "Share on MakerRun" (the upload tab asks for it). */
+  function deliver(blob: Blob, name: string) {
+    download(blob, name);
+    stageConvertedFile(new File([blob], name, { type: "model/3mf" }));
+    setMade(true);
+  }
   const [message, setMessage] = useState("");
   const [fileName, setFileName] = useState("");
   const [q, setQ] = useState<Quantized | null>(null);
@@ -211,7 +221,7 @@ export default function ImagePage() {
     if (!file) return;
     fileRef.current = file;
     if (!/^image\//.test(file.type) && !looksHeic(file)) { setStatus("error"); setMessage(t("errNotImage")); return; }
-    setStatus("working"); setMessage(t("reading")); setFileName(file.name);
+    setStatus("working"); setMessage(t("reading")); setFileName(file.name); setMade(false);
     try {
       const raw = await pixelsFromFile(file, detail);
       rawPixels.current = raw;
@@ -289,7 +299,7 @@ export default function ImagePage() {
         gray: hfGray,
         swaps: r.swaps.map(({ z, toolhead, fromColour, toColour }) => ({ z, toolhead, fromColour, toColour })),
       });
-      download(await forTarget(r.bytes, base, target), `${base}.hueforge.${targetSlug(target)}.3mf`);
+      deliver(await forTarget(r.bytes, base, target), `${base}.hueforge.${targetSlug(target)}.3mf`);
       setStatus("done");
       setMessage(onU1 ? t("hfDone") : t("doneFor", { printer }));
     } catch (e) {
@@ -338,7 +348,7 @@ export default function ImagePage() {
       const r = await planFullColourAsync({ data: px.px, width: px.w, height: px.h }, { widthMm: sizeMM, heightMm }, base, true);
       if (!r.bytes) { setStatus("error"); setMessage(t("hfFailed")); return; }
       setFullResult({ preview: previewUrl(r.preview, r.gw, r.gh), mm: Math.round(r.sizeMm.z * 10) / 10 });
-      download(await forTarget(r.bytes, base, target), `${base}.fullcolor.${targetSlug(target)}.3mf`);
+      deliver(await forTarget(r.bytes, base, target), `${base}.fullcolor.${targetSlug(target)}.3mf`);
       setStatus("done");
       setMessage(onU1 ? t("hfFullDone") : t("doneFor", { printer }));
     } catch (e) {
@@ -361,14 +371,14 @@ export default function ImagePage() {
       const bytes = buildImage3MF(mesh, fileName.replace(/\.[^.]+$/, "") || "image");
       const base = (fileName.replace(/\.[^.]+$/, "") || "image");
       if (!u1) {
-        download(new Blob([bytes as BlobPart], { type: "model/3mf" }), `${base}.painted.3mf`);
+        deliver(new Blob([bytes as BlobPart], { type: "model/3mf" }), `${base}.painted.3mf`);
         setStatus("done"); setMessage("Downloaded a painted .3mf — opens in any slicer with the colors intact.");
         return;
       }
       // Hand the painted panel to the same engine the converter uses → stamp the tested U1 profile.
       const inFile = new File([bytes as BlobPart], `${base}.3mf`, { type: "model/3mf" });
       const res = await cleanThreeMFAsync(inFile, "u1", { mode: "stamp" });
-      download(await forTarget(res.blob, base, target), `${base}.${targetSlug(target)}.3mf`);
+      deliver(await forTarget(res.blob, base, target), `${base}.${targetSlug(target)}.3mf`);
       setStatus("done"); setMessage(onU1 ? t("doneU1") : t("doneFor", { printer }));
     } catch (e) {
       console.error(e);
@@ -702,6 +712,7 @@ export default function ImagePage() {
               {t("downloadPainted")}
             </button>
           </div>
+          {made && status !== "working" && <ShareOnMakerRun from="image" className="mt-4" />}
 
           <p className="mt-4 text-xs text-fg-subtle">
             {t("betaNote")}
