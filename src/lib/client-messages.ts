@@ -23,6 +23,7 @@ export const CLIENT_NAMESPACES = [
   "nav",
   "notFound",
   "orca",
+  "shareMakerRun",
   "sponsor",
 ] as const;
 

@@ -1431,5 +1431,11 @@
     "descAxiloop": "Imprimante 3D multicolore à 8 têtes d’outil indépendantes.",
     "descRevopoint": "Scanner 3D autonome : scanne sans ordinateur.",
     "kickstarterTag": "Projet Kickstarter"
+  },
+  "shareMakerRun": {
+    "prompt": "Partagez-le sur MakerRun pour que d'autres puissent l'imprimer aussi. Votre fichier suit, vous n'avez rien à téléverser de nouveau.",
+    "link": "Partager sur MakerRun",
+    "newTab": "(s'ouvre dans un nouvel onglet)",
+    "dismiss": "Ne plus afficher"
   }
 }

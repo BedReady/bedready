@@ -1431,5 +1431,11 @@
     "descAxiloop": "Mehrfarbiger 3D-Drucker mit 8 unabhängigen Werkzeugköpfen.",
     "descRevopoint": "Eigenständiger 3D-Scanner – scannt ohne Computer.",
     "kickstarterTag": "Kickstarter-Projekt"
+  },
+  "shareMakerRun": {
+    "prompt": "Teilen Sie das auf MakerRun, damit andere es auch drucken können. Ihre Datei kommt mit, Sie müssen nichts erneut hochladen.",
+    "link": "Auf MakerRun teilen",
+    "newTab": "(öffnet in einem neuen Tab)",
+    "dismiss": "Nicht mehr anzeigen"
   }
 }

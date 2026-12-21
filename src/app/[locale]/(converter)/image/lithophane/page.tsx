@@ -6,6 +6,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import PlateHeads from "@/components/PlateHeads";
 import NoticeIcon from "@/components/NoticeIcon";
 import { download } from "@/lib/convert";
+import { stageConvertedFile } from "@/lib/convert-handoff";
+import ShareOnMakerRun from "@/components/ShareOnMakerRun";
 import { DEFAULT_CMYW, LITHO_DEFAULTS, type LithoOptions } from "@/lib/lithophane";
 import type { LithoFrameKind } from "@/lib/lithophane-frame";
 import { createLithoClient, type LithoClient, type LithoPreview } from "@/lib/lithophane-client";
@@ -131,6 +133,8 @@ export default function LithophanePage() {
   const hintId = useId();
 
   const [status, setStatus] = useState<Status>("idle");
+  // A lithophane was downloaded: shows "Share on MakerRun" under the button.
+  const [made, setMade] = useState(false);
   const [error, setError] = useState("");
   const [fileName, setFileName] = useState("");
   const [dragOver, setDragOver] = useState(false);
@@ -228,7 +232,7 @@ export default function LithophanePage() {
   const onFile = useCallback(async (file: File | undefined) => {
     if (!file) return;
     if (!/^image\//.test(file.type) && !looksHeic(file)) { setStatus("error"); setError(t("error")); return; }
-    setStatus("loading"); setError(""); setFileName(file.name);
+    setStatus("loading"); setError(""); setFileName(file.name); setMade(false);
     try {
       const { px, w, h } = await pixelsFromFile(file, SOURCE_PX);
       if (!client.current) client.current = createLithoClient();
@@ -254,7 +258,12 @@ export default function LithophanePage() {
       const base = fileName.replace(/\.[^.]+$/, "") || "lithophane";
       const { preview: p, bytes } = await c.exportFile(opts, base, frame === "none" ? undefined : { kind: frame });
       setPreview(p);
-      download(await forTarget(bytes as Uint8Array, base, target), `${base}.lithophane.${targetSlug(target)}.3mf`);
+      const name = `${base}.lithophane.${targetSlug(target)}.3mf`;
+      const out = await forTarget(bytes as Uint8Array, base, target);
+      download(out, name);
+      // Kept for "Share on MakerRun": the upload tab asks this page for it (convert-handoff.ts).
+      stageConvertedFile(new File([out], name, { type: "model/3mf" }));
+      setMade(true);
       setStatus("ready");
     } catch (e) {
       console.error("[lithophane]", e);
@@ -467,6 +476,7 @@ export default function LithophanePage() {
       >
         {status === "building" ? t("building") : onU1 ? t("download") : t("downloadFor", { printer })}
       </button>
+      {made && <ShareOnMakerRun from="lithophane" className="mt-3" />}
     </main>
   );
 }

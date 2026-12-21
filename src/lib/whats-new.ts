@@ -36,6 +36,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-21",
+    area: "converter",
+    text: "After you convert a file or make one with the image tools, a small \"Share on MakerRun\" link sits under it. It opens MakerRun's upload form in a new tab with your file already attached. If you don't want it, the × hides it for good.",
+  },
+  {
     date: "2026-12-20",
     area: "converter",
     text: "The color mixer, filament calibration, Orca filaments and stickers pages now use the same layout as the converter, with a row at the top to hop between them. The mixer's blends and a sketch of the calibration card (its pad thicknesses and which head loads which filament, taken from the file you download) stay in view beside the settings on wide screens. On Orca filaments, search, filters and the download-all button now sit together right under the title.",

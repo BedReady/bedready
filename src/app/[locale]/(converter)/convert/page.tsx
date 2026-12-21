@@ -76,6 +76,7 @@ const PaintPreview = dynamic(() => import("@/components/PaintPreview"), {
   loading: () => <div className="mt-4 aspect-square w-full animate-pulse rounded-lg border border-line bg-surface-2" />,
 });
 import ShareBedReady from "@/components/ShareBedReady";
+import ShareOnMakerRun from "@/components/ShareOnMakerRun";
 import VerifiedProfileFinder from "@/components/VerifiedProfileFinder";
 import { errorCode } from "@/lib/error-code";
 import VerifiedForYourPrinter from "@/components/VerifiedForYourPrinter";
@@ -2993,6 +2994,12 @@ export default function ConvertPage() {
           <SendToKhaytButton blob={result.blob} fileName={result.name} />
         </div>
       )}
+      {/* Right under the file it is about, and quiet: one bordered line, × hides it for good. It
+          leaves the asks below in their order (Dev Hub for Turki, 2026-12-21; Figma "Share on
+          MakerRun — proposal (Dec 21)"). */}
+      {/* Not for a .zip (parts, batch): those are never staged, so the upload tab would get an
+          older file or nothing. */}
+      {status === "done" && result && !/\.zip$/i.test(result.name) && <ShareOnMakerRun from="convert" className="mt-3" />}
       {status === "done" && result && <OpenInSlicer targetId={targetId} className="mt-3" />}
       {status === "done" && file && (
         reportSent === "done" ? (
