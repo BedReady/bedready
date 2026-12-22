@@ -25,7 +25,8 @@ test("a 3MF dropped while another is still loading converts with its own colours
   await input.setInputFiles({ name: "first.3mf", mimeType: "model/3mf", buffer: first });
   await page.waitForFunction(() => "releaseFirst" in window);
   await input.setInputFiles({ name: "second.3mf", mimeType: "model/3mf", buffer: second });
-  await expect(page.getByText(/#00FF00/i).first()).toBeVisible();
+  // The second file is ready; its colours are input values, which getByText does not read.
+  await expect(page.getByRole("button", { name: /Clean for U1/i })).toBeEnabled();
   await page.evaluate(() => (window as unknown as { releaseFirst: () => void }).releaseFirst());
   await page.waitForTimeout(2500); // the first file's analysis and preview come back, and must be ignored
   const [dl] = await Promise.all([
