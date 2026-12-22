@@ -1,6 +1,6 @@
 // Bambu/OrcaSlicer "paint_color" triangle-paint codec + mesh extraction.
 // Codec verified by round-tripping all distinct codes in real files (0 failures).
-import { Unzip, UnzipInflate, strFromU8, strToU8 } from "fflate";
+import { Inflate, Unzip, UnzipInflate, strFromU8, strToU8 } from "fflate";
 
 /**
  * Unzip an untrusted archive, stopping once `maxTotal` bytes have REALLY been inflated, or once one
@@ -20,6 +20,69 @@ export function ratioBase(headerSize: number | undefined, archiveLength: number)
 /** Has an entry, `inflated` bytes so far from `compressed`, expanded like a zip bomb? */
 export function exceedsRatio(inflated: number, compressed: number, ratio: { max: number; minBytes: number }): boolean {
   return inflated > ratio.minBytes && inflated > ratio.max * compressed;
+}
+
+type ZipEntry = { name: string; method: number; compressed: number; size: number; offset: number; start: number };
+
+/**
+ * The entries as the zip's own directory (at its end) lists them, in file order; null when there is no
+ * directory this can trust. The caller then streams the archive, and refuses it if a size is missing.
+ *
+ * Why not always stream: a zip written in one pass (Bambu Studio's newer exports) gives an entry's size
+ * only AFTER its data, so a streaming reader has to look for the marker that follows, "PK\x07\x08". Those
+ * four bytes also turn up inside compressed data by chance, about once in 4 GB. A real 7 MB file had them
+ * in its geometry and stopped there with "unexpected EOF" (2026-12-22). The directory gives the true sizes.
+ *
+ * Nothing in it is trusted for a cap: boundedUnzip still counts what is inflated. Entries may not add up
+ * to more than the archive, so a crafted directory cannot have the same bytes read over and over.
+ */
+export function zipDirectory(buf: Uint8Array): ZipEntry[] | null {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const u16 = (o: number) => dv.getUint16(o, true), u32 = (o: number) => dv.getUint32(o, true);
+  const u64 = (o: number) => u32(o) + u32(o + 4) * 2 ** 32;
+  // The end record is the last 22 bytes, or earlier when a comment (65,535 at most) or stray bytes follow it.
+  // Like other zip tools, take the last one there is.
+  let end = buf.length - 22;
+  const stop = Math.max(0, end - 65535);
+  while (end >= stop && !(u32(end) === 0x06054b50 && end + 22 + u16(end + 20) <= buf.length)) end--;
+  if (end < stop) return null;
+  let count = u16(end + 10), at = u32(end + 16);
+  if (count === 0xffff || at === 0xffffffff) {
+    if (end < 20 || u32(end - 20) !== 0x07064b50) return null;
+    const z = u64(end - 12);
+    if (z + 56 > buf.length || u32(z) !== 0x06064b50) return null;
+    count = u64(z + 32);
+    at = u64(z + 48);
+  }
+  const list: ZipEntry[] = [];
+  let total = 0;
+  for (let i = 0; i < count; i++) {
+    if (at + 46 > end || u32(at) !== 0x02014b50) return null;
+    const nameLen = u16(at + 28), extraLen = u16(at + 30), extra = at + 46 + nameLen;
+    const next = extra + extraLen + u16(at + 32);
+    if (next > end) return null;
+    let compressed = u32(at + 20), size = u32(at + 24), offset = u32(at + 42);
+    // Zip64: the fields that did not fit are in extra field 1, in this order.
+    if (compressed === 0xffffffff || size === 0xffffffff || offset === 0xffffffff) {
+      let x = extra;
+      while (x + 4 <= extra + extraLen && u16(x) !== 1) x += 4 + u16(x + 2);
+      const stop = x + 4 + (x + 4 <= extra + extraLen ? u16(x + 2) : 0);
+      if (stop > extra + extraLen) return null;
+      x += 4;
+      const wide = () => { const v = x + 8 <= stop ? u64(x) : NaN; x += 8; return v; };
+      if (size === 0xffffffff) size = wide();
+      if (compressed === 0xffffffff) compressed = wide();
+      if (offset === 0xffffffff) offset = wide();
+      if (![size, compressed, offset].every(Number.isSafeInteger)) return null;
+    }
+    if (offset + 30 > buf.length || u32(offset) !== 0x04034b50) return null;
+    const start = offset + 30 + u16(offset + 26) + u16(offset + 28);
+    total += compressed;
+    if (start + compressed > buf.length || total > buf.length) return null;
+    list.push({ name: strFromU8(buf.subarray(at + 46, extra), !(u16(at + 8) & 2048)), method: u16(at + 10), compressed, size, offset, start });
+    at = next;
+  }
+  return list.sort((a, b) => a.offset - b.offset);
 }
 
 export function boundedUnzip(
@@ -48,14 +111,16 @@ export function boundedUnzip(
   let ratioOverflow: { name: string; size: number; compressed: number } | null = null;
   let declared = 0;
   let failure: Error | null = null;
-  const uz = new Unzip((file) => {
+  type Source = { name: string; size?: number; originalSize?: number; stop: () => void };
+  /** Counts and collects one entry; null when it is not wanted. */
+  const collect = (file: Source): ((err: Error | null, chunk: Uint8Array, final: boolean) => void) | null => {
     if (typeof file.originalSize === "number" && file.originalSize > 0 && keep(file.name)) declared += file.originalSize;
-    if (overflow || entryOverflow || ratioOverflow || failure || !keep(file.name)) return;
+    if (overflow || entryOverflow || ratioOverflow || failure || !keep(file.name)) return null;
     const limit = maxEntry(file.name);
     const compressed = ratioBase(file.size, buf.length);
     const chunks: Uint8Array[] = [];
     let size = 0;
-    file.ondata = (err, chunk, final) => {
+    return (err, chunk, final) => {
       if (err) {
         failure = err;
         return;
@@ -65,13 +130,13 @@ export function boundedUnzip(
       inflated += chunk.length;
       if (ratio && exceedsRatio(size, compressed, ratio)) {
         ratioOverflow = { name: file.name, size, compressed };
-        file.terminate();
+        file.stop();
         return;
       }
       if (inflated > maxTotal || size > limit) {
         if (inflated > maxTotal) overflow = true;
         else entryOverflow = { name: file.name, size };
-        file.terminate();
+        file.stop();
         return;
       }
       chunks.push(chunk);
@@ -88,15 +153,41 @@ export function boundedUnzip(
         }
       }
     };
-    file.start();
-  });
-  uz.register(UnzipInflate);
+  };
   // Fed in slices: inflate emits everything one push decodes as ONE chunk, so a single push of the
   // whole file would inflate the bomb before the count above ever saw it. Deflate expands at most
   // ~1032:1, so a slice this size can overshoot the cap by ~17 MB at worst.
   const SLICE = 16 * 1024;
-  for (let o = 0; o < buf.length && !overflow && !entryOverflow && !failure; o += SLICE) {
-    uz.push(buf.subarray(o, o + SLICE), o + SLICE >= buf.length);
+  const stopped = () => overflow || !!entryOverflow || !!ratioOverflow || !!failure;
+  const directory = zipDirectory(buf);
+  if (directory) {
+    for (const e of directory) {
+      const on = collect({ name: e.name, size: e.compressed, originalSize: e.size, stop: () => {} });
+      if (!on) continue;
+      if (e.method !== 0 && e.method !== 8) throw new Error(`unknown compression type ${e.method}`);
+      const data = buf.subarray(e.start, e.start + e.compressed);
+      if (e.method === 0 || !data.length) {
+        on(null, data.slice(), true);
+        continue;
+      }
+      const inflate = new Inflate((chunk, final) => on(null, chunk, final));
+      for (let o = 0; o < data.length && !stopped(); o += SLICE) inflate.push(data.subarray(o, o + SLICE), o + SLICE >= data.length);
+    }
+  } else {
+    const uz = new Unzip((file) => {
+      // No size up front: the reader would take the first marker in the data for the end, and an entry cut
+      // short, or the next one swallowed, looks fine. Refused even when the entry is not wanted, because
+      // the ones after it are found the same way.
+      if (file.size === undefined) failure ??= new Error("zip has no usable directory, and an entry's size is only given after its data");
+      const on = collect({ name: file.name, size: file.size, originalSize: file.originalSize, stop: () => file.terminate() });
+      if (!on) return;
+      file.ondata = on;
+      file.start();
+    });
+    uz.register(UnzipInflate);
+    for (let o = 0; o < buf.length && !overflow && !entryOverflow && !failure; o += SLICE) {
+      uz.push(buf.subarray(o, o + SLICE), o + SLICE >= buf.length);
+    }
   }
   if (failure) throw failure;
   return { out, inflated, overflow, entryOverflow, ratioOverflow, declared };
