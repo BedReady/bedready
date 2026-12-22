@@ -42,6 +42,16 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
+    text: "Keeping every color with filament swaps no longer removes the pauses and color changes a file already had. When one falls on the same layer as a swap, you are told at which height. If a pause went missing, for a magnet for example, convert the original again.",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
+    text: "Variable layer heights saved by Snapmaker Orca now stay with the right object when you convert for another printer. Before, Bambu Studio could leave them out or give them to another object. In the browser extension too (0.6.30).",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
     text: "One plate taken out of a project, or a project split into files, now keeps that plate's own color changes, pauses, height settings and layer heights. Before, they could be missing or come from another plate. If you took a plate out of such a project, do it again from the original.",
   },
   {

@@ -220,6 +220,90 @@ export function buildBandSwapPlan(
   return { instructions, headOf: remap, customGcodeXml };
 }
 
+/** What a <layer> is, in the slicer's own numbers (CustomGCode::Type); older files say it in `gcode` alone. */
+function stopType(a: Record<string, string>): number {
+  if (a.type != null) return Number(a.type);
+  return a.gcode === "M600" ? 0 : a.gcode === "M601" ? 1 : a.gcode === "tool_change" ? 2 : 4;
+}
+
+/** What became of the file's own stops next to the swap pauses: how many stay as they were, and heights in mm. */
+export type OwnStops = { kept: number; joined: string[]; lost: string[] };
+
+/**
+ * The file's own custom_gcode_per_layer.xml with the swap plan's pauses added, plate by plate, in height
+ * order. Bambu Studio and OrcaSlicer keep one stop per layer, the last in the file
+ * (ToolOrdering::assign_custom_gcodes), so on a layer that gets a swap pause:
+ *  - the maker's own pause and the swap are one stop, with the maker's message;
+ *  - a colour change or typed G-code can't stay: the swap has to happen there.
+ * A filament change at a height (type 2) is not a stop and never takes a layer's place.
+ *
+ * The same rules as Khayt's lib/swap-pauses.js mergeOwnStops; own-stops-vectors.json is shared with it,
+ * so a change here goes there too.
+ *
+ * `planXml`: buildBandSwapPlan's file, whose pauses go on every plate. `ownXml`: the project's own, its
+ * filament numbers already the target's. `plates`: the project's plate numbers ([] = one plate).
+ */
+export function mergeOwnStops(planXml: string, ownXml: string | null, plates: number[], layerHeight?: number): OwnStops & { xml: string } {
+  type Stop = { tag: string; z: number; type: number; message: string };
+  type Block = { stops: Stop[]; mode: string };
+  const blocksOf = (xml: string): Map<number, Block> => {
+    const found = [...xml.matchAll(/<plate>([\s\S]*?)<\/plate>/g)].map((m) => m[1]);
+    const out = new Map<number, Block>();
+    // Without <plate> blocks it is all plate 1's; the slicer skips a block that names no plate.
+    for (const b of found.length ? found : [xml]) {
+      const id = found.length ? Number(/<plate_info\b[^>]*\bid="(\d+)"/.exec(b)?.[1]) : 1;
+      if (!id) continue;
+      const was = out.get(id) ?? { stops: [], mode: "" };
+      for (const [tag] of b.matchAll(/<layer\b(?:"[^"]*"|[^">])*>/g)) {
+        const a: Record<string, string> = {};
+        for (const m of tag.matchAll(/(\w+)\s*=\s*"([^"]*)"/g)) a[m[1]] = m[2];
+        // Files from before types were written keep the message in `color`.
+        was.stops.push({ tag: tag.replace(/\s*\/?>$/, "/>"), z: Number(a.top_z), type: stopType(a), message: (a.type == null ? a.color : a.extra) || "" });
+      }
+      was.mode = (/<mode\b[^>]*>/.exec(b)?.[0] ?? was.mode).replace(/\s*\/?>$/, "/>");
+      out.set(id, was);
+    }
+    return out;
+  };
+  const own = ownXml ? blocksOf(ownXml) : new Map<number, Block>();
+  const pauses = [...blocksOf(planXml).values()][0]?.stops ?? [];
+  const ids = plates.length ? plates : [1];
+  if (![...own.values()].some((b) => b.stops.length) && ids.length === 1 && ids[0] === 1) return { xml: planXml, kept: 0, joined: [], lost: [] };
+  const half = (layerHeight && layerHeight > 0 ? layerHeight : 0.2) / 2 + 1e-6;
+  const mm = (z: number) => String(Math.round(z * 100) / 100);
+  const joined = new Set<string>();
+  const lost = new Set<string>();
+  let kept = 0;
+  const text = [...new Set([...ids, ...own.keys()])].sort((a, b) => a - b).map((id) => {
+    const mine = own.get(id) ?? { stops: [], mode: "" };
+    const swaps = ids.includes(id) ? pauses.map((p) => ({ ...p })) : [];
+    const stay = mine.stops.filter((s) => {
+      // The swap lands on the layer nearest to its height, and on the lower one from halfway.
+      const swap = s.type === 2 ? undefined : swaps.find((p) => p.z - s.z <= half && s.z - p.z < half - 2e-6);
+      if (!swap) {
+        kept++;
+        return true;
+      }
+      if (s.type !== 1) {
+        lost.add(mm(s.z));
+        return false;
+      }
+      joined.add(mm(s.z));
+      if (s.message) swap.tag = swap.tag.replace(/\bextra="[^"]*"/, () => `extra="${s.message}"`);
+      return false;
+    });
+    const lines = [...stay, ...swaps].sort((a, b) => a.z - b.z).map((s) => s.tag);
+    return `  <plate>\n    ${[`<plate_info id="${id}"/>`, ...lines, ...(mine.mode ? [mine.mode] : [])].join("\n    ")}\n  </plate>`;
+  });
+  const up = (set: Set<string>) => [...set].sort((a, b) => Number(a) - Number(b));
+  return {
+    xml: `<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n${text.join("\n")}\n</custom_gcodes_per_layer>\n`,
+    kept,
+    joined: up(joined),
+    lost: up(lost),
+  };
+}
+
 // ── One nozzle ────────────────────────────────────────────────────────────────────────────────────
 // A single-nozzle printer (an Ender, an A1 without AMS) has one filament path, so a file that changes
 // filament BY HEIGHT keeps its colours only as pauses: every tool change (type 2) becomes a pause

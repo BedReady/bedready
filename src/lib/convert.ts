@@ -1,7 +1,7 @@
 // Conversion core — intentionally free of `three` so it bundles small for the browser extension.
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
 import { dropHeightCode } from "./height-code";
-import { heightsForKept, keptPlaces, PLATE_HEIGHT_FILE } from "./plate-heights";
+import { heightsForKept, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
 import { U1, MACHINES, canTarget, configFamily, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
@@ -22,7 +22,7 @@ const MAX_ZIP_INFLATED = 800 * 1024 * 1024; // 800 MB decompressed (sum of entri
  * discarded, so a legitimate 228 MB multi-plate model just produced "Couldn't read that 3MF." The
  * numbers travel with the error now so the page can say what actually happened and what to do.
  */
-export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments" | "lost_parts" | "no_target";
+export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments" | "lost_parts" | "no_target" | "unclear_heights";
 
 export class ThreeMFError extends Error {
   constructor(
@@ -31,7 +31,7 @@ export class ThreeMFError extends Error {
     readonly sizeMB: number,
     readonly capMB: number,
   ) {
-    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : code === "unclear_filaments" ? "unclear_filaments: cannot tell which temperature belongs to which filament" : code === "lost_parts" ? "lost_parts: the converted file would hold fewer objects than the original" : code === "no_target" ? "no_target: cannot convert for this printer yet" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
+    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : code === "unclear_filaments" ? "unclear_filaments: cannot tell which temperature belongs to which filament" : code === "lost_parts" ? "lost_parts: the converted file would hold fewer objects than the original" : code === "no_target" ? "no_target: cannot convert for this printer yet" : code === "unclear_heights" ? "unclear_heights: cannot tell which layer heights belong to which object" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
     this.name = "ThreeMFError";
   }
 }
@@ -150,7 +150,7 @@ const EXHAUSTIVE_DROP_MAX = 8;
 import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, hasPrusaPartKinds, losesPrusaSettings, generateOrcaModelSettings, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
 import { toPrusaProject, prusaToPrusa, prusaSettings, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
-import { insertSwapPauses, buildBandSwapPlan, singleNozzleColourChanges, type SwapInstruction } from "./swap-pauses";
+import { insertSwapPauses, buildBandSwapPlan, mergeOwnStops, singleNozzleColourChanges, type OwnStops, type SwapInstruction } from "./swap-pauses";
 import { mixRgb } from "./filament-mixer";
 import { serializeMixedDefs, MIXED_DITHERING_DEFAULTS, type MixedDef } from "./mixed-filament";
 
@@ -3262,6 +3262,8 @@ export type CleanResult = {
   retargetNotes?: RetargetNote[];
   /** Saved for another printer model: the heights (mm) where raw G-code was taken out (warnHeightCode takes {heights}). */
   heightCode?: number[];
+  /** Band swap on a file with pauses or colour changes of its own: what became of them. */
+  ownStops?: OwnStops;
   /** Bambu/Orca → PrusaSlicer project only: what the source carried that the project could not. */
   untranslated?: PrusaUntranslated[];
 };
@@ -3895,6 +3897,19 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const from = chosen && (projectPrinterModel(raw) ?? prusaPrinterModel(raw));
   const heightCode = chosen && from !== chosen.printerModel ? dropHeightCode(raw, strFromU8, strToU8) : [];
   const told = heightCode.length ? { heightCode } : {};
+  // Only Snapmaker's slicer finds an object's layer heights by its id; every other one counts positions.
+  if (target !== "u1" && target !== "current") {
+    const root = Object.entries(raw).find(([p]) => /^\/?3D\/3dmodel\.model$/i.test(p))?.[1];
+    for (const path of Object.keys(raw)) {
+      if (!root || !/(^|\/)layer_heights_profile\.txt$/i.test(path)) continue;
+      const text = strFromU8(raw[path]);
+      if (!text.startsWith("layer_heights_profile_format_version=")) continue;
+      const placed = layerHeightsByPlace(text, strFromU8(root));
+      if (placed === null) throw new ThreeMFError("unclear_heights", 0, 0);
+      if (placed.trim()) raw[path] = strToU8(placed);
+      else delete raw[path]; // an empty one is an error to the slicers
+    }
+  }
   // Prusa multi-volume → paint, then process. Only a U1 project has a place for holes and modifiers.
   const entries = applyPrusaVolumePaint(raw, target === "u1" ? orcaPartSettings : undefined);
 
@@ -4022,6 +4037,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   let fsKeptOld: number[] | null = null; // Full Spectrum: new filament index → source index
   let customFS = false; // custom-palette Full Spectrum → stamp the U1 profile with the user's 4 colours
   let keptAll = false; // pass-through: every source filament written out, nothing merged or mixed
+  let bandLayerHeight: number | undefined;
   let bandSwapXml: string | null = null; // painted band-swap: the synthesized custom_gcode_per_layer.xml (M600 pauses)
   const manual = Boolean(opts?.slots && opts.slots.length > 0);
 
@@ -4077,6 +4093,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     useTypes = [0, 1, 2, 3].map((h) => srcTypes[firstOnHead(h) - 1] ?? srcTypes[0] ?? "PLA");
     swaps = instructions;
     bandSwapXml = customGcodeXml;
+    bandLayerHeight = Number.isFinite(lh) ? lh : undefined;
     reduced = true;
   } else if (target === "u1" && (painted || objectAssigned) && colorsTotal > 0 && opts?.fullSpectrum && opts?.customPhysical?.length === 4) {
     // CUSTOM-PALETTE Full Spectrum: reproduce EVERY painted colour as a mix of the user's own 4 base
@@ -4572,9 +4589,18 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     out["Metadata/project_settings.config"] = strToU8(finishConfig(buildU1Config(useColours, useTypes, guardVlh, diff ?? undefined, machine, brand, source)));
   }
 
-  // Painted band-swap: painted files have no custom_gcode_per_layer.xml, so add the synthesized one with
-  // the M600 pauses. (For >4-colour by-layer files the loop already rewrote the existing file above.)
-  if (target === "u1" && bandSwapXml) out["Metadata/custom_gcode_per_layer.xml"] = strToU8(bandSwapXml);
+  // Painted band-swap: the M600 pauses, next to the pauses and colour changes the file has itself (the loop
+  // above already gave those the target's filament numbers). Replacing them lost a maker's own (2026-12-22).
+  let ownStops: OwnStops | undefined;
+  if (target === "u1" && bandSwapXml) {
+    const own = Object.keys(out).filter((p) => /(^|\/)custom_gcode_per_layer\.xml$/i.test(p));
+    const ms = Object.entries(out).find(([p]) => /model_settings\.config$/i.test(p))?.[1];
+    const plates = ms ? [...strFromU8(ms).matchAll(/key="plater_id"\s+value="(\d+)"/g)].map((m) => Number(m[1])) : [];
+    const { xml, ...rest } = mergeOwnStops(bandSwapXml, own.length ? strFromU8(out[own[0]]) : null, plates, bandLayerHeight);
+    for (const p of own) delete out[p];
+    out["Metadata/custom_gcode_per_layer.xml"] = strToU8(xml);
+    if ((rest.kept && swaps.length) || rest.joined.length || rest.lost.length) ownStops = rest;
+  }
 
   // PrusaSlicer files have no model_settings.config; without it Orca refuses to load
   // the file as a project ("loading geometry data only"). Synthesize one from the build items.
@@ -4604,6 +4630,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     swaps,
     diff,
     ...told,
+    ...(ownStops ? { ownStops } : {}),
     ...(newModel && hasOwnGcode(srcCfg) ? { retargetNotes: ["warnFilamentCode" as const] } : {}),
     ...(target !== "u1"
       ? hasPrusaPartKinds(raw) ? { untranslated: ["part_kinds" as const] } : {}

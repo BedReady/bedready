@@ -1093,6 +1093,9 @@ export default function ConvertPage() {
       setWarn([
         ...(res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])),
         ...(res.retargetNotes ?? []).map((n) => t(n, { printer: (targetMachine ?? MACHINES.u1).name })),
+        ...(res.ownStops?.kept ? [t("warnOwnStopsKept")] : []),
+        ...(res.ownStops?.joined.length ? [t("warnStopJoined", { heights: res.ownStops.joined.join(", ") })] : []),
+        ...(res.ownStops?.lost.length ? [t("warnStopLost", { heights: res.ownStops.lost.join(", ") })] : []),
         ...(res.heightCode ? [t("warnHeightCode", { heights: heightList(res.heightCode), printer: (targetMachine ?? MACHINES.u1).name })] : []),
       ].join(" "));
       setPrusaNotes(res.prusaNotes ?? []);
@@ -1120,8 +1123,8 @@ export default function ConvertPage() {
       const msg = e instanceof Error ? e.message : "";
       const lost = e instanceof ThreeMFError && e.code === "lost_parts";
       const noTarget = e instanceof ThreeMFError && e.code === "no_target";
-      setLostParts(lost || noTarget); // the server has no such check and converts for the U1, so it is not offered then
-      setMessage(noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
+      setLostParts(lost || noTarget || (e instanceof ThreeMFError && e.code === "unclear_heights")); // the server has no such check and converts for the U1, so it is not offered then
+      setMessage(noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : e instanceof ThreeMFError && e.code === "unclear_heights" ? t("msgUnclearHeights") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
     }
   }
 
@@ -1265,6 +1268,7 @@ export default function ConvertPage() {
     const heightCode: string[] = []; // each file's own sentence: the heights differ
     const failed: string[] = [];
     const unclear: string[] = []; // of the failed: files whose fix the person can make themselves
+    const unclearHeights: string[] = [];
     const lost: string[] = []; // of the failed: files whose converted copy would have missed an object
     for (let i = 0; i < list.length; i++) {
       setBatchProgress(i / list.length);
@@ -1283,14 +1287,15 @@ export default function ConvertPage() {
         console.error("[batch]", list[i].name, e);
         failed.push(list[i].name);
         if (e instanceof ThreeMFError && e.code === "unclear_filaments") unclear.push(list[i].name);
+        if (e instanceof ThreeMFError && e.code === "unclear_heights") unclearHeights.push(list[i].name);
         if (e instanceof ThreeMFError && e.code === "lost_parts") lost.push(list[i].name);
       }
     }
-    const why = [[unclear, "msgUnclearFilaments"] as const, [lost, "msgLostParts"] as const]
+    const why = [[unclear, "msgUnclearFilaments"] as const, [unclearHeights, "msgUnclearHeights"] as const, [lost, "msgLostParts"] as const]
       .flatMap(([names, key]) => (names.length ? [`${names.join(", ")}: ${t(key)}`] : [])).join(" ");
     if (out.length === 0) {
       setBatchState("error");
-      setBatchMsg(unclear.length + lost.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
+      setBatchMsg(unclear.length + unclearHeights.length + lost.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
       return;
     }
     setBatchProgress(1);

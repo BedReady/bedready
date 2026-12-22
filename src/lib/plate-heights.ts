@@ -76,3 +76,30 @@ export function heightsForKept(path: string, text: string, kept: Kept): string |
   });
   return left ? lines.join("\n") : null;
 }
+
+/**
+ * Snapmaker Orca's layer heights (format version 2, keyed by the object's id) as Bambu Studio and
+ * OrcaSlicer read them: keyed by the object's position in the build, without the version line. Read there
+ * as it was, id 2 of a project with ids 2, 4 and 6 gave its layer heights to the second object. A line for
+ * an object that isn't placed goes, as Snapmaker Orca skips it. Any other text comes back as it was;
+ * null when the build uses one number for two objects, so nobody can say whose heights they are.
+ */
+export function layerHeightsByPlace(text: string, rootXml: string): string | null {
+  if (!(Number(/^layer_heights_profile_format_version=(\d+)/.exec(text)?.[1] ?? 0) >= 2)) return text;
+  const build = /<build\b[^>]*>([\s\S]*?)<\/build>/.exec(rootXml)?.[1] ?? "";
+  const pathOf = new Map<string, string>();
+  for (const [item] of build.matchAll(/<item\b[^>]*>/g)) {
+    const id = /\bobjectid="(\d+)"/.exec(item)?.[1];
+    if (id === undefined) continue;
+    const path = /\bp:path="([^"]*)"/.exec(item)?.[1] ?? "";
+    if ((pathOf.get(id) ?? path) !== path) return null;
+    pathOf.set(id, path);
+  }
+  const order = [...pathOf.keys()];
+  return text.split("\n").slice(1).flatMap((line) => {
+    const m = /^object_id=(\d+)(\|[\s\S]*)$/.exec(line);
+    if (!m) return [line];
+    const place = order.indexOf(m[1]) + 1;
+    return place ? [`object_id=${place}${m[2]}`] : [];
+  }).join("\n");
+}
