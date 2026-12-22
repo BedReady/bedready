@@ -6,7 +6,7 @@
 // JS/buttons rather than plain anchors — those need per-site selector tuning (see README). The popup
 // (drag-drop a downloaded file) is the always-works fallback.
 import { cleanThreeMF, download } from "../../src/lib/convert";
-import { t, dir } from "./i18n";
+import { t, dir, isUnclear } from "./i18n";
 import { toastCard } from "./toast";
 import { DEFAULTS, loadSettings, onSettingsChanged, quickOpts, shortName, suffixOf, type Settings } from "./settings";
 import { editorUrl } from "./handoff";
@@ -115,6 +115,7 @@ function injectButton(anchor: HTMLAnchorElement): void {
     } catch (err) {
       console.error("[BedReady]", err);
       btn.textContent = t("buttonFailed");
+      if (isUnclear(err)) showToast("error", t("errorFilaments"));
       btn.onclick = () => window.open("https://bedready.io/convert", "_blank");
     }
   });

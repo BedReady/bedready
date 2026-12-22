@@ -155,6 +155,8 @@ export default function ImagePage() {
   >(null);
   const rawPixels = useRef<{ px: Uint8ClampedArray; w: number; h: number } | null>(null);
   const fileRef = useRef<File | null>(null); // re-read at print resolution for the relief
+  const photoRun = useRef(0); // each photo picked; a slower, older one never lands on a newer one
+  const [photo, setPhoto] = useState(0); // the photo on the page, counted: two photos can share a file name
   const lumaRef = useRef<Float32Array | null>(null); // per-cell brightness 0..1 for relief height
   const previewCanvas = useRef<HTMLCanvasElement | null>(null);
 
@@ -219,11 +221,19 @@ export default function ImagePage() {
 
   const onFile = useCallback(async (file: File | undefined) => {
     if (!file) return;
-    fileRef.current = file;
+    const run = ++photoRun.current;
     if (!/^image\//.test(file.type) && !looksHeic(file)) { setStatus("error"); setMessage(t("errNotImage")); return; }
-    setStatus("working"); setMessage(t("reading")); setFileName(file.name); setMade(false);
+    setStatus("working"); setMessage(t("reading"));
     try {
       const raw = await pixelsFromFile(file, detail);
+      if (run !== photoRun.current) return;
+      // Only now does the page belong to this photo. Taken before the decode, a photo that failed left
+      // its name and file behind the old photo's preview, and downloads came out misnamed or broken.
+      fileRef.current = file;
+      setFileName(file.name); setMade(false);
+      // The relief result on screen (filaments to load, swap plan) was the previous photo's.
+      setHfQuality(null); setFullResult(null);
+      setPhoto(run);
       rawPixels.current = raw;
       // Per-cell brightness (Rec.709 luma) for the optional relief height map.
       const luma = new Float32Array(raw.w * raw.h);
@@ -232,9 +242,11 @@ export default function ImagePage() {
       requantize(colors);
       setStatus("ready"); setMessage("");
     } catch {
+      const heic = await isHeic(file);
+      if (run !== photoRun.current) return;
       // The decoder's own message ("image-decode-failed") is internal — always show the translated one.
       // An iPhone HEIC photo gets its own: this browser cannot open it, and here is what to do.
-      setStatus("error"); setMessage((await isHeic(file)) ? t("errHeic") : t("errRead"));
+      setStatus("error"); setMessage(heic ? t("errHeic") : t("errRead"));
     }
   }, [detail, colors, requantize, t]);
 
@@ -330,7 +342,7 @@ export default function ImagePage() {
       }
     }, 400);
     return () => clearTimeout(timer);
-  }, [hueforge, hfFull, fileName, sizeMM]);
+  }, [hueforge, hfFull, fileName, photo, sizeMM]);
 
   // Full colour runs in a worker (fullcolour-client.ts): a 100 mm photo is seconds of solving plus a
   // million-triangle mesh. Same print grid as the relief, so the cells sit on the 0.4 mm nozzle.
@@ -417,7 +429,7 @@ export default function ImagePage() {
         data-over={dragOver || undefined}
         className="plate mt-5 flex cursor-pointer flex-col items-center gap-4 px-6 pb-8 pt-6 sm:gap-6 text-center focus-within:outline focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[var(--slot-3)]"
       >
-        <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
+        <input type="file" accept="image/*" className="sr-only" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
         <PlateHeads />
         <span className="mt-2 text-xl font-semibold text-[#eeece6]" style={{ fontStretch: "112%" }}>{fileName || t("dropzone")}</span>
         <span className="-mt-4 text-sm text-[#d2cec5]">{t("dropzoneHint")}</span>

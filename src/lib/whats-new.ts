@@ -42,6 +42,16 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
+    text: "Dropping a second file while the first is still loading no longer mixes the two: the preview, colors and converted file are always the last file's. A set of STLs now says which parts were left out, \"Send us this file\" says so when a file could not be sent, and converting several files at once says why a file was skipped when it does not say which temperature belongs to which filament. The browser extension says that too (0.6.21).",
+  },
+  {
+    date: "2026-12-22",
+    area: "image",
+    text: "A new photo clears the last photo's relief, filament list and swap plan, and a photo that cannot be opened no longer renames or breaks the one already loaded.",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
     text: "Color changes set by height now follow their colors when you reorder slots or when more colors than your printer holds are merged. Before, they could switch to the wrong filament. Height ranges with their own filament follow too. Converting to another Bambu or Creality printer also keeps the bed shape and print speeds intact when colors are merged. It also keeps each color's purge amounts, so colors mix less at a change. In the browser extension too (0.6.20).",
   },
   {

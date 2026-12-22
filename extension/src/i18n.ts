@@ -94,3 +94,7 @@ export function localizeDocument(doc: Document = document): void {
     else el.prepend(text);
   });
 }
+
+/** The converter stopped because the file does not say which temperature is whose (convert.ts): the
+ *  person can fix that by saving the project again, so every surface says so (`errorFilaments`). */
+export const isUnclear = (e: unknown): boolean => (e as { code?: string } | null)?.code === "unclear_filaments";

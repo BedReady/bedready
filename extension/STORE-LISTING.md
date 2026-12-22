@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.21** (in this repo, not submitted): when a file does not say which temperature belongs to which filament,
+  the one-click paths now say so and what to do, as the popup already did. **No permission changes.**
 - **0.6.20** (in this repo, not submitted): color changes by height, and height ranges that name a filament, move
   with their colors when slots are merged or reordered; a retarget to another Bambu/Creality printer no longer
   cuts the bed outline or speeds when a list happens to be as long as the palette, and writes the target's own

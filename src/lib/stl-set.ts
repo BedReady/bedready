@@ -23,8 +23,7 @@ export function stlsFromZip(zip: Uint8Array): StlPart[] {
   const files = boundedUnzipOrThrow(zip, (name) => /\.stl$/i.test(name) && !/(^|\/)__MACOSX\//.test(name) && !/(^|\/)\._/.test(name));
   return Object.entries(files)
     .map(([path, bytes]) => ({ name: (path.split("/").pop() ?? path).replace(/\.stl$/i, ""), bytes }))
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-    .slice(0, STL_SET_LIMITS.files);
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 
 function trianglesOf(pos: Float32Array, dx: number, dy: number, dz: number): Triangle[] {
@@ -52,9 +51,10 @@ function bounds(pos: Float32Array): [number, number, number, number, number, num
  * The parts as one U1 3MF. `slots`: the four filament colours; `heads`: each part's slot (0–3).
  * "keep": the parts keep their positions relative to each other (a set designed to fit together), the
  * whole set lifted to z 0. "row": each part on the bed on its own, side by side with 5 mm between.
- * Null when no part has geometry.
+ * Null when no part has geometry. `unreadable` collects the names of parts left out because their STL
+ * could not be read, so the page can say so.
  */
-export function stlSetTo3MF(parts: StlPart[], heads: number[], slots: string[], arrange: Arrange, name = "multicolor"): Uint8Array | null {
+export function stlSetTo3MF(parts: StlPart[], heads: number[], slots: string[], arrange: Arrange, name = "multicolor", unreadable: string[] = []): Uint8Array | null {
   const parsed = parts.map((p) => {
     try {
       return parseStl(p.bytes);
@@ -62,6 +62,7 @@ export function stlSetTo3MF(parts: StlPart[], heads: number[], slots: string[], 
       return new Float32Array(0);
     }
   });
+  parsed.forEach((pos, i) => { if (pos.length < 9) unreadable.push(parts[i].name); });
   const flat: { head: number; hex: string; triangles: Triangle[]; name: string }[] = [];
   if (arrange === "keep") {
     const b = parsed.filter((p) => p.length >= 9).map(bounds);

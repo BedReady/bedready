@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
 import { stlsFromZip, stlSetTo3MF } from "./stl-set.ts";
+import { stlTo3MF } from "./stl.ts";
 import { analyzeThreeMF, cleanThreeMF } from "./convert.ts";
 
 /** An ASCII STL box from (x0,y0,z0) to (x1,y1,z1). */
@@ -47,4 +48,18 @@ test("row: unrelated parts are laid side by side, 5 mm apart, each on the bed", 
 });
 test("nothing parseable gives null", () => {
   assert.equal(stlSetTo3MF([{ name: "x", bytes: strToU8("not an stl") }], [0], SLOTS, "keep"), null);
+});
+test("a part whose STL cannot be read is named, not dropped in silence", () => {
+  const parts = [{ name: "a", bytes: boxStl(0, 0, 0, 10, 10, 10) }, { name: "b", bytes: strToU8("not an stl") }, { name: "c", bytes: boxStl(0, 0, 0, 10, 10, 10) }];
+  const unreadable: string[] = [];
+  assert.ok(stlSetTo3MF(parts, [0, 1, 2], SLOTS, "row", "set", unreadable));
+  assert.deepEqual(unreadable, ["b"]);
+});
+test("a ZIP of 20 STLs gives all 20 names, so the page can say which did not fit", () => {
+  const z = zipSync(Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`p${i}.stl`, boxStl(0, 0, 0, 1, 1, 1)])));
+  assert.equal(stlsFromZip(z).length, 20);
+});
+test("an STL with no triangles is an error, not an empty 3MF", () => {
+  assert.throws(() => stlTo3MF(new Uint8Array(84)), /no triangles|unrecognized/);
+  assert.throws(() => stlTo3MF(strToU8("solid x\nfacet normal 0 0 0\n")), /no triangles|unrecognized/);
 });
