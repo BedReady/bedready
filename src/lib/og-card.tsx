@@ -7,8 +7,9 @@
  * so Latin is bundled here too (and the cards' 800 weight is real bold now, not the regular face).
  * Japanese and Chinese still come from next/og's on-demand Google Fonts fallback, as before.
  *
- * Each path is a literal so file tracing can see it; next.config.mjs also pins the folder for both
- * opengraph-image routes.
+ * Tracing does not follow these reads, so every opengraph-image route that calls cardFonts() needs the
+ * folder pinned under its own key in next.config.mjs (outputFileTracingIncludes). Keep each path a
+ * literal: e2e/share-image-files.spec.ts finds them in the build output that way.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";

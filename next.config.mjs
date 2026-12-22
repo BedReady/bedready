@@ -118,6 +118,14 @@ const nextConfig = {
     // The share card renders at request time and reads its fonts the same untraceable way
     // (src/lib/og-card.tsx). Without this the preview served a 500 for every locale's card.
     "/[locale]/opengraph-image": ["./src/assets/og-fonts/*.ttf"],
+    // The filament pages' card is its own function and needs its own entry: the key above does not
+    // match it, and from Nov 2 to Dec 22 2026 every one of these cards was a 500. It also reads the
+    // profile manifest, and that read fails SILENTLY (readOrcaManifest catches), leaving a card with no
+    // name on it. e2e/share-image-files.spec.ts checks every share-image route in the build.
+    "/[locale]/orca-filaments/[slug]/opengraph-image": [
+      "./src/assets/og-fonts/*.ttf",
+      "./public/orca-filaments/manifest.json",
+    ],
   },
   /**
    * `/api/*` is proxied to MakerRun, not served and not redirected.
