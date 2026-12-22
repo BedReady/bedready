@@ -945,12 +945,12 @@ function flushLayout(length: number, count: number, multiplier: unknown, nozzles
  *
  * Filaments that moved take their volumes along: in the old order, black → white could get white → black's
  * small purge. A slot whose colour was changed, a pair the file does not know, a matrix that cannot be read
- * and a 0 between two different colours get at least the slicers' own default: too much purge costs a little
+ * and a 0 between two filaments not known to be the same colour and material get at least the slicers' own default: too much purge costs a little
  * filament, too little mixes two.
  */
 function fitFlushVolumes(
   o: Record<string, unknown>,
-  src: { colours: string[]; nozzles: number },
+  src: { colours: string[]; types: string[]; nozzles: number },
   from: number[],
   kept: boolean[],
   nozzles: number,
@@ -967,7 +967,7 @@ function fitFlushVolumes(
     const volume = (table: number, a: number, b: number): string => {
       if (!layout || a < 0 || b < 0 || a >= layout.size || b >= layout.size || a === b) return DEFAULT_FLUSH;
       const v = String(matrix[(table * layout.size + a) * layout.size + b]);
-      const same = normalizeHex(src.colours[a] ?? "") === normalizeHex(src.colours[b] ?? "");
+      const same = normalizeHex(src.colours[a] ?? "") === normalizeHex(src.colours[b] ?? "") && !!src.types[a] && src.types[a] === src.types[b];
       return Number(v) > 0 || (same && Number(v) === 0) ? v : DEFAULT_FLUSH;
     };
     const m: string[] = [];
@@ -3639,7 +3639,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       // parseProjectConfig has already put the standard hot end's name here.
       const flow = (JSON.parse(strFromU8(data)) as Record<string, unknown>).nozzle_volume_type;
       if (Array.isArray(flow) && flow.some((v) => /high.?flow/i.test(String(v)))) retargetNotes.push("warnStandardFlow");
-      const purge = { colours: srcColours, nozzles: Array.isArray(o.nozzle_diameter) ? o.nozzle_diameter.length : 1 };
+      const purge = { colours: srcColours, types: Array.isArray(o.filament_type) ? o.filament_type.map(String) : [], nozzles: Array.isArray(o.nozzle_diameter) ? o.nozzle_diameter.length : 1 };
       retargetPrinterIdentity(o, machine);
       // One entry per hotend of the TARGET: its length is how many the slicer thinks the printer has.
       o.nozzle_diameter = Array<string>(nozzles).fill(nozzleStr);

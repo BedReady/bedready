@@ -223,11 +223,16 @@ test("a table that cannot be read becomes the default, and the person is told", 
   }
 });
 
-test("two different colours never get a purge of 0; two spools of one colour may", async () => {
+test("only two spools of one colour and one material may have a purge of 0", async () => {
   const m = ["0", "0", "nil", "-5", "0", "0", "150", "0", "0"];
   const f = (colours: string[]) => source(3, {}, { filament_colour: colours, flush_volumes_matrix: m });
   assert.deepEqual((await out(f(SIX.slice(0, 3)), "bambu-p1s")).cfg.flush_volumes_matrix, ["0", "280", "280", "280", "0", "280", "150", "280", "0"]);
   assert.deepEqual((await out(f([SIX[0], SIX[1], SIX[1]]), "bambu-p1s")).cfg.flush_volumes_matrix, ["0", "280", "280", "280", "0", "0", "150", "0", "0"]);
+  // Black PLA to black PETG still has to be purged, and so does a material the file does not name.
+  for (const filament_type of [["PLA", "PLA", "PETG"], ["PLA", "", ""], undefined]) {
+    const c = (await out(source(3, {}, { filament_colour: [SIX[0], SIX[1], SIX[1]], filament_type, flush_volumes_matrix: m }), "bambu-p1s")).cfg;
+    assert.deepEqual(c.flush_volumes_matrix, ["0", "280", "280", "280", "0", "280", "150", "280", "0"]);
+  }
 });
 
 test("a file that names no filaments gets no purge table at all", async () => {
