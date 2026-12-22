@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
+    text: "Files saved by newer versions of Bambu Studio keep the right temperature and flow limit for each filament. A project mixing materials, such as PLA and PETG, could come out with one filament's temperature on another. If you converted one recently, check its temperatures or convert it again. If a file does not say which temperature belongs to which filament, the converter now stops and tells you. In the browser extension too (0.6.19).",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
     text: "Sharing a link to an Orca filament page shows its own preview picture again, with the brand or material, the number of profiles and their temperatures. Those pictures had been failing to load.",
   },
   {

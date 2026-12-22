@@ -196,7 +196,7 @@ async function runConvert(f: File, fullSpectrum: boolean, analysis?: Analysis): 
       warns = warns.filter((w) => !OVER_FOUR_KEYS.includes(w.key));
     status.textContent = resultText(r, fullSpectrum, warns, a, already);
   } catch (e) {
-    status.textContent = t("error", { message: e instanceof Error ? e.message : String(e) });
+    status.textContent = (e as { code?: string } | null)?.code === "unclear_filaments" ? t("errorFilaments") : t("error", { message: e instanceof Error ? e.message : String(e) });
   }
 }
 
