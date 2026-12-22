@@ -80,10 +80,10 @@ test("several files at once: a file skipped for unclear temperatures is named, w
 
 test("the server is offered for a failed U1 conversion only: it makes nothing but U1 files", async ({ page }) => {
   const unclear = paintedThreeMF(undefined, { nozzle_temperature: Array.from({ length: 10 }, (_, i) => String(200 + i)) });
-  await page.goto("/convert?to=bambu-a1");
+  await page.goto("/convert?to=creality-k2");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "mixed.3mf", mimeType: "model/3mf", buffer: unclear });
   const offer = page.getByRole("button", { name: /Try converting on our server/i });
-  await page.getByRole("button", { name: /^Convert for Bambu Lab A1/ }).click();
+  await page.getByRole("button", { name: "Convert for Creality K2 Plus", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: /We can't tell which temperature/ })).toBeVisible();
   await expect(offer).toHaveCount(0);
   // The same page, asked for a U1 file after all.
