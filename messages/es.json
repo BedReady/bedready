@@ -157,6 +157,8 @@
     "warnPrusaTower": "No hay espacio libre para la torre de purga junto a estos modelos. En PrusaSlicer, apártala de ellos antes de laminar.",
     "warnPrusaSunk": "Algunos modelos quedan en parte por debajo de la cama. PrusaSlicer los sube sobre ella, así que también se imprime la parte oculta. Vuelve a bajarlos allí antes de laminar.",
     "warnPrusaHeights": "Si PrusaSlicer pregunta por objetos a varias alturas, responde No.",
+    "warnPurgeReset": "No se pudo leer la tabla de purga de este archivo, así que cada cambio de color usa la cantidad estándar. Vuelve a calcular los volúmenes de purga en tu laminador antes de imprimir.",
+    "warnStandardFlow": "Este archivo estaba configurado para una boquilla High Flow y ahora lo está para una estándar. Si tu {printer} tiene una boquilla High Flow, elígela en tu laminador.",
     "donePrusaProject": "Listo: guardado como proyecto de PrusaSlicer para {name}.",
     "colorMixLabel": "Mezclar colores sin bobina parecida (ColorMix)",
     "colorMixHint": "Un color sin bobina parecida se imprime como mezcla de dos o tres bobinas cargadas, alternadas capa a capa, en el formato FullSpectrum de PrusaSlicer. Más cambios de herramienta: compara antes la vista previa.",

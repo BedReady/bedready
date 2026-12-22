@@ -157,6 +157,8 @@
     "warnPrusaTower": "Bu modellerin yanında temizleme kulesi için boş yer yok. Dilimlemeden önce PrusaSlicer'da kuleyi modellerden uzaklaştırın.",
     "warnPrusaSunk": "Bazı modeller tablanın altına iniyor. PrusaSlicer bunları tablanın üstüne kaldırır, bu yüzden gizli kısım da basılır. Dilimlemeden önce orada yeniden indirin.",
     "warnPrusaHeights": "PrusaSlicer birden fazla yükseklikteki nesneleri sorarsa Hayır yanıtını verin.",
+    "warnPurgeReset": "Bu dosyadaki temizleme tablosu okunamadı, bu yüzden her renk değişimi standart miktarı kullanır. Yazdırmadan önce dilimleyicinizde temizleme hacimlerini yeniden hesaplayın.",
+    "warnStandardFlow": "Bu dosya High Flow nozul için ayarlanmıştı, şimdi standart nozul için ayarlı. {printer} yazıcınızda High Flow nozul varsa dilimleyicinizde onu seçin.",
     "donePrusaProject": "Tamam — {name} için PrusaSlicer projesi olarak kaydedildi.",
     "colorMixLabel": "Hiçbir makaranın eşleşmediği renkleri karıştır (ColorMix)",
     "colorMixHint": "Yakın bir makarası olmayan renk, PrusaSlicer’ın kendi FullSpectrum biçiminde, katman katman dönüşümlü olarak iki veya üç yüklü makaranın karışımı şeklinde basılır. Daha fazla takım değişimi olur, bu yüzden önce önizlemeyi karşılaştırın.",

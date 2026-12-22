@@ -157,6 +157,8 @@
     "warnPrusaTower": "モデルの横にプライムタワーを置く空きがありません。スライスする前に、PrusaSlicer でタワーをモデルから離してください。",
     "warnPrusaSunk": "一部のモデルがベッドより下にはみ出しています。PrusaSlicer はベッドの上まで持ち上げるため、隠れていた部分も印刷されます。スライスする前に、もう一度下げてください。",
     "warnPrusaHeights": "PrusaSlicer に複数の高さにあるオブジェクトについて尋ねられたら、「いいえ」を選んでください。",
+    "warnPurgeReset": "このファイルのパージ量の表を読み取れなかったため、すべての色替えで標準の量を使います。印刷前にスライサーでフラッシュ量を再計算してください。",
+    "warnStandardFlow": "このファイルは High Flow ノズル用の設定でしたが、標準ノズル用に変更しました。お使いの {printer} が High Flow ノズルの場合は、スライサーで選択してください。",
     "donePrusaProject": "完了 — {name} 用の PrusaSlicer プロジェクトとして保存しました。",
     "colorMixLabel": "近いスプールがない色を混色する (ColorMix)",
     "colorMixHint": "近いスプールがない色は、装填中の 2〜3 本のスプールを層ごとに交互に使う混色で印刷されます（PrusaSlicer の FullSpectrum 形式）。ツール交換が増えるので、先にプレビューで比べてください。",
