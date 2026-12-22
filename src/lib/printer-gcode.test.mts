@@ -1,4 +1,4 @@
-// G-code written for one printer never reaches another model, and is never declared as changed; for the
+// G-code written for one printer never reaches another model, and what is declared is the target's or blank; for the
 // same model it is the owner's and stays. Run: `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -36,15 +36,20 @@ async function convert(f: File, target: string, opts?: CleanOpts) {
   return { r, files, cfg: own ? (JSON.parse(own) as Record<string, string[]>) : null };
 }
 
+/** Start and end code declared once per filament, so no slicer fills it in from the preset the file still names; no other G-code key. */
+function assertDeclared(cfg: Record<string, string[]>) {
+  const d = cfg.different_settings_to_system.map((x) => x.split(";").filter((k) => /_gcode$/.test(k) && k !== "emit_machine_limits_to_gcode"));
+  assert.deepEqual(d, [[], ...cfg.filament_colour.map(() => ["filament_start_gcode", "filament_end_gcode"]), []]);
+}
+
 for (const target of Object.keys(MACHINES)) {
   const model = MACHINES[target].printerModel, from = model === "Bambu Lab P1S" ? "Bambu Lab A1" : "Bambu Lab P1S";
   for (const n of [1, 6]) {
-    test(`${from} → ${target}, ${n} filaments: none of its G-code, and none declared`, async () => {
+    test(`${from} → ${target}, ${n} filaments: none of its G-code, and the new value declared`, async () => {
       const { r, files, cfg } = await convert(source(from, n, "filament_start_gcode;nozzle_temperature"), target);
       for (const [name, text] of Object.entries(files)) assert.doesNotMatch(text, LEAK, name);
       if (!cfg) return; // a PrusaSlicer project: its settings are written from nothing
-      const declared = cfg.different_settings_to_system.join(";");
-      assert.doesNotMatch(declared, /_gcode/);
+      assertDeclared(cfg);
       for (const k of ["filament_start_gcode", "filament_end_gcode"]) assert.equal(cfg[k].length, cfg.filament_colour.length, k);
       assert.ok(!Object.keys(cfg).some((k) => /unheard_of|filament_new|process_change/.test(k)));
       assert.deepEqual(r.retargetNotes, ["warnFilamentCode"]);
@@ -62,8 +67,7 @@ test("every colour kept (Full Spectrum), and a file with nothing else declared, 
   for (const opts of [{ keepAllColours: true }, { mode: "stamp" }, { filamentBrand: "generic" }] as CleanOpts[]) {
     const { cfg } = await convert(source("Bambu Lab P1S", 6, "filament_start_gcode"), "u1", opts);
     assert.doesNotMatch(JSON.stringify(cfg), LEAK);
-    assert.doesNotMatch(cfg!.different_settings_to_system.join(";"), /_gcode/);
-    assert.ok(cfg!.different_settings_to_system.some((x) => x), "something must stay declared, or OrcaSlicer's own command line stops");
+    assertDeclared(cfg!);
   }
 });
 
@@ -86,4 +90,27 @@ test("presets saved inside the project: the printer's goes, the others lose thei
     assert.equal(JSON.parse(files["Metadata/process_settings_1.config"]).process_change_extrusion_role_gcode, "");
   }
   assert.equal((await convert(source("Bambu Lab P1S", 2, "", embedded), "bambu-p1s")).files["Metadata/filament_settings_1.config"], preset);
+});
+
+test("a missing or short list of declared settings is completed, and an on/off setting that ends in _gcode stays", async () => {
+  const edit = (f: (c: Record<string, unknown>) => void) => async () => {
+    const e = unzipSync(new Uint8Array(await source("Bambu Lab P1S", 3, "").arrayBuffer()));
+    const c = JSON.parse(strFromU8(e["Metadata/project_settings.config"]));
+    f(c);
+    return new File([zipSync({ ...e, "Metadata/project_settings.config": strToU8(JSON.stringify(c)) }) as BlobPart], "t.3mf");
+  };
+  for (const target of ["u1", "bambu-a1", "creality-k2"]) {
+    for (const list of [undefined, ["layer_height"]]) assertDeclared((await convert(await edit((c) => { c.different_settings_to_system = list; })(), target)).cfg!);
+    assertDeclared((await convert(await edit((c) => { delete c.filament_start_gcode; delete c.filament_end_gcode; })(), target)).cfg!);
+  }
+  const { cfg } = await convert(await edit((c) => { c.emit_machine_limits_to_gcode = "1"; c.different_settings_to_system = ["emit_machine_limits_to_gcode", "", "", "", ""]; })(), "bambu-a1");
+  assert.match(cfg!.different_settings_to_system[0], /emit_machine_limits_to_gcode/);
+});
+
+test("nothing of a sliced project's old print is left, nor a pointer to it", async () => {
+  const sliced = { "Metadata/plate_1.gcode": CODE, "Metadata/plate_1.gcode.md5": "x", "Metadata/slice_info.config": "<config><plate/></config>", "Metadata/_rels/model_settings.config.rels": '<Relationships><Relationship Target="/Metadata/plate_1.gcode" Id="rel-1"/></Relationships>' };
+  for (const target of Object.keys(MACHINES)) {
+    const { files } = await convert(source("Bambu Lab P1S", 2, "", sliced), target);
+    assert.deepEqual(Object.keys(files).filter((k) => /gcode|slice_info|model_settings\.config\.rels/.test(k)), [], target);
+  }
 });

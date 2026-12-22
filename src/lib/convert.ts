@@ -275,6 +275,7 @@ function isStrippable(path: string): boolean {
   if (base.endsWith(".ini") && p.includes("metadata/")) return true;
   if (/^metadata\/(plate|top|pick)_/.test(p)) return true;
   if (base.endsWith(".gcode") || base.endsWith(".gcode.md5")) return true;
+  if (base === "model_settings.config.rels") return true; // names only that sliced G-code
   return false;
 }
 
@@ -3351,8 +3352,11 @@ export function retargetPrinterIdentity(o: Record<string, unknown>, machine: Mac
 // the nozzle temperature itself. It used to come along as the creator's setting, and for the U1 it was even
 // declared as changed, so Snapmaker Orca kept it over its own preset (2026-12-22, 0.6.27 and before).
 // When the printer MODEL changes, every *_gcode value is the target's or blank, by its name's ending so that a
-// key we have never seen is covered too, and none is declared. For the same model it is the owner's: untouched.
-const isGcodeKey = (k: string) => k.endsWith("_gcode");
+// key we have never seen is covered too. No source code is ever declared; filament start and end code is declared
+// WITH that new value, because the presets are still found by the source's names: OrcaSlicer fills in whatever is
+// not declared from the preset of that name, and put the P1S's code straight back (sliced 2026-12-22).
+// For the same model it is the owner's: untouched.
+const isGcodeKey = (k: string) => k.endsWith("_gcode") && k !== "emit_machine_limits_to_gcode"; // that one is an on/off setting
 const hasCode = (v: unknown) => (Array.isArray(v) ? v : [v]).some((x) => String(x ?? "").split("\n").some((l) => l.replace(/;.*/, "").trim()));
 const declaredKeys = (cfg: Record<string, unknown>): string[] =>
   Array.isArray(cfg.different_settings_to_system) ? cfg.different_settings_to_system.flatMap((x) => String(x ?? "").split(";")) : [];
@@ -3378,16 +3382,27 @@ function undeclareGcode(cfg: Record<string, unknown>): void {
   if (Array.isArray(d)) cfg.different_settings_to_system = d.map((x) => String(x ?? "").split(";").filter((k) => k && !isGcodeKey(k)).join(";"));
 }
 
+/** Have the slicer keep filament start and end code as written here, per filament; other G-code keys come off the list. */
+const FILAMENT_CODE = ["filament_start_gcode", "filament_end_gcode"];
+function declareFilamentGcode(cfg: Record<string, unknown>): void {
+  undeclareGcode(cfg);
+  const n = Array.isArray(cfg.filament_colour) ? cfg.filament_colour.length : 0;
+  if (!n) return; // the list goes by filament: without a count there is no place to write it
+  const list = Array.isArray(cfg.different_settings_to_system) ? cfg.different_settings_to_system.map((x) => String(x ?? "")) : [];
+  while (list.length < n + 2) list.push(""); // [print, one per filament, printer]; the slicer pads a short one the same way
+  for (let i = 1; i <= n; i++) list[i] = [list[i], ...FILAMENT_CODE].filter(Boolean).join(";");
+  cfg.different_settings_to_system = list;
+}
+
 /** Filament G-code from the target's own preset for that slot, or blank; other filament and process code goes. */
 function targetFilamentGcode(cfg: Record<string, unknown>, own: (slot: number) => Record<string, unknown> | null): void {
-  for (const k of Object.keys(cfg)) {
-    if (!isGcodeKey(k)) continue;
+  for (const k of new Set([...FILAMENT_CODE, ...Object.keys(cfg).filter(isGcodeKey)])) {
     const list = Array.isArray(cfg.filament_colour) ? cfg.filament_colour : cfg[k]; // some projects name no colour
-    const n = Array.isArray(list) ? list.length : 1;
-    if (k === "filament_start_gcode" || k === "filament_end_gcode") cfg[k] = Array.from({ length: n }, (_, i) => String(own(i)?.[k] ?? ""));
-    else if (/^(filament|process)_/.test(k)) delete cfg[k];
+    if (FILAMENT_CODE.includes(k)) {
+      if (list !== undefined) cfg[k] = Array.from({ length: Array.isArray(list) ? list.length : 1 }, (_, i) => String(own(i)?.[k] ?? ""));
+    } else if (/^(filament|process)_/.test(k)) delete cfg[k];
   }
-  undeclareGcode(cfg);
+  declareFilamentGcode(cfg);
 }
 
 /** A preset saved inside the project (Metadata/filament_settings_1.config …) for another model: null = leave it out. */
@@ -4400,13 +4415,12 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       const slots = applyHighFlow(o);
       if (diff) diff.highFlow = slots;
     }
-    // Before the next step, which must find something else declared than G-code, and after it, which
-    // declares every key there is.
-    if (newModel) targetFilamentGcode(o, (i) => u1FilamentPreset((o.filament_type as string[] | undefined)?.[i]));
+    // The next step must find something else declared than G-code, and declares every key there is.
+    if (newModel) undeclareGcode(o);
     // Last, on the finished config: a file that still declares nothing (stamp mode) declares everything
     // but the machine G-code, so upstream OrcaSlicer slices it.
     declareWhenNothingIs(o);
-    if (newModel) undeclareGcode(o);
+    if (newModel) targetFilamentGcode(o, (i) => u1FilamentPreset((o.filament_type as string[] | undefined)?.[i]));
     return JSON.stringify(o);
   };
   const makeU1Config = () =>

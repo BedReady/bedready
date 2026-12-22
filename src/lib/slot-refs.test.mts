@@ -92,7 +92,8 @@ test("a merge reindexes per-filament lists only, whatever length the others are"
 
 test("the list of settings kept over each preset moves with its filament", async () => {
   const c = (await out(source(4, {}, { different_settings_to_system: ["layer_height", "nozzle_temperature", "", "", "", "x"] }), "bambu-a1", SWAP)).cfg;
-  assert.deepEqual(c.different_settings_to_system, ["layer_height", "", "nozzle_temperature", "", "", ""]);
+  const code = "filament_start_gcode;filament_end_gcode"; // another model: see printer-gcode.test.mts
+  assert.deepEqual(c.different_settings_to_system, ["layer_height", code, `nozzle_temperature;${code}`, code, code, ""]);
 });
 
 test("the output has the target's hotends, not the source's", async () => {
