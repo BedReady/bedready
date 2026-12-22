@@ -93,3 +93,65 @@ test("the server is offered for a failed U1 conversion only: it makes nothing bu
   await expect(offer).toBeVisible();
   await expect(note).toBeVisible();
 });
+
+test("a server conversion that comes back after another file was picked is dropped", async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((r) => { answer = r; });
+  let asked = false;
+  await page.route("**/api/convert?*", async (r) => {
+    asked = true;
+    await held;
+    await r.fulfill({ status: 200, body: paintedThreeMF(), headers: { "access-control-allow-origin": "*", "content-type": "model/3mf" } });
+  });
+  const downloads: string[] = [];
+  page.on("download", (d) => downloads.push(d.suggestedFilename()));
+  await page.goto("/convert");
+  const input = page.locator('input[type="file"]').first();
+  const unclear = paintedThreeMF(undefined, { nozzle_temperature: Array.from({ length: 10 }, (_, i) => String(200 + i)) });
+  await input.setInputFiles({ name: "first.3mf", mimeType: "model/3mf", buffer: unclear });
+  await page.getByRole("button", { name: /Clean for U1/i }).click();
+  await page.getByRole("button", { name: /Try converting on our server/i }).click();
+  await expect.poll(() => asked).toBe(true);
+  await input.setInputFiles({ name: "second.3mf", mimeType: "model/3mf", buffer: paintedThreeMF() });
+  await expect(page.getByRole("button", { name: /Clean for U1/i })).toBeEnabled();
+  const back = page.waitForResponse(/\/api\/convert\?/);
+  answer();
+  await (await back).finished();
+  await page.waitForTimeout(1000);
+  expect(downloads).toEqual([]);
+  // The page still belongs to the second file, and converts it.
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Clean for U1/i }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^second/);
+});
+
+test("a photo's file that finishes after another photo was picked is dropped", async ({ page }) => {
+  // Hold the first photo's conversion until the second photo is on the page.
+  await page.addInitScript(() => {
+    const Real = window.Worker;
+    let held = false;
+    window.Worker = class extends Real {
+      postMessage(msg: unknown, ...rest: unknown[]) {
+        const send = () => (super.postMessage as (...a: unknown[]) => void)(msg, ...rest);
+        if (!held && (msg as { kind?: string })?.kind === "clean") {
+          held = true;
+          (window as unknown as { releaseFirst: () => void }).releaseFirst = send;
+        } else send();
+      }
+    } as typeof Worker;
+  });
+  const downloads: string[] = [];
+  page.on("download", (d) => downloads.push(d.suggestedFilename()));
+  await page.goto("/image");
+  const input = page.locator('input[type="file"]').first();
+  await input.setInputFiles({ name: "first.png", mimeType: "image/png", buffer: gradientPng() });
+  const make = page.getByRole("button", { name: /Download U1 file/i });
+  await make.click();
+  await page.waitForFunction(() => "releaseFirst" in window);
+  await input.setInputFiles({ name: "second.png", mimeType: "image/png", buffer: gradientPng(48, 32) });
+  await expect(make).toBeEnabled();
+  await page.evaluate(() => (window as unknown as { releaseFirst: () => void }).releaseFirst());
+  await page.waitForTimeout(2500);
+  expect(downloads).toEqual([]);
+  const [dl] = await Promise.all([page.waitForEvent("download"), make.click()]);
+  expect(dl.suggestedFilename()).toMatch(/^second\./);
+});

@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
+    text: "Picking another file or photo while a conversion is still running no longer downloads the old one over it. This covers splitting, STL export and server conversion, and the image and lithophane tools. The note that painted colors may need re-applying, shown when a printer gets a generic file, is now complete in every language.",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
     text: "\"Convert on our server\" is now offered only for the Snapmaker U1, the one printer the server converts for. Before, it also showed with another printer chosen, and the file you got back was still for the U1.",
     action: "reconvertServer",
   },

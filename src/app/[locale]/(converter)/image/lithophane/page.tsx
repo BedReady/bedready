@@ -169,6 +169,7 @@ export default function LithophanePage() {
   const [shift, setShift] = useState<{ x: number; y: number } | null>(null);
 
   const client = useRef<LithoClient | null>(null);
+  const photoRun = useRef(0); // each photo picked; a slower, older one never lands on a newer one
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<{ id: number; x: number; y: number; start: CropCenter } | null>(null);
 
@@ -231,12 +232,15 @@ export default function LithophanePage() {
 
   const onFile = useCallback(async (file: File | undefined) => {
     if (!file) return;
+    const run = ++photoRun.current;
     if (!/^image\//.test(file.type) && !looksHeic(file)) { setStatus("error"); setError(t("error")); return; }
     setStatus("loading"); setError("");
     try {
       const { px, w, h } = await pixelsFromFile(file, SOURCE_PX);
+      if (run !== photoRun.current) return;
       if (!client.current) client.current = createLithoClient();
       await client.current.setImage(px, w, h);
+      if (run !== photoRun.current) return;
       setFileName(file.name); setMade(false); // after the decode: a failed photo must not name the old one
       setPreview(null);
       setShift(null);
@@ -245,28 +249,34 @@ export default function LithophanePage() {
       setStatus("ready");
     } catch (e) {
       console.error("[lithophane]", e);
+      const heic = await isHeic(file);
+      if (run !== photoRun.current) return;
       setStatus("error");
       // An iPhone HEIC photo: this browser cannot open it; say so and what to do (lib/heic.ts).
-      setError((await isHeic(file)) ? t("errHeic") : t("error"));
+      setError(heic ? t("errHeic") : t("error"));
     }
   }, [t]);
 
   async function onDownload() {
     const c = client.current;
     if (!opts || !c) return;
+    const run = photoRun.current;
     setStatus("building"); setError("");
     try {
       const base = fileName.replace(/\.[^.]+$/, "") || "lithophane";
       const { preview: p, bytes } = await c.exportFile(opts, base, frame === "none" ? undefined : { kind: frame });
+      if (run !== photoRun.current) return;
       setPreview(p);
       const name = `${base}.lithophane.${targetSlug(target)}.3mf`;
       const out = await forTarget(bytes as Uint8Array, base, target);
+      if (run !== photoRun.current) return;
       download(out, name);
       // Kept for "Share on MakerRun": the upload tab asks this page for it (convert-handoff.ts).
       stageConvertedFile(new File([out], name, { type: "model/3mf" }));
       setMade(true);
       setStatus("ready");
     } catch (e) {
+      if (run !== photoRun.current) return;
       console.error("[lithophane]", e);
       setStatus("error");
       setError(t("error"));
