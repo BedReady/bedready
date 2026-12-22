@@ -1416,7 +1416,8 @@
     "intro": "Mudanças no conversor, nas ferramentas de imagem e na extensão de navegador, das mais recentes para as mais antigas. Cada linha diz o que mudou para você.",
     "actions": {
       "reconvertMixed": "Se você converteu um projeto que mistura materiais de uma versão recente do Bambu Studio, converta-o de novo antes de imprimir.",
-      "reconvertPrusa": "Se você converteu um arquivo para uma impressora Prusa, converta o arquivo original de novo antes de imprimir. O resultado anterior podia imprimir com a mesa fria e o G-code inicial errado."
+      "reconvertPrusa": "Se você converteu um arquivo para uma impressora Prusa, converta o arquivo original de novo antes de imprimir. O resultado anterior podia imprimir com a mesa fria e o G-code inicial errado.",
+      "reconvertServer": "Se você usou \"Converter no nosso servidor\" com outra impressora escolhida, converta o arquivo original de novo antes de imprimir."
     },
     "areas": {
       "converter": "Conversor",
