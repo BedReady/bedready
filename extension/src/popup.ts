@@ -8,7 +8,7 @@
 import { analyzeThreeMF, cleanThreeMF, convertWarnings, detectProfile, download, isWebKit, OVER_FOUR_KEYS, type Analysis, type ConvertWarning } from "../../src/lib/convert";
 import { configFamily, prusaPickFirst, U1_NOZZLES, U1_TESTED_NOZZLE } from "../../src/lib/targets";
 import { stash, grant, canHandOff, editorUrl, bytesToBase64 } from "./handoff";
-import { t, warningText, prusaNotes, localizeDocument, isUnclear } from "./i18n";
+import { t, warningText, fileNotes, localizeDocument, stopReason } from "./i18n";
 import { TARGETS, loadSettings, saveSettings, machineOf, quickOpts, shortName, suffixOf, alreadyFor, DEFAULTS, type Settings } from "./settings";
 
 declare const browser: any;
@@ -200,7 +200,7 @@ async function runConvert(f: File, fullSpectrum: boolean, analysis?: Analysis): 
       warns = warns.filter((w) => !OVER_FOUR_KEYS.includes(w.key));
     status.textContent = resultText(r, fullSpectrum, warns, a, already);
   } catch (e) {
-    status.textContent = isUnclear(e) ? t("errorFilaments") : t("error", { message: e instanceof Error ? e.message : String(e) });
+    status.textContent = stopReason(e) ?? t("error", { message: e instanceof Error ? e.message : String(e) });
   }
 }
 
@@ -211,9 +211,10 @@ function retargetText(r: CleanResult, a: Analysis | undefined, warns: ConvertWar
   const n = a?.colors.length ?? 0;
   const lines: string[] = [];
   if (!m) lines.push(t("doneGeneric"));
-  else if (r.prusaPickFirst) lines.push(t("donePrusa", { printer: m.name }), ...prusaNotes(r, m.name));
+  else if (r.prusaPickFirst) lines.push(t("donePrusa", { printer: m.name }));
   else if (a?.flavour && configFamily(a.flavour) === configFamily(m.flavour)) lines.push(t("doneRewritten", { printer: m.name }));
   else lines.push(t("doneOtherSlicer", { printer: m.name }));
+  lines.push(...fileNotes(r, m?.name ?? shortName(settings)));
   if (already) lines.push(t("alreadySetUp", { printer: m?.name ?? shortName(settings) }));
   if (m && n > m.toolheads) lines.push("⚠ " + t("tooManyColors", { count: n, printer: m.name, heads: m.toolheads }));
   // The over-four advisories are U1 sentences (4 heads); everything else applies to any printer.

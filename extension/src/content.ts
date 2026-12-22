@@ -6,7 +6,7 @@
 // JS/buttons rather than plain anchors — those need per-site selector tuning (see README). The popup
 // (drag-drop a downloaded file) is the always-works fallback.
 import { cleanThreeMF, download } from "../../src/lib/convert";
-import { t, dir, isUnclear, prusaNotes } from "./i18n";
+import { t, dir, stopReason, fileNotes } from "./i18n";
 import { toastCard } from "./toast";
 import { DEFAULTS, loadSettings, machineOf, onSettingsChanged, quickOpts, shortName, suffixOf, type Settings } from "./settings";
 import { editorUrl } from "./handoff";
@@ -80,7 +80,8 @@ async function convertUrl(url: string, name: string): Promise<void> {
   // files with >4 colours, no-op otherwise), matching the download-interception path.
   const out = await cleanThreeMF(file, settings.target, quickOpts(settings));
   download(out.blob, fname.replace(/\.3mf$/i, "") + suffixOf(settings.target));
-  if (out.prusaPickFirst) showToast("done", prusaNotes(out, machineOf(settings)?.name ?? shortName(settings)).join(" "));
+  const notes = fileNotes(out, machineOf(settings)?.name ?? shortName(settings));
+  if (notes.length) showToast("done", notes.join(" "));
 }
 
 function injectButton(anchor: HTMLAnchorElement): void {
@@ -116,7 +117,8 @@ function injectButton(anchor: HTMLAnchorElement): void {
     } catch (err) {
       console.error("[BedReady]", err);
       btn.textContent = t("buttonFailed");
-      if (isUnclear(err)) showToast("error", t("errorFilaments"));
+      const stopped = stopReason(err);
+      if (stopped) showToast("error", stopped);
       btn.onclick = () => window.open("https://bedready.io/convert", "_blank");
     }
   });

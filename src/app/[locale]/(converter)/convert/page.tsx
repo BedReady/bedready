@@ -151,6 +151,7 @@ export default function ConvertPage() {
   // True for models so large the browser may struggle (preview was skipped) — we proactively
   // offer the optional server converter as a more reliable path for these.
   const [bigFile, setBigFile] = useState(false);
+  const [lostParts, setLostParts] = useState(false);
   // What the last conversion was for. The server only makes U1 projects, so it is no way out of a
   // failed one for another printer: until 2026-12-22 that offer handed people a U1 file.
   const [wanted, setWanted] = useState<CleanTarget | "stl">("u1");
@@ -1084,7 +1085,7 @@ export default function ConvertPage() {
       bumpConvertCount();
       setStatus("done");
       // A PrusaSlicer project cannot carry everything a Bambu/Orca file holds: say what was left out.
-      const UNTRANSLATED = { per_height_colors: "untranslatedPerHeightColors", height_ranges: "untranslatedHeightRanges", part_settings: "untranslatedPartSettings" } as const;
+      const UNTRANSLATED = { per_height_colors: "untranslatedPerHeightColors", height_ranges: "untranslatedHeightRanges", part_settings: "untranslatedPartSettings", part_kinds: "warnPartKinds", prusa_part_settings: "warnPartSettings" } as const;
       setWarn((res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])).join(" "));
       setPrusaNotes(res.prusaNotes ?? []);
       setMessage(
@@ -1109,7 +1110,9 @@ export default function ConvertPage() {
       setStatus("error");
       // Surface our own clear guard messages (e.g. already-sliced file); fall back to a generic note.
       const msg = e instanceof Error ? e.message : "";
-      setMessage(e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
+      const lost = e instanceof ThreeMFError && e.code === "lost_parts";
+      setLostParts(lost); // the server has no such check, so it is not offered then
+      setMessage(lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
     }
   }
 
@@ -1227,8 +1230,11 @@ export default function ConvertPage() {
     track("batch_convert_start", { files: list.length });
     const out: { name: string; bytes: Uint8Array }[] = [];
     const prusaSeen = new Set<PrusaNote>(); // each note once, however many files it applies to
+    const partsLost: string[] = []; // files whose holes, modifiers or support blockers were left out
+    const settingsLost: string[] = []; // files with settings on a part, modifier or object left out
     const failed: string[] = [];
     const unclear: string[] = []; // of the failed: files whose fix the person can make themselves
+    const lost: string[] = []; // of the failed: files whose converted copy would have missed an object
     for (let i = 0; i < list.length; i++) {
       setBatchProgress(i / list.length);
       setBatchMsg(t("batchProgress", { i: i + 1, n: list.length, name: list[i].name }));
@@ -1237,17 +1243,21 @@ export default function ConvertPage() {
         const r = await cleanThreeMFAsync(list[i], targetId, targetId === "u1" ? fileIndependentOpts() : {});
         out.push({ name: list[i].name.replace(/\.3mf$/i, "") + `.${batchSlug}.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
         for (const n of r.prusaNotes ?? []) prusaSeen.add(n);
+        if (r.untranslated?.includes("part_kinds")) partsLost.push(list[i].name);
+        if (r.untranslated?.includes("prusa_part_settings")) settingsLost.push(list[i].name);
         bumpConvertCount();
       } catch (e) {
         console.error("[batch]", list[i].name, e);
         failed.push(list[i].name);
         if (e instanceof ThreeMFError && e.code === "unclear_filaments") unclear.push(list[i].name);
+        if (e instanceof ThreeMFError && e.code === "lost_parts") lost.push(list[i].name);
       }
     }
-    const why = unclear.length ? `${unclear.join(", ")}: ${t("msgUnclearFilaments")}` : "";
+    const why = [[unclear, "msgUnclearFilaments"] as const, [lost, "msgLostParts"] as const]
+      .flatMap(([names, key]) => (names.length ? [`${names.join(", ")}: ${t(key)}`] : [])).join(" ");
     if (out.length === 0) {
       setBatchState("error");
-      setBatchMsg(unclear.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
+      setBatchMsg(unclear.length + lost.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
       return;
     }
     setBatchProgress(1);
@@ -1258,6 +1268,8 @@ export default function ConvertPage() {
       [
         failed.length ? t("batchDonePartial", { done: out.length, failed: failed.length, names: failed.join(", ") }) : t("batchDone", { count: out.length }),
         why,
+        partsLost.length ? `${partsLost.join(", ")}: ${t("warnPartKinds")}` : "",
+        settingsLost.length ? `${settingsLost.join(", ")}: ${t("warnPartSettings")}` : "",
         ...[...prusaSeen].map((n) => t(n, { printer: MACHINES[targetId]?.name ?? "" })),
       ].filter(Boolean).join(" "),
     );
@@ -3208,7 +3220,7 @@ export default function ConvertPage() {
       {status === "error" && analysis && (
         <div className="mt-4">
           <p role="alert" className="text-sm text-red-300">{message}</p>
-          {file && wanted === "u1" && serverCanTake && (
+          {file && wanted === "u1" && !lostParts && serverCanTake && (
             <>
               <button
                 onClick={serverConvert}
@@ -3219,7 +3231,7 @@ export default function ConvertPage() {
               <p className="mt-2 text-xs text-fg-subtle">{t("serverFallbackNote")}</p>
             </>
           )}
-          {file && wanted === "u1" && !serverCanTake && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
+          {file && wanted === "u1" && !lostParts && !serverCanTake && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
           {file && (
             <div className="mt-3">
               {reportSent === "done" ? (
