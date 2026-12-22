@@ -150,6 +150,9 @@ export default function ConvertPage() {
   // True for models so large the browser may struggle (preview was skipped) — we proactively
   // offer the optional server converter as a more reliable path for these.
   const [bigFile, setBigFile] = useState(false);
+  // What the last conversion was for. The server only makes U1 projects, so it is no way out of a
+  // failed one for another printer: until 2026-12-22 that offer handed people a U1 file.
+  const [wanted, setWanted] = useState<CleanTarget | "stl">("u1");
   const [slots, setSlots] = useState<string[]>(["#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"]);
   const [assign, setAssign] = useState<number[]>([]);
   // The last "match to my spools" result, for its one-line report: how many colours were matched and
@@ -1035,6 +1038,7 @@ export default function ConvertPage() {
     const sameFamily =
       isRetarget && analysis?.flavour ? configFamily(analysis.flavour) === configFamily(targetMachine!.flavour) : false;
     const run = pickRun.current;
+    setWanted(target);
     setStatus("working");
     setProgress(null);
     setMessage(isRetarget ? t("retargeting", { name: targetMachine!.name }) : target === "u1" ? t("applyingProfile") : t("strippingProfile"));
@@ -1130,6 +1134,7 @@ export default function ConvertPage() {
   // file gets its own reduced ≤4 palette (independent colors).
   async function splitExport(scope: "part" | "plate" = splitScope) {
     if (!file || !mesh) return;
+    setWanted(targetId);
     setStatus("working");
     setProgress(0);
     setWarn("");
@@ -1301,6 +1306,7 @@ export default function ConvertPage() {
 
   async function toStl() {
     if (!file) return;
+    setWanted("stl");
     setStatus("working");
     setProgress(null);
     setMessage(t("stlExtracting"));
@@ -2952,7 +2958,7 @@ export default function ConvertPage() {
         </details>
       )}
 
-      {usable && bigFile && status !== "working" && (
+      {usable && bigFile && targetId === "u1" && status !== "working" && (
         <div className="mt-3 rounded-lg border border-line bg-surface-2 px-5 py-3 text-sm">
           <p className="text-fg-muted">
             {t("bigFileNote")}
@@ -3172,18 +3178,18 @@ export default function ConvertPage() {
       {status === "error" && analysis && (
         <div className="mt-4">
           <p role="alert" className="text-sm text-red-300">{message}</p>
-          {file && serverCanTake && (
-            <button
-              onClick={serverConvert}
-              className="btn-secondary btn-sm mt-3"
-            >
-              {t("tryServerInstead")}
-            </button>
+          {file && wanted === "u1" && serverCanTake && (
+            <>
+              <button
+                onClick={serverConvert}
+                className="btn-secondary btn-sm mt-3"
+              >
+                {t("tryServerInstead")}
+              </button>
+              <p className="mt-2 text-xs text-fg-subtle">{t("serverFallbackNote")}</p>
+            </>
           )}
-          {file && !serverCanTake && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
-          <p className="mt-2 text-xs text-fg-subtle">
-            {t("serverFallbackNote")}
-          </p>
+          {file && wanted === "u1" && !serverCanTake && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
           {file && (
             <div className="mt-3">
               {reportSent === "done" ? (
