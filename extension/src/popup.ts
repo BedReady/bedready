@@ -8,7 +8,7 @@
 import { analyzeThreeMF, cleanThreeMF, convertWarnings, detectProfile, download, isWebKit, OVER_FOUR_KEYS, type Analysis, type ConvertWarning } from "../../src/lib/convert";
 import { configFamily, prusaPickFirst, U1_NOZZLES, U1_TESTED_NOZZLE } from "../../src/lib/targets";
 import { stash, grant, canHandOff, editorUrl, bytesToBase64 } from "./handoff";
-import { t, warningText, localizeDocument, isUnclear } from "./i18n";
+import { t, warningText, prusaNotes, localizeDocument, isUnclear } from "./i18n";
 import { TARGETS, loadSettings, saveSettings, machineOf, quickOpts, shortName, suffixOf, alreadyFor, DEFAULTS, type Settings } from "./settings";
 
 declare const browser: any;
@@ -211,7 +211,7 @@ function retargetText(r: CleanResult, a: Analysis | undefined, warns: ConvertWar
   const n = a?.colors.length ?? 0;
   const lines: string[] = [];
   if (!m) lines.push(t("doneGeneric"));
-  else if (r.prusaPickFirst) lines.push(t("donePrusa", { printer: m.name }), warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: m.name } }), ...(r.prusaArrange ? [warningText({ level: "info", key: "warnPrusaArrange" })] : []));
+  else if (r.prusaPickFirst) lines.push(t("donePrusa", { printer: m.name }), ...prusaNotes(r, m.name));
   else if (a?.flavour && configFamily(a.flavour) === configFamily(m.flavour)) lines.push(t("doneRewritten", { printer: m.name }));
   else lines.push(t("doneOtherSlicer", { printer: m.name }));
   if (already) lines.push(t("alreadySetUp", { printer: m?.name ?? shortName(settings) }));

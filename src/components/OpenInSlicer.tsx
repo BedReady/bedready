@@ -5,8 +5,9 @@
 import { useTranslations } from "next-intl";
 import { slicerFor } from "@/lib/slicer-for";
 import { MACHINES } from "@/lib/targets";
+import type { PrusaNote } from "@/lib/convert";
 
-export default function OpenInSlicer({ targetId, pickFirst = false, arrange = false, className = "" }: { targetId: string; pickFirst?: boolean; arrange?: boolean; className?: string }) {
+export default function OpenInSlicer({ targetId, notes = [], className = "" }: { targetId: string; notes?: PrusaNote[]; className?: string }) {
   const t = useTranslations("convert");
   const slicer = slicerFor(targetId);
   if (!slicer) return null;
@@ -17,10 +18,9 @@ export default function OpenInSlicer({ targetId, pickFirst = false, arrange = fa
       </h2>
       {/* A file saved for a Prusa names no printer (lib/prusa-project.ts): choosing it comes first, and
           step 2's "the colors and settings come with it" is not true of it. */}
-      {pickFirst && <p className="mt-1 font-medium text-fg">{t("warnPrusaPickFirst", { printer: MACHINES[targetId]?.name ?? "" })}</p>}
+      {notes.map((n) => <p key={n} className="mt-1 font-medium text-fg">{t(n, { printer: MACHINES[targetId]?.name ?? "" })}</p>)}
       <p className="mt-1 text-fg-muted">{t("openInStep1")}</p>
-      {!pickFirst && <p className="mt-1 text-fg-muted">{t("openInStep2")}</p>}
-      {arrange && <p className="mt-1 font-medium text-fg">{t("warnPrusaArrange")}</p>}
+      {!notes.includes("warnPrusaPickFirst") && <p className="mt-1 text-fg-muted">{t("openInStep2")}</p>}
     </section>
   );
 }

@@ -759,10 +759,41 @@ function flattenNonModelParts(
 
 // ── PRUSA → A DIFFERENT PRUSA ────────────────────────────────────────────────────────────────────
 
-/** The printer a PrusaSlicer project was made for (its printer_model), or null. */
-export function prusaPrinterModel(entries: Record<string, Uint8Array>): string | null {
-  const e = Object.entries(entries).find(([p]) => p.toLowerCase().endsWith("slic3r_pe.config"));
-  return (e && /^;?\s*printer_model\s*=[ \t]*(\S.*?)[ \t]*$/im.exec(strFromU8(e[1]))?.[1]) || null;
+/** PrusaSlicer's own start G-code default: a project carrying it never had a Prusa's settings. */
+const BARE_START = /^G28 ; home all axes\\nG1 Z5 F5000/;
+const PRUSA_FAMILY = /MK\d|XL|COREONE_?INDX|COREONE|MINI|HT90|IX/i;
+
+/**
+ * The printer a PrusaSlicer project was made for (its printer_model), and whether the settings beside
+ * the name are really that printer's. BedReady 0.6.21 and before wrote two kinds that are not: a name
+ * with next to no settings (Bambu → Prusa), and the old printer's whole settings under the new one's
+ * name (Prusa → Prusa). Both lack Slic3r_PE_model.config, which PrusaSlicer always writes (3mf.cpp
+ * _save_model_to_file; all 60 local projects have it). Opened and saved again they gain it, but keep
+ * the bare default start G-code, or printer_notes that name another Prusa.
+ */
+export function prusaSettings(entries: Record<string, Uint8Array>): { model: string; own: boolean } | null {
+  const find = (name: string) => Object.entries(entries).find(([p]) => p.toLowerCase().endsWith(name))?.[1];
+  const ini = find("slic3r_pe.config");
+  if (!ini) return null;
+  const text = strFromU8(ini);
+  const get = (k: string) => new RegExp(`^;?[ \\t]*${k}[ \\t]*=[ \\t]*(\\S.*?)[ \\t]*$`, "im").exec(text)?.[1] ?? "";
+  const family = (s: string) => PRUSA_FAMILY.exec(s)?.[0].toUpperCase().replace("_", "");
+  const model = get("printer_model"), start = get("start_gcode");
+  if (!model) return null;
+  const notes = [...get("printer_notes").matchAll(/PRINTER_MODEL_([A-Z0-9_.]+)/gi)].map((m) => family(m[1])).filter(Boolean);
+  const named = family(model);
+  const own = !!find("slic3r_pe_model.config") && !!start && !BARE_START.test(start) && !(named && notes.length && !notes.includes(named));
+  return { model, own };
+}
+
+/** The filament a PrusaSlicer project starts on: its first object's (0 or absent means 1). */
+function firstFilament(entries: Record<string, Uint8Array>): number {
+  const e = Object.entries(entries).find(([p]) => p.toLowerCase().endsWith("slic3r_pe_model.config"));
+  const obj = e && /<object\b[^>]*>([\s\S]*?)<\/object>/.exec(strFromU8(e[1]))?.[1];
+  if (!obj) return 1;
+  const ext = (s: string) => parseInt(/key="extruder" value="([1-9]\d*)"/.exec(s)?.[1] ?? "0", 10);
+  const at = obj.indexOf("<volume");
+  return (at >= 0 && ext(obj.slice(at, obj.indexOf("</volume>", at)))) || ext(at < 0 ? obj : obj.slice(0, at)) || 1;
 }
 
 /** A project's settings, or a leftover that only means something on the printer it was sliced for. */
@@ -805,7 +836,7 @@ export function prusaToPrusa(entries: Record<string, Uint8Array>, machine: Machi
       edit((xml) => xml.replace(/(opt_key="(?:\w+_)?extruder"\s*>)\s*(\d+)/g, (_m, a: string, n: string) => `${a}${move(parseInt(n, 10))}`));
     } else if (base === "prusa_slicer_custom_gcode_per_print_z.xml") {
       const single = machine.toolheads <= 1;
-      let loaded = 1;
+      let loaded = firstFilament(entries);
       edit((xml) => {
         const next = xml.replace(/<code\b[^>]*>/g, (tag) => {
           const n = parseInt(/\bextruder="(\d+)"/.exec(tag)?.[1] ?? "1", 10) || 1;

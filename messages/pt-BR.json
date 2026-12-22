@@ -151,6 +151,10 @@
     "targetPrusaProjectNote": "Salvo como projeto do PrusaSlicer para {name}: cada cor pintada vai para a ferramenta que os slots abaixo atribuem a ela.",
     "warnPrusaPickFirst": "Primeiro escolha sua {printer} e seu filamento no PrusaSlicer e depois abra este arquivo como projeto. Ele usa os perfis que você escolheu: as cores dos carretéis e as configurações de impressão não estão no arquivo.",
     "warnPrusaArrange": "Estes modelos vêm de mais de uma placa ou de uma mesa maior, e o PrusaSlicer os abre como um único bloco. Clique em Organizar (Arrange) nele antes de fatiar.",
+    "warnPrusaStale": "As configurações de impressora deste arquivo estão incompletas ou são de outra impressora, como nos arquivos que o BedReady salvou para uma Prusa antes da versão 0.6.22, por isso ficam de fora. Converta o arquivo original de novo, se você o tiver.",
+    "warnPrusaTower": "Não há espaço livre para a torre de purga ao lado destes modelos. No PrusaSlicer, afaste-a deles antes de fatiar.",
+    "warnPrusaSunk": "Alguns modelos ficam em parte abaixo da mesa. O PrusaSlicer os ergue até ela, então a parte escondida também é impressa. Abaixe-os de novo nele antes de fatiar.",
+    "warnPrusaHeights": "Se o PrusaSlicer perguntar sobre objetos em várias alturas, responda Não.",
     "donePrusaProject": "Pronto — salvo como projeto do PrusaSlicer para {name}.",
     "colorMixLabel": "Misturar cores sem carretel parecido (ColorMix)",
     "colorMixHint": "Uma cor sem carretel parecido é impressa como mistura de dois ou três carretéis carregados, alternados camada a camada, no formato FullSpectrum do próprio PrusaSlicer. Mais trocas de ferramenta, então compare a prévia antes.",
@@ -1412,7 +1416,7 @@
     "intro": "Mudanças no conversor, nas ferramentas de imagem e na extensão de navegador, das mais recentes para as mais antigas. Cada linha diz o que mudou para você.",
     "actions": {
       "reconvertMixed": "Se você converteu um projeto que mistura materiais de uma versão recente do Bambu Studio, converta-o de novo antes de imprimir.",
-      "reconvertPrusa": "Se você converteu um arquivo para uma impressora Prusa, converta-o de novo antes de imprimir. O arquivo anterior podia imprimir com a mesa fria e o G-code inicial errado."
+      "reconvertPrusa": "Se você converteu um arquivo para uma impressora Prusa, converta o arquivo original de novo antes de imprimir. O resultado anterior podia imprimir com a mesa fria e o G-code inicial errado."
     },
     "areas": {
       "converter": "Conversor",

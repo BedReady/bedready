@@ -151,6 +151,10 @@
     "targetPrusaProjectNote": "Als PrusaSlicer-Projekt für {name} gespeichert: Jede bemalte Farbe kommt auf das Werkzeug, das die Slots unten zuweisen.",
     "warnPrusaPickFirst": "Wähle in PrusaSlicer zuerst deinen {printer} und dein Filament und öffne dann diese Datei als Projekt. Es gelten die von dir gewählten Profile: Spulenfarben und Druckeinstellungen stehen nicht in der Datei.",
     "warnPrusaArrange": "Diese Modelle stammen von mehr als einer Platte oder einem größeren Druckbett, und PrusaSlicer öffnet sie als einen Block. Klicke dort vor dem Slicen auf „Anordnen“ (Arrange).",
+    "warnPrusaStale": "Die Druckereinstellungen in dieser Datei sind unvollständig oder gehören zu einem anderen Drucker, wie bei Dateien, die BedReady vor 0.6.22 für einen Prusa gespeichert hat. Sie werden deshalb weggelassen. Konvertiere die Originaldatei noch einmal, falls du sie hast.",
+    "warnPrusaTower": "Neben diesen Modellen ist kein freier Platz für den Reinigungsturm. Schiebe ihn in PrusaSlicer vor dem Slicen von ihnen weg.",
+    "warnPrusaSunk": "Einige Modelle reichen unter das Druckbett. PrusaSlicer hebt sie darauf an, sodass auch der verdeckte Teil gedruckt wird. Senke sie dort vor dem Slicen wieder ab.",
+    "warnPrusaHeights": "Wenn PrusaSlicer nach Objekten auf mehreren Höhen fragt, antworte mit Nein.",
     "donePrusaProject": "Fertig – als PrusaSlicer-Projekt für {name} gespeichert.",
     "colorMixLabel": "Farben ohne passende Spule mischen (ColorMix)",
     "colorMixHint": "Eine Farbe ohne ähnliche Spule wird als Mischung aus zwei oder drei geladenen Spulen gedruckt, Schicht für Schicht abwechselnd, im FullSpectrum-Format von PrusaSlicer. Mehr Werkzeugwechsel – vergleiche vorher die Vorschau.",
@@ -1412,7 +1416,7 @@
     "intro": "Änderungen am Konverter, an den Bildwerkzeugen und an der Browser-Erweiterung, die neuesten zuerst. Jede Zeile sagt, was sich für dich geändert hat.",
     "actions": {
       "reconvertMixed": "Wenn du ein Projekt mit verschiedenen Materialien aus einem neueren Bambu Studio konvertiert hast, konvertiere es vor dem Drucken noch einmal.",
-      "reconvertPrusa": "Wenn du eine Datei für einen Prusa-Drucker konvertiert hast, konvertiere sie vor dem Drucken noch einmal. Die frühere Datei konnte mit kaltem Druckbett und falschem Start-G-Code drucken."
+      "reconvertPrusa": "Wenn du eine Datei für einen Prusa-Drucker konvertiert hast, konvertiere die Originaldatei vor dem Drucken noch einmal. Das frühere Ergebnis konnte mit kaltem Druckbett und falschem Start-G-Code drucken."
     },
     "areas": {
       "converter": "Konverter",

@@ -12,7 +12,7 @@ import { loadSettings, machineOf, quickOpts, shortName, suffixOf, isOurOutput, i
 import { checkFit } from "../../src/lib/fit-check";
 import { stash, take, grant, sweep, keptSource, SWEEP_ALARM, editorUrl, bytesToBase64 } from "./handoff";
 import { sourcePage } from "../../src/lib/source-page";
-import { t, isUnclear, warningText } from "./i18n";
+import { t, isUnclear, prusaNotes } from "./i18n";
 
 // Cross-browser API handle: Firefox exposes `browser` (promise-based); Chrome MV3's `chrome` is also
 // promise-based. `browser ?? chrome` yields a promise-returning API in both, so `await`/`.catch()` work.
@@ -205,7 +205,7 @@ async function convertRemote(url: string, base: string, settings: Settings, befo
     await api.downloads.download({ url: bytesToDataUrl(outBytes), filename: outName, saveAs: false });
     const fsMixes = out.diff?.fullSpectrumMixes ?? 0;
     const colorNote = fsMixes > 0 ? " " + t("fullSpectrumNote", { total: out.colorsTotal }) : "";
-    const pickNote = out.prusaPickFirst ? " " + warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: machineOf(settings)?.name ?? who } }) + (out.prusaArrange ? " " + warningText({ level: "info", key: "warnPrusaArrange" }) : "") : "";
+    const pickNote = prusaNotes(out, machineOf(settings)?.name ?? who).map((n) => ` ${n}`).join("");
     setBadge("✓", "#16a34a", 6000);
     toast("done", t("toastDone", { out: outName, printer: who }) + colorNote + pickNote, kept ? "edit" : undefined);
     notify(t("notifyDoneTitle"), t("notifyDone", { out: outName, printer: who }) + colorNote + pickNote);

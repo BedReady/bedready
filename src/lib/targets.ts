@@ -351,9 +351,10 @@ export function configFamily(flavour: Flavour): "bbl" | "prusa" | "generic" {
 /**
  * Will the converted file leave the printer, filament and print profiles to the person? True for a file
  * saved for a Prusa, except a PrusaSlicer project already made for that printer (convert.ts,
- * CleanResult.prusaPickFirst). Without a source, answers for any file.
+ * CleanResult.prusaPickFirst), unless its filaments are `moved` to other tools. Without a source, answers
+ * for any file.
  */
-export function prusaPickFirst(target: Machine | undefined, source?: { flavour?: Flavour; prusaModel?: string } | null): boolean {
+export function prusaPickFirst(target: Machine | undefined, source?: { flavour?: Flavour; prusaModel?: string } | null, moved = false): boolean {
   if (!target || configFamily(target.flavour) !== "prusa") return false;
-  return !(source?.flavour === "prusa" && !!target.printerModel && source.prusaModel === target.printerModel);
+  return moved || !(source?.flavour === "prusa" && !!target.printerModel && source.prusaModel === target.printerModel);
 }

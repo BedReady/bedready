@@ -151,6 +151,10 @@
     "targetPrusaProjectNote": "保存为 {name} 的 PrusaSlicer 项目：每种涂色都会进入下方槽位所分配的工具头。",
     "warnPrusaPickFirst": "请先在 PrusaSlicer 中选择你的 {printer} 和耗材，再以项目方式打开此文件。它会使用你选择的配置：文件中不包含料盘颜色和打印设置。",
     "warnPrusaArrange": "这些模型来自多个打印板或更大的热床，PrusaSlicer 会把它们作为一个整体打开。切片前请在其中点击“排列”(Arrange)。",
+    "warnPrusaStale": "此文件中的打印机设置不完整，或属于另一台打印机（例如 BedReady 0.6.22 之前为 Prusa 保存的文件），因此不会保留。如果你有原始文件，请重新转换原始文件。",
+    "warnPrusaTower": "这些模型旁边没有足够的空位放置擦料塔。切片前请在 PrusaSlicer 中把它移开。",
+    "warnPrusaSunk": "部分模型低于热床表面。PrusaSlicer 会把它们抬到热床上，因此隐藏的部分也会被打印。切片前请在其中重新降低它们。",
+    "warnPrusaHeights": "如果 PrusaSlicer 询问多个高度上的对象，请选择“否”。",
     "donePrusaProject": "完成 — 已保存为 {name} 的 PrusaSlicer 项目。",
     "colorMixLabel": "混合没有相近耗材的颜色 (ColorMix)",
     "colorMixHint": "没有相近耗材的颜色会用两到三卷已装载耗材逐层交替混合打印，采用 PrusaSlicer 自己的 FullSpectrum 格式。换头次数会增加，请先对比预览。",
@@ -1412,7 +1416,7 @@
     "intro": "转换器、图像工具和浏览器扩展的更新，最新的在前。每一行都说明了对你有什么变化。",
     "actions": {
       "reconvertMixed": "如果你转换过来自较新版本 Bambu Studio 的混合材料项目，请在打印前重新转换。",
-      "reconvertPrusa": "如果你为 Prusa 打印机转换过文件，请在打印前重新转换。之前的文件可能会在热床未加热、起始 G-code 错误的情况下打印。"
+      "reconvertPrusa": "如果你为 Prusa 打印机转换过文件，请在打印前重新转换原始文件。之前的转换结果可能会在热床未加热、起始 G-code 错误的情况下打印。"
     },
     "areas": {
       "converter": "转换器",

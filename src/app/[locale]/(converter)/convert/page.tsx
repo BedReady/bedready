@@ -28,6 +28,7 @@ import {
   type Analysis,
   type DiffReport,
 } from "@/lib/convert";
+import type { PrusaNote } from "@/lib/convert";
 import { cleanThreeMFAsync, analyzeThreeMFAsync, subsetThreeMFAsync, extractPlateAsync } from "@/lib/convert-client";
 import { receiveFromExtension } from "@/lib/extension-handoff";
 import { MACHINES, RETARGET_MACHINES, configFamily, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
@@ -212,8 +213,7 @@ export default function ConvertPage() {
   const [message, setMessage] = useState("");
   const [reportSent, setReportSent] = useState<"idle" | "sending" | "done" | "failed">("idle");
   const [warn, setWarn] = useState("");
-  const [pickFirst, setPickFirst] = useState(false); // the file names no printer: choose it in PrusaSlicer first
-  const [arrange, setArrange] = useState(false); // …and its models arrive as one block
+  const [prusaNotes, setPrusaNotes] = useState<PrusaNote[]>([]); // what to know before opening it in PrusaSlicer
   // A multi-plate project can be far too big to open whole while every individual plate is small.
   // When the whole-file read fails on size, we look at the plate layout (which costs ~80 KB and a few
   // ms, since nothing decompresses) and offer them one at a time instead of a dead end.
@@ -399,8 +399,7 @@ export default function ConvertPage() {
     setTargetId("u1");
     setMessage("");
     setWarn("");
-    setPickFirst(false);
-    setArrange(false);
+    setPrusaNotes([]);
     setSwapPlan([]);
     setDiff(null);
     setPinned([]);
@@ -565,8 +564,7 @@ export default function ConvertPage() {
       setStatus("idle");
       setMessage("");
       setWarn("");
-      setPickFirst(false);
-      setArrange(false);
+      setPrusaNotes([]);
       setStlSet({ name: (zip ? zip.name.replace(/\.zip$/i, "") : parts[0].name) || "multicolor", parts, heads: parts.map((_, i) => i % 4), arrange: "keep", leftOut: all.slice(STL_SET_LIMITS.files).map((p) => p.name) });
       return;
     }
@@ -607,8 +605,7 @@ export default function ConvertPage() {
       setStatus("idle");
       setMessage("");
       setWarn("");
-      setPickFirst(false);
-      setArrange(false);
+      setPrusaNotes([]);
       return;
     }
     if (!lower.endsWith(".3mf")) {
@@ -626,8 +623,7 @@ export default function ConvertPage() {
     setStatus("ready");
     setMessage(f.name);
     setWarn("");
-    setPickFirst(false);
-    setArrange(false);
+    setPrusaNotes([]);
     setMesh(null);
     setPreviewNote("");
     setBigFile(false);
@@ -1049,8 +1045,7 @@ export default function ConvertPage() {
     setProgress(null);
     setMessage(isRetarget ? t("retargeting", { name: targetMachine!.name }) : target === "u1" ? t("applyingProfile") : t("strippingProfile"));
     setWarn("");
-    setPickFirst(false);
-    setArrange(false);
+    setPrusaNotes([]);
     try {
       // Painted files only use the manual mapping when the preview loaded; otherwise
       // cleanThreeMF auto-reduces by painted area.
@@ -1087,8 +1082,7 @@ export default function ConvertPage() {
       // A PrusaSlicer project cannot carry everything a Bambu/Orca file holds: say what was left out.
       const UNTRANSLATED = { per_height_colors: "untranslatedPerHeightColors", height_ranges: "untranslatedHeightRanges", part_settings: "untranslatedPartSettings" } as const;
       setWarn((res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])).join(" "));
-      setPickFirst(!!res.prusaPickFirst);
-      setArrange(!!res.prusaArrange);
+      setPrusaNotes(res.prusaNotes ?? []);
       setMessage(
         res.prusaPickFirst
           ? t("donePrusaProject", { name: targetMachine!.name })
@@ -1149,8 +1143,7 @@ export default function ConvertPage() {
     setStatus("working");
     setProgress(0);
     setWarn("");
-    setPickFirst(false);
-    setArrange(false);
+    setPrusaNotes([]);
     try {
       const base = file.name.replace(/\.3mf$/i, "");
       const clean = (s: string) => (s || "").replace(/[^a-z0-9._-]+/gi, "_").replace(/^_+|_+$/g, "").slice(0, 40);
@@ -1228,8 +1221,7 @@ export default function ConvertPage() {
     setBatchMsg("");
     track("batch_convert_start", { files: list.length });
     const out: { name: string; bytes: Uint8Array }[] = [];
-    let prusaPick = false;
-    let prusaArrange = false;
+    const prusaSeen = new Set<PrusaNote>(); // each note once, however many files it applies to
     const failed: string[] = [];
     const unclear: string[] = []; // of the failed: files whose fix the person can make themselves
     for (let i = 0; i < list.length; i++) {
@@ -1239,8 +1231,7 @@ export default function ConvertPage() {
         // For the printer chosen on the page (the U1 by default): U1-only options only for the U1.
         const r = await cleanThreeMFAsync(list[i], targetId, targetId === "u1" ? fileIndependentOpts() : {});
         out.push({ name: list[i].name.replace(/\.3mf$/i, "") + `.${batchSlug}.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
-        if (r.prusaPickFirst) prusaPick = true;
-        if (r.prusaArrange) prusaArrange = true;
+        for (const n of r.prusaNotes ?? []) prusaSeen.add(n);
         bumpConvertCount();
       } catch (e) {
         console.error("[batch]", list[i].name, e);
@@ -1262,8 +1253,7 @@ export default function ConvertPage() {
       [
         failed.length ? t("batchDonePartial", { done: out.length, failed: failed.length, names: failed.join(", ") }) : t("batchDone", { count: out.length }),
         why,
-        prusaPick ? t("warnPrusaPickFirst", { printer: MACHINES[targetId]?.name ?? "" }) : "",
-        prusaArrange ? t("warnPrusaArrange") : "",
+        ...[...prusaSeen].map((n) => t(n, { printer: MACHINES[targetId]?.name ?? "" })),
       ].filter(Boolean).join(" "),
     );
   }
@@ -1282,8 +1272,7 @@ export default function ConvertPage() {
     setProgress(null);
     setMessage(t("serverUploading"));
     setWarn("");
-    setPickFirst(false);
-    setArrange(false);
+    setPrusaNotes([]);
     try {
       const fd = new FormData();
       fd.append("file", file);
@@ -1868,6 +1857,9 @@ export default function ConvertPage() {
         const prusaProject = RETARGET_MACHINES.filter((m) => srcFam === "bbl" && configFamily(m.flavour) === "prusa" && !!m.printerSettingsId);
         const others = RETARGET_MACHINES.filter((m) => !keeps.includes(m) && !prusaProject.includes(m));
         const chosen = targetId !== "u1" ? MACHINES[targetId] : undefined;
+        // Filaments moved to other tools: the same printer's settings go too (convert.ts, `reduced`).
+        const moved = !!chosen && ((analysis?.colors.length ?? 0) > chosen.toolheads || ((analysis?.encoding !== "painted" || !!mesh) && assign.some((a, i) => a !== i)));
+        const pickPrusaFirst = prusaPickFirst(chosen, analysis, moved);
         const chosenSame = chosen && srcFam !== null && configFamily(chosen.flavour) === srcFam;
         const chosenProject = chosen ? prusaProject.includes(chosen) : false;
         return (
@@ -1904,7 +1896,7 @@ export default function ConvertPage() {
             </select>
             {chosen && (
               <p className="mt-2 text-xs text-fg-subtle">
-                {chosenSame && prusaPickFirst(chosen, analysis)
+                {chosenSame && pickPrusaFirst
                   ? t("targetPrusaProjectNote", { name: chosen.name })
                   : chosenSame
                   ? t("targetKeepNote", { name: chosen.name })
@@ -1913,8 +1905,11 @@ export default function ConvertPage() {
                     : t("targetGenericNote", { name: chosen.name })}
               </p>
             )}
-            {chosen && (chosenSame || chosenProject) && prusaPickFirst(chosen, analysis) && (
+            {chosen && (chosenSame || chosenProject) && pickPrusaFirst && (
               <p className="notice notice-info mt-2">{t("warnPrusaPickFirst", { printer: chosen.name })}</p>
+            )}
+            {chosen && analysis?.prusaStale && configFamily(chosen.flavour) === "prusa" && (
+              <p className="notice notice-warn mt-2">{t("warnPrusaStale")}</p>
             )}
             {chosen && chosenProject && chosen.prusaColorMix && (
               <div className="mt-3 rounded-lg border border-line bg-surface p-3">
@@ -3083,7 +3078,7 @@ export default function ConvertPage() {
       {/* Not for a .zip (parts, batch): those are never staged, so the upload tab would get an
           older file or nothing. */}
       {status === "done" && result && !/\.zip$/i.test(result.name) && <ShareOnMakerRun from="convert" className="mt-3" />}
-      {status === "done" && result && <OpenInSlicer targetId={targetId} pickFirst={pickFirst} arrange={arrange} className="mt-3" />}
+      {status === "done" && result && <OpenInSlicer targetId={targetId} notes={prusaNotes} className="mt-3" />}
       {status === "done" && file && (
         reportSent === "done" ? (
           <p className="mt-3 text-xs text-green-300">{t("reportSentImprove")}</p>

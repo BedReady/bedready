@@ -6,7 +6,7 @@
 // JS/buttons rather than plain anchors — those need per-site selector tuning (see README). The popup
 // (drag-drop a downloaded file) is the always-works fallback.
 import { cleanThreeMF, download } from "../../src/lib/convert";
-import { t, dir, isUnclear, warningText } from "./i18n";
+import { t, dir, isUnclear, prusaNotes } from "./i18n";
 import { toastCard } from "./toast";
 import { DEFAULTS, loadSettings, machineOf, onSettingsChanged, quickOpts, shortName, suffixOf, type Settings } from "./settings";
 import { editorUrl } from "./handoff";
@@ -48,7 +48,7 @@ function showToast(state: "working" | "done" | "error", text: string, action?: "
   }
   clearTimeout(toastTimer);
   // Long enough to reach the button; a short one with nothing to click goes after 5 s.
-  if (state !== "working") toastTimer = setTimeout(() => hostEl?.remove(), action || text.length > 120 ? 12000 : 5000);
+  if (state !== "working") toastTimer = setTimeout(() => hostEl?.remove(), Math.max(action ? 12000 : 5000, Math.min(30000, text.length * 60)));
 }
 try {
   api.runtime?.onMessage?.addListener((msg: { type?: string; state?: "working" | "done" | "error"; text?: string; action?: string }) => {
@@ -80,7 +80,7 @@ async function convertUrl(url: string, name: string): Promise<void> {
   // files with >4 colours, no-op otherwise), matching the download-interception path.
   const out = await cleanThreeMF(file, settings.target, quickOpts(settings));
   download(out.blob, fname.replace(/\.3mf$/i, "") + suffixOf(settings.target));
-  if (out.prusaPickFirst) showToast("done", warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: machineOf(settings)?.name ?? shortName(settings) } }) + (out.prusaArrange ? " " + warningText({ level: "info", key: "warnPrusaArrange" }) : ""));
+  if (out.prusaPickFirst) showToast("done", prusaNotes(out, machineOf(settings)?.name ?? shortName(settings)).join(" "));
 }
 
 function injectButton(anchor: HTMLAnchorElement): void {

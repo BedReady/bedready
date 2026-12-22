@@ -151,6 +151,10 @@
     "targetPrusaProjectNote": "Saved as a PrusaSlicer project for {name}: every painted color goes to the tool the slots below assign it.",
     "warnPrusaPickFirst": "Choose your {printer} and filament in PrusaSlicer first, then open this file as a project. It uses the profiles you chose: spool colors and print settings aren't in the file.",
     "warnPrusaArrange": "These models come from more than one plate or a bigger bed, and PrusaSlicer opens them as one block. Press Arrange there before you slice.",
+    "warnPrusaStale": "The printer settings in this file are incomplete or belong to another printer, as in files BedReady saved for a Prusa before 0.6.22, so they are left out. Convert the original file again if you have it.",
+    "warnPrusaTower": "There's no clear room for the purge tower beside these models. In PrusaSlicer, move it off them before you slice.",
+    "warnPrusaSunk": "Some models reach below the bed. PrusaSlicer lifts them onto it, so the hidden part prints too. Lower them again there before you slice.",
+    "warnPrusaHeights": "If PrusaSlicer asks about objects at multiple heights, answer No.",
     "donePrusaProject": "Done — saved as a PrusaSlicer project for {name}.",
     "colorMixLabel": "Mix colors no spool matches (ColorMix)",
     "colorMixHint": "A color with no close spool is printed as a blend of two or three loaded spools, alternated layer by layer, in PrusaSlicer's own FullSpectrum format. More tool changes, so compare the preview first.",
@@ -1412,7 +1416,7 @@
     "intro": "Changes to the converter, the image tools and the browser extension, newest first. Each line says what changed for you.",
     "actions": {
       "reconvertMixed": "If you converted a project that mixes materials from a newer Bambu Studio, convert it again before you print it.",
-      "reconvertPrusa": "If you converted a file for a Prusa printer, convert it again before you print it. The earlier file could print with a cold bed and the wrong start G-code."
+      "reconvertPrusa": "If you converted a file for a Prusa printer, convert the original file again before you print it. The earlier result could print with a cold bed and the wrong start G-code."
     },
     "areas": {
       "converter": "Converter",
