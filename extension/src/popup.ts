@@ -178,7 +178,7 @@ function resultText(r: CleanResult, fullSpectrum: boolean, warns: ConvertWarning
 }
 
 async function runConvert(f: File, fullSpectrum: boolean, analysis?: Analysis): Promise<void> {
-  opts.innerHTML = "";
+  opts.replaceChildren();
   status.textContent = t("converting");
   try {
     const a = analysis ?? (await analyzeThreeMF(f));
@@ -219,7 +219,7 @@ function retargetText(a: Analysis | undefined, warns: ConvertWarning[], already:
 // >4 painted colours → let the user choose Full Spectrum (default on: keep all colours) vs merge.
 function offerFullSpectrum(f: File, analysis: Analysis, colorCount: number): void {
   status.textContent = "";
-  opts.innerHTML = "";
+  opts.replaceChildren();
   const box = document.createElement("div");
   box.className = "choice";
 
@@ -251,7 +251,7 @@ async function handle(f: File): Promise<void> {
     status.textContent = t("chooseFile");
     return;
   }
-  opts.innerHTML = "";
+  opts.replaceChildren();
   current = f;
   editBtn.hidden = !api?.tabs; // outside an extension (the smoke-test page) there is nothing to open
   status.textContent = t("analysing");
