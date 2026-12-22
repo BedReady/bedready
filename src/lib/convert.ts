@@ -588,11 +588,19 @@ const SLOT_REF_XML = new RegExp(`(key="(extruder|${FEATURE_FILAMENT_KEYS.join("|
  * Old → new slot map. `slot[i]` is the new 0-based slot of source filament i, for object/part
  * `extruder` refs. `feature` (default: `slot`) is the same for the feature keys; it differs only in
  * Full Spectrum, where an object may print in a virtual mix but a feature needs a filament on a head.
+ * `mixes`: numbers past the palette are the source's own virtual mixes, so they stay.
  */
-type SlotRemap = { slot: number[]; feature?: number[] };
+type SlotRemap = { slot: number[]; feature?: number[]; mixes?: boolean };
 
-function remapSlotNumber(n: number, map: number[]): number {
-  return n >= 1 && n <= map.length && map[n - 1] != null ? map[n - 1] + 1 : n; // 0 (auto) stays 0
+/** Does the project define virtual mixes (Snapmaker Orca's Full Spectrum), numbered after its filaments? */
+const hasMixes = (cfg: Record<string, unknown> | null) => !!String(cfg?.mixed_filament_definitions ?? "").trim();
+
+/** A number past the palette prints with filament 1 in Bambu Studio and OrcaSlicer (clamp_exturder_to_default,
+ *  custom_tool_changes), so it goes where filament 1 went. */
+function remapSlotNumber(n: number, map: number[], mixes = false): number {
+  if (n < 1) return n; // 0 (auto) stays 0
+  const to = map[n - 1] ?? (mixes ? null : map[0]);
+  return to != null ? to + 1 : n;
 }
 
 /**
@@ -604,18 +612,85 @@ function remapSlotRefs(target: Record<string, unknown>, r: SlotRemap): Record<st
 function remapSlotRefs(target: string | Record<string, unknown>, r: SlotRemap): string | Record<string, unknown> {
   const feature = r.feature ?? r.slot;
   if (typeof target === "string") {
-    return target.replace(SLOT_REF_XML, (_m, a, key, n, c) => `${a}${remapSlotNumber(parseInt(n, 10), key === "extruder" ? r.slot : feature)}${c}`);
+    return target.replace(SLOT_REF_XML, (_m, a, key, n, c) => `${a}${remapSlotNumber(parseInt(n, 10), key === "extruder" ? r.slot : feature, r.mixes)}${c}`);
   }
   for (const k of FEATURE_FILAMENT_KEYS) {
     if (!(k in target)) continue;
     target[k] = mapVal(target[k], null, (v) => {
       if (!/^\s*\d+\s*$/.test(String(v))) return v;
-      const n = remapSlotNumber(parseInt(String(v), 10), feature);
+      const n = remapSlotNumber(parseInt(String(v), 10), feature, r.mixes);
       return typeof v === "number" ? n : String(n);
     });
   }
   return target;
 }
+
+/**
+ * The same move for custom_gcode_per_layer.xml: a type="2" layer changes to filament `extruder` at that
+ * height. Left behind, a swap of slots 1 and 2 printed both bands in the wrong colour, and a 6→4 merge
+ * asked for filaments 5 and 6. `colours` (new slots) relabels each change; omit it to keep the file's own.
+ * A type="0" layer is a manual spool change on `extruder`: it moves too, and keeps the new spool's colour.
+ * Other layer types are pauses and G-code, which change no filament.
+ */
+function remapToolChanges(xml: string, r: SlotRemap, colours?: string[]): string {
+  return xml.replace(/<layer\b[^>]*>/g, (tag) => {
+    const type = /\btype="([02])"/.exec(tag)?.[1];
+    if (!type) return tag;
+    let slot = 0;
+    const moved = tag.replace(/(\bextruder=")(\d+)(")/, (_m, a, n, c) => {
+      slot = remapSlotNumber(parseInt(n, 10), r.feature ?? r.slot, r.mixes); // a change needs a filament on a head
+      return `${a}${slot}${c}`;
+    });
+    const colour = type === "2" && slot >= 1 ? colours?.[slot - 1] : undefined;
+    return colour ? moved.replace(/(\bcolor=")[^"]*(")/, `$1${colour}$2`) : moved;
+  });
+}
+
+const RANGE_SLOT_REF = new RegExp(`(<option\\s+opt_key="(extruder|${FEATURE_FILAMENT_KEYS.join("|")})"\\s*>\\s*)(\\d+)`, "g");
+
+/** The same move for layer_config_ranges.xml, whose height ranges can each name their own filament. */
+function remapRangeSlots(xml: string, r: SlotRemap): string {
+  return xml.replace(RANGE_SLOT_REF, (_m, a, key, n) => `${a}${remapSlotNumber(parseInt(n, 10), key === "extruder" ? r.slot : r.feature ?? r.slot, r.mixes)}`);
+}
+
+// Per-filament lists whose name does not start with "filament_". A list is NOT per-filament for being as
+// long as the palette: a bed's four corners, a machine limit's two modes and an H2D's per-nozzle speeds
+// match by accident, and a merge used to cut the bed of a four-colour file to a single point (review,
+// 2026-12-22). Measured on 379 real projects: each of these tracks the filament count.
+const PER_FILAMENT_KEYS = new Set([
+  "activate_air_filtration", "activate_air_filtration_during_print", "activate_air_filtration_on_completion",
+  "activate_chamber_layer", "activate_chamber_temp_control", "adaptive_pressure_advance",
+  "adaptive_pressure_advance_bridges", "adaptive_pressure_advance_model",
+  "adaptive_pressure_advance_overhangs", "additional_cooling_fan_speed", "additional_fan_full_speed_layer",
+  "bed_temperature_difference", "chamber_minimal_temperature", "chamber_temperature", "chamber_temperatures",
+  "circle_compensation_speed", "close_additional_fan_first_x_layers", "close_fan_the_first_x_layers",
+  "close_optional_fan_first_x_layers", "compatible_process_expression_group",
+  "complete_print_exhaust_fan_speed", "cool_cds_fan_start_at_height", "cool_plate_temp",
+  "cool_plate_temp_initial_layer", "cool_special_cds_fan_speed", "cooling_perimeter_transition_distance",
+  "cooling_slowdown_logic", "counter_coef_1", "counter_coef_2", "counter_coef_3", "counter_limit_max",
+  "counter_limit_min", "customized_plate_temp", "customized_plate_temp_initial_layer",
+  "default_filament_colour", "diameter_limit", "dont_slow_down_outer_wall", "during_print_exhaust_fan_speed",
+  "effect_plate_temp", "effect_plate_temp_initial_layer", "enable_overhang_bridge_fan",
+  "enable_pressure_advance", "enable_special_area_additional_cooling_fan", "eng_plate_temp",
+  "eng_plate_temp_initial_layer", "epoxy_resin_plate_temp", "epoxy_resin_plate_temp_initial_layer",
+  "fan_cooling_layer_time", "fan_max_speed", "fan_min_speed", "fins_extrude_safe_temp",
+  "first_x_layer_fan_speed", "first_x_layer_optional_fan_speed", "first_x_layer_part_fan_speed",
+  "full_fan_speed_layer", "graphic_effect_plate_temp", "graphic_effect_plate_temp_initial_layer",
+  "hole_coef_1", "hole_coef_2", "hole_coef_3", "hole_limit_max", "hole_limit_min", "hot_plate_temp",
+  "hot_plate_temp_initial_layer", "idle_temperature", "initial_layer_fan_speed", "impact_strength_z", "internal_bridge_fan_speed",
+  "ironing_fan_speed", "long_retractions_when_ec", "material_flow_dependent_temperature",
+  "max_temperature_drop_when_ec", "min_temperature_when_ec", "no_slow_down_for_cooling_on_outwalls",
+  "nozzle_temperature", "nozzle_temperature_initial_layer", "nozzle_temperature_range_high",
+  "nozzle_temperature_range_low", "optional_cooling_fan_speed", "optional_fan_full_speed_layer",
+  "overhang_fan_speed", "overhang_fan_threshold", "overhang_threshold_participating_cooling",
+  "override_process_overhang_speed", "pellet_flow_coefficient", "pre_start_fan_time", "pressure_advance",
+  "reduce_fan_stop_start_freq", "required_nozzle_HRC", "retraction_distances_when_ec",
+  "slow_down_for_layer_cooling", "slow_down_layer_time", "slow_down_min_speed", "supertack_plate_temp",
+  "supertack_plate_temp_initial_layer", "support_material_interface_fan_speed", "temperature_vitrification",
+  "textured_cool_plate_temp", "textured_cool_plate_temp_initial_layer", "textured_plate_temp",
+  "textured_plate_temp_initial_layer", "volumetric_speed_coefficients",
+]);
+const isPerFilament = (k: string) => k.startsWith("filament_") || PER_FILAMENT_KEYS.has(k);
 
 /**
  * Which source filament each output slot takes its settings from. A merged slot shows ONE member's
@@ -823,6 +898,38 @@ function fitFlushMatrix(out: Record<string, unknown>, ref: Record<string, unknow
   out.flush_volumes_matrix = m;
   const refV = Array.isArray(ref.flush_volumes_vector) ? (ref.flush_volumes_vector as unknown[]).map(String) : [];
   out.flush_volumes_vector = Array.from({ length: 2 * n }, (_, k) => refV[k] ?? "140");
+}
+
+/**
+ * Move the purge volumes of a retarget with their filaments, in place: `from[s]` is the source filament in
+ * slot s (-1: none), `kept[s]` whether the slot still shows that filament's colour. The matrix is one
+ * [from][to] square per nozzle, and flush_multiplier says how many. Left in the old order, black → white
+ * could get white → black's small purge. A slot whose colour was changed, a pair the file does not know and
+ * a matrix that cannot be read get at least the slicers' own default: too much purge costs a little
+ * filament, too little mixes two of them.
+ */
+function moveFlushVolumes(o: Record<string, unknown>, from: number[], kept: boolean[]): void {
+  const n = from.length;
+  const src = o.flush_volumes_matrix;
+  if (Array.isArray(src) && src.length) {
+    const nozzles = Array.isArray(o.flush_multiplier) ? Math.max(1, o.flush_multiplier.length) : 1;
+    const size = Math.sqrt(src.length / nozzles);
+    const readable = Number.isInteger(size);
+    const m: string[] = [];
+    for (let k = 0; k < nozzles; k++) {
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const a = from[i], b = from[j];
+          const known = readable && a >= 0 && b >= 0 && a < size && b < size && a !== b;
+          const v = known ? String(src[k * size * size + a * size + b]) : DEFAULT_FLUSH;
+          m.push(i === j ? "0" : kept[i] && kept[j] ? v : String(Math.max(Number(v) || 0, Number(DEFAULT_FLUSH))));
+        }
+      }
+    }
+    o.flush_volumes_matrix = m;
+  }
+  const vec = o.flush_volumes_vector;
+  if (Array.isArray(vec) && vec.length) o.flush_volumes_vector = from.flatMap((a) => [0, 1].map((x) => String((a >= 0 ? vec[2 * a + x] : null) ?? "140")));
 }
 
 // ---------- a U1 file that declares nothing ----------
@@ -2256,7 +2363,7 @@ function buildPreservedConfig(
   if (diff) diff.droppedForeignKeys = Object.keys(src).filter((k) => !(k in u1)).length;
   // The source's own feature-filament picks follow their filaments to the new slots. Remapped on a
   // copy of the source, before the reference fills in, so a reference value is never renumbered.
-  src = remapSlotRefs({ ...src }, { slot: assign });
+  src = remapSlotRefs({ ...src }, { slot: assign, mixes: hasMixes(src) });
   const sources = slotSources(assign, 4, Array.isArray(src.filament_colour) ? src.filament_colour : [], colors);
 
   // Start from the U1 key universe (this drops any foreign-only keys the source carried).
@@ -3025,7 +3132,7 @@ const PRINTER_PRESET_KEYS = new Set([
   "retraction_length", "retraction_minimum_travel", "retraction_speed", "scan_first_layer", "silent_mode",
   "single_extruder_multi_material", "support_air_filtration", "support_chamber_temp_control", "support_cooling_filter",
   "support_fast_purge_mode", "support_object_skip_flush", "travel_slope", "upward_compatible_machine", "wipe",
-  "wipe_distance", "wrapping_exclude_area", "z_hop", "z_hop_types", "z_offset", "thumbnails", "thumbnails_format",
+  "wipe_distance", "wrapping_exclude_area", "z_hop", "z_hop_types", "z_hop_when_prime", "z_offset", "thumbnails", "thumbnails_format",
   "use_firmware_retraction", "use_relative_e_distances", "emit_machine_limits_to_gcode", "disable_m73",
   "manual_filament_change", "host_type", "print_host", "printhost_apikey", "bbl_use_printhost",
 ]);
@@ -3242,6 +3349,17 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
   // Paint-code remap (painted files, only when reducing/reordering): source state → target slot (1-based).
   const stateMap = reduced && map ? (s: number) => (s === 0 ? 0 : s >= 1 && s <= colorsTotal ? map![s - 1] + 1 : s) : null;
 
+  // A plate's own filament → nozzle list (an H2D's): gone on a one-nozzle target when it names a second
+  // nozzle, and moved with the filaments otherwise.
+  const oneNozzle = (machine.nozzles ?? 1) === 1;
+  const plateNozzles = (xml: string) =>
+    xml.replace(/[ \t]*<metadata key="filament_maps" value="([^"]*)"\s*\/>[ \t]*\r?\n?/g, (line, v: string) => {
+      const list = v.trim().split(/\s+/);
+      if (oneNozzle) return list.some((x) => x !== "1") ? "" : line;
+      if (!(reduced && map) || list.length !== colorsTotal) return line;
+      return line.replace(`"${v}"`, `"${sources!.slice(0, useColours.length).map((oi) => (oi >= 0 ? list[oi] : "1")).join(" ")}"`);
+    });
+
   const out: Record<string, Uint8Array> = {};
   const removed: string[] = [];
   for (const [path, data] of Object.entries(entries)) {
@@ -3258,7 +3376,8 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
         continue;
       }
       retargetPrinterIdentity(o, machine);
-      o.nozzle_diameter = Array.isArray(o.nozzle_diameter) ? (o.nozzle_diameter as unknown[]).map(() => nozzleStr) : nozzleStr;
+      // One entry per hotend of the TARGET: its length is how many the slicer thinks the printer has.
+      o.nozzle_diameter = Array<string>(machine.nozzles ?? 1).fill(nozzleStr);
       o.printable_area = printableArea.slice();
       o.printable_height = printableHeight;
       if (bedFit?.tower) {
@@ -3267,22 +3386,33 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
       }
       if (machine.flavour === "bambu") bambuCompat(o, Number(machine.nozzle ?? 0.4), srcFromBambu);
       if (reduced && map) {
-        // Reindex every source per-filament array (length === colorsTotal) into the reduced slot set,
+        const from = sources!.slice(0, useColours.length);
+        // Reindex every source per-filament array into the reduced slot set,
         // then lock the reduced colours/types.
         for (const k of Object.keys(o)) {
           const v = o[k];
-          if (Array.isArray(v) && v.length === colorsTotal) {
-            o[k] = sources!.map((oi) => (oi >= 0 ? v[oi] : v[0]));
+          if (Array.isArray(v) && v.length === colorsTotal && isPerFilament(k)) {
+            o[k] = from.map((oi) => (oi >= 0 ? v[oi] : v[0]));
           }
+        }
+        // [process, one per filament, printer]: which values the slicer keeps over each slot's named preset.
+        for (const k of ["different_settings_to_system", "inherits_group"]) {
+          const v = o[k];
+          if (Array.isArray(v) && v.length === colorsTotal + 2) o[k] = [v[0], ...from.map((oi) => (oi >= 0 ? v[oi + 1] : "")), v[v.length - 1]];
         }
         // Reindexed with the rest just above; it numbers the slots, so it starts over.
         if (Array.isArray(o.filament_self_index)) o.filament_self_index = useColours.map((_, i) => String(i + 1));
         remapSlotRefs(o, { slot: map });
+        moveFlushVolumes(o, from, from.map((oi, s) => oi >= 0 && normalizeHex(srcColours[oi]) === normalizeHex(useColours[s])));
         o.filament_colour = useColours.slice();
         o.filament_type = useTypes.slice();
       } else if (recoloured) {
-        o.filament_colour = srcColours.map((c, i) => useColours[i] ?? normalizeHex(c));
+        const now = srcColours.map((c, i) => useColours[i] ?? normalizeHex(c));
+        moveFlushVolumes(o, now.map((_, i) => i), now.map((c, i) => normalizeHex(c) === normalizeHex(srcColours[i])));
+        o.filament_colour = now;
       }
+      // Which nozzle prints each filament: a one-nozzle target has only the first.
+      if (oneNozzle && Array.isArray(o.filament_map)) o.filament_map = o.filament_map.map(() => "1");
       out[path] = strToU8(JSON.stringify(o));
       continue;
     }
@@ -3336,7 +3466,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
 
     if (base === "model_settings.config" && machine.flavour === "orca") {
       // An Orca-based slicer (the K2's Creality Print / OrcaSlicer) drops Bambu's text_info.
-      let xml = strFromU8(data);
+      let xml = plateNozzles(strFromU8(data));
       if (reduced && map) xml = remapSlotRefs(xml, { slot: map });
       out[path] = strToU8(addOrcaEditableText(xml, entries).xml);
       continue;
@@ -3347,9 +3477,19 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
       continue;
     }
 
+    if (reduced && map && base === "custom_gcode_per_layer.xml") {
+      out[path] = strToU8(remapToolChanges(strFromU8(data), { slot: map }, useColours));
+      continue;
+    }
+
+    if (reduced && map && base === "layer_config_ranges.xml") {
+      out[path] = strToU8(remapRangeSlots(strFromU8(data), { slot: map }));
+      continue;
+    }
+
     if (base === "model_settings.config" && machine.flavour === "bambu") {
       // Per-object/per-part overrides need the same Bambu meaning as the project config (bambuCompat).
-      let xml = strFromU8(data);
+      let xml = plateNozzles(strFromU8(data));
       if (reduced && map) xml = remapSlotRefs(xml, { slot: map });
       out[path] = strToU8(bambuCompatSettingsXml(xml, Number(machine.nozzle ?? 0.4), srcFromBambu));
       continue;
@@ -3420,6 +3560,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   let hasGeometry = false; // a .model with real mesh data
   let hasPlateGcode = false; // an already-sliced plate_N.gcode
   let hasVLH = false; // variable layer height (breaks prime tower + tree supports in Orca)
+  let rangeMaxSlot = 0; // highest filament a height range names
   const gcodeLayerExt = new Set<number>(); // distinct extruders used in the by-layer colour sequence
   for (const [path, data] of Object.entries(entries)) {
     const lower = path.toLowerCase();
@@ -3452,6 +3593,9 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       for (const m of strFromU8(data).matchAll(/type="2"[^>]*extruder="(\d+)"|extruder="(\d+)"[^>]*type="2"/g)) {
         gcodeLayerExt.add(parseInt(m[1] ?? m[2], 10));
       }
+    }
+    if (base === "layer_config_ranges.xml") {
+      for (const m of strFromU8(data).matchAll(RANGE_SLOT_REF)) rangeMaxSlot = Math.max(rangeMaxSlot, parseInt(m[3], 10));
     }
   }
 
@@ -3490,6 +3634,8 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const objectAssigned = !painted && maxSlot > 4;
   // A by-layer (height) multicolour file with >4 colours can keep them all via M600 spool swaps.
   const byLayerOver4 = gcodeLayerExt.size > 4;
+  // Heights name filaments too: past slot 4 they need the merge a part would.
+  const heightAssigned = !painted && Math.max(0, rangeMaxSlot, ...gcodeLayerExt) > 4;
   const useSwap = Boolean(opts?.swapPauses) && target === "u1" && byLayerOver4;
 
   let reduced = false;
@@ -3739,7 +3885,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
         map = opts!.assign;
         reduced = true;
       }
-    } else if (over4 && objectAssigned) {
+    } else if (over4 && (objectAssigned || heightAssigned)) {
       const r = reduceColors(srcColours, tallyUsage(entries, srcColours.length));
       map = r.map;
       useColours = r.colors;
@@ -3770,7 +3916,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     return (ids[w.indexOf(Math.max(...w))] ?? d.componentA) - 1;
   };
   const featureMap = map && mixDefs.length ? map.map((v) => (v < 4 ? v : mixHead(mixDefs[v - 4]))) : undefined;
-  const slotRemap: SlotRemap | null = map ? { slot: map, feature: featureMap } : null;
+  const slotRemap: SlotRemap | null = map ? { slot: map, feature: featureMap, mixes: hasMixes(srcCfg) } : null;
   const diff: DiffReport | null =
     target === "u1"
       ? {
@@ -3965,6 +4111,9 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
         xml = r.xml;
         swaps = r.instructions;
       }
+      // After the pauses, which are planned from the source's filament numbers. With pauses each change
+      // still loads its own colour, so it keeps its label; merged, it shows its slot's.
+      if (reduced && slotRemap) xml = remapToolChanges(xml, slotRemap, useSwap ? undefined : useColours);
       out[path] = strToU8(xml);
       continue;
     }
@@ -3978,8 +4127,11 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       removed.push(path);
       continue;
     }
-    if (dropVlh && base === "layer_config_ranges.xml") {
-      out[path] = strToU8(dropRangeLayerHeights(strFromU8(data)));
+    if (base === "layer_config_ranges.xml" && (dropVlh || (reduced && slotRemap))) {
+      let xml = strFromU8(data);
+      if (dropVlh) xml = dropRangeLayerHeights(xml);
+      if (reduced && slotRemap) xml = remapRangeSlots(xml, slotRemap);
+      out[path] = strToU8(xml);
       continue;
     }
 

@@ -21,6 +21,7 @@ export type Machine = {
   buildZMM: number; // max build height / Z (mm) (= bed.z)
   bed: { x: number; y: number; z: number }; // build volume (mm)
   nozzle: number; // default nozzle diameter (mm)
+  nozzles?: number; // hotends on a Bambu/Orca target when not 1 (an H2D has two); an AMS adds none
   printerModel?: string; // vendor printer_model written into project settings on a retarget
   printerSettingsId?: string; // exact library preset name (printer_settings_id); falls back to printerModel
   printerVariant?: string; // PrusaSlicer printer_variant (the nozzle variant the preset name carries)
@@ -281,7 +282,7 @@ const RETARGET: Machine[] = [
   // "Bambu Lab H2D", variant 0.4, printable_area 350×320, height 325 (fdm_bbl_3dp_002_common), two 0.4
   // nozzles. Four filaments: one AMS, as most H2Ds ship.
   {
-    id: "bambu-h2d", name: "Bambu Lab H2D", vendor: "Bambu Lab", flavour: "bambu",
+    id: "bambu-h2d", name: "Bambu Lab H2D", vendor: "Bambu Lab", flavour: "bambu", nozzles: 2,
     toolheads: 4, buildMM: 350, buildZMM: 325, bed: { x: 350, y: 320, z: 325 }, nozzle: 0.4,
     printerModel: "Bambu Lab H2D",
     printerSettingsId: "Bambu Lab H2D 0.4 nozzle", printerVariant: "0.4",

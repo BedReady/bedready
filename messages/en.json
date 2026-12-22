@@ -1402,6 +1402,9 @@
     "metaDescription": "Changes to the BedReady converter, image tools and browser extension, newest first.",
     "title": "What's new",
     "intro": "Changes to the converter, the image tools and the browser extension, newest first. Each line says what changed for you.",
+    "actions": {
+      "reconvertMixed": "If you converted a project that mixes materials from a newer Bambu Studio, convert it again before you print it."
+    },
     "areas": {
       "converter": "Converter",
       "image": "Image tools",

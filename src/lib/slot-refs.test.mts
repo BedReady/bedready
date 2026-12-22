@@ -1,0 +1,181 @@
+// Colour changes by height and height ranges name filaments too, so a merge or reorder must move them;
+// and only per-filament lists may be reindexed. Run: `npm test`.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
+import { cleanThreeMF, type CleanOpts, type CleanTarget } from "./convert.ts";
+
+const MESH = `<vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles>`;
+const MODEL = `<?xml version="1.0"?><model><resources><object id="1"><mesh>${MESH}</mesh></object></resources><build><item objectid="1" transform="1 0 0 0 1 0 0 0 1 128 128 0"/></build></model>`;
+const SIX = ["#FF0000", "#00FF00", "#0000FF", "#FFFFFF", "#000000", "#FF8800"];
+const BED = ["0x0", "256x0", "256x256", "0x256"];
+const SWAP: CleanOpts = { slots: [SIX[1], SIX[0], SIX[2], SIX[3]], assign: [1, 0, 2, 3] };
+
+const settings = (x = "", ext = 1) => ({ "Metadata/model_settings.config": `<config><object id="1"><metadata key="extruder" value="${ext}"/></object><plate>\n${x}<metadata key="plater_id" value="1"/></plate></config>` });
+
+function source(n: number, files: Record<string, string> = {}, cfg: Record<string, unknown> = {}): File {
+  const colours = SIX.slice(0, n);
+  const z = zipSync({
+    "3D/3dmodel.model": strToU8(MODEL),
+    "Metadata/model_settings.config": strToU8(`<config><object id="1"><metadata key="extruder" value="1"/></object></config>`),
+    "Metadata/project_settings.config": strToU8(JSON.stringify({
+      printer_model: "Bambu Lab X1 Carbon", printer_settings_id: "Bambu Lab X1 Carbon 0.4 nozzle", printable_area: BED, layer_height: "0.2",
+      filament_colour: colours, filament_type: colours.map(() => "PLA"), nozzle_temperature: colours.map((_, i) => String(211 + i)), ...cfg,
+    })),
+    ...Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])),
+  });
+  return new File([z as BlobPart], "t.3mf");
+}
+const changes = (n: number) => ({
+  "Metadata/custom_gcode_per_layer.xml": `<custom_gcodes_per_layer><plate><plate_info id="1"/>${SIX.slice(1, n).map((c, i) => `<layer top_z="${(i + 1) * 2}" type="2" extruder="${i + 2}" color="${c}" extra="" gcode="tool_change"/>`).join("")}<layer top_z="20" type="1" extruder="1" color="" extra="" gcode="M400 U1"/></plate></custom_gcodes_per_layer>`,
+});
+const ranges = (...slots: number[]) => ({
+  "Metadata/layer_config_ranges.xml": `<objects><object id="1">${slots.map((s, i) => `<range min_z="${i}" max_z="${i + 1}"><option opt_key="extruder">${s}</option><option opt_key="support_filament">${s}</option><option opt_key="layer_height">0.2</option></range>`).join("")}</object></objects>`,
+});
+async function out(f: File, target: CleanTarget, opts?: CleanOpts) {
+  const r = await cleanThreeMF(f, target, opts);
+  const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
+  const text = (p: string) => (e[`Metadata/${p}`] ? strFromU8(e[`Metadata/${p}`]) : "");
+  const layers = [...text("custom_gcode_per_layer.xml").matchAll(/type="(\d)" extruder="(\d+)" color="([^"]*)"/g)].map((m) => ({ type: m[1], slot: Number(m[2]), colour: m[3] }));
+  const opt = (k: string) => [...text("layer_config_ranges.xml").matchAll(new RegExp(`"${k}">(\\d+)<`, "g"))].map((m) => Number(m[1]));
+  return { r, ms: text("model_settings.config"), cfg: JSON.parse(text("project_settings.config")) as Record<string, string[]>, changes: layers.filter((l) => l.type === "2"), pauses: layers.filter((l) => l.type === "1"), opt };
+}
+
+for (const target of ["u1", "bambu-a1", "creality-k2"] as CleanTarget[]) {
+  test(`${target}: slots 1 and 2 swapped, every height keeps its colour`, async () => {
+    const o = await out(source(4, { ...changes(4), ...ranges(1, 2, 3, 0) }), target, SWAP);
+    assert.deepEqual(o.changes.map((c) => c.slot), [1, 3, 4]);
+    assert.deepEqual(o.changes.map((c) => o.cfg.filament_colour[c.slot - 1]), SIX.slice(1, 4));
+    assert.deepEqual(o.opt("extruder"), [2, 1, 3, 0]); // 0 is "the object's own"
+    assert.deepEqual(o.opt("support_filament"), [2, 1, 3, 0]);
+    assert.equal(o.pauses.length, 1);
+  });
+
+  test(`${target}: six colours by height merge to four, and nothing names a fifth`, async () => {
+    const o = await out(source(6, { ...changes(6), ...ranges(1, 5, 6) }), target);
+    assert.equal(o.cfg.filament_colour.length, 4);
+    for (const s of [...o.changes.map((c) => c.slot), ...o.opt("extruder")]) assert.ok(s >= 1 && s <= 4, `slot ${s}`);
+    for (const c of o.changes) assert.equal(c.colour, o.cfg.filament_colour[c.slot - 1]);
+    const at = (hex: string) => o.cfg.filament_colour.indexOf(hex) + 1; // a colour that was kept is still its own band
+    for (const [i, hex] of SIX.slice(1).entries()) if (at(hex)) assert.equal(o.changes[i].slot, at(hex));
+  });
+}
+
+test("U1 with pauses: colours 5 and 6 load on the heads the pause names, under their own colour", async () => {
+  const { r, changes: c } = await out(source(6, changes(6)), "u1", { swapPauses: true });
+  assert.deepEqual(c.map((x) => x.slot), [2, 3, 4, 1, 2]);
+  assert.deepEqual(c.map((x) => x.colour), SIX.slice(1));
+  assert.deepEqual(r.swaps.map((s) => s.toolhead), [1, 2]);
+});
+
+test("nothing moved: colour changes and height ranges are byte-identical", async () => {
+  const files = { ...changes(4), ...ranges(1, 2) };
+  const e = unzipSync(new Uint8Array(await (await cleanThreeMF(source(4, files), "bambu-a1")).blob.arrayBuffer()));
+  for (const [p, v] of Object.entries(files)) assert.equal(strFromU8(e[p]), v);
+});
+
+test("a merge reindexes per-filament lists only, whatever length the others are", async () => {
+  const four = ["1", "2", "3", "4"];
+  const cfg = { bed_exclude_area: BED, machine_max_speed_x: four, outer_wall_speed: four, hot_plate_temp: ["50", "51", "52", "53"], filament_flow_ratio: ["0.91", "0.92", "0.93", "0.94"] };
+  const one = (await out(source(4, {}, cfg), "bambu-a1-no-ams")).cfg;
+  assert.equal(one.printable_area.length, 4);
+  assert.deepEqual(one.outer_wall_speed, four);
+  assert.equal(one.nozzle_temperature.length, 1);
+  const swapped = (await out(source(4, {}, cfg), "bambu-a1", SWAP)).cfg;
+  assert.equal(swapped.printable_area.length, 4);
+  assert.equal(swapped.printable_area[0], "0x0"); // the corners stay in order
+  assert.deepEqual(swapped.outer_wall_speed, four);
+  assert.deepEqual(swapped.hot_plate_temp, ["51", "50", "52", "53"]);
+  assert.deepEqual(swapped.filament_flow_ratio, ["0.92", "0.91", "0.93", "0.94"]);
+  assert.deepEqual(swapped.nozzle_temperature, ["212", "211", "213", "214"]);
+});
+
+test("the list of settings kept over each preset moves with its filament", async () => {
+  const c = (await out(source(4, {}, { different_settings_to_system: ["layer_height", "nozzle_temperature", "", "", "", "x"] }), "bambu-a1", SWAP)).cfg;
+  assert.deepEqual(c.different_settings_to_system, ["layer_height", "", "nozzle_temperature", "", "", ""]);
+});
+
+test("the output has the target's hotends, not the source's", async () => {
+  const from = (nozzles: number) => source(4, {}, { nozzle_diameter: Array(nozzles).fill("0.4") });
+  for (const n of [1, 2, 4]) {
+    assert.deepEqual((await out(from(n), "bambu-p1s")).cfg.nozzle_diameter, ["0.4"]);
+    assert.deepEqual((await out(from(n), "bambu-a1-no-ams")).cfg.nozzle_diameter, ["0.4"]);
+    assert.deepEqual((await out(from(n), "bambu-h2d")).cfg.nozzle_diameter, ["0.4", "0.4"]);
+  }
+});
+
+test("OrcaSlicer's first-layer fan speed moves with its filament", async () => {
+  const c = (await out(source(4, {}, { initial_layer_fan_speed: ["10", "20", "30", "40"] }), "creality-k2", SWAP)).cfg;
+  assert.deepEqual(c.initial_layer_fan_speed, ["20", "10", "30", "40"]);
+});
+
+for (const target of ["u1", "bambu-a1", "creality-k2"] as CleanTarget[]) {
+  test(`${target}: a manual spool change moves with its slot and keeps the new spool's colour`, async () => {
+    const xml = `<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="2" type="0" extruder="1" color="#123456" extra="" gcode="M600"/><layer top_z="4" type="4" extruder="1" color="" extra="" gcode="G4"/></plate></custom_gcodes_per_layer>`;
+    const e = unzipSync(new Uint8Array(await (await cleanThreeMF(source(4, { "Metadata/custom_gcode_per_layer.xml": xml }), target, SWAP)).blob.arrayBuffer()));
+    const got = strFromU8(e["Metadata/custom_gcode_per_layer.xml"]);
+    assert.match(got, /type="0" extruder="2" color="#123456"/);
+    assert.match(got, /type="4" extruder="1"/); // plain G-code changes no filament
+  });
+
+  test(`${target}: a filament number past the palette goes where filament 1 went`, async () => {
+    const xml = `<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="2" type="2" extruder="9" color="" extra="" gcode="tool_change"/></plate></custom_gcodes_per_layer>`;
+    const o = await out(source(4, { ...settings("", 7), ...ranges(9), "Metadata/custom_gcode_per_layer.xml": xml }), target, SWAP);
+    assert.match(o.ms, /key="extruder" value="2"/);
+    assert.deepEqual(o.opt("extruder"), [2]);
+    assert.deepEqual(o.changes.map((x) => x.slot), [2]);
+  });
+}
+
+// Purge volume from filament a to b, readable at a glance: 100·a + b (1-based), plus 1000 per extra nozzle.
+const purge = (n: number, nozzles = 1) => Array.from({ length: nozzles }, (_, k) => Array.from({ length: n * n }, (_, i) => {
+  const a = Math.floor(i / n) + 1, b = (i % n) + 1;
+  return a === b ? "0" : String(1000 * k + 100 * a + b);
+})).flat();
+
+test("purge volumes move with their filaments, on one nozzle and two", async () => {
+  const cfg = { flush_volumes_matrix: purge(4), flush_volumes_vector: ["1", "2", "3", "4", "5", "6", "7", "8"], flush_multiplier: ["1"] };
+  const c = (await out(source(4, {}, cfg), "bambu-a1", SWAP)).cfg;
+  assert.deepEqual(c.flush_volumes_matrix, ["0", "201", "203", "204", "102", "0", "103", "104", "302", "301", "0", "304", "402", "401", "403", "0"]);
+  assert.deepEqual(c.flush_volumes_vector, ["3", "4", "1", "2", "5", "6", "7", "8"]);
+  const h = (await out(source(4, {}, { flush_volumes_matrix: purge(4, 2), flush_multiplier: ["1", "1"], nozzle_diameter: ["0.4", "0.4"] }), "bambu-h2d", SWAP)).cfg;
+  assert.equal(h.flush_volumes_matrix.length, 32);
+  assert.deepEqual(h.flush_volumes_matrix.slice(0, 4), ["0", "201", "203", "204"]);
+  assert.deepEqual(h.flush_volumes_matrix.slice(16, 20), ["0", "1201", "1203", "1204"]);
+});
+
+test("purge volumes after a merge are the kept colours' own", async () => {
+  const c = (await out(source(6, {}, { flush_volumes_matrix: purge(6) }), "bambu-a1")).cfg;
+  const id = c.filament_colour.map((x) => SIX.indexOf(x) + 1);
+  assert.equal(c.flush_volumes_matrix.length, 16);
+  c.flush_volumes_matrix.forEach((v, k) => {
+    const a = id[Math.floor(k / 4)], b = id[k % 4];
+    assert.equal(v, a === b ? "0" : String(100 * a + b));
+  });
+});
+
+test("a colour changed in the editor, or a matrix that cannot be read, never gets less than the default purge", async () => {
+  const edit = (await out(source(4, {}, { flush_volumes_matrix: purge(4) }), "bambu-a1", { slots: ["#ABCDEF", ...SIX.slice(1, 4)], assign: [0, 1, 2, 3] })).cfg;
+  assert.deepEqual(edit.flush_volumes_matrix.slice(0, 8), ["0", "280", "280", "280", "280", "0", "203", "204"]);
+  const odd = (await out(source(4, {}, { flush_volumes_matrix: ["0", "1", "2"] }), "bambu-a1", SWAP)).cfg;
+  assert.deepEqual(odd.flush_volumes_matrix, Array.from({ length: 16 }, (_, i) => (i % 5 ? "280" : "0")));
+});
+
+test("an H2D project on one nozzle names only that nozzle; on an H2D the plate's list moves", async () => {
+  const f = () => source(4, settings(`<metadata key="filament_maps" value="1 2 1 1"/>\n`), { filament_map: ["1", "2", "1", "1"], nozzle_diameter: ["0.4", "0.4"] });
+  for (const target of ["bambu-p1s", "creality-k2"] as CleanTarget[]) {
+    const one = await out(f(), target);
+    assert.deepEqual(one.cfg.filament_map, ["1", "1", "1", "1"]);
+    assert.doesNotMatch(one.ms, /filament_maps/);
+    assert.match(one.ms, /plater_id/);
+  }
+  const two = await out(f(), "bambu-h2d", SWAP);
+  assert.deepEqual(two.cfg.filament_map, ["2", "1", "1", "1"]);
+  assert.match(two.ms, /key="filament_maps" value="2 1 1 1"/);
+});
+
+test("U1: a number past the palette stays when it is one of the file's own mixes", async () => {
+  const o = await out(source(4, { ...settings("", 5), ...ranges(5) }, { mixed_filament_definitions: "1,2,1,1,50" }), "u1", SWAP);
+  assert.match(o.ms, /key="extruder" value="5"/);
+  assert.deepEqual(o.opt("extruder"), [5]);
+});
