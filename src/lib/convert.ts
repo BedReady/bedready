@@ -2888,7 +2888,7 @@ export function warningTextEn(w: ConvertWarning): string {
     case "warnMixedFilaments":
       return `This file mixes ${p.families} filaments. On the U1's prime/wipe tower these can fail to bond to each other (e.g. PLA won't stick to PETG → "spaghetti"). In Orca, set the prime tower's filament to your main material instead of "Default".`;
     case "warnPrusaPickFirst":
-      return `Choose your ${p.printer} and filament in PrusaSlicer first, then open this file as a project. It uses the profiles you chose: spool colors and print settings aren't in the file.`;
+      return `Choose your ${p.printer} and filament in PrusaSlicer first, then use File > Open Project for this file. Don't drag it in or double-click it: the purge tower can end up inside the model. It uses the profiles you chose: spool colors and print settings aren't in the file.`;
     case "warnPrusaArrange":
       return "These models come from more than one plate or a bigger bed, and PrusaSlicer opens them as one block. Press Arrange there before you slice.";
     case "warnPrusaStale":

@@ -155,3 +155,17 @@ test("a photo's file that finishes after another photo was picked is dropped", a
   const [dl] = await Promise.all([page.waitForEvent("download"), make.click()]);
   expect(dl.suggestedFilename()).toMatch(/^second\./);
 });
+
+test("a file saved for a Prusa says to use Open Project, and not to drag it in", async ({ page }) => {
+  await page.goto("/convert?to=prusa-xl-5t");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "painted.3mf", mimeType: "model/3mf", buffer: paintedThreeMF() });
+  await page.getByRole("button", { name: "Convert for Prusa XL 5T", exact: true }).click();
+  const card = page.getByRole("region", { name: "Open it in PrusaSlicer" });
+  await expect(card).toContainText("use File > Open Project for this file. Don't drag it in");
+  // The steps for every other slicer offer dragging, which here puts the purge tower inside the model.
+  await expect(card).not.toContainText("drag the .3mf onto the window");
+  await page.goto("/convert?to=bambu-a1");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "painted.3mf", mimeType: "model/3mf", buffer: paintedThreeMF() });
+  await page.getByRole("button", { name: "Convert for Bambu Lab A1", exact: true }).click();
+  await expect(page.getByRole("region", { name: /^Open it in/ })).toContainText("drag the .3mf onto the window");
+});

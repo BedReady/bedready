@@ -52,7 +52,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
-    text: "Files converted for a Prusa printer now print with your own PrusaSlicer profiles. Before, they named the right printer but PrusaSlicer filled in bare default settings: a cold bed and none of Prusa's start routine. Choose your printer and filament in PrusaSlicer first, then open the file. Converting a PrusaSlicer project to another Prusa no longer keeps the old printer's G-code, keeps its modifiers and support blockers, and merges or reorders colors when you ask. The image tools and the browser extension too (0.6.22).",
+    text: "Files converted for a Prusa printer now print with your own PrusaSlicer profiles. Before, they named the right printer but PrusaSlicer filled in bare default settings: a cold bed and none of Prusa's start routine. Choose your printer and filament in PrusaSlicer first, then use Open Project in its File menu rather than dragging the file in. Converting a PrusaSlicer project to another Prusa no longer keeps the old printer's G-code, keeps its modifiers and support blockers, and merges or reorders colors when you ask. The image tools and the browser extension too (0.6.22).",
     action: "reconvertPrusa",
   },
   {

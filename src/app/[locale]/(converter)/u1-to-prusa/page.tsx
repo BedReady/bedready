@@ -25,7 +25,7 @@ const faq = [
   },
   {
     q: "What about the MMU3's 5 slots?",
-    a: "The Prusa MK4 + MMU3 has 5 filament slots. Choose your MK4 + MMU3 and filament in PrusaSlicer first, then open the converted file: it uses the profiles you chose. Colors go to up to 5 slots, and you can change them there.",
+    a: "The Prusa MK4 + MMU3 has 5 filament slots. Choose your MK4 + MMU3 and filament in PrusaSlicer first, then use File > Open Project for the converted file, rather than dragging it in: it uses the profiles you chose. Colors go to up to 5 slots, and you can change them there.",
   },
   {
     q: "Why does a Snapmaker U1 .3mf open wrong in PrusaSlicer?",
@@ -83,7 +83,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         {[
           "Strips the Snapmaker U1 profile so PrusaSlicer opens the file cleanly, no foreign profile",
           "Preserves the geometry exactly — models, parts and plates intact",
-          "Fits the Prusa MK4 + MMU3 (5 slots): choose your printer and filament in PrusaSlicer, then open the file",
+          "Fits the Prusa MK4 + MMU3 (5 slots): choose your printer and filament in PrusaSlicer, then use File > Open Project",
           "Tells you up front when painted color needs re-applying — no silent gray imports",
           "Runs 100% in your browser — nothing uploaded, free, no account",
         ].map((s) => (
