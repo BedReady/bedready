@@ -3179,17 +3179,17 @@ export default function ConvertPage() {
         <div className="mt-4">
           <p role="alert" className="text-sm text-red-300">{message}</p>
           {file && wanted === "u1" && serverCanTake && (
-            <button
-              onClick={serverConvert}
-              className="btn-secondary btn-sm mt-3"
-            >
-              {t("tryServerInstead")}
-            </button>
+            <>
+              <button
+                onClick={serverConvert}
+                className="btn-secondary btn-sm mt-3"
+              >
+                {t("tryServerInstead")}
+              </button>
+              <p className="mt-2 text-xs text-fg-subtle">{t("serverFallbackNote")}</p>
+            </>
           )}
           {file && wanted === "u1" && !serverCanTake && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
-          <p className="mt-2 text-xs text-fg-subtle">
-            {t("serverFallbackNote")}
-          </p>
           {file && (
             <div className="mt-3">
               {reportSent === "done" ? (

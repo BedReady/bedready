@@ -83,10 +83,13 @@ test("the server is offered for a failed U1 conversion only: it makes nothing bu
   await page.goto("/convert?to=creality-k2");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "mixed.3mf", mimeType: "model/3mf", buffer: unclear });
   const offer = page.getByRole("button", { name: /Try converting on our server/i });
+  const note = page.getByText(/Optional fallback for files the browser can't handle/);
   await page.getByRole("button", { name: "Convert for Creality K2 Plus", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: /We can't tell which temperature/ })).toBeVisible();
   await expect(offer).toHaveCount(0);
+  await expect(note).toHaveCount(0);
   // The same page, asked for a U1 file after all.
   await page.getByRole("button", { name: /Clean for U1/i }).click();
   await expect(offer).toBeVisible();
+  await expect(note).toBeVisible();
 });
