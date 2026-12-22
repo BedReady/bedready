@@ -9,7 +9,7 @@ import { cleanThreeMF } from "./convert.ts";
 
 type E = { name: string; data: Uint8Array; method?: 0 | 8; level?: 0 | 6 };
 const le = (n: number, bytes: number) => Array.from({ length: bytes }, (_, i) => Math.floor(n / 2 ** (8 * i)) % 256);
-const cat = (...p: (Uint8Array | number[])[]) => Uint8Array.from(p.flatMap((x) => Array.from(x)));
+const cat = (...p: (Uint8Array | number[])[]) => new Uint8Array(Buffer.concat(p.map((x) => Uint8Array.from(x))));
 /** A zip whose sizes come after the data, as Bambu Studio's newer exports write it. */
 function onePass(entries: E[], o: { zip64?: boolean; comment?: string; claim?: (i: number, at: number) => number } = {}) {
   let body: Uint8Array = new Uint8Array(0), dir: Uint8Array = new Uint8Array(0);
@@ -27,20 +27,20 @@ const marker = Uint8Array.from([0x50, 0x4b, 7, 8]);
 const tricky = cat(strToU8("before "), marker, strToU8(" and quite a bit more after the marker"));
 const read = (z: Uint8Array) => boundedUnzip(z, 1e9).out;
 
-test("data that holds the size marker by chance is read whole, compressed or stored", () => {
-  for (const method of [8, 0] as const) {
-    const z = onePass([{ name: "a.bin", data: tricky, method }, { name: "b.txt", data: strToU8("next") }]);
-    const out = read(z);
-    assert.deepEqual(out["a.bin"], tricky, `method ${method}`);
-    assert.equal(strFromU8(out["b.txt"]), "next");
+test("data that holds a zip marker by chance is read whole, and so is what follows it", () => {
+  for (const [name, bytes] of [["size after data", [7, 8]], ["next entry", [3, 4]], ["directory", [1, 2]]] as const) {
+    // Enough after the marker for a reader that believes it to find a whole header there.
+    const data = cat(strToU8("before "), [0x50, 0x4b, ...bytes], strToU8("after ".repeat(20)));
+    for (const method of [8, 0] as const) {
+      const out = read(onePass([{ name: "a.bin", data, method }, { name: "b.txt", data: strToU8("next") }]));
+      assert.deepEqual(Object.keys(out), ["a.bin", "b.txt"], `${name}, method ${method}`);
+      assert.deepEqual(out["a.bin"], data, `${name}, method ${method}`);
+      assert.equal(strFromU8(out["b.txt"]), "next");
+    }
   }
 });
 
-test("the other two zip markers, a comment and 64-bit sizes are read too", () => {
-  for (const last of [[3, 4], [1, 2]]) {
-    const data = cat(strToU8("x"), [0x50, 0x4b, ...last], strToU8("y".repeat(60)));
-    assert.deepEqual(read(onePass([{ name: "a", data }]))["a"], data);
-  }
+test("a comment and 64-bit sizes are read too", () => {
   assert.deepEqual(read(onePass([{ name: "a", data: tricky }], { zip64: true, comment: "made by a test" }))["a"], tricky);
 });
 
@@ -73,7 +73,7 @@ test("a directory that points at the same data again and again is not followed",
   assert.equal(zipDirectory(z), null);
 });
 
-test("no directory, or a damaged one: streamed as before", () => {
+test("no directory, or a damaged one: streamed when every size is given up front", () => {
   const z = zipSync({ "a.txt": strToU8("hello") });
   assert.equal(zipDirectory(z.subarray(0, z.length - 5)), null);
   assert.equal(zipDirectory(strToU8("not a zip")), null);
@@ -82,4 +82,45 @@ test("no directory, or a damaged one: streamed as before", () => {
   bad[bad.length - 6] = 0xff; // the directory's place, now wrong
   assert.equal(zipDirectory(bad), null);
   assert.equal(strFromU8(read(bad)["a.txt"]), "hello");
+});
+
+test("stray bytes after the end do not hide the directory", () => {
+  const z = onePass([{ name: "a", data: tricky }]);
+  for (const extra of [[0], [13, 10], Array(500).fill(7)]) {
+    assert.ok(zipDirectory(cat(z, extra)));
+    assert.deepEqual(read(cat(z, extra))["a"], tricky);
+  }
+});
+
+// The streaming reader takes 16 KB at a time, and went wrong most often where two of its steps meet.
+const SIZE = 60_000;
+const PLACES = [0, 1, 30_000, SIZE - 4, ...[16_384, 32_768, 49_152].flatMap((e) => Array.from({ length: 41 }, (_, i) => e - 80 + 2 * i))];
+const noise = (() => { let x = 1; return Uint8Array.from({ length: SIZE }, () => (x = (x * 48271) % 2147483647) & 255); })();
+
+test("a marker anywhere: whole with the directory, refused without it, never cut short", () => {
+  for (const bytes of [[7, 8], [3, 4], [1, 2]]) for (const method of [8, 0] as const) for (const place of PLACES) {
+    const what = `PK ${bytes} at ${place}, method ${method}`;
+    const data = noise.slice();
+    data.set([0x50, 0x4b, ...bytes], place);
+    const z = onePass([{ name: "a.bin", data, method }, { name: "b.txt", data: strToU8("next") }]);
+    const out = read(z);
+    assert.ok(Buffer.from(out["a.bin"]).equals(Buffer.from(data)), what);
+    assert.equal(strFromU8(out["b.txt"]), "next", what);
+    const cut = z.subarray(0, z.length - 22); // no end record: the archive has to be streamed
+    assert.equal(zipDirectory(cut), null);
+    assert.throws(() => read(cut), /no usable directory/, what);
+    // Not even when only the part after it is asked for.
+    assert.throws(() => boundedUnzip(cut, 1e9, undefined, (n) => n === "b.txt"), /no usable directory/, what);
+  }
+});
+
+test("without a directory, an entry whose size is up front is read whole, markers and all", () => {
+  for (const bytes of [[7, 8], [3, 4], [1, 2]]) for (const level of [6, 0] as const) for (const place of [0, 16_382, 30_000]) {
+    const data = noise.slice();
+    data.set([0x50, 0x4b, ...bytes], place);
+    const z = zipSync({ "a.bin": [data, { level }], "b.txt": strToU8("next") });
+    const out = read(z.subarray(0, z.length - 22));
+    assert.ok(Buffer.from(out["a.bin"]).equals(Buffer.from(data)));
+    assert.equal(strFromU8(out["b.txt"]), "next");
+  }
 });

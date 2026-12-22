@@ -26,7 +26,7 @@ type ZipEntry = { name: string; method: number; compressed: number; size: number
 
 /**
  * The entries as the zip's own directory (at its end) lists them, in file order; null when there is no
- * directory this can trust, and the caller streams the archive instead.
+ * directory this can trust. The caller then streams the archive, and refuses it if a size is missing.
  *
  * Why not always stream: a zip written in one pass (Bambu Studio's newer exports) gives an entry's size
  * only AFTER its data, so a streaming reader has to look for the marker that follows, "PK\x07\x08". Those
@@ -40,12 +40,12 @@ export function zipDirectory(buf: Uint8Array): ZipEntry[] | null {
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const u16 = (o: number) => dv.getUint16(o, true), u32 = (o: number) => dv.getUint32(o, true);
   const u64 = (o: number) => u32(o) + u32(o + 4) * 2 ** 32;
-  // The end record is the last 22 bytes, or earlier when the archive has a comment (65,535 at most).
+  // The end record is the last 22 bytes, or earlier when a comment (65,535 at most) or stray bytes follow it.
+  // Like other zip tools, take the last one there is.
   let end = buf.length - 22;
-  for (const stop = Math.max(0, end - 65535); end >= stop; end--) {
-    if (u32(end) === 0x06054b50 && end + 22 + u16(end + 20) === buf.length) break;
-  }
-  if (end < 0 || u32(end) !== 0x06054b50 || end + 22 + u16(end + 20) !== buf.length) return null;
+  const stop = Math.max(0, end - 65535);
+  while (end >= stop && !(u32(end) === 0x06054b50 && end + 22 + u16(end + 20) <= buf.length)) end--;
+  if (end < stop) return null;
   let count = u16(end + 10), at = u32(end + 16);
   if (count === 0xffff || at === 0xffffffff) {
     if (end < 20 || u32(end - 20) !== 0x07064b50) return null;
@@ -175,6 +175,10 @@ export function boundedUnzip(
     }
   } else {
     const uz = new Unzip((file) => {
+      // No size up front: the reader would take the first marker in the data for the end, and an entry cut
+      // short, or the next one swallowed, looks fine. Refused even when the entry is not wanted, because
+      // the ones after it are found the same way.
+      if (file.size === undefined) failure ??= new Error("zip has no usable directory, and an entry's size is only given after its data");
       const on = collect({ name: file.name, size: file.size, originalSize: file.originalSize, stop: () => file.terminate() });
       if (!on) return;
       file.ondata = on;
