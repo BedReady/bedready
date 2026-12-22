@@ -7,6 +7,7 @@
 // (drag-drop a downloaded file) is the always-works fallback.
 import { cleanThreeMF, download } from "../../src/lib/convert";
 import { t, dir } from "./i18n";
+import { toastCard } from "./toast";
 import { DEFAULTS, loadSettings, onSettingsChanged, quickOpts, shortName, suffixOf, type Settings } from "./settings";
 import { editorUrl } from "./handoff";
 import { fitTone, parseFitLine } from "../../src/lib/fit-check";
@@ -32,21 +33,8 @@ function showToast(state: "working" | "done" | "error", text: string, action?: "
   }
   let root = (hostEl as unknown as { _r?: ShadowRoot })._r;
   if (!root) root = (hostEl as unknown as { _r?: ShadowRoot })._r = hostEl.attachShadow({ mode: "open" });
-  // Site tokens (Nov 2026 "build plate"): the toast is the dark plate with its brass edge while it
-  // works, emerald/red for done and failed — legible on the dark plate whatever the host page is.
-  const c = { working: "#c9a86a", done: "#34d399", error: "#f87171" }[state];
-  // Drawn, not emoji. `⏳` and `⚠️` render as a different typeface on every OS — and this toast
-  // appears on somebody else's page, which makes it the least controlled surface the product has.
-  const icon = {
-    working: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 2.4v3.2"/><path d="M8 10.4v3.2" opacity=".35"/><path d="M13.6 8h-3.2" opacity=".6"/><path d="M5.6 8H2.4" opacity=".85"/></svg>',
-    done: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3.2 8.4 3.1 3.1 6.5-6.9"/></svg>',
-    error: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6 14.4 13.4H1.6L8 2.6Z"/><path d="M8 6.6v3"/><path d="M8 11.5h.01"/></svg>',
-  }[state];
-  // Static chrome only via innerHTML (icon/colour are from fixed internal maps). The dynamic `text`
-  // (derived from a third-party download filename) is set via textContent so markup can't be injected.
-  root.innerHTML = `<div dir="${dir}" style="position:fixed;top:16px;right:16px;z-index:2147483647;font:13px/1.45 ui-sans-serif,system-ui,-apple-system,sans-serif;background:#1d1b17;color:#f4f2ec;border:1px solid ${c};border-left:4px solid ${c};border-radius:10px;padding:10px 14px;max-width:320px;box-shadow:0 8px 28px rgba(0,0,0,.4)"><b style="color:${c};display:inline-flex;align-items:center;gap:6px">${icon}BedReady</b><div class="bd-msg" style="margin-top:3px;color:#d2cec5"></div></div>`;
-  const msgEl = root.querySelector(".bd-msg");
-  if (msgEl) msgEl.textContent = text;
+  const card = toastCard(state, text, dir);
+  root.replaceChildren(card);
   if (action === "edit") {
     // The one-click result used the defaults; this opens the full editor with the original file.
     const b = document.createElement("button");
@@ -56,7 +44,7 @@ function showToast(state: "working" | "done" | "error", text: string, action?: "
       api.runtime.sendMessage({ type: "bedready-open-editor" }).catch?.(() => {});
       hostEl?.remove();
     });
-    root.querySelector("div")?.appendChild(b);
+    card.appendChild(b);
   }
   clearTimeout(toastTimer);
   // Long enough to reach the button; a toast with nothing to click still goes after 5 s.

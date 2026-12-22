@@ -24,3 +24,8 @@ jobs:
           node-version: 20
       - name: A user-visible change has a What's new entry
         run: node scripts/check-whats-new.mjs
+
+      # Here and not in CI because it needs the base branch's history, which this job has checked out.
+      - run: npm install --no-audit --no-fund --ignore-scripts
+      - name: A changed extension zip has a new version number
+        run: node scripts/check-extension-version.mjs

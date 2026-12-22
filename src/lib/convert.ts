@@ -20,7 +20,7 @@ const MAX_ZIP_INFLATED = 800 * 1024 * 1024; // 800 MB decompressed (sum of entri
  * discarded, so a legitimate 228 MB multi-plate model just produced "Couldn't read that 3MF." The
  * numbers travel with the error now so the page can say what actually happened and what to do.
  */
-export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb";
+export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments";
 
 export class ThreeMFError extends Error {
   constructor(
@@ -29,7 +29,7 @@ export class ThreeMFError extends Error {
     readonly sizeMB: number,
     readonly capMB: number,
   ) {
-    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
+    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : code === "unclear_filaments" ? "unclear_filaments: cannot tell which temperature belongs to which filament" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
     this.name = "ThreeMFError";
   }
 }
@@ -2016,6 +2016,99 @@ function applyU1Safety(out: Record<string, unknown>, u1: Record<string, unknown>
   if (diff) diff.antiClobber = clobber;
 }
 
+// ── BAMBU STUDIO 2.x FILAMENT VARIANTS ──────────────────────────────────────────────────────────
+// A filament preset there holds one value per extruder variant ("Direct Drive Standard", "Direct Drive
+// High Flow", "Bowden Standard"…), and a project lists them all, filament after filament:
+// `filament_self_index` ["1","1","2","2"] says which filament each entry belongs to and
+// `filament_extruder_variant` names it. Read by slot, PLA/PETG/TPU/PLA at 220/245/230/220 came out as
+// 220/220/245/245, and slot 2 got filament 1's High Flow limit (review, 2026-12-22; 88 of 463 real files
+// have the layout). A converted file is for a standard direct-drive hot end, so each filament keeps that
+// entry. A layout that cannot be read is never guessed at: see assertFilamentLayout.
+// Keys: filament_options_with_variant in Bambu Studio's and OrcaSlicer's PrintConfig.cpp, together. By
+// name and not by length: flush_volumes_vector is two per filament and has the same length by accident.
+const FILAMENT_VARIANT_KEYS = [
+  "activate_air_filtration", "activate_air_filtration_during_print", "activate_air_filtration_on_completion",
+  "adaptive_pressure_advance", "adaptive_pressure_advance_bridges", "adaptive_pressure_advance_model",
+  "adaptive_pressure_advance_overhangs", "additional_cooling_fan_speed", "complete_print_exhaust_fan_speed",
+  "during_print_exhaust_fan_speed", "enable_pressure_advance", "fan_max_speed", "fan_min_speed",
+  "filament_adaptive_volumetric_speed", "filament_bridge_speed", "filament_cooling_before_tower",
+  "filament_deretraction_speed", "filament_enable_overhang_speed", "filament_extruder_variant",
+  "filament_flow_ratio", "filament_flush_temp", "filament_flush_temp_fast", "filament_flush_volumetric_speed",
+  "filament_ironing_flow", "filament_ironing_inset", "filament_ironing_spacing", "filament_ironing_speed",
+  "filament_long_retractions_when_cut", "filament_max_external_volumetric_speed",
+  "filament_max_volumetric_speed", "filament_minimal_purge_on_wipe_tower", "filament_multitool_ramming",
+  "filament_multitool_ramming_flow", "filament_multitool_ramming_volume", "filament_overhang_1_4_speed",
+  "filament_overhang_2_4_speed", "filament_overhang_3_4_speed", "filament_overhang_4_4_speed",
+  "filament_overhang_totally_speed", "filament_pre_cooling_temperature", "filament_pre_cooling_temperature_nc",
+  "filament_preheat_temperature_delta", "filament_ramming_travel_time", "filament_ramming_travel_time_nc",
+  "filament_ramming_volumetric_speed", "filament_ramming_volumetric_speed_nc", "filament_retract_after_wipe",
+  "filament_retract_before_wipe", "filament_retract_length_nc", "filament_retract_length_toolchange",
+  "filament_retract_lift_above", "filament_retract_lift_below", "filament_retract_lift_enforce",
+  "filament_retract_restart_extra", "filament_retract_restart_extra_toolchange",
+  "filament_retract_when_changing_layer", "filament_retraction_distances_when_cut",
+  "filament_retraction_length", "filament_retraction_minimum_travel", "filament_retraction_speed",
+  "filament_wipe", "filament_wipe_distance", "filament_z_hop", "filament_z_hop_types",
+  "long_retractions_when_ec", "nozzle_temperature", "nozzle_temperature_initial_layer",
+  "nozzle_temperature_range_high", "nozzle_temperature_range_low", "override_process_overhang_speed",
+  "pressure_advance", "retraction_distances_when_ec", "slow_down_min_speed", "volumetric_speed_coefficients",
+];
+const DIRECT_STANDARD = "Direct Drive Standard";
+/** The keys a wrong entry does harm in, so the ones a layout is judged by. */
+const FILAMENT_LAYOUT_KEYS = ["nozzle_temperature", "nozzle_temperature_initial_layer", "filament_max_volumetric_speed", "filament_flow_ratio"];
+
+/**
+ * For each filament, the index of its entry in the per-variant lists. Null when the lists hold one entry
+ * per filament already (every file before Bambu Studio 2.x); "unclear" when they do not, and the file's
+ * own fields do not say which entry is whose.
+ */
+function filamentVariantPicks(o: Record<string, unknown>): number[] | null | "unclear" {
+  const n = Array.isArray(o.filament_colour) ? (o.filament_colour as unknown[]).length : 0;
+  if (!n) return null;
+  const lists = FILAMENT_LAYOUT_KEYS.map((k) => o[k]).filter((v): v is unknown[] => Array.isArray(v) && v.length > n);
+  const self = Array.isArray(o.filament_self_index) ? (o.filament_self_index as unknown[]).map(Number) : [];
+  if (self.length <= n) {
+    // No map. Harmless when every entry is the same; otherwise nothing says whose the extra ones are.
+    return lists.some((v) => v.some((x) => String(x) !== String(v[0]))) ? "unclear" : null;
+  }
+  const variants = Array.isArray(o.filament_extruder_variant) ? (o.filament_extruder_variant as unknown[]).map(String) : [];
+  if (lists.some((v) => v.length !== self.length) || self.some((f) => !Number.isInteger(f) || f < 1 || f > n)) return "unclear";
+  const picks: number[] = [];
+  for (let f = 1; f <= n; f++) {
+    const own = self.flatMap((x, i) => (x === f ? [i] : []));
+    const standard = own.filter((i) => variants[i] === DIRECT_STANDARD);
+    if (own.length === 1) picks.push(own[0]);
+    else if (standard.length === 1 && variants.length === self.length) picks.push(standard[0]);
+    else return "unclear";
+  }
+  return picks;
+}
+
+/** Collapse Bambu's per-variant filament lists to one entry per filament, in place. Returns `o`. */
+function collapseFilamentVariants(o: Record<string, unknown>): Record<string, unknown> {
+  const picks = filamentVariantPicks(o);
+  if (!Array.isArray(picks)) return o;
+  const total = (o.filament_self_index as unknown[]).length;
+  for (const k of FILAMENT_VARIANT_KEYS) {
+    const v = o[k];
+    if (Array.isArray(v) && v.length === total) o[k] = picks.map((i) => v[i]);
+  }
+  o.filament_self_index = picks.map((_, i) => String(i + 1));
+  return o;
+}
+
+/** Stop a conversion that would have to guess a filament's temperature or flow limit. */
+function assertFilamentLayout(entries: Record<string, Uint8Array>): void {
+  const data = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "project_settings.config")?.[1];
+  if (!data) return;
+  let o: Record<string, unknown>;
+  try {
+    o = parseProjectConfig(data); // Snapmaker Orca's own layout is resolved here first
+  } catch {
+    return; // not JSON: handled where it is read
+  }
+  if (filamentVariantPicks(o) === "unclear") throw new ThreeMFError("unclear_filaments", 0, 0);
+}
+
 // ── SNAPMAKER ORCA 2.4 FLOW VARIANTS ────────────────────────────────────────────────────────────
 // 2.4 added the High Flow hot end by storing a filament's standard AND high-flow values side by side:
 // `filament_flow_step_size` says how many entries each filament owns and `filament_flow_support` names
@@ -2089,9 +2182,11 @@ export function collapseFlowVariants(o: Record<string, unknown>): Record<string,
   return o;
 }
 
-/** A source project_settings.config, parsed and collapsed to standard flow. Throws on bad JSON. */
-function parseProjectConfig(data: Uint8Array): Record<string, unknown> {
-  return collapseFlowVariants(JSON.parse(strFromU8(data)) as Record<string, unknown>);
+/** A source project_settings.config, parsed and collapsed to one standard entry per filament. Throws on
+ *  bad JSON. `keepVariants` leaves Bambu's per-variant lists whole, for a file whose filaments stay put. */
+function parseProjectConfig(data: Uint8Array, keepVariants = false): Record<string, unknown> {
+  const o = collapseFlowVariants(JSON.parse(strFromU8(data)) as Record<string, unknown>);
+  return keepVariants ? o : collapseFilamentVariants(o);
 }
 
 // ── A COMPACT CONFIG NAMES ITS MATERIAL ONLY IN THE PRESET ──────────────────────────────────────
@@ -3121,6 +3216,11 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
     };
   }
 
+  // Bambu Studio reads its per-variant lists itself, so they stay whole when no filament moves. Reordered
+  // or merged, or read by an Orca-based slicer that may go by slot, they become one entry per filament.
+  const keepVariants = machine.flavour === "bambu" && !(reduced && map);
+  if (!keepVariants) assertFilamentLayout(entries);
+
   const nozzleStr = String(machine.nozzle ?? 0.4);
   const printableArea = machine.printableArea ?? bedRect(machine.bed);
   const printableHeight = machine.printableHeight ?? String(machine.bed.z);
@@ -3152,7 +3252,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
       // Bambu/Orca JSON: rewrite printer identity + (optionally) the reduced palette.
       let o: Record<string, unknown>;
       try {
-        o = parseProjectConfig(data);
+        o = parseProjectConfig(data, keepVariants);
       } catch {
         out[path] = data;
         continue;
@@ -3175,6 +3275,8 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
             o[k] = sources!.map((oi) => (oi >= 0 ? v[oi] : v[0]));
           }
         }
+        // Reindexed with the rest just above; it numbers the slots, so it starts over.
+        if (Array.isArray(o.filament_self_index)) o.filament_self_index = useColours.map((_, i) => String(i + 1));
         remapSlotRefs(o, { slot: map });
         o.filament_colour = useColours.slice();
         o.filament_type = useTypes.slice();
@@ -3652,6 +3754,8 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // Custom-palette FS remaps the whole colour space to the user's filaments → stamp the tested U1
   // profile with those colours (preserving the source's per-filament settings would misalign).
   const canPreserve = wantPreserve && srcCfg !== null && colorsTotal > 0 && !customFS;
+  // Only when the source's own filament values go into the file: our tested profile needs none of them.
+  if (target === "u1" && (canPreserve || (fsKeptOld && srcCfg))) assertFilamentLayout(entries);
   const machine = opts?.machine ?? U1; // target printer (only the U1 is validated today)
   const brand: FilamentBrand = opts?.filamentBrand ?? "source";
   // source filament index -> slot 0..3 (reduction map if any, else manual assign, else identity).
@@ -4172,7 +4276,8 @@ export async function extractPrintSettings(file: File): Promise<ProfileSettings 
   const arr = (k: string): unknown[] => (Array.isArray(cfg[k]) ? (cfg[k] as unknown[]) : []);
   const colors = arr("filament_colour").map((c) => normalizeHex(String(c)));
   const filamentTypes = arr("filament_type").map((t) => String(t));
-  const nozzleTemps = arr("nozzle_temperature").map((t) => parseInt(String(t), 10)).filter((n) => Number.isFinite(n));
+  // A layout nobody can read gives no temperatures, not some other filament's.
+  const nozzleTemps = (filamentVariantPicks(cfg) === "unclear" ? [] : arr("nozzle_temperature")).map((t) => parseInt(String(t), 10)).filter((n) => Number.isFinite(n));
   const lh = cfg.layer_height != null ? parseFloat(String(cfg.layer_height)) : NaN;
   const layerHeight = Number.isFinite(lh) ? lh : null;
   let fullSpectrum = Boolean(cfg.mixed_filament_definitions && String(cfg.mixed_filament_definitions).trim());

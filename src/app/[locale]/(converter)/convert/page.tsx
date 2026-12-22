@@ -1053,7 +1053,7 @@ export default function ConvertPage() {
       setStatus("error");
       // Surface our own clear guard messages (e.g. already-sliced file); fall back to a generic note.
       const msg = e instanceof Error ? e.message : "";
-      setMessage(/already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
+      setMessage(e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
     }
   }
 
