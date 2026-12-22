@@ -151,10 +151,10 @@ export default function ConvertPage() {
   // True for models so large the browser may struggle (preview was skipped) — we proactively
   // offer the optional server converter as a more reliable path for these.
   const [bigFile, setBigFile] = useState(false);
-  const [lostParts, setLostParts] = useState(false);
   // What the last conversion was for. The server only makes U1 projects, so it is no way out of a
   // failed one for another printer: until 2026-12-22 that offer handed people a U1 file.
   const [wanted, setWanted] = useState<CleanTarget | "stl">("u1");
+  const [lostParts, setLostParts] = useState(false);
   const [slots, setSlots] = useState<string[]>(["#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"]);
   const [assign, setAssign] = useState<number[]>([]);
   // The last "match to my spools" result, for its one-line report: how many colours were matched and
@@ -771,9 +771,11 @@ export default function ConvertPage() {
   // analyze/convert flow, no colours — just parse + zip in the browser.
   async function wrapStl() {
     if (!stlFile) return;
+    const run = pickRun.current;
     try {
       const base = stlFile.name.replace(/\.stl$/i, "");
       const bytes = new Uint8Array(await stlFile.arrayBuffer());
+      if (run !== pickRun.current) return;
       const out = stlTo3MF(bytes, base);
       const wrapped = new Blob([out as BlobPart], { type: "application/octet-stream" });
       deliver(wrapped, `${base}.3mf`);
@@ -800,6 +802,7 @@ export default function ConvertPage() {
       setStatus("done");
       setMessage(t("stlWrapDone"));
     } catch (e) {
+      if (run !== pickRun.current) return;
       console.error(e);
       setStatus("error");
       setMessage(t("msgReadFail"));
@@ -1147,6 +1150,7 @@ export default function ConvertPage() {
   // file gets its own reduced ≤4 palette (independent colors).
   async function splitExport(scope: "part" | "plate" = splitScope) {
     if (!file || !mesh) return;
+    const run = pickRun.current;
     setWanted(targetId);
     setStatus("working");
     setProgress(0);
@@ -1187,7 +1191,9 @@ export default function ConvertPage() {
       };
       const orig = new Uint8Array(await file.arrayBuffer());
       const out: { name: string; bytes: Uint8Array }[] = [];
+      let settingsLost = false; // settings on a part, modifier or object that did not carry over
       for (let i = 0; i < groups.length; i++) {
+        if (run !== pickRun.current) return; // another file was picked: stop here
         setProgress(i / groups.length);
         setMessage(t("splitProgress", { i: i + 1, n: groups.length }));
         const [cx, cy] = centerXY(groups[i].ids);
@@ -1198,14 +1204,18 @@ export default function ConvertPage() {
         const subBytes = await subsetThreeMFAsync(orig.slice(), new Set(groups[i].ids),
           [(bed - cx) / mesh.mmPerUnit, (bed - cy) / mesh.mmPerUnit]);
         const r = await cleanThreeMFAsync(new File([subBytes as BlobPart], `${groups[i].name}.3mf`), "u1", fileIndependentOpts());
+        settingsLost ||= !!r.untranslated?.includes("prusa_part_settings");
         out.push({ name: `${base}_${groups[i].name}.u1.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
       }
+      if (run !== pickRun.current) return;
       deliver(new Blob([zipFiles(out) as BlobPart]), `${base}.u1.parts.zip`);
+      if (settingsLost) setWarn(t("warnPartSettings"));
       setMessage(t("splitDone", { count: out.length }));
       track("convert_success", { ...acquisitionProps(), mode: "u1", profile: `split-${scope}`, colors: mesh.palette.length, reduced: true });
       bumpConvertCount();
       setStatus("done");
     } catch (e) {
+      if (run !== pickRun.current) return;
       console.error("[splitExport]", e);
       trackFail("split", e);
       setStatus("error");
@@ -1285,6 +1295,7 @@ export default function ConvertPage() {
 
   async function serverConvert() {
     if (!file) return;
+    const run = pickRun.current;
     setStatus("working");
     setProgress(null);
     setMessage(t("serverUploading"));
@@ -1312,6 +1323,7 @@ export default function ConvertPage() {
         throw new Error(j.error || `Server returned ${res.status}.`);
       }
       const blob = await res.blob();
+      if (run !== pickRun.current) return;
       const serverName = file.name.replace(/\.3mf$/i, "") + ".u1.3mf";
       deliver(blob, serverName);
       // Stage it, exactly as the in-browser path does. convert-handoff's own contract is "called the
@@ -1325,6 +1337,7 @@ export default function ConvertPage() {
       setStatus("done");
       setMessage(t("serverDone"));
     } catch (e) {
+      if (run !== pickRun.current) return;
       console.error("[serverConvert]", e);
       trackFail("server", e);
       setStatus("error");
@@ -1334,6 +1347,7 @@ export default function ConvertPage() {
 
   async function toStl() {
     if (!file) return;
+    const run = pickRun.current;
     setWanted("stl");
     setStatus("working");
     setProgress(null);
@@ -1343,6 +1357,7 @@ export default function ConvertPage() {
       // three.js stays out of the /convert initial bundle.
       const { threeMFToSTL } = await import("@/lib/convert-mesh");
       const stlBlob = await threeMFToSTL(file);
+      if (run !== pickRun.current) return;
       const stlName = file.name.replace(/\.3mf$/i, "") + ".stl";
       deliver(stlBlob, stlName);
       // `design_files.file_type` accepts stl and /upload takes it, so this is a stageable single file
@@ -1354,6 +1369,7 @@ export default function ConvertPage() {
       setStatus("done");
       setMessage(t("stlDone"));
     } catch (e) {
+      if (run !== pickRun.current) return;
       trackFail("stl", e);
       setStatus("error");
       setMessage(t("stlReadFail"));

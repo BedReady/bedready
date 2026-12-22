@@ -276,6 +276,7 @@ export default function ImagePage() {
     const preview = rawPixels.current;
     const file = fileRef.current;
     if (!preview || !file) return;
+    const run = photoRun.current; // a newer photo: this result is not its own
     setStatus("working");
     setMessage(t("hfBuilding"));
     setHfQuality(null);
@@ -291,6 +292,7 @@ export default function ImagePage() {
       // Loaded on demand: the relief engine plus the 572-key U1 settings template are dead weight
       // for everyone who only wants the flat panel.
       const { imageToHueForgeU1 } = await import("@/lib/hueforge-pipeline");
+      if (run !== photoRun.current) return;
       const r = imageToHueForgeU1({ data: px.px, width: px.w, height: px.h }, {
         maxColors: hfColors,
         // The chosen printer's heads: past them the file pauses for a spool swap (an INDX 8T holds 8).
@@ -312,10 +314,13 @@ export default function ImagePage() {
         gray: hfGray,
         swaps: r.swaps.map(({ z, toolhead, fromColour, toColour }) => ({ z, toolhead, fromColour, toColour })),
       });
-      deliver(await forTarget(r.bytes, base, target), `${base}.hueforge.${targetSlug(target)}.3mf`);
+      const out = await forTarget(r.bytes, base, target);
+      if (run !== photoRun.current) return;
+      deliver(out, `${base}.hueforge.${targetSlug(target)}.3mf`);
       setStatus("done");
       setMessage(onU1 ? t("hfDone") : t("doneFor", { printer }));
     } catch (e) {
+      if (run !== photoRun.current) return;
       console.error("[hueforge]", e);
       setStatus("error");
       setMessage(t("hfFailed"));
@@ -351,6 +356,7 @@ export default function ImagePage() {
     const preview = rawPixels.current;
     const file = fileRef.current;
     if (!preview || !file) return;
+    const run = photoRun.current;
     setStatus("working");
     setMessage(t("hfBuilding"));
     try {
@@ -359,12 +365,16 @@ export default function ImagePage() {
       const { planFullColourAsync } = await import("@/lib/fullcolour-client");
       const heightMm = (sizeMM * px.h) / px.w;
       const r = await planFullColourAsync({ data: px.px, width: px.w, height: px.h }, { widthMm: sizeMM, heightMm }, base, true);
+      if (run !== photoRun.current) return;
       if (!r.bytes) { setStatus("error"); setMessage(t("hfFailed")); return; }
       setFullResult({ preview: previewUrl(r.preview, r.gw, r.gh), mm: Math.round(r.sizeMm.z * 10) / 10 });
-      deliver(await forTarget(r.bytes, base, target), `${base}.fullcolor.${targetSlug(target)}.3mf`);
+      const out = await forTarget(r.bytes, base, target);
+      if (run !== photoRun.current) return;
+      deliver(out, `${base}.fullcolor.${targetSlug(target)}.3mf`);
       setStatus("done");
       setMessage(onU1 ? t("hfFullDone") : t("doneFor", { printer }));
     } catch (e) {
+      if (run !== photoRun.current) return;
       console.error("[fullcolor]", e);
       setStatus("error");
       setMessage(t("hfFailed"));
@@ -373,6 +383,7 @@ export default function ImagePage() {
 
   async function makeAndDownload(u1: boolean) {
     if (!q) return;
+    const run = photoRun.current;
     setStatus("working");
     setMessage(u1 ? (onU1 ? t("buildingU1") : t("buildingFor", { printer })) : t("buildingPainted"));
     try {
@@ -391,9 +402,12 @@ export default function ImagePage() {
       // Hand the painted panel to the same engine the converter uses → stamp the tested U1 profile.
       const inFile = new File([bytes as BlobPart], `${base}.3mf`, { type: "model/3mf" });
       const res = await cleanThreeMFAsync(inFile, "u1", { mode: "stamp" });
-      deliver(await forTarget(res.blob, base, target), `${base}.${targetSlug(target)}.3mf`);
+      const out = await forTarget(res.blob, base, target);
+      if (run !== photoRun.current) return;
+      deliver(out, `${base}.${targetSlug(target)}.3mf`);
       setStatus("done"); setMessage(onU1 ? t("doneU1") : t("doneFor", { printer }));
     } catch (e) {
+      if (run !== photoRun.current) return;
       console.error(e);
       setStatus("error");
       setMessage(t("errBuild"));

@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.24** (in this repo, not submitted): the popup says when settings on a modifier, part or object of a PrusaSlicer project
+  were not carried into the U1 file, as the notification and the button already did.
 - **0.6.23** (in this repo, not submitted): PrusaSlicer negative volumes, modifiers, support blockers and enforcers stay
   what they are in a U1 file; before, they printed as solid plastic. A generic 3MF can't hold them, so there they are left out and the popup says so.
 - **0.6.22** (in this repo, not submitted): a file converted for a Prusa no longer carries a partial settings file,

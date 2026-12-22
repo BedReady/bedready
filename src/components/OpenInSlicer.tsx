@@ -16,11 +16,16 @@ export default function OpenInSlicer({ targetId, notes = [], className = "" }: {
       <h2 id="open-in-slicer" className="font-semibold text-fg">
         {t("openInTitle", { slicer })}
       </h2>
-      {/* A file saved for a Prusa names no printer (lib/prusa-project.ts): choosing it comes first, and
-          step 2's "the colors and settings come with it" is not true of it. */}
+      {/* A file saved for a Prusa names no printer (lib/prusa-project.ts): choosing it comes first. Its
+          note replaces both steps. Dragged in or double-clicked, PrusaSlicer 2.9.7 takes only the shapes and
+          puts its tower inside them (step 1), and no colors or settings come with the file (step 2). */}
       {notes.map((n) => <p key={n} className="mt-1 font-medium text-fg">{t(n, { printer: MACHINES[targetId]?.name ?? "" })}</p>)}
-      <p className="mt-1 text-fg-muted">{t("openInStep1")}</p>
-      {!notes.includes("warnPrusaPickFirst") && <p className="mt-1 text-fg-muted">{t("openInStep2")}</p>}
+      {!notes.includes("warnPrusaPickFirst") && (
+        <>
+          <p className="mt-1 text-fg-muted">{t("openInStep1")}</p>
+          <p className="mt-1 text-fg-muted">{t("openInStep2")}</p>
+        </>
+      )}
     </section>
   );
 }
