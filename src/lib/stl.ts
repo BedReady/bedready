@@ -127,6 +127,8 @@ const RELS = '<?xml version="1.0" encoding="UTF-8"?>\n'
  */
 export function stlTo3MF(bytes: Uint8Array, name?: string): Uint8Array {
   const pos = parseStl(bytes);
+  // A failed export or a cut-off download parses to nothing; an empty 3MF is not a conversion.
+  if (pos.length < 9) throw new Error("stlTo3MF: no triangles");
   return zipSync(
     {
       "[Content_Types].xml": strToU8(CONTENT_TYPES),

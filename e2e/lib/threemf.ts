@@ -150,7 +150,7 @@ export function gradientPng(w = 32, h = 32): Buffer {
  * profile. Enough for the converter to have real work to do — remap paint to U1 heads, swap the
  * printer profile — without shipping somebody else's model into the repo.
  */
-export function paintedThreeMF(): Buffer {
+export function paintedThreeMF(colours?: string[], settings: Record<string, unknown> = {}): Buffer {
   const mesh = `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
  <resources>
@@ -183,9 +183,10 @@ export function paintedThreeMF(): Buffer {
     "Metadata/project_settings.config": strToU8(
       JSON.stringify({
         printer_model: "Bambu Lab P1S",
-        filament_colour: ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"],
+        filament_colour: colours ?? ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"],
         filament_type: ["PLA", "PLA", "PLA", "PLA"],
         layer_height: "0.2",
+        ...settings,
       }),
     ),
     "Metadata/model_settings.config": strToU8(

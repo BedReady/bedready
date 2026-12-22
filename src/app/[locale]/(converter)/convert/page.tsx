@@ -131,7 +131,12 @@ export default function ConvertPage() {
   const [stlFile, setStlFile] = useState<File | null>(null);
   // Several STLs, or a ZIP of them (a Printables download): one part per STL, each on the slot the person
   // picks, combined into one 3MF that then goes through the normal flow (lib/stl-set.ts; Figma 47:247).
-  const [stlSet, setStlSet] = useState<{ name: string; parts: StlPart[]; heads: number[]; arrange: Arrange } | null>(null);
+  const [stlSet, setStlSet] = useState<{ name: string; parts: StlPart[]; heads: number[]; arrange: Arrange; leftOut: string[] } | null>(null);
+  // Which file the page is about. Reading one takes seconds, and a second file can be dropped meanwhile:
+  // the first one's preview, colours and slots then landed on the second, which converted with them.
+  // Each pick takes a number; work that finishes under an older number is dropped.
+  const pickRun = useRef(0);
+  const dropRun = useRef(0);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [mesh, setMesh] = useState<MeshData | null>(null);
   const [meshLoading, setMeshLoading] = useState(false);
@@ -205,7 +210,7 @@ export default function ConvertPage() {
   // for, so the untouched path is byte-identical to before this existed.
   const [nozzle, setNozzle] = useState<number>(U1_TESTED_NOZZLE);
   const [message, setMessage] = useState("");
-  const [reportSent, setReportSent] = useState<"idle" | "sending" | "done">("idle");
+  const [reportSent, setReportSent] = useState<"idle" | "sending" | "done" | "failed">("idle");
   const [warn, setWarn] = useState("");
   // A multi-plate project can be far too big to open whole while every individual plate is small.
   // When the whole-file read fails on size, we look at the plate layout (which costs ~80 KB and a few
@@ -365,6 +370,9 @@ export default function ConvertPage() {
 
   // Clear everything back to the initial drop-a-file state (keeps the profile-mode preference).
   function resetAll() {
+    pickRun.current++;
+    dropRun.current++;
+    setReportSent("idle");
     setStlSet(null);
     setFile(null);
     // `stlFile` is the OTHER thing a person can have picked, and leaving it set here strands them:
@@ -468,24 +476,34 @@ export default function ConvertPage() {
   // (The whole converter is otherwise zero-upload; this is the one place a file leaves the browser.)
   async function sendFailingFile(note: string) {
     if (!file) return;
+    // Over the host's body limit the request is refused before the route sees it.
+    if (file.size > SERVER_UPLOAD_MAX_BYTES) {
+      setReportSent("failed");
+      return;
+    }
+    const run = pickRun.current;
     setReportSent("sending");
+    let sent = false;
     try {
       const fd = new FormData();
       fd.append("file", file);
       fd.append("error", message || "conversion problem");
       fd.append("note", note);
-      await fetch(convertApi("/api/report-conversion"), { method: "POST", body: fd });
-      track("convert_failure_sent", { note });
+      const res = await fetch(convertApi("/api/report-conversion"), { method: "POST", body: fd });
+      sent = res.ok;
+      if (sent) track("convert_failure_sent", { note });
     } catch {
-      /* best-effort */
+      /* offline or blocked: said below */
     }
-    setReportSent("done");
+    // "Thanks — file sent" used to show whatever happened, a refusal included.
+    if (run === pickRun.current) setReportSent(sent ? "done" : "failed");
   }
 
   // Pull a single plate out of an over-sized archive and run it through the ordinary path. Only that
   // plate's geometry is inflated, so peak memory is the plate rather than the whole project.
   async function convertPlate(pl: PlateInfo) {
     if (!file) return;
+    const run = pickRun.current;
     setPlateBusy(pl.index);
     await nextPaint();
     try {
@@ -493,8 +511,10 @@ export default function ConvertPage() {
       // it, so the page's peak is one plate rather than archive + plate + output all alive at once.
       const sub = await extractPlateAsync(file, pl.index);
       const name = file.name.replace(/\.3mf$/i, "") + `-plate${pl.index}.3mf`;
+      if (run !== pickRun.current) return;
       await pick(new File([sub as BlobPart], name, { type: "model/3mf" }));
     } catch (err) {
+      if (run !== pickRun.current) return;
       console.error("[plate]", err);
       setStatus("error");
       setMessage(t("plateFailed", { index: pl.index }));
@@ -505,20 +525,24 @@ export default function ConvertPage() {
 
   async function pickMany(fs: File[]) {
     if (!fs.length) return;
+    const drop = ++dropRun.current;
     const zip = fs.find((f) => /\.zip$/i.test(f.name));
     const stls = fs.filter((f) => /\.stl$/i.test(f.name));
     if (zip || stls.length > 1) {
-      let parts: StlPart[];
+      let all: StlPart[];
       try {
-        parts = zip
+        all = zip
           ? stlsFromZip(new Uint8Array(await zip.arrayBuffer()))
-          : await Promise.all(stls.slice(0, STL_SET_LIMITS.files).map(async (f) => ({ name: f.name.replace(/\.stl$/i, ""), bytes: new Uint8Array(await f.arrayBuffer()) })));
+          : await Promise.all(stls.map(async (f) => ({ name: f.name.replace(/\.stl$/i, ""), bytes: new Uint8Array(await f.arrayBuffer()) })));
       } catch {
+        if (drop !== dropRun.current) return;
         // A ZIP too big to open, or not a ZIP at all.
         setStatus("error");
         setMessage(t("stlSetEmpty"));
         return;
       }
+      if (drop !== dropRun.current) return;
+      const parts = all.slice(0, STL_SET_LIMITS.files);
       if (!parts.length) {
         setStatus("error");
         setMessage(t("stlSetEmpty"));
@@ -528,6 +552,8 @@ export default function ConvertPage() {
         await pick(new File([parts[0].bytes as BlobPart], `${parts[0].name}.stl`));
         return;
       }
+      pickRun.current++;
+      setMeshLoading(false);
       setFile(null);
       setStlFile(null);
       setAnalysis(null);
@@ -535,7 +561,7 @@ export default function ConvertPage() {
       setStatus("idle");
       setMessage("");
       setWarn("");
-      setStlSet({ name: (zip ? zip.name.replace(/\.zip$/i, "") : parts[0].name) || "multicolor", parts, heads: parts.map((_, i) => i % 4), arrange: "keep" });
+      setStlSet({ name: (zip ? zip.name.replace(/\.zip$/i, "") : parts[0].name) || "multicolor", parts, heads: parts.map((_, i) => i % 4), arrange: "keep", leftOut: all.slice(STL_SET_LIMITS.files).map((p) => p.name) });
       return;
     }
     await pick(fs[0]);
@@ -544,7 +570,8 @@ export default function ConvertPage() {
   // The STL set → one 3MF → the normal flow, as if that 3MF had been dropped.
   async function combineStlSet() {
     if (!stlSet) return;
-    const bytes = stlSetTo3MF(stlSet.parts, stlSet.heads, STL_SET_SLOTS, stlSet.arrange, stlSet.name);
+    const unreadable: string[] = [];
+    const bytes = stlSetTo3MF(stlSet.parts, stlSet.heads, STL_SET_SLOTS, stlSet.arrange, stlSet.name, unreadable);
     if (!bytes) {
       setStatus("error");
       setMessage(t("stlSetEmpty"));
@@ -553,7 +580,10 @@ export default function ConvertPage() {
     const name = stlSet.name;
     setStlSet(null);
     track("stl_set_to_3mf");
-    await pick(new File([bytes as BlobPart], `${name}.3mf`, { type: "model/3mf" }));
+    const loaded = pick(new File([bytes as BlobPart], `${name}.3mf`, { type: "model/3mf" }));
+    // After pick()'s own setWarn(""), which runs before its first await.
+    if (unreadable.length) setWarn(t("stlSetUnreadable", { count: unreadable.length, names: unreadable.join(", ") }));
+    await loaded;
   }
 
   async function pick(f: File | undefined) {
@@ -562,6 +592,8 @@ export default function ConvertPage() {
     const lower = f.name.toLowerCase();
     if (lower.endsWith(".stl")) {
       // STL branch: geometry only. Reset the 3mf state machine and show the wrap-to-3MF panel instead.
+      pickRun.current++;
+      setMeshLoading(false);
       setStlFile(f);
       setFile(null);
       setAnalysis(null);
@@ -576,6 +608,8 @@ export default function ConvertPage() {
       setMessage(t("msgChoose"));
       return;
     }
+    const run = ++pickRun.current;
+    const replaced = () => run !== pickRun.current; // a newer file is on the page
     setStlFile(null);
     setPlateOptions(null);
     setReadError(null);
@@ -602,12 +636,15 @@ export default function ConvertPage() {
     // big file never looks frozen. This runs locally in the browser — nothing is uploaded.
     setMeshLoading(true);
     await nextPaint(); // rAF alone never resolves in a hidden tab — see nextPaint()
+    if (replaced()) return;
     let a: Analysis;
     try {
       // In the worker: on the main thread a 162 MB file was one 6 s long task (Nov 7 review).
       a = await analyzeThreeMFAsync(f);
+      if (replaced()) return;
       setAnalysis(a);
     } catch (e) {
+      if (replaced()) return;
       console.error(e);
       trackFail("analyze", e);
       setMeshLoading(false); // <- was missing: the spinner ran forever after a failed read
@@ -631,7 +668,7 @@ export default function ConvertPage() {
         try {
           // peekPlates only inflates metadata (~80 KB), and `raw` is released on return.
           const found = peekPlates(new Uint8Array(await f.arrayBuffer())).filter((pl) => pl.bytes > 0);
-          if (found.length > 1) setPlateOptions(found);
+          if (found.length > 1 && !replaced()) setPlateOptions(found);
         } catch {
           /* not a plate-structured file — the plain size message stands */
         }
@@ -664,6 +701,7 @@ export default function ConvertPage() {
     setMeshLoading(true);
     try {
       const m = await extractMeshAsync(f); // off the main thread — big models don't freeze the UI
+      if (replaced()) return;
       if (m.skipped) {
         setPreviewNote(
           t("previewNoteVeryLarge", { count: (m.triangleCount / 1e6).toFixed(1) }),
@@ -712,6 +750,7 @@ export default function ConvertPage() {
         }
       }
     } catch (e) {
+      if (replaced()) return;
       console.error("[preview]", e);
       setPreviewNote(t("previewRenderFail"));
     }
@@ -995,6 +1034,7 @@ export default function ConvertPage() {
     // Same slicer family → the file's printer profile is rewritten; else it's saved as a Generic 3MF.
     const sameFamily =
       isRetarget && analysis?.flavour ? configFamily(analysis.flavour) === configFamily(targetMachine!.flavour) : false;
+    const run = pickRun.current;
     setStatus("working");
     setProgress(null);
     setMessage(isRetarget ? t("retargeting", { name: targetMachine!.name }) : target === "u1" ? t("applyingProfile") : t("strippingProfile"));
@@ -1005,6 +1045,7 @@ export default function ConvertPage() {
       const useManual = analysis && (analysis.encoding !== "painted" || mesh);
       const opts = { ...(useManual ? { slots, assign } : {}), mode: profileMode, swapPauses, bandSwap, fullSpectrum: fullSpectrum || customFS, physical, physicalHex: physicalColors, mixes: mixOverrides, mixedLayerHeight, subdivide, vlhGuard: keepVlhTower ? ("keep-prime-tower" as const) : ("keep-layers" as const), ...(customFS ? { customPhysical: customBases } : {}), ...(target === "u1" && nozzle !== U1_TESTED_NOZZLE ? { machine: u1NozzleVariant(nozzle) } : {}), keepAllColours, filamentBrand, highFlow: highFlow && target === "u1" && nozzle === U1_TESTED_NOZZLE, colorMix: colorMix && !!targetMachine?.prusaColorMix, loadedSlots };
       const res = await cleanThreeMFAsync(file, target, opts);
+      if (run !== pickRun.current) return; // another file was picked while this one converted
       setSwapPlan(res.swaps ?? []);
       setDiff(res.diff);
       setRemovedCount(res.removed.length);
@@ -1048,6 +1089,7 @@ export default function ConvertPage() {
               : t("doneCurrent"),
       );
     } catch (e) {
+      if (run !== pickRun.current) return;
       console.error("[clean]", e);
       trackFail("clean", e);
       setStatus("error");
@@ -1169,6 +1211,7 @@ export default function ConvertPage() {
     track("batch_convert_start", { files: list.length });
     const out: { name: string; bytes: Uint8Array }[] = [];
     const failed: string[] = [];
+    const unclear: string[] = []; // of the failed: files whose fix the person can make themselves
     for (let i = 0; i < list.length; i++) {
       setBatchProgress(i / list.length);
       setBatchMsg(t("batchProgress", { i: i + 1, n: list.length, name: list[i].name }));
@@ -1180,11 +1223,13 @@ export default function ConvertPage() {
       } catch (e) {
         console.error("[batch]", list[i].name, e);
         failed.push(list[i].name);
+        if (e instanceof ThreeMFError && e.code === "unclear_filaments") unclear.push(list[i].name);
       }
     }
+    const why = unclear.length ? `${unclear.join(", ")}: ${t("msgUnclearFilaments")}` : "";
     if (out.length === 0) {
       setBatchState("error");
-      setBatchMsg(t("batchNoneConverted"));
+      setBatchMsg(unclear.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
       return;
     }
     setBatchProgress(1);
@@ -1193,7 +1238,7 @@ export default function ConvertPage() {
     setBatchState("done");
     setBatchMsg(
       failed.length
-        ? t("batchDonePartial", { done: out.length, failed: failed.length, names: failed.join(", ") })
+        ? [t("batchDonePartial", { done: out.length, failed: failed.length, names: failed.join(", ") }), why].filter(Boolean).join(" ")
         : t("batchDone", { count: out.length }),
     );
   }
@@ -1647,6 +1692,9 @@ export default function ConvertPage() {
       {stlSet && (
         <section className="mt-6 rounded-lg border border-line bg-surface-2 p-5" aria-labelledby="stl-set-title">
           <h2 id="stl-set-title" className="text-sm font-semibold text-fg">{t("stlSetTitle")}</h2>
+          {stlSet.leftOut.length > 0 && (
+            <p className="notice notice-warn mt-3"><NoticeIcon level="warn" /><span>{t("stlSetLeftOut", { max: STL_SET_LIMITS.files, count: stlSet.leftOut.length, names: stlSet.leftOut.join(", ") })}</span></p>
+          )}
           <ul className="mt-3 space-y-2">
             {stlSet.parts.map((p, i) => (
               <li key={i} className="flex flex-wrap items-center gap-3">
@@ -1736,7 +1784,7 @@ export default function ConvertPage() {
               </div>
             )}
             {unreadable && readError === "unreadable" && (
-              <p className="mt-2 text-xs text-fg-subtle">{reportSent === "done" ? t("reportSentFix") : t("sendFileDebugNote")}</p>
+              <p role="status" className="mt-2 text-xs text-fg-subtle">{reportSent === "done" ? t("reportSentFix") : reportSent === "failed" ? t("reportFailed") : t("sendFileDebugNote")}</p>
             )}
           </div>
         </div>
@@ -3020,6 +3068,7 @@ export default function ConvertPage() {
                 </button>
               ),
             })}
+            {reportSent === "failed" && <span role="status" className="mt-1 block text-fg-muted">{t("reportFailed")}</span>}
           </p>
         )
       )}
@@ -3148,8 +3197,8 @@ export default function ConvertPage() {
                   >
                     {reportSent === "sending" ? t("reportSendingCap") : t("sendUsFileFix")}
                   </button>
-                  <p className="mt-1 text-xs text-fg-subtle">
-                    {t("sendFileDebugNote")}
+                  <p role="status" className="mt-1 text-xs text-fg-subtle">
+                    {reportSent === "failed" ? t("reportFailed") : t("sendFileDebugNote")}
                   </p>
                 </>
               )}

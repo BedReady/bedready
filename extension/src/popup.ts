@@ -8,7 +8,7 @@
 import { analyzeThreeMF, cleanThreeMF, convertWarnings, detectProfile, download, isWebKit, OVER_FOUR_KEYS, type Analysis, type ConvertWarning } from "../../src/lib/convert";
 import { configFamily, U1_NOZZLES, U1_TESTED_NOZZLE } from "../../src/lib/targets";
 import { stash, grant, canHandOff, editorUrl, bytesToBase64 } from "./handoff";
-import { t, warningText, localizeDocument } from "./i18n";
+import { t, warningText, localizeDocument, isUnclear } from "./i18n";
 import { TARGETS, loadSettings, saveSettings, machineOf, quickOpts, shortName, suffixOf, alreadyFor, DEFAULTS, type Settings } from "./settings";
 
 declare const browser: any;
@@ -196,7 +196,7 @@ async function runConvert(f: File, fullSpectrum: boolean, analysis?: Analysis): 
       warns = warns.filter((w) => !OVER_FOUR_KEYS.includes(w.key));
     status.textContent = resultText(r, fullSpectrum, warns, a, already);
   } catch (e) {
-    status.textContent = (e as { code?: string } | null)?.code === "unclear_filaments" ? t("errorFilaments") : t("error", { message: e instanceof Error ? e.message : String(e) });
+    status.textContent = isUnclear(e) ? t("errorFilaments") : t("error", { message: e instanceof Error ? e.message : String(e) });
   }
 }
 

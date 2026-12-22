@@ -232,11 +232,12 @@ export default function LithophanePage() {
   const onFile = useCallback(async (file: File | undefined) => {
     if (!file) return;
     if (!/^image\//.test(file.type) && !looksHeic(file)) { setStatus("error"); setError(t("error")); return; }
-    setStatus("loading"); setError(""); setFileName(file.name); setMade(false);
+    setStatus("loading"); setError("");
     try {
       const { px, w, h } = await pixelsFromFile(file, SOURCE_PX);
       if (!client.current) client.current = createLithoClient();
       await client.current.setImage(px, w, h);
+      setFileName(file.name); setMade(false); // after the decode: a failed photo must not name the old one
       setPreview(null);
       setShift(null);
       setCenter({ cx: 0.5, cy: 0.5 });
