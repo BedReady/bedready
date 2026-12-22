@@ -1,8 +1,8 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { imageTarget, printerLabel, targetGroups } from "@/lib/image-targets";
-import type { Machine } from "@/lib/targets";
+import { MACHINES, canTarget, type Machine } from "@/lib/targets";
 
 const KEY = "bedready:imageTarget";
 
@@ -20,12 +20,23 @@ export function storedImageTarget(): Machine {
  * jVaEwz4pUB5vTXwh5vxXev, "Image tools — Print on picker" 46:247 and "Lithophane — Print on picker" 46:444).
  */
 export default function PrinterPicker({
-  value, onChange, label, hint, note, className,
-}: { value: Machine; onChange: (m: Machine) => void; label: string; hint?: React.ReactNode; note?: React.ReactNode; className?: string }) {
+  value, onChange, label, goneText, hint, note, className,
+}: { value: Machine; onChange: (m: Machine) => void; label: string; /** What to say when the saved printer is no longer on offer. */ goneText: string; hint?: React.ReactNode; note?: React.ReactNode; className?: string }) {
   const id = useId();
+  // Someone's saved printer that is no longer on offer: the select shows the U1, so say why.
+  const [gone, setGone] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const m = MACHINES[localStorage.getItem(KEY) ?? ""];
+      if (m && !canTarget(m)) setGone(m.name);
+    } catch {
+      /* storage unavailable: nothing was saved */
+    }
+  }, []);
   // Saved when the person picks, never on mount: a child's effects run before its page's, so saving
   // the initial U1 on mount overwrote the stored choice before the page had read it.
   const pick = (m: Machine) => {
+    setGone(null);
     try {
       localStorage.setItem(KEY, m.id);
     } catch {
@@ -50,6 +61,7 @@ export default function PrinterPicker({
           </optgroup>
         ))}
       </select>
+      {gone && <p className="notice notice-warn mt-2">{gone}: {goneText}</p>}
       {hint && <p className="mt-2 text-xs text-fg-subtle">{hint}</p>}
       {note && <p className="notice notice-info mt-2">{note}</p>}
     </div>

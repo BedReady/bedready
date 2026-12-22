@@ -884,7 +884,7 @@ const CASES = [
         [{ name: "cube", at: [128, 128], mesh: boxMesh([-15, -15, 0], [15, 15, 4], { front: "4", right: "8" }) }],
         { ...P1S_PLA(["#202020", "#E0E0E0"]), curr_bed_type: "High Temp Plate", flush_multiplier: ["1"] },
       );
-      const r = await cleanThreeMF(zipFile(files, "nozzles.3mf"), "bambu-h2d");
+      const r = await cleanThreeMF(zipFile(files, "nozzles.3mf"), "bambu-h2d", { notOnOffer: true }); // its command line slices it, its window did not: not on offer
       return { bytes: await blobBytes(r), expectTools: 2 };
     },
     check: (gcode, fail) => {
@@ -1153,7 +1153,7 @@ const CASES = [
         [{ name: "cube", at: [128, 128], mesh: boxMesh([-15, -15, 0], [15, 15, 20], { front: "4", right: "8", back: "0C", left: "1C" }) }],
         { ...P1S_PLA(["#202020", "#C21807", "#1F4FD8", "#E0E0E0"]), curr_bed_type: "High Temp Plate" },
       );
-      const r = await cleanThreeMF(zipFile(files, "painted.3mf"), "bambu-h2d");
+      const r = await cleanThreeMF(zipFile(files, "painted.3mf"), "bambu-h2d", { notOnOffer: true }); // its command line slices it, its window did not: not on offer
       return { bytes: await blobBytes(r), expectTools: 4 };
     },
     check: (gcode, fail) => bambuModel(gcode, "Bambu Lab H2D", fail),

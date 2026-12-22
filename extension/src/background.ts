@@ -8,7 +8,7 @@
 // redirects and Firefox — for those, open the background console (Chrome: chrome://extensions →
 // "service worker"; Firefox: about:debugging → Inspect) and read the [BedReady] logs.
 import { cleanThreeMF, detectProfile } from "../../src/lib/convert";
-import { loadSettings, machineOf, quickOpts, shortName, suffixOf, isOurOutput, isFreshDownload, filenameFromDisposition, looksMachineNamed, alreadyFor, type Settings } from "./settings";
+import { loadSettings, machineOf, quickOpts, shortName, suffixOf, isOurOutput, isFreshDownload, filenameFromDisposition, looksMachineNamed, alreadyFor, notOnOffer, tellNotOnOffer, type Settings } from "./settings";
 import { checkFit } from "../../src/lib/fit-check";
 import { stash, take, grant, sweep, keptSource, SWEEP_ALARM, editorUrl, bytesToBase64 } from "./handoff";
 import { sourcePage } from "../../src/lib/source-page";
@@ -111,6 +111,10 @@ api?.downloads?.onCreated?.addListener?.(async (item: { id: number; url?: string
   // Read on every event, never cached in a variable: a service worker is torn down between downloads.
   const settings = await loadSettings();
   if (!settings.autoConvert) return; // the popup's "Convert downloads automatically" switch is off
+  if (notOnOffer(settings)) { // their download goes on as it is, and is not fetched a second time
+    if (await tellNotOnOffer(settings)) refuse(base);
+    return;
+  }
 
   const key = url.split("?")[0]; // ignore expiring query params
   if (inFlight.has(key)) {
@@ -152,12 +156,21 @@ async function chromeFilename(id: number): Promise<string | null> {
   return null;
 }
 
+/** Say that the saved printer is not one we convert for (settings.ts, notOnOffer). */
+function refuse(base: string): void {
+  const why = `${base}: ${t("errorNoTarget")}`;
+  setBadge("!", "#dc2626", 8000);
+  toast("error", why);
+  notify(t("notifyFailedTitle"), why);
+}
+
 /**
  * Fetch a model file, convert it for the chosen printer and save the result, with the badge, toast and
  * notification along the way. Shared by download interception and the in-page MakerWorld button.
  * `beforeSave` runs only once the conversion has succeeded (interception cancels the original there).
  */
 async function convertRemote(url: string, base: string, settings: Settings, beforeSave?: () => Promise<void>, src?: string | null): Promise<void> {
+  if (notOnOffer(settings)) return refuse(base);
   const who = shortName(settings);
   setBadge("…", "#f97316"); // instant feedback: we caught the file and are working on it
   toast("working", t("toastWorking", { file: base, printer: who }));

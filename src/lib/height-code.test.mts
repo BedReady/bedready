@@ -22,7 +22,7 @@ const texts = async (b: Blob) => Object.entries(unzipSync(new Uint8Array(await b
 
 for (const target of Object.keys(MACHINES)) {
   test(`→ ${target}: raw G-code goes and its heights are told, the pause and the filament change stay`, async () => {
-    const r = await cleanThreeMF(project(MACHINES[target].printerModel === "Bambu Lab P1S" ? "Bambu Lab A1" : "Bambu Lab P1S"), target as CleanTarget);
+    const r = await cleanThreeMF(project(MACHINES[target].printerModel === "Bambu Lab P1S" ? "Bambu Lab A1" : "Bambu Lab P1S"), target as CleanTarget, { notOnOffer: true });
     const all = await texts(r.blob);
     assert.doesNotMatch(all, /G1 X45|M900|M400 U1/);
     assert.deepEqual(r.heightCode, [0.25, 0.45]); // the empty one at 3 mm did nothing: no word about it
@@ -33,7 +33,7 @@ for (const target of Object.keys(MACHINES)) {
 
 test("the same printer model keeps every line of it", async () => {
   for (const target of ["u1", "bambu-p1s"]) {
-    const r = await cleanThreeMF(project(MACHINES[target].printerModel!), target as CleanTarget);
+    const r = await cleanThreeMF(project(MACHINES[target].printerModel!), target as CleanTarget, { notOnOffer: true });
     assert.ok((await texts(r.blob)).includes("G1 X45.461 Y64.507 F42000"));
     assert.equal(r.heightCode, undefined);
   }

@@ -510,6 +510,7 @@ export default function ImagePage() {
         value={target}
         onChange={setTarget}
         label={t("printOn")}
+        goneText={t("printerGone")}
         hint={t("printOnHint")}
         note={prusaPickFirst(target) ? tConvert("warnPrusaPickFirst", { printer }) : target.id !== U1.id && tConvert("warnPickFilament")}
         className="mt-6 rounded-lg border border-line bg-surface-2 p-4"

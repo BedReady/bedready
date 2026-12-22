@@ -32,7 +32,7 @@ import type { PrusaNote, RetargetNote } from "@/lib/convert";
 import { heightList } from "@/lib/height-code";
 import { cleanThreeMFAsync, analyzeThreeMFAsync, subsetThreeMFAsync, extractPlateAsync } from "@/lib/convert-client";
 import { receiveFromExtension } from "@/lib/extension-handoff";
-import { MACHINES, RETARGET_MACHINES, configFamily, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
+import { canTarget, MACHINES, RETARGET_MACHINES, configFamily, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
 import { stlTo3MF } from "@/lib/stl";
 import ConvertPresets, { type ConvertSettings } from "@/components/ConvertPresets";
 import { SOURCE_REPO_URL } from "@/lib/links";
@@ -1119,8 +1119,9 @@ export default function ConvertPage() {
       // Surface our own clear guard messages (e.g. already-sliced file); fall back to a generic note.
       const msg = e instanceof Error ? e.message : "";
       const lost = e instanceof ThreeMFError && e.code === "lost_parts";
-      setLostParts(lost); // the server has no such check, so it is not offered then
-      setMessage(lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
+      const noTarget = e instanceof ThreeMFError && e.code === "no_target";
+      setLostParts(lost || noTarget); // the server has no such check and converts for the U1, so it is not offered then
+      setMessage(noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
     }
   }
 
@@ -1245,6 +1246,11 @@ export default function ConvertPage() {
     if (list.length === 0) {
       setBatchState("error");
       setBatchMsg(t("batchNoFiles"));
+      return;
+    }
+    if (MACHINES[targetId] && !canTarget(MACHINES[targetId])) {
+      setBatchState("error");
+      setBatchMsg(t("msgNoTarget"));
       return;
     }
     setBatchState("working");
@@ -1721,6 +1727,9 @@ export default function ConvertPage() {
               {prusaPickFirst(MACHINES[targetId]) && (
                 <p className="mt-1.5 max-w-xl text-xs text-fg-muted">{t("warnPrusaPickFirst", { printer: MACHINES[targetId].name })}</p>
               )}
+              {MACHINES[targetId] && !canTarget(MACHINES[targetId]) && (
+                <p className="notice notice-warn mt-2 max-w-xl">{MACHINES[targetId].name}: {t("msgNoTarget")}</p>
+              )}
               {batchState === "working" && (
                 <div className="mt-3">
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
@@ -1926,6 +1935,8 @@ export default function ConvertPage() {
               className="mt-2 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg"
             >
               <option value="u1">{t("targetU1Default")}</option>
+              {/* Chosen by a link or a saved preset, and not on offer: shown, so the select says what is chosen. */}
+              {chosen && !canTarget(chosen) && <option value={chosen.id} disabled>{chosen.name}</option>}
               {keeps.length > 0 && (
                 <optgroup label={t("targetKeepGroup")}>
                   {keeps.map((m) => (
@@ -1948,7 +1959,8 @@ export default function ConvertPage() {
                 </optgroup>
               )}
             </select>
-            {chosen && (
+            {chosen && !canTarget(chosen) && <p className="notice notice-warn mt-2">{t("msgNoTarget")}</p>}
+            {chosen && canTarget(chosen) && (
               <p className="mt-2 text-xs text-fg-subtle">
                 {chosenSame && pickPrusaFirst
                   ? t("targetPrusaProjectNote", { name: chosen.name })

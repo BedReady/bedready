@@ -28,7 +28,7 @@ const printerOf = (buf) => {
   return k ? JSON.parse(strFromU8(z[k])).printer_settings_id : "(generic)";
 };
 
-async function run({ target, keep = false, file }) {
+async function run({ target, saved, keep = false, file, clicks = 1 }) {
   const DL = mkdtempSync(join(tmpdir(), "br-installed-"));
   const browser = await puppeteer.launch({
     executablePath: CHROME, headless: true, pipe: true,
@@ -42,7 +42,9 @@ async function run({ target, keep = false, file }) {
     await b.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: DL });
     const popup = await browser.newPage();
     await popup.goto(`chrome-extension://${id}/popup.html`);
-    await popup.select("#target", target);
+    // `saved`: a printer the picker no longer offers, as an older version stored it.
+    if (saved) await popup.evaluate((t) => chrome.storage.local.set({ settings: { target: t } }), saved);
+    else await popup.select("#target", target);
     if (keep) await popup.click("#keep");
     await sleep(300);
     await popup.close();
@@ -55,19 +57,26 @@ async function run({ target, keep = false, file }) {
     const sw = await swt.createCDPSession();
     sw.on("Runtime.consoleAPICalled", (e) => logs.push(e.args.map((a) => a.value ?? a.description).join(" ")));
     await sw.send("Runtime.enable");
+    let fetched = 0; // by the extension itself
+    sw.on("Fetch.requestPaused", () => fetched++);
     for (const s of [b, sw]) { fake(s); await s.send("Fetch.enable", { patterns: [{ urlPattern: "https://makerworld.com/*" }] }); }
+    await sw.send("Runtime.evaluate", { expression: "self.__said = []; self.__started = 0; chrome.downloads.onCreated.addListener(() => self.__started++); { const c = chrome.notifications.create.bind(chrome.notifications); chrome.notifications.create = (i, o) => { self.__said.push(o.message); return c(i, o); }; }" });
 
-    const page = await browser.newPage();
-    await page.evaluate(() => {
-      const a = document.createElement("a");
-      a.href = "https://makerworld.com/models/benchy/Benchy.3mf";
-      a.download = "Benchy.3mf";
-      document.body.append(a);
-      a.click();
-    });
-    await sleep(10000);
+    for (let i = 0; i < clicks; i++) {
+      const page = await browser.newPage(); // its own page: Chrome holds back a second download from one nobody clicked in
+      await page.evaluate((n) => {
+        const a = document.createElement("a");
+        a.href = `https://makerworld.com/models/benchy${n}/Benchy${n || ""}.3mf`;
+        a.download = `Benchy${n || ""}.3mf`;
+        document.body.append(a);
+        a.click();
+      }, i);
+      await sleep(i === clicks - 1 ? 10000 : 3000);
+    }
+    const said = (await sw.send("Runtime.evaluate", { expression: "self.__said", returnByValue: true })).result.value ?? [];
     const files = readdirSync(DL).filter((f) => !f.endsWith(".crdownload"));
-    return { files: files.map((f) => ({ f, printer: printerOf(readFileSync(join(DL, f))) })), logs, DL };
+    const started = (await sw.send("Runtime.evaluate", { expression: "self.__started", returnByValue: true })).result.value;
+    return { started, files: files.map((f) => ({ f, printer: printerOf(readFileSync(join(DL, f))) })), logs, DL, fetched, said };
   } finally {
     await browser.close();
   }
@@ -201,6 +210,11 @@ const check = (ok, what) => { console.log(`${ok ? "✓" : "✗"} ${what}`); if (
 const u1 = await run({ target: "u1", file: SRC });
 const conv = u1.files.find((x) => x.printer.startsWith("Snapmaker U1"));
 check(!!conv, `U1: download intercepted and converted (${JSON.stringify(u1.files)})`);
+
+const h2d = await run({ saved: "bambu-h2d", file: SRC, clicks: 2 });
+check(h2d.started === 2 && h2d.files.length >= 1 && h2d.files.every((x) => x.printer === printerOf(readFileSync(SRC))), `H2D saved: two downloads, left as they were (${h2d.started} started, ${JSON.stringify(h2d.files)})`);
+check(h2d.fetched === 0, `H2D saved: the extension fetches nothing itself (${h2d.fetched})`);
+check(h2d.said.length === 1 && /can't convert to this printer yet/.test(h2d.said[0]), `H2D saved: said once, not at every download (${JSON.stringify(h2d.said)})`);
 
 const x1 = await run({ target: "bambu-x1c", keep: true, file: SRC });
 // The real preset name since #106: "Bambu Lab X1 Carbon 0.4 nozzle".

@@ -42,6 +42,21 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
+    text: "One plate taken out of a project, or a project split into files, now keeps that plate's own color changes, pauses, height settings and layer heights. Before, they could be missing or come from another plate. If you took a plate out of such a project, do it again from the original.",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
+    text: "Printer commands (G-code) that a project runs at a certain height, such as in a pressure advance test, are now removed when the file moves to another printer, and you are told at which heights. Pauses and color changes stay. For printers other than the U1 and Prusa, you are also reminded to choose your filament again in the slicer. In the browser extension too (0.6.30).",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
+    text: "Bambu Lab H2D is no longer a target for now. Bambu Studio opens our H2D files as a bare model with default settings, so your print settings were lost. Open the original file in Bambu Studio and choose your H2D there. Files made for an H2D still convert to the other printers. In the browser extension too (0.6.29).",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
     text: "Filament G-code written for another printer no longer comes along when you convert for a different model. Before, a Bambu Lab or Creality filament's fan, chamber or temperature commands could end up in a Snapmaker U1 print. If you wrote filament G-code of your own, the converter now tells you it was removed. If you converted such a file, convert the original again. In the browser extension too (0.6.28).",
   },
   {

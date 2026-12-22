@@ -107,5 +107,5 @@ export function localizeDocument(doc: Document = document): void {
  *  which temperature is whose, which saving the project again fixes, or an object would have gone missing. */
 export function stopReason(e: unknown): string | null {
   const code = (e as { code?: string } | null)?.code;
-  return code === "unclear_filaments" ? t("errorFilaments") : code === "lost_parts" ? t("errorLostParts") : null;
+  return code === "unclear_filaments" ? t("errorFilaments") : code === "lost_parts" ? t("errorLostParts") : code === "no_target" ? t("errorNoTarget") : null;
 }

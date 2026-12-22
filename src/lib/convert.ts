@@ -3,7 +3,7 @@
 import { dropHeightCode } from "./height-code";
 import { heightsForKept, keptPlaces, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
-import { U1, MACHINES, configFamily, type Machine, type Flavour } from "./targets";
+import { U1, MACHINES, canTarget, configFamily, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
 import { applyHighFlow, type HighFlowSlot } from "./u1-high-flow";
 
@@ -22,7 +22,7 @@ const MAX_ZIP_INFLATED = 800 * 1024 * 1024; // 800 MB decompressed (sum of entri
  * discarded, so a legitimate 228 MB multi-plate model just produced "Couldn't read that 3MF." The
  * numbers travel with the error now so the page can say what actually happened and what to do.
  */
-export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments" | "lost_parts";
+export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments" | "lost_parts" | "no_target";
 
 export class ThreeMFError extends Error {
   constructor(
@@ -31,7 +31,7 @@ export class ThreeMFError extends Error {
     readonly sizeMB: number,
     readonly capMB: number,
   ) {
-    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : code === "unclear_filaments" ? "unclear_filaments: cannot tell which temperature belongs to which filament" : code === "lost_parts" ? "lost_parts: the converted file would hold fewer objects than the original" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
+    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : code === "unclear_filaments" ? "unclear_filaments: cannot tell which temperature belongs to which filament" : code === "lost_parts" ? "lost_parts: the converted file would hold fewer objects than the original" : code === "no_target" ? "no_target: cannot convert for this printer yet" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
     this.name = "ThreeMFError";
   }
 }
@@ -3171,6 +3171,8 @@ export type CleanTarget =
  *  `mode` (u1 target only): "preserve" keeps the creator's print settings and swaps only printer
  *  identity (default); "stamp" replaces everything with the bundled tested U1 profile. */
 export type CleanOpts = {
+  /** Tests and slicer cases only: convert for a printer that is not on offer (targets.ts, canTarget). */
+  notOnOffer?: boolean;
   slots?: string[];
   assign?: number[];
   /** Prusa CORE One INDX: recreate colours no loaded spool matches as FullSpectrum blends. */
@@ -3885,6 +3887,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
 }
 
 export async function cleanThreeMF(file: File, target: CleanTarget, opts?: CleanOpts): Promise<CleanResult> {
+  if (MACHINES[target] && !canTarget(MACHINES[target]) && !opts?.notOnOffer) throw new ThreeMFError("no_target", 0, 0);
   const buf = new Uint8Array(await file.arrayBuffer());
   const raw = readThreeMF(buf);
   // Raw G-code at a height was written for one printer. First of all, so that no path below carries it.

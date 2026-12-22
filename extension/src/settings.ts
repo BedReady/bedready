@@ -12,7 +12,7 @@
 // default for a per-machine setting). Every reader goes through `loadSettings`, which validates each
 // field — the stored record outlives the code that wrote it, and a removed printer id must fall back
 // to the U1 rather than reach the engine.
-import { RETARGET_MACHINES, MACHINES, U1, U1_NOZZLES, U1_TESTED_NOZZLE, u1NozzleVariant, type Machine } from "../../src/lib/targets";
+import { canTarget, RETARGET_MACHINES, MACHINES, U1, U1_NOZZLES, U1_TESTED_NOZZLE, u1NozzleVariant, type Machine } from "../../src/lib/targets";
 import type { CleanTarget, CleanOpts } from "../../src/lib/convert";
 import { t } from "./i18n";
 
@@ -36,7 +36,9 @@ export const TARGETS: { id: CleanTarget; label: string; vendor: string }[] = [
   { id: "generic", label: t("generic"), vendor: t("vendorOther") },
 ];
 
-const isTarget = (v: unknown): v is CleanTarget => TARGETS.some((t) => t.id === v);
+// A printer that was on offer when it was saved stays chosen: falling back to the U1 would convert for the wrong
+// printer without a word. The converter refuses it, and the popup says so (targets.ts, canTarget).
+const isTarget = (v: unknown): v is CleanTarget => TARGETS.some((t) => t.id === v) || (typeof v === "string" && Object.hasOwn(MACHINES, v));
 
 export function sanitize(raw: unknown): Settings {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -81,6 +83,22 @@ export function machineOf(s: Settings): Machine | undefined {
   return MACHINES[s.target];
 }
 
+/** The saved printer is one we no longer convert for (targets.ts, canTarget): ask before fetching a file. */
+export function notOnOffer(s: Settings): boolean {
+  const m = machineOf(s);
+  return !!m && !canTarget(m);
+}
+
+const TOLD = "toldNotOnOffer";
+/** Whether to say so about a download nobody asked us to convert: once for each saved choice. */
+export async function tellNotOnOffer(s: Settings): Promise<boolean> {
+  try {
+    if ((await api?.storage?.local?.get(TOLD))?.[TOLD] === s.target) return false;
+    await api?.storage?.local?.set({ [TOLD]: s.target });
+  } catch { /* no storage: say it */ }
+  return true;
+}
+
 /** Engine options for a one-click conversion (interception, the in-page button). */
 export function quickOpts(s: Settings): CleanOpts {
   if (s.target !== "u1") return {};
@@ -107,7 +125,7 @@ export function suffixOf(target: CleanTarget): string {
 export function isOurOutput(name: string): boolean {
   // Chrome de-duplicates a second save as "model.u1 (1).3mf"; that is still ours.
   const n = name.toLowerCase().replace(/ \(\d+\)(\.3mf)$/, "$1");
-  return TARGETS.some((t) => n.endsWith(suffixOf(t.id).toLowerCase()));
+  return ["generic", ...Object.keys(MACHINES)].some((id) => n.endsWith(suffixOf(id as CleanTarget).toLowerCase()));
 }
 
 /**
