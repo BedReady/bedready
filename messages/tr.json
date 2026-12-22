@@ -1402,6 +1402,9 @@
     "metaDescription": "BedReady dönüştürücüsünde, görsel araçlarında ve tarayıcı uzantısında yapılan değişiklikler, en yeniden eskiye.",
     "title": "Yenilikler",
     "intro": "Dönüştürücüde, görsel araçlarında ve tarayıcı uzantısında yapılan değişiklikler, en yeniden eskiye. Her satır sizin için neyin değiştiğini söyler.",
+    "actions": {
+      "reconvertMixed": "Yeni bir Bambu Studio sürümünden, farklı malzemeler içeren bir projeyi dönüştürdüyseniz yazdırmadan önce yeniden dönüştürün."
+    },
     "areas": {
       "converter": "Dönüştürücü",
       "image": "Görsel araçları",

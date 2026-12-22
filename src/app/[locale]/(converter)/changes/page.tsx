@@ -85,6 +85,7 @@ export default function ChangesPage({ params }: { params: Promise<{ locale: stri
                   <p lang="en" dir="ltr" className="text-base leading-relaxed text-fg-muted">
                     {e.text}
                   </p>
+                  {e.action && <p className="text-base font-semibold leading-relaxed text-fg">{t(`actions.${e.action}`)}</p>}
                 </li>
               ))}
             </ul>

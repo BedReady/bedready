@@ -15,6 +15,8 @@
  * - English. The page's own words are translated (messages/<locale>.json, `changes`); entries are
  *   not, because nine languages of every line would trail the code by days. The page marks them
  *   lang="en" so screen readers and translation tools know.
+ * - The exception is `action`: something the reader must DO, such as converting a file again. That line
+ *   is a key in messages/<locale>.json (`changes.actions`), so everyone reads it in their language.
  * - `date` is the day it went live (merged to main), as YYYY-MM-DD: a calendar date, not an instant.
  * - Extension entries name the version in brackets, e.g. "(0.6.9)", since that is what the store
  *   shows.
@@ -30,6 +32,8 @@ export type WhatsNewEntry = {
   area: WhatsNewArea;
   /** What changed, for the person using it. English. */
   text: string;
+  /** What the reader should do about it, translated: a key of `changes.actions`. */
+  action?: "reconvertMixed";
   /** The pull request on BedReady/bedready, when there is one. */
   pr?: number;
 };
@@ -38,12 +42,13 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
-    text: "Color changes set by height now follow their colors when you reorder slots or when more colors than your printer holds are merged. Before, they could switch to the wrong filament. Height ranges with their own filament follow too. Converting to another Bambu or Creality printer also keeps the bed shape and print speeds intact when colors are merged. In the browser extension too (0.6.20).",
+    text: "Color changes set by height now follow their colors when you reorder slots or when more colors than your printer holds are merged. Before, they could switch to the wrong filament. Height ranges with their own filament follow too. Converting to another Bambu or Creality printer also keeps the bed shape and print speeds intact when colors are merged. It also keeps each color's purge amounts, so colors mix less at a change. In the browser extension too (0.6.20).",
   },
   {
     date: "2026-12-22",
     area: "converter",
-    text: "Files saved by newer versions of Bambu Studio keep the right temperature and flow limit for each filament. A project mixing materials, such as PLA and PETG, could come out with one filament's temperature on another. If you converted one recently, check its temperatures or convert it again. If a file does not say which temperature belongs to which filament, the converter now stops and tells you. In the browser extension too (0.6.19).",
+    text: "Files saved by newer versions of Bambu Studio keep the right temperature and flow limit for each filament. A project mixing materials, such as PLA and PETG, could come out with one filament's temperature on another. If a file does not say which temperature belongs to which filament, the converter now stops and tells you. In the browser extension too (0.6.19).",
+    action: "reconvertMixed",
   },
   {
     date: "2026-12-22",

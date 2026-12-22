@@ -1402,6 +1402,9 @@
     "metaDescription": "BedReady 转换器、图像工具和浏览器扩展的更新，最新的在前。",
     "title": "更新内容",
     "intro": "转换器、图像工具和浏览器扩展的更新，最新的在前。每一行都说明了对你有什么变化。",
+    "actions": {
+      "reconvertMixed": "如果你转换过来自较新版本 Bambu Studio 的混合材料项目，请在打印前重新转换。"
+    },
     "areas": {
       "converter": "转换器",
       "image": "图像工具",

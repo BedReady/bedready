@@ -1,6 +1,7 @@
 // The /changes data (whats-new.ts). Run: `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { WHATS_NEW, WHATS_NEW_AREAS, whatsNewByDay } from "./whats-new.ts";
 
 test("what's new: every entry has a real calendar date, a known area and some words", () => {
@@ -33,6 +34,17 @@ test("what's new: extension entries name the version the store shows", () => {
   for (const e of WHATS_NEW.filter((x) => x.area === "extension")) {
     assert.match(e.text, /\(\d+\.\d+\.\d+\)$/, `"${e.text}" should end with its version, e.g. (0.6.9)`);
   }
+});
+
+test("what's new: an action the reader must take is translated in every language", () => {
+  const dir = new URL("../../messages/", import.meta.url);
+  const seen = new Set<string>();
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".json"))) {
+    const { changes } = JSON.parse(readFileSync(new URL(f, dir), "utf8")) as { changes: { actions: Record<string, string> } };
+    for (const e of WHATS_NEW) if (e.action) assert.ok(changes.actions[e.action]?.trim(), `${f}: ${e.action}`);
+    seen.add(changes.actions.reconvertMixed);
+  }
+  assert.equal(seen.size, 9);
 });
 
 test("whatsNewByDay groups consecutive entries of one day, keeping their order", () => {

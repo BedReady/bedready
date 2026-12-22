@@ -1402,6 +1402,9 @@
     "metaDescription": "Les changements du convertisseur BedReady, des outils d’image et de l’extension de navigateur, les plus récents en premier.",
     "title": "Nouveautés",
     "intro": "Les changements du convertisseur, des outils d’image et de l’extension de navigateur, les plus récents en premier. Chaque ligne dit ce qui a changé pour vous.",
+    "actions": {
+      "reconvertMixed": "Si vous avez converti un projet mêlant plusieurs matériaux depuis une version récente de Bambu Studio, convertissez-le à nouveau avant de l'imprimer."
+    },
     "areas": {
       "converter": "Convertisseur",
       "image": "Outils d’image",
