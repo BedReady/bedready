@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.26** (in this repo, not submitted): shared converter code only (purge tables between one- and two-nozzle printers on the
+  website); nothing changes in the extension itself. **No permission changes.**
 - **0.6.25** (in this repo, not submitted): a valid .3mf that stopped with "unexpected EOF" now converts; the zip is read by its own
   directory. Same limits on what is unpacked. **No permission changes.**
 - **0.6.24** (in this repo, not submitted): the popup says when settings on a modifier, part or object of a PrusaSlicer project

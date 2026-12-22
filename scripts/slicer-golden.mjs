@@ -142,7 +142,7 @@ function sliceBambu(input, dir, plate = 1) {
   const sub = join(dir, "bambu");
   mkdirSync(sub, { recursive: true });
   const printer = bambuSystemPrinter(input, sub);
-  const r = run(BAMBU, ["--allow-newer-file", ...(printer ? ["--load-settings", printer] : []), "--slice", String(plate), "--outputdir", sub, input], sub);
+  const r = run(BAMBU, ["--datadir", join(sub, "data"), "--allow-newer-file", ...(printer ? ["--load-settings", printer] : []), "--slice", String(plate), "--outputdir", sub, input], sub);
   if (!printer) r.log = `bambuSystemPrinter: no system preset named by the file\n${r.log}`;
   const gcodePath = join(sub, `plate_${plate}.gcode`);
   return { ...r, gcodePath, gcode: existsSync(gcodePath) ? readFileSync(gcodePath, "utf8") : null };
@@ -848,6 +848,50 @@ const CASES = [
       return { bytes: await blobBytes(r), expectTools: 2 };
     },
     check: (gcode, fail) => bambuModel(gcode, "Bambu Lab A1 mini", fail),
+  },
+  // One purge table per nozzle, sized for the target (fitFlushVolumes).
+  {
+    name: "bambu-p1s-from-h2d-purge",
+    what: "Bambu H2D project with a purge table per nozzle → Bambu P1S: one table, the larger volumes",
+    slicer: "bambu",
+    pla: false, // bambuModel checks the temperatures
+    async build() {
+      const files = bambuProject(
+        [{ name: "cube", at: [128, 128], mesh: boxMesh([-15, -15, 0], [15, 15, 4], { front: "4", right: "8" }) }],
+        {
+          ...P1S_PLA(["#202020", "#E0E0E0"]), curr_bed_type: "High Temp Plate",
+          printer_model: "Bambu Lab H2D", printer_settings_id: "Bambu Lab H2D 0.4 nozzle", nozzle_diameter: ["0.4", "0.4"],
+          printable_area: ["0x0", "350x0", "350x320", "0x320"],
+          flush_volumes_matrix: ["0", "150", "160", "0", "0", "510", "520", "0"], flush_multiplier: ["1", "1"],
+        },
+      );
+      const r = await cleanThreeMF(zipFile(files, "nozzles.3mf"), "bambu-p1s");
+      return { bytes: await blobBytes(r), expectTools: 2 };
+    },
+    check: (gcode, fail) => {
+      bambuModel(gcode, "Bambu Lab P1S", fail);
+      const m = gcodeConfig(gcode, "flush_volumes_matrix");
+      if (m !== "0,510,520,0") fail(`flush_volumes_matrix ${m}, expected 0,510,520,0`);
+    },
+  },
+  {
+    name: "bambu-h2d-from-p1s-purge",
+    what: "Bambu P1S project → Bambu H2D: its purge table is there for both nozzles",
+    slicer: "bambu",
+    pla: false, // bambuModel checks the temperatures
+    async build() {
+      const files = bambuProject(
+        [{ name: "cube", at: [128, 128], mesh: boxMesh([-15, -15, 0], [15, 15, 4], { front: "4", right: "8" }) }],
+        { ...P1S_PLA(["#202020", "#E0E0E0"]), curr_bed_type: "High Temp Plate", flush_multiplier: ["1"] },
+      );
+      const r = await cleanThreeMF(zipFile(files, "nozzles.3mf"), "bambu-h2d");
+      return { bytes: await blobBytes(r), expectTools: 2 };
+    },
+    check: (gcode, fail) => {
+      bambuModel(gcode, "Bambu Lab H2D", fail);
+      const m = gcodeConfig(gcode, "flush_volumes_matrix");
+      if (m !== "0,280,280,0,0,280,280,0") fail(`flush_volumes_matrix ${m}, expected the table twice`);
+    },
   },
   // No multi-plate Bambu case: Bambu Studio 2.9's CLI throws std::out_of_range slicing plate 2 of any
   // hand-built two-plate project, converted or not (A1 → A1 included), so it cannot tell us anything.
