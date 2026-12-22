@@ -36,6 +36,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-22",
+    area: "converter",
+    text: "Sharing a link to an Orca filament page shows its own preview picture again, with the brand or material, the number of profiles and their temperatures. Those pictures had been failing to load.",
+  },
+  {
     date: "2026-12-21",
     area: "converter",
     text: "After you convert a file or make one with the image tools, a small \"Share on MakerRun\" link sits under it. It opens MakerRun's upload form in a new tab with your file already attached. If you don't want it, the × hides it for good.",
