@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
+    text: "Converting between a Bambu Lab printer with two nozzles (H2D, X2D) and one with a single nozzle now gives the file the right purge table for the new printer. Before, some colour changes could purge the wrong amount.",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
     text: "A few valid 3MF files, mostly large ones, stopped with an error although nothing was wrong with them. They now open and convert, in the browser extension too (0.6.25). If a file of yours failed, try it again.",
   },
   {

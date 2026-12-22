@@ -161,6 +161,38 @@ test("a colour changed in the editor, or a matrix that cannot be read, never get
   assert.deepEqual(odd.flush_volumes_matrix, Array.from({ length: 16 }, (_, i) => (i % 5 ? "280" : "0")));
 });
 
+// Bambu Studio divides the matrix by the printer's nozzles, and flush_multiplier by its own length: neither is checked.
+for (const target of ["bambu-p1s", "bambu-a1-mini", "creality-k2"] as CleanTarget[]) {
+  test(`two nozzles' purge volumes become one table on ${target}, each pair keeping the larger`, async () => {
+    const [left, right] = [purge(3), purge(3)];
+    right[1] = "50"; // 1 → 2 purges more on the left nozzle, 1 → 3 on the right
+    right[2] = "900";
+    const cfg = {
+      flush_volumes_matrix: [...left, ...right], flush_multiplier: ["1", "1.3"], flush_multiplier_fast: ["1.4", "1.2"], nozzle_diameter: ["0.4", "0.4"],
+      nozzle_volume_type: ["Standard", "High Flow"], extruder_ams_count: ["1#0|4#1", "1#0|4#0"], extruder_nozzle_stats: ["Standard#1", "High Flow#1"],
+    };
+    const c = (await out(source(3, {}, cfg), target)).cfg;
+    assert.deepEqual(c.flush_volumes_matrix, ["0", "102", "900", "201", "0", "203", "301", "302", "0"]);
+    assert.deepEqual([c.flush_multiplier, c.flush_multiplier_fast, c.nozzle_diameter], [["1.3"], ["1.4"], ["0.4"]]);
+    assert.deepEqual([c.nozzle_volume_type, c.extruder_ams_count, c.extruder_nozzle_stats], [["Standard"], ["1#0|4#1"], ["Standard#1"]]);
+  });
+}
+
+test("one nozzle's purge volumes are written for both nozzles of an H2D", async () => {
+  for (const [given, want] of [[["1.2"], ["1.2", "1.2"]], ["0.3", ["0.3", "0.3"]], [undefined, ["1", "1"]]] as const) {
+    const c = (await out(source(3, {}, { flush_volumes_matrix: purge(3), ...(given ? { flush_multiplier: given } : {}) }), "bambu-h2d")).cfg;
+    assert.deepEqual(c.flush_volumes_matrix, [...purge(3), ...purge(3)]);
+    assert.deepEqual(c.flush_multiplier, want);
+  }
+});
+
+test("a one-nozzle file on a one-nozzle printer keeps its purge settings as they are", async () => {
+  const c = (await out(source(3, {}, { flush_volumes_matrix: purge(3), flush_multiplier: "0.3" }), "bambu-p1s")).cfg;
+  assert.deepEqual([c.flush_volumes_matrix, c.flush_multiplier], [purge(3), "0.3"]);
+  const none = (await out(source(3), "bambu-h2d")).cfg;
+  assert.deepEqual([none.flush_volumes_matrix, none.flush_multiplier], [undefined, undefined]);
+});
+
 test("an H2D project on one nozzle names only that nozzle; on an H2D the plate's list moves", async () => {
   const f = () => source(4, settings(`<metadata key="filament_maps" value="1 2 1 1"/>\n`), { filament_map: ["1", "2", "1", "1"], nozzle_diameter: ["0.4", "0.4"] });
   for (const target of ["bambu-p1s", "creality-k2"] as CleanTarget[]) {
