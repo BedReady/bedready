@@ -29,6 +29,8 @@ import {
   type DiffReport,
 } from "@/lib/convert";
 import type { PrusaNote, RetargetNote } from "@/lib/convert";
+import { heightList } from "@/lib/height-code";
+import { bandStopsPreview, type OwnStops } from "@/lib/swap-pauses";
 import { cleanThreeMFAsync, analyzeThreeMFAsync, subsetThreeMFAsync, extractPlateAsync } from "@/lib/convert-client";
 import { receiveFromExtension } from "@/lib/extension-handoff";
 import { canTarget, MACHINES, RETARGET_MACHINES, configFamily, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
@@ -431,6 +433,12 @@ export default function ConvertPage() {
    * done screen name the file, show its size, and offer it a second time — none of which it could do
    * while the bytes existed only inside the function that made them.
    */
+  /** What a band swap did, or will do, to the pauses and colour changes the file has itself. */
+  const ownStopLines = (o: OwnStops | undefined) => [
+    ...(o?.kept ? [t("warnOwnStopsKept")] : []),
+    ...(o?.joined.length ? [t("warnStopJoined", { heights: o.joined.join(", ") })] : []),
+    ...(o?.lost.length ? [t("warnStopLost", { heights: o.lost.join(", ") })] : []),
+  ];
   function deliver(blob: Blob, name: string) {
     setResult({ blob, name });
     download(blob, name);
@@ -1092,6 +1100,8 @@ export default function ConvertPage() {
       setWarn([
         ...(res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])),
         ...(res.retargetNotes ?? []).map((n) => t(n, { printer: (targetMachine ?? MACHINES.u1).name })),
+        ...ownStopLines(res.ownStops),
+        ...(res.heightCode ? [t("warnHeightCode", { heights: heightList(res.heightCode), printer: (targetMachine ?? MACHINES.u1).name })] : []),
       ].join(" "));
       setPrusaNotes(res.prusaNotes ?? []);
       setMessage(
@@ -1118,8 +1128,8 @@ export default function ConvertPage() {
       const msg = e instanceof Error ? e.message : "";
       const lost = e instanceof ThreeMFError && e.code === "lost_parts";
       const noTarget = e instanceof ThreeMFError && e.code === "no_target";
-      setLostParts(lost || noTarget); // the server has no such check and converts for the U1, so it is not offered then
-      setMessage(noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
+      setLostParts(lost || noTarget || (e instanceof ThreeMFError && e.code === "unclear_heights")); // the server has no such check and converts for the U1, so it is not offered then
+      setMessage(noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : e instanceof ThreeMFError && e.code === "unclear_heights" ? t("msgUnclearHeights") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
     }
   }
 
@@ -1196,6 +1206,7 @@ export default function ConvertPage() {
       const orig = new Uint8Array(await file.arrayBuffer());
       const out: { name: string; bytes: Uint8Array }[] = [];
       const notes = new Set<RetargetNote>();
+      const heightCode = new Set<number>();
       let settingsLost = false; // settings on a part, modifier or object that did not carry over
       for (let i = 0; i < groups.length; i++) {
         if (run !== pickRun.current) return; // another file was picked: stop here
@@ -1211,11 +1222,16 @@ export default function ConvertPage() {
         const r = await cleanThreeMFAsync(new File([subBytes as BlobPart], `${groups[i].name}.3mf`), "u1", fileIndependentOpts());
         settingsLost ||= !!r.untranslated?.includes("prusa_part_settings");
         for (const n of r.retargetNotes ?? []) notes.add(n);
+        for (const z of r.heightCode ?? []) heightCode.add(z);
         out.push({ name: `${base}_${groups[i].name}.u1.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
       }
       if (run !== pickRun.current) return;
       deliver(new Blob([zipFiles(out) as BlobPart]), `${base}.u1.parts.zip`);
-      if (settingsLost || notes.size) setWarn([settingsLost ? t("warnPartSettings") : "", ...[...notes].map((n) => t(n, { printer: MACHINES.u1.name }))].filter(Boolean).join(" "));
+      setWarn([
+        settingsLost ? t("warnPartSettings") : "",
+        ...[...notes].map((n) => t(n, { printer: MACHINES.u1.name })),
+        heightCode.size ? t("warnHeightCode", { heights: heightList([...heightCode].sort((a, b) => a - b)), printer: MACHINES.u1.name }) : "",
+      ].filter(Boolean).join(" "));
       setMessage(t("splitDone", { count: out.length }));
       track("convert_success", { ...acquisitionProps(), mode: "u1", profile: `split-${scope}`, colors: mesh.palette.length, reduced: true });
       bumpConvertCount();
@@ -1254,8 +1270,10 @@ export default function ConvertPage() {
     const retargetSeen = new Map<RetargetNote, string[]>(); // each note with the files it applies to
     const partsLost: string[] = []; // files whose holes, modifiers or support blockers were left out
     const settingsLost: string[] = []; // files with settings on a part, modifier or object left out
+    const heightCode: string[] = []; // each file's own sentence: the heights differ
     const failed: string[] = [];
     const unclear: string[] = []; // of the failed: files whose fix the person can make themselves
+    const unclearHeights: string[] = [];
     const lost: string[] = []; // of the failed: files whose converted copy would have missed an object
     for (let i = 0; i < list.length; i++) {
       setBatchProgress(i / list.length);
@@ -1266,6 +1284,7 @@ export default function ConvertPage() {
         out.push({ name: list[i].name.replace(/\.3mf$/i, "") + `.${batchSlug}.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
         for (const n of r.prusaNotes ?? []) prusaSeen.add(n);
         for (const n of r.retargetNotes ?? []) retargetSeen.set(n, [...(retargetSeen.get(n) ?? []), list[i].name]);
+        if (r.heightCode) heightCode.push(`${list[i].name}: ${t("warnHeightCode", { heights: heightList(r.heightCode), printer: MACHINES[targetId]?.name ?? "" })}`);
         if (r.untranslated?.includes("part_kinds")) partsLost.push(list[i].name);
         if (r.untranslated?.includes("prusa_part_settings")) settingsLost.push(list[i].name);
         bumpConvertCount();
@@ -1273,14 +1292,15 @@ export default function ConvertPage() {
         console.error("[batch]", list[i].name, e);
         failed.push(list[i].name);
         if (e instanceof ThreeMFError && e.code === "unclear_filaments") unclear.push(list[i].name);
+        if (e instanceof ThreeMFError && e.code === "unclear_heights") unclearHeights.push(list[i].name);
         if (e instanceof ThreeMFError && e.code === "lost_parts") lost.push(list[i].name);
       }
     }
-    const why = [[unclear, "msgUnclearFilaments"] as const, [lost, "msgLostParts"] as const]
+    const why = [[unclear, "msgUnclearFilaments"] as const, [unclearHeights, "msgUnclearHeights"] as const, [lost, "msgLostParts"] as const]
       .flatMap(([names, key]) => (names.length ? [`${names.join(", ")}: ${t(key)}`] : [])).join(" ");
     if (out.length === 0) {
       setBatchState("error");
-      setBatchMsg(unclear.length + lost.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
+      setBatchMsg(unclear.length + unclearHeights.length + lost.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
       return;
     }
     setBatchProgress(1);
@@ -1293,7 +1313,9 @@ export default function ConvertPage() {
         why,
         partsLost.length ? `${partsLost.join(", ")}: ${t("warnPartKinds")}` : "",
         settingsLost.length ? `${settingsLost.join(", ")}: ${t("warnPartSettings")}` : "",
-        ...[...retargetSeen].map(([n, names]) => `${names.join(", ")}: ${t(n, { printer: MACHINES[targetId]?.name ?? "" })}`),
+        // Said without the names when it is true of every file.
+        ...[...retargetSeen].map(([n, names]) => `${names.length === out.length ? "" : `${names.join(", ")}: `}${t(n, { printer: MACHINES[targetId]?.name ?? "" })}`),
+        ...heightCode,
         ...[...prusaSeen].map((n) => t(n, { printer: MACHINES[targetId]?.name ?? "" })),
       ].filter(Boolean).join(" "),
     );
@@ -1446,6 +1468,11 @@ export default function ConvertPage() {
         ? detectColorBandsForMesh(mesh, mesh.baseState)
         : null,
     [mesh, analysis],
+  );
+  // Converting downloads the file at once, so what the swaps do to its own pauses is said by the option.
+  const bandStops = useMemo(
+    () => (mesh && bandPlan && analysis?.ownStops ? bandStopsPreview(bandPlan.bands, mesh.palette, mesh.baseState, analysis.ownStops) : undefined),
+    [mesh, bandPlan, analysis],
   );
   const showBands = !!bandPlan?.banded && bandPlan.colorCount > 4 && bandPlan.manualSwaps >= 1 && bandPlan.manualSwaps <= 5;
   if (overhang) {
@@ -2283,6 +2310,9 @@ export default function ConvertPage() {
                 {bandPlan.manualSwaps} time{bandPlan.manualSwaps === 1 ? "" : "s"} mid-print. Turning this on maps the colors to
                 the 4 heads and <strong>auto-inserts an M600 pause</strong> at each swap height — you get the swap list after converting.
               </p>
+              {bandSwap && ownStopLines(bandStops).length > 0 && (
+                <p role="status" className="notice notice-warn mt-3"><NoticeIcon level="warn" /><span>{ownStopLines(bandStops).join(" ")}</span></p>
+              )}
               <ol className="mt-3 space-y-1 text-xs text-fg-muted">
                 {bandPlan.bands.map((b, i) => (
                   <li key={i} className="flex items-center gap-2">

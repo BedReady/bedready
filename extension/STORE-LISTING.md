@@ -4,7 +4,10 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
-- **0.6.29** (in this repo, not submitted): Bambu Lab H2D is no longer offered as a target (Bambu Studio opens our file as bare geometry); someone
+- **0.6.30** (in this repo, not submitted): raw G-code at a height is removed for another printer model, and the heights are named; a reminder to choose the
+  filament again on printers other than the U1 and Prusa. Variable layer heights saved by Snapmaker Orca stay with
+  their own object in every slicer; if a file does not say whose they are, the extension stops and says so. **No permission changes.**
+- **0.6.29** (submitted to Chrome and Firefox Dec 22; package from 0d379e1): Bambu Lab H2D is no longer offered as a target (Bambu Studio opens our file as bare geometry); someone
   who had chosen it is told, and the download is left alone. Files made FOR an H2D still convert to other printers. **No permission changes.**
 - **0.6.28** (in this repo, not submitted): filament and process G-code written for another printer model is left out, and the person is told
   if it was their own. The automatic tower brim (-1) becomes 3 mm outside Bambu Studio. **No permission changes.**

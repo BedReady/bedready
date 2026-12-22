@@ -52,7 +52,7 @@ for (const target of Object.keys(MACHINES)) {
       assertDeclared(cfg);
       for (const k of ["filament_start_gcode", "filament_end_gcode"]) assert.equal(cfg[k].length, cfg.filament_colour.length, k);
       assert.ok(!Object.keys(cfg).some((k) => /unheard_of|filament_new|process_change/.test(k)));
-      assert.deepEqual(r.retargetNotes, ["warnFilamentCode"]);
+      assert.deepEqual(r.retargetNotes, target === "u1" ? ["warnFilamentCode"] : ["warnFilamentCode", "warnPickFilament"]); // for the U1 we write its own preset's code
       assert.equal(String(cfg.prime_tower_brim_width) === "-1", MACHINES[target].flavour === "bambu"); // only Bambu Studio reads it
     });
   }
@@ -60,7 +60,7 @@ for (const target of Object.keys(MACHINES)) {
 
 test("code that came with the preset is removed without a note: nobody wrote it", async () => {
   assert.equal((await convert(source("Bambu Lab P1S", 2, "nozzle_temperature"), "u1")).r.retargetNotes, undefined);
-  assert.equal((await convert(source("Bambu Lab P1S", 2, "nozzle_temperature"), "bambu-h2d")).r.retargetNotes, undefined);
+  assert.deepEqual((await convert(source("Bambu Lab P1S", 2, "nozzle_temperature"), "bambu-h2d")).r.retargetNotes, ["warnPickFilament"]);
 });
 
 test("every colour kept (Full Spectrum), and a file with nothing else declared, are covered too", async () => {
@@ -101,6 +101,9 @@ test("a missing or short list of declared settings is completed, and an on/off s
   };
   for (const target of ["u1", "bambu-a1", "creality-k2"]) {
     for (const list of [undefined, ["layer_height"]]) assertDeclared((await convert(await edit((c) => { c.different_settings_to_system = list; })(), target)).cfg!);
+    // No colours named: the presets say how many filaments there are.
+    const plain = (await convert(await edit((c) => { delete c.filament_colour; c.filament_settings_id = ["A", "B", "C"]; })(), target)).cfg!;
+    if (target !== "u1") assert.equal(plain.different_settings_to_system.filter((x) => x.includes("filament_start_gcode")).length, 3);
     assertDeclared((await convert(await edit((c) => { delete c.filament_start_gcode; delete c.filament_end_gcode; })(), target)).cfg!);
   }
   const { cfg } = await convert(await edit((c) => { c.emit_machine_limits_to_gcode = "1"; c.different_settings_to_system = ["emit_machine_limits_to_gcode", "", "", "", ""]; })(), "bambu-a1");

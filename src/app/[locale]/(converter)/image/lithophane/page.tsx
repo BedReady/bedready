@@ -402,7 +402,7 @@ export default function LithophanePage() {
 
       {/* Print on (Figma 46:444): the printer the download is built for. */}
       <section className="mt-4 rounded-lg border border-line bg-surface-2 p-4">
-        <PrinterPicker goneText={t("printerGone")} value={target} onChange={setTarget} label={t("printOn")} note={prusaPickFirst(target) && t("prusaPickFirst", { printer })} />
+        <PrinterPicker goneText={t("printerGone")} value={target} onChange={setTarget} label={t("printOn")} note={prusaPickFirst(target) ? t("prusaPickFirst", { printer }) : !onU1 && t("pickFilament")} />
         {mode !== "classic" && !isToolchanger(target) && (
           <p role="note" className="notice notice-warn mt-2 text-xs">
             {t("purgeNote", { printer })}

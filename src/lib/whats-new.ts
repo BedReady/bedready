@@ -42,6 +42,26 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
+    text: "Keeping every color with filament swaps no longer removes the pauses and color changes a file already had. When one falls on the same layer as a swap, you are told at which height. If a pause went missing, for a magnet for example, convert the original again.",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
+    text: "Variable layer heights saved by Snapmaker Orca now stay with the right object after converting. Before, Bambu Studio, OrcaSlicer and Snapmaker Orca 2.4.0 or older could leave them out or give them to another object. In the browser extension too (0.6.30).",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
+    text: "One plate taken out of a project, or a project split into files, now keeps that plate's own color changes, pauses, height settings and layer heights. Before, they could be missing or come from another plate. If you took a plate out of such a project, do it again from the original.",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
+    text: "Printer commands (G-code) that a project runs at a certain height, such as in a pressure advance test, are now removed when the file moves to another printer, and you are told at which heights. Pauses and color changes stay. For printers other than the U1 and Prusa, you are also reminded to choose your filament again in the slicer. In the browser extension too (0.6.30).",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
     text: "Bambu Lab H2D is no longer a target for now. Bambu Studio opens our H2D files as a bare model with default settings, so your print settings were lost. Open the original file in Bambu Studio and choose your H2D there. Files made for an H2D still convert to the other printers. In the browser extension too (0.6.29).",
   },
   {

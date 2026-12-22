@@ -68,10 +68,10 @@ test("U1 with pauses: colours 5 and 6 load on the heads the pause names, under t
   assert.deepEqual(r.swaps.map((s) => s.toolhead), [1, 2]);
 });
 
-test("nothing moved: colour changes and height ranges are byte-identical", async () => {
+test("nothing moved: colour changes and height ranges are byte-identical, but for the pause's old command", async () => {
   const files = { ...changes(4), ...ranges(1, 2) };
   const e = unzipSync(new Uint8Array(await (await cleanThreeMF(source(4, files), "bambu-a1")).blob.arrayBuffer()));
-  for (const [p, v] of Object.entries(files)) assert.equal(strFromU8(e[p]), v);
+  for (const [p, v] of Object.entries(files)) assert.equal(strFromU8(e[p]), v.replace('gcode="M400 U1"', 'gcode=""')); // height-code.ts
 });
 
 test("a merge reindexes per-filament lists only, whatever length the others are", async () => {
@@ -116,7 +116,7 @@ for (const target of ["u1", "bambu-a1", "creality-k2"] as CleanTarget[]) {
     const e = unzipSync(new Uint8Array(await (await cleanThreeMF(source(4, { "Metadata/custom_gcode_per_layer.xml": xml }), target, SWAP)).blob.arrayBuffer()));
     const got = strFromU8(e["Metadata/custom_gcode_per_layer.xml"]);
     assert.match(got, /type="0" extruder="2" color="#123456"/);
-    assert.match(got, /type="4" extruder="1"/); // plain G-code changes no filament
+    assert.doesNotMatch(got, /type="4"/); // raw G-code was the other printer's (height-code.ts)
   });
 
   test(`${target}: a filament number past the palette goes where filament 1 went`, async () => {
@@ -176,7 +176,7 @@ for (const target of ["bambu-p1s", "bambu-a1-mini", "creality-k2"] as CleanTarge
     assert.deepEqual(c.flush_volumes_matrix, ["0", "102", "900", "201", "0", "203", "301", "302", "0"]);
     assert.deepEqual([c.flush_multiplier, c.flush_multiplier_fast, c.nozzle_diameter], [["1.3"], ["1.4"], ["0.4"]]);
     assert.deepEqual([c.nozzle_volume_type, c.extruder_ams_count, c.extruder_nozzle_stats], [["Standard"], ["1#0|4#1"], ["Standard#1"]]);
-    assert.deepEqual((await out(source(3, {}, cfg), target)).r.retargetNotes, ["warnStandardFlow"]);
+    assert.deepEqual((await out(source(3, {}, cfg), target)).r.retargetNotes, target === "u1" ? ["warnStandardFlow"] : ["warnStandardFlow", "warnPickFilament"]);
   });
 }
 
@@ -203,7 +203,7 @@ test("a table for more filaments than the file has is read as that table, not as
     const one = await out(f(), "bambu-p1s"), two = await out(f(), "bambu-h2d");
     assert.deepEqual(one.cfg.flush_volumes_matrix, ["0", "102", "201", "0"]);
     assert.deepEqual(two.cfg.flush_volumes_matrix, ["0", "102", "201", "0", "0", "102", "201", "0"]);
-    assert.equal(two.r.retargetNotes, undefined);
+    assert.deepEqual(two.r.retargetNotes, ["warnPickFilament"]);
   }
 });
 
@@ -220,7 +220,7 @@ test("a table that cannot be read becomes the default, and the person is told", 
   for (const target of ["bambu-p1s", "bambu-h2d"] as CleanTarget[]) {
     const o = await out(source(3, {}, { flush_volumes_matrix: purge(3).slice(1) }), target);
     assert.ok(o.cfg.flush_volumes_matrix.every((v, i) => v === (i % 9 % 4 ? "280" : "0")));
-    assert.deepEqual(o.r.retargetNotes, ["warnPurgeReset"]);
+    assert.deepEqual(o.r.retargetNotes, ["warnPurgeReset", "warnPickFilament"]);
   }
 });
 
