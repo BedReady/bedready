@@ -87,3 +87,21 @@ test("split, then converted for the U1: the plate's own colour change is in the 
   const r = await cleanThreeMF(new File([subsetThreeMF(project(), new Set([60])) as BlobPart], "p3.3mf"), "u1");
   assert.deepEqual(read(new Uint8Array(await r.blob.arrayBuffer())).changes, ["1:3"]);
 });
+
+// The route a server takes: extractPlate first (one plate, small enough to send), then the conversion.
+test("one plate pulled out with extractPlate, then converted for the U1: its own heights, renumbered", async () => {
+  const cut = extractPlate(project(), 3);
+  const r = await cleanThreeMF(new File([cut as BlobPart], "p3.3mf"), "u1");
+  const before = read(cut), after = read(new Uint8Array(await r.blob.arrayBuffer()));
+  assert.deepEqual(after.changes, ["1:3"]);
+  assert.deepEqual(after.ranges, before.ranges);
+  assert.deepEqual(after.layers, before.layers);
+  assert.deepEqual(after.ears, before.ears);
+});
+
+test("one plate pulled out, then converted: only that plate's raw G-code is told about", async () => {
+  const raw = (z: number) => `<layer top_z="${z}" type="4" extruder="1" color="" extra="G1 X45 Y64" gcode="G1 X45 Y64"/>`;
+  const files = { ...HEIGHTS, "Metadata/custom_gcode_per_layer.xml": `<custom_gcodes_per_layer>${[1, 2, 3].map((n) => `<plate><plate_info id="${n}"/>${raw(n / 2)}</plate>`).join("")}</custom_gcodes_per_layer>` };
+  const r = await cleanThreeMF(new File([extractPlate(project(files), 3) as BlobPart], "p3.3mf"), "u1");
+  assert.deepEqual(r.heightCode, [1.5]);
+});

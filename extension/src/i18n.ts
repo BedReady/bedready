@@ -15,6 +15,7 @@
 import { IntlMessageFormat } from "intl-messageformat";
 import type { CleanResult, ConvertWarning } from "../../src/lib/convert";
 import { warningTextEn } from "../../src/lib/convert";
+import { heightList } from "../../src/lib/height-code";
 import en from "../../messages/en.json";
 import ar from "../../messages/ar.json";
 import de from "../../messages/de.json";
@@ -74,7 +75,8 @@ export function t(key: string, values?: Record<string, string | number>, loc: Lo
 /** What to know about the saved file: before opening it in PrusaSlicer, and parts it could not hold. */
 export function fileNotes(r: CleanResult, printer: string): string[] {
   const keys = [...(r.prusaNotes ?? []), ...(r.retargetNotes ?? []), ...(r.untranslated?.includes("part_kinds") ? ["warnPartKinds"] : []), ...(r.untranslated?.includes("prusa_part_settings") ? ["warnPartSettings"] : [])];
-  return keys.map((key) => warningText({ level: "info", key, params: { printer } }));
+  if (r.heightCode) keys.push("warnHeightCode");
+  return keys.map((key) => warningText({ level: "info", key, params: { printer, heights: heightList(r.heightCode ?? []) } }));
 }
 
 /** A converter advisory, worded as /convert words it in this language. */

@@ -29,6 +29,7 @@ import {
   type DiffReport,
 } from "@/lib/convert";
 import type { PrusaNote, RetargetNote } from "@/lib/convert";
+import { heightList } from "@/lib/height-code";
 import { cleanThreeMFAsync, analyzeThreeMFAsync, subsetThreeMFAsync, extractPlateAsync } from "@/lib/convert-client";
 import { receiveFromExtension } from "@/lib/extension-handoff";
 import { MACHINES, RETARGET_MACHINES, configFamily, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
@@ -1092,6 +1093,7 @@ export default function ConvertPage() {
       setWarn([
         ...(res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])),
         ...(res.retargetNotes ?? []).map((n) => t(n, { printer: (targetMachine ?? MACHINES.u1).name })),
+        ...(res.heightCode ? [t("warnHeightCode", { heights: heightList(res.heightCode), printer: (targetMachine ?? MACHINES.u1).name })] : []),
       ].join(" "));
       setPrusaNotes(res.prusaNotes ?? []);
       setMessage(
@@ -1195,6 +1197,7 @@ export default function ConvertPage() {
       const orig = new Uint8Array(await file.arrayBuffer());
       const out: { name: string; bytes: Uint8Array }[] = [];
       const notes = new Set<RetargetNote>();
+      const heightCode = new Set<number>();
       let settingsLost = false; // settings on a part, modifier or object that did not carry over
       for (let i = 0; i < groups.length; i++) {
         if (run !== pickRun.current) return; // another file was picked: stop here
@@ -1210,11 +1213,16 @@ export default function ConvertPage() {
         const r = await cleanThreeMFAsync(new File([subBytes as BlobPart], `${groups[i].name}.3mf`), "u1", fileIndependentOpts());
         settingsLost ||= !!r.untranslated?.includes("prusa_part_settings");
         for (const n of r.retargetNotes ?? []) notes.add(n);
+        for (const z of r.heightCode ?? []) heightCode.add(z);
         out.push({ name: `${base}_${groups[i].name}.u1.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
       }
       if (run !== pickRun.current) return;
       deliver(new Blob([zipFiles(out) as BlobPart]), `${base}.u1.parts.zip`);
-      if (settingsLost || notes.size) setWarn([settingsLost ? t("warnPartSettings") : "", ...[...notes].map((n) => t(n, { printer: MACHINES.u1.name }))].filter(Boolean).join(" "));
+      setWarn([
+        settingsLost ? t("warnPartSettings") : "",
+        ...[...notes].map((n) => t(n, { printer: MACHINES.u1.name })),
+        heightCode.size ? t("warnHeightCode", { heights: heightList([...heightCode].sort((a, b) => a - b)), printer: MACHINES.u1.name }) : "",
+      ].filter(Boolean).join(" "));
       setMessage(t("splitDone", { count: out.length }));
       track("convert_success", { ...acquisitionProps(), mode: "u1", profile: `split-${scope}`, colors: mesh.palette.length, reduced: true });
       bumpConvertCount();
@@ -1248,6 +1256,7 @@ export default function ConvertPage() {
     const retargetSeen = new Map<RetargetNote, string[]>(); // each note with the files it applies to
     const partsLost: string[] = []; // files whose holes, modifiers or support blockers were left out
     const settingsLost: string[] = []; // files with settings on a part, modifier or object left out
+    const heightCode: string[] = []; // each file's own sentence: the heights differ
     const failed: string[] = [];
     const unclear: string[] = []; // of the failed: files whose fix the person can make themselves
     const lost: string[] = []; // of the failed: files whose converted copy would have missed an object
@@ -1260,6 +1269,7 @@ export default function ConvertPage() {
         out.push({ name: list[i].name.replace(/\.3mf$/i, "") + `.${batchSlug}.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
         for (const n of r.prusaNotes ?? []) prusaSeen.add(n);
         for (const n of r.retargetNotes ?? []) retargetSeen.set(n, [...(retargetSeen.get(n) ?? []), list[i].name]);
+        if (r.heightCode) heightCode.push(`${list[i].name}: ${t("warnHeightCode", { heights: heightList(r.heightCode), printer: MACHINES[targetId]?.name ?? "" })}`);
         if (r.untranslated?.includes("part_kinds")) partsLost.push(list[i].name);
         if (r.untranslated?.includes("prusa_part_settings")) settingsLost.push(list[i].name);
         bumpConvertCount();
@@ -1287,7 +1297,9 @@ export default function ConvertPage() {
         why,
         partsLost.length ? `${partsLost.join(", ")}: ${t("warnPartKinds")}` : "",
         settingsLost.length ? `${settingsLost.join(", ")}: ${t("warnPartSettings")}` : "",
-        ...[...retargetSeen].map(([n, names]) => `${names.join(", ")}: ${t(n, { printer: MACHINES[targetId]?.name ?? "" })}`),
+        // Said without the names when it is true of every file.
+        ...[...retargetSeen].map(([n, names]) => `${names.length === out.length ? "" : `${names.join(", ")}: `}${t(n, { printer: MACHINES[targetId]?.name ?? "" })}`),
+        ...heightCode,
         ...[...prusaSeen].map((n) => t(n, { printer: MACHINES[targetId]?.name ?? "" })),
       ].filter(Boolean).join(" "),
     );

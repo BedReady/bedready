@@ -68,7 +68,7 @@ test("one tool: a tool change by height becomes a stop for a colour change; a pa
   const { text } = await run("prusa-mk4s");
   const g = text("gcodes")!;
   assert.match(g, /print_z="2" type="0" extruder="1"[^>]*gcode="M600"/);
-  assert.match(g, /print_z="4" type="1" extruder="1"[^>]*gcode="M601"/);
+  assert.match(g, /print_z="4" type="1" extruder="1"[^>]*gcode=""/); // the printer's own pause command is the slicer's to write
   assert.match(g, /mode value="SingleExtruder"/);
   assert.ok(states(text("model")!).every((s) => s === 1));
 });

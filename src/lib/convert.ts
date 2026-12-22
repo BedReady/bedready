@@ -1,5 +1,6 @@
 // Conversion core — intentionally free of `three` so it bundles small for the browser extension.
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
+import { dropHeightCode } from "./height-code";
 import { heightsForKept, keptPlaces, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
 import { U1, MACHINES, configFamily, type Machine, type Flavour } from "./targets";
@@ -2924,7 +2925,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -2963,6 +2964,10 @@ export function warningTextEn(w: ConvertWarning): string {
       return `This file was set for a High Flow nozzle. It's now set for a standard one. If your ${p.printer} has a High Flow nozzle, choose it in your slicer.`;
     case "warnFilamentCode":
       return `Your own filament or process G-code was written for another printer, so it was removed. Add it again in your slicer if your ${p.printer} understands it.`;
+    case "warnPickFilament":
+      return "Choose your filament again in the slicer, so its fan and filter settings are right for this printer.";
+    case "warnHeightCode":
+      return `Printer commands (G-code) at ${p.heights} mm were written for another printer, so they were removed. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer for your ${p.printer}.`;
     case "warnPartKinds":
       return "This file type can't hold PrusaSlicer's negative volumes, modifiers, support blockers or enforcers, so they're left out. Holes cut by a negative volume print solid. Add them again in your slicer.";
     case "warnPartSettings":
@@ -3253,6 +3258,8 @@ export type CleanResult = {
   prusaNotes?: PrusaNote[];
   /** Saved for another printer model: settings that had to change, for the person to check. */
   retargetNotes?: RetargetNote[];
+  /** Saved for another printer model: the heights (mm) where raw G-code was taken out (warnHeightCode takes {heights}). */
+  heightCode?: number[];
   /** Bambu/Orca → PrusaSlicer project only: what the source carried that the project could not. */
   untranslated?: PrusaUntranslated[];
 };
@@ -3372,6 +3379,12 @@ function projectPrinterModel(entries: Record<string, Uint8Array>): string | unde
   }
 }
 
+/** The same for a PrusaSlicer project. */
+function prusaPrinterModel(entries: Record<string, Uint8Array>): string | undefined {
+  const e = Object.entries(entries).find(([p]) => p.toLowerCase().endsWith("slic3r_pe.config"));
+  return e && /^;?\s*printer_model\s*=\s*(\S.*?)\s*$/m.exec(strFromU8(e[1]))?.[1];
+}
+
 /** Whether someone wrote filament or process G-code of their own: declared as changed, and not empty. */
 function hasOwnGcode(cfg: Record<string, unknown> | null): boolean {
   return !!cfg && declaredKeys(cfg).some((k) => /^(filament|process)_/.test(k) && isGcodeKey(k) && hasCode(cfg[k]));
@@ -3387,10 +3400,13 @@ function undeclareGcode(cfg: Record<string, unknown>): void {
 const FILAMENT_CODE = ["filament_start_gcode", "filament_end_gcode"];
 function declareFilamentGcode(cfg: Record<string, unknown>): void {
   undeclareGcode(cfg);
-  const n = Array.isArray(cfg.filament_colour) ? cfg.filament_colour.length : 0;
+  const n = [cfg.filament_colour, cfg.filament_settings_id, cfg.filament_type].reduce<number>((m, v) => m || (Array.isArray(v) ? v.length : 0), 0);
   if (!n) return; // the list goes by filament: without a count there is no place to write it
   const list = Array.isArray(cfg.different_settings_to_system) ? cfg.different_settings_to_system.map((x) => String(x ?? "")) : [];
-  while (list.length < n + 2) list.push(""); // [print, one per filament, printer]; the slicer pads a short one the same way
+  // [print, one per filament, printer]. A short one that has a printer entry keeps it last.
+  const printer = list.length > 2 && list.length < n + 2 ? list.pop()! : "";
+  while (list.length < n + 2) list.push("");
+  if (printer) list[n + 1] = printer;
   for (let i = 1; i <= n; i++) list[i] = [list[i], ...FILAMENT_CODE].filter(Boolean).join(";");
   cfg.different_settings_to_system = list;
 }
@@ -3773,7 +3789,10 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       if (!readable) retargetNotes.push("warnPurgeReset");
       // Which nozzle prints each filament: a one-nozzle target has only the first.
       if (oneNozzle && Array.isArray(o.filament_map)) o.filament_map = o.filament_map.map(() => "1");
-      if (newModel) targetFilamentGcode(o, () => null);
+      if (newModel) {
+        targetFilamentGcode(o, () => null);
+        retargetNotes.push("warnPickFilament"); // blank is declared, and we hold no filament presets of theirs
+      }
       out[path] = strToU8(JSON.stringify(o));
       continue;
     }
@@ -3868,6 +3887,11 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
 export async function cleanThreeMF(file: File, target: CleanTarget, opts?: CleanOpts): Promise<CleanResult> {
   const buf = new Uint8Array(await file.arrayBuffer());
   const raw = readThreeMF(buf);
+  // Raw G-code at a height was written for one printer. First of all, so that no path below carries it.
+  const chosen = target === "generic" || target === "current" ? undefined : MACHINES[target];
+  const from = chosen && (projectPrinterModel(raw) ?? prusaPrinterModel(raw));
+  const heightCode = chosen && from !== chosen.printerModel ? dropHeightCode(raw, strFromU8, strToU8) : [];
+  const told = heightCode.length ? { heightCode } : {};
   // Prusa multi-volume → paint, then process. Only a U1 project has a place for holes and modifiers.
   const entries = applyPrusaVolumePaint(raw, target === "u1" ? orcaPartSettings : undefined);
 
@@ -3881,7 +3905,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // config for that printer; cross family → clean Generic 3MF. The U1 branch below is untouched (the U1
   // stays the default and only it gets Full Spectrum / M600 / band-swap — U1 hardware features).
   const targetMachine = target !== "u1" && target !== "current" ? MACHINES[target] : undefined;
-  if (targetMachine && targetMachine.id !== "u1") return retargetThreeMF(entries, raw, targetMachine, opts);
+  if (targetMachine && targetMachine.id !== "u1") return { ...retargetThreeMF(entries, raw, targetMachine, opts), ...told };
 
   // PrusaSlicer stores paint under slic3rpe:* attrs (byte-identical values, just a different name).
   // Rename to Orca's paint_* up front so the entire painted pipeline below — detection, usage tally,
@@ -4576,6 +4600,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     preserved: target === "u1" && canPreserve,
     swaps,
     diff,
+    ...told,
     ...(newModel && hasOwnGcode(srcCfg) ? { retargetNotes: ["warnFilamentCode" as const] } : {}),
     ...(target !== "u1"
       ? hasPrusaPartKinds(raw) ? { untranslated: ["part_kinds" as const] } : {}
