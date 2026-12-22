@@ -1406,7 +1406,8 @@
     "title": "Novedades",
     "intro": "Cambios en el conversor, las herramientas de imagen y la extensión del navegador, los más recientes primero. Cada línea dice qué ha cambiado para ti.",
     "actions": {
-      "reconvertMixed": "Si convertiste un proyecto que mezcla materiales de una versión reciente de Bambu Studio, vuelve a convertirlo antes de imprimirlo."
+      "reconvertMixed": "Si convertiste un proyecto que mezcla materiales de una versión reciente de Bambu Studio, vuelve a convertirlo antes de imprimirlo.",
+      "reconvertServer": "Si usaste «Convertir en nuestro servidor» con otra impresora elegida, vuelve a convertir el archivo original antes de imprimir."
     },
     "areas": {
       "converter": "Conversor",

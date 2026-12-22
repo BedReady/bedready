@@ -1406,7 +1406,8 @@
     "title": "What's new",
     "intro": "Changes to the converter, the image tools and the browser extension, newest first. Each line says what changed for you.",
     "actions": {
-      "reconvertMixed": "If you converted a project that mixes materials from a newer Bambu Studio, convert it again before you print it."
+      "reconvertMixed": "If you converted a project that mixes materials from a newer Bambu Studio, convert it again before you print it.",
+      "reconvertServer": "If you used \"Convert on our server\" with another printer chosen, convert the original file again before you print it."
     },
     "areas": {
       "converter": "Converter",

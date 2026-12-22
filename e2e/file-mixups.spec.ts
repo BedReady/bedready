@@ -77,3 +77,16 @@ test("several files at once: a file skipped for unclear temperatures is named, w
   await input.setInputFiles(files.slice(1));
   await expect(page.getByText(/^mixed\.3mf: We can't tell which temperature/)).toBeVisible();
 });
+
+test("the server is offered for a failed U1 conversion only: it makes nothing but U1 files", async ({ page }) => {
+  const unclear = paintedThreeMF(undefined, { nozzle_temperature: Array.from({ length: 10 }, (_, i) => String(200 + i)) });
+  await page.goto("/convert?to=bambu-a1");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "mixed.3mf", mimeType: "model/3mf", buffer: unclear });
+  const offer = page.getByRole("button", { name: /Try converting on our server/i });
+  await page.getByRole("button", { name: /^Convert for Bambu Lab A1/ }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /We can't tell which temperature/ })).toBeVisible();
+  await expect(offer).toHaveCount(0);
+  // The same page, asked for a U1 file after all.
+  await page.getByRole("button", { name: /Clean for U1/i }).click();
+  await expect(offer).toBeVisible();
+});

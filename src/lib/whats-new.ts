@@ -33,12 +33,18 @@ export type WhatsNewEntry = {
   /** What changed, for the person using it. English. */
   text: string;
   /** What the reader should do about it, translated: a key of `changes.actions`. */
-  action?: "reconvertMixed";
+  action?: "reconvertMixed" | "reconvertServer";
   /** The pull request on BedReady/bedready, when there is one. */
   pr?: number;
 };
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  {
+    date: "2026-12-22",
+    area: "converter",
+    text: "\"Convert on our server\" is now offered only for the Snapmaker U1, the one printer the server converts for. Before, it also showed with another printer chosen, and the file you got back was still for the U1.",
+    action: "reconvertServer",
+  },
   {
     date: "2026-12-22",
     area: "converter",
