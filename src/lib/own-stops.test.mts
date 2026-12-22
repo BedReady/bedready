@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-import { cleanThreeMF, ThreeMFError } from "./convert";
+import { analyzeThreeMF, cleanThreeMF, ThreeMFError } from "./convert";
 import { encodeSolidPaint } from "./paint";
 import { layerHeightsByPlace } from "./plate-heights";
-import { mergeOwnStops } from "./swap-pauses";
+import { bandStopsPreview, mergeOwnStops } from "./swap-pauses";
 
 type Vector = { name: string; plan: string; own: string | null; plates: number[]; layerHeight: number; expect: object };
 const vectors = JSON.parse(readFileSync(new URL("./own-stops-vectors.json", import.meta.url), "utf8")) as Vector[];
@@ -58,6 +58,14 @@ test("two stops on one layer become one, and the height is reported", async () =
   assert.deepEqual(colour.r.ownStops, { kept: 0, joined: [], lost: ["39.8"] });
 });
 
+test("what the page says before converting is what the conversion does", async () => {
+  const own = `<layer top_z="5" type="1" extruder="1" color="" extra="Magnet" gcode="M601"/><layer top_z="39.8" type="0" extruder="1" color="" extra="" gcode="M600"/>`;
+  const a = await analyzeThreeMF(banded(own));
+  const bands = [1, 2, 3, 4, 5].map((state, i) => ({ state, z0: i * 10, z1: i * 10 + 10 }));
+  assert.deepEqual(bandStopsPreview(bands, a.colors, 1, a.ownStops!), (await swapped(own)).r.ownStops);
+  assert.equal((await analyzeThreeMF(banded(""))).ownStops, undefined);
+});
+
 test("every plate gets the swap pauses", async () => {
   const plate = (n: number) => `<plate><metadata key="plater_id" value="${n}"/></plate>`;
   const s = await swapped("", { "Metadata/model_settings.config": `<config>${plate(1)}${plate(2)}</config>` });
@@ -77,9 +85,9 @@ const project = (items = BUILD) => new File([zipSync({
 const heightsIn = async (target: "u1" | "bambu-a1", file = project()) =>
   strFromU8(unzipSync(new Uint8Array(await (await cleanThreeMF(file, target)).blob.arrayBuffer()))[HEIGHTS]);
 
-test("Snapmaker's layer heights are written by position for a slicer that counts, and stay by id for the U1", async () => {
-  assert.equal(await heightsIn("bambu-a1"), `object_id=2|${curve(12)}\nobject_id=3|${curve(28)}\n`);
-  assert.equal(await heightsIn("u1"), `${V2}object_id=2|${curve(12)}\nobject_id=4|${curve(28)}\n`);
+test("Snapmaker's layer heights are written by position, which every slicer and every version of its own reads", async () => {
+  for (const target of ["bambu-a1", "u1"] as const)
+    assert.equal(await heightsIn(target), `object_id=2|${curve(12)}\nobject_id=3|${curve(28)}\n`, target);
 });
 
 test("one number for two objects: stopped, not guessed", async () => {

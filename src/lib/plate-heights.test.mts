@@ -54,11 +54,12 @@ for (const [how, take] of [
     assert.deepEqual(read(take(project(), 3)), only(["1:4"], "1:3"));
   });
 
-  test(`${how}: layer heights that name the object's own id keep it`, () => {
+  test(`${how}: layer heights that name the object's own id come out by position, which every slicer version reads`, () => {
     const text = `layer_heights_profile_format_version=2\n${ORDER.map((id, i) => `object_id=${id}|0.0;0.2;${i + 1}.0;0.2;9.0;0.1\n`).join("")}`;
-    const z = take(project({ "Metadata/layer_heights_profile.txt": text }), 2);
-    assert.deepEqual(read(z).layers, ["80:3"]);
-    assert.match(strFromU8(unzipSync(z)["Metadata/layer_heights_profile.txt"]), /^layer_heights_profile_format_version=2\n/);
+    const old = project({ "Metadata/layer_heights_profile.txt": HEIGHTS["Metadata/layer_heights_profile.txt"] });
+    const file = (b: Uint8Array) => strFromU8(unzipSync(b)["Metadata/layer_heights_profile.txt"]);
+    for (const plate of [1, 2, 3]) assert.equal(file(take(project({ "Metadata/layer_heights_profile.txt": text }), plate)), file(take(old, plate)));
+    assert.equal(file(take(project({ "Metadata/layer_heights_profile.txt": text }), 2)), "object_id=1|0.0;0.2;3.0;0.2;9.0;0.1\n");
   });
 
   test(`${how}: a plate with none of its own gets no height file, and a header alone is not kept`, () => {

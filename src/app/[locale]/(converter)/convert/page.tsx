@@ -30,6 +30,7 @@ import {
 } from "@/lib/convert";
 import type { PrusaNote, RetargetNote } from "@/lib/convert";
 import { heightList } from "@/lib/height-code";
+import { bandStopsPreview, type OwnStops } from "@/lib/swap-pauses";
 import { cleanThreeMFAsync, analyzeThreeMFAsync, subsetThreeMFAsync, extractPlateAsync } from "@/lib/convert-client";
 import { receiveFromExtension } from "@/lib/extension-handoff";
 import { canTarget, MACHINES, RETARGET_MACHINES, configFamily, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
@@ -432,6 +433,12 @@ export default function ConvertPage() {
    * done screen name the file, show its size, and offer it a second time — none of which it could do
    * while the bytes existed only inside the function that made them.
    */
+  /** What a band swap did, or will do, to the pauses and colour changes the file has itself. */
+  const ownStopLines = (o: OwnStops | undefined) => [
+    ...(o?.kept ? [t("warnOwnStopsKept")] : []),
+    ...(o?.joined.length ? [t("warnStopJoined", { heights: o.joined.join(", ") })] : []),
+    ...(o?.lost.length ? [t("warnStopLost", { heights: o.lost.join(", ") })] : []),
+  ];
   function deliver(blob: Blob, name: string) {
     setResult({ blob, name });
     download(blob, name);
@@ -1093,9 +1100,7 @@ export default function ConvertPage() {
       setWarn([
         ...(res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])),
         ...(res.retargetNotes ?? []).map((n) => t(n, { printer: (targetMachine ?? MACHINES.u1).name })),
-        ...(res.ownStops?.kept ? [t("warnOwnStopsKept")] : []),
-        ...(res.ownStops?.joined.length ? [t("warnStopJoined", { heights: res.ownStops.joined.join(", ") })] : []),
-        ...(res.ownStops?.lost.length ? [t("warnStopLost", { heights: res.ownStops.lost.join(", ") })] : []),
+        ...ownStopLines(res.ownStops),
         ...(res.heightCode ? [t("warnHeightCode", { heights: heightList(res.heightCode), printer: (targetMachine ?? MACHINES.u1).name })] : []),
       ].join(" "));
       setPrusaNotes(res.prusaNotes ?? []);
@@ -1463,6 +1468,11 @@ export default function ConvertPage() {
         ? detectColorBandsForMesh(mesh, mesh.baseState)
         : null,
     [mesh, analysis],
+  );
+  // Converting downloads the file at once, so what the swaps do to its own pauses is said by the option.
+  const bandStops = useMemo(
+    () => (mesh && bandPlan && analysis?.ownStops ? bandStopsPreview(bandPlan.bands, mesh.palette, mesh.baseState, analysis.ownStops) : undefined),
+    [mesh, bandPlan, analysis],
   );
   const showBands = !!bandPlan?.banded && bandPlan.colorCount > 4 && bandPlan.manualSwaps >= 1 && bandPlan.manualSwaps <= 5;
   if (overhang) {
@@ -2300,6 +2310,9 @@ export default function ConvertPage() {
                 {bandPlan.manualSwaps} time{bandPlan.manualSwaps === 1 ? "" : "s"} mid-print. Turning this on maps the colors to
                 the 4 heads and <strong>auto-inserts an M600 pause</strong> at each swap height — you get the swap list after converting.
               </p>
+              {bandSwap && ownStopLines(bandStops).length > 0 && (
+                <p role="status" className="notice notice-warn mt-3"><NoticeIcon level="warn" /><span>{ownStopLines(bandStops).join(" ")}</span></p>
+              )}
               <ol className="mt-3 space-y-1 text-xs text-fg-muted">
                 {bandPlan.bands.map((b, i) => (
                   <li key={i} className="flex items-center gap-2">

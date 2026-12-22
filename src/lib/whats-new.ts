@@ -47,7 +47,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
-    text: "Variable layer heights saved by Snapmaker Orca now stay with the right object when you convert for another printer. Before, Bambu Studio could leave them out or give them to another object. In the browser extension too (0.6.30).",
+    text: "Variable layer heights saved by Snapmaker Orca now stay with the right object after converting. Before, Bambu Studio, OrcaSlicer and Snapmaker Orca 2.4.0 or older could leave them out or give them to another object. In the browser extension too (0.6.30).",
   },
   {
     date: "2026-12-22",

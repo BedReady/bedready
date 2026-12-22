@@ -9,8 +9,8 @@
 export const PLATE_HEIGHT_FILE = /(^|\/)(custom_gcode_per_layer\.xml|[\w]*layer_config_ranges\.xml|[\w]*layer_heights_profile\.txt|brim_ear_points\.txt)$/i;
 
 export type Kept = {
-  /** Root object ids that stay. */
-  ids: Set<number>;
+  /** Root object id that stays → its position among the ones that stay (1-based). */
+  ids: Map<number, number>;
   /** Position in the build (1-based, each object once) → position among the ones that stay. */
   places: Map<number, number>;
   /** Plate number → its number among the plates that stay; null when the project names no plates. */
@@ -22,8 +22,11 @@ export function keptPlaces(rootXml: string, modelSettings: string | null, ids: S
   const build = /<build\b[^>]*>([\s\S]*?)<\/build>/.exec(rootXml)?.[1] ?? "";
   const order = [...new Set([...build.matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)].map((m) => Number(m[1])))];
   const places = new Map<number, number>();
+  const now = new Map<number, number>();
   order.forEach((id, i) => {
-    if (ids.has(id)) places.set(i + 1, places.size + 1);
+    if (!ids.has(id)) return;
+    places.set(i + 1, places.size + 1);
+    now.set(id, places.size);
   });
   const blocks = [...(modelSettings ?? "").matchAll(/<plate>([\s\S]*?)<\/plate>/g)].map((m) => m[1]);
   const plates = new Map<number, number>();
@@ -31,7 +34,7 @@ export function keptPlaces(rootXml: string, modelSettings: string | null, ids: S
     if ([...b.matchAll(/key="object_id"\s+value="(\d+)"/g)].some((m) => ids.has(Number(m[1]))))
       plates.set(Number(/key="plater_id"\s+value="(\d+)"/.exec(b)?.[1] ?? i + 1), plates.size + 1);
   });
-  return { ids, places, plates: blocks.length ? plates : null };
+  return { ids: now, places, plates: blocks.length ? plates : null };
 }
 
 /** One of the PLATE_HEIGHT_FILEs with only what the kept objects and plates own, renumbered. Null: nothing is left. */
@@ -61,15 +64,15 @@ export function heightsForKept(path: string, text: string, kept: Kept): string |
     });
     return left ? out : null;
   }
-  // "object_id=3|0.0;0.2;…", one object a line, after an optional "…format_version=N". From version 2 on,
-  // OrcaSlicer's layer heights name the object's own id, which a split does not change.
+  // "object_id=3|0.0;0.2;…", one object a line. After a version line (2, Snapmaker Orca 2.4.1) the number is
+  // the object's own id; written back as a position without that line, which every version reads.
   const byId = /^layer_heights_profile_format_version=(\d+)/m.exec(text);
   const own = !!byId && Number(byId[1]) >= 2;
   let left = 0;
   const lines = text.split("\n").flatMap((line) => {
     const m = /^object_id=(\d+)(\|[\s\S]*)$/.exec(line);
-    if (!m) return [line];
-    const to = own ? (kept.ids.has(Number(m[1])) ? Number(m[1]) : undefined) : kept.places.get(Number(m[1]));
+    if (!m) return own && line.startsWith("layer_heights_profile_format_version=") ? [] : [line];
+    const to = (own ? kept.ids : kept.places).get(Number(m[1]));
     if (to === undefined) return [];
     left++;
     return [`object_id=${to}${m[2]}`];
@@ -78,8 +81,8 @@ export function heightsForKept(path: string, text: string, kept: Kept): string |
 }
 
 /**
- * Snapmaker Orca's layer heights (format version 2, keyed by the object's id) as Bambu Studio and
- * OrcaSlicer read them: keyed by the object's position in the build, without the version line. Read there
+ * Snapmaker Orca's layer heights (format version 2 since 2.4.1, keyed by the object's id) as every slicer
+ * reads them: keyed by the object's position in the build, without the version line. Read there
  * as it was, id 2 of a project with ids 2, 4 and 6 gave its layer heights to the second object. A line for
  * an object that isn't placed goes, as Snapmaker Orca skips it. Any other text comes back as it was;
  * null when the build uses one number for two objects, so nobody can say whose heights they are.

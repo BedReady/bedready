@@ -1,6 +1,6 @@
 // Conversion core — intentionally free of `three` so it bundles small for the browser extension.
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
-import { dropHeightCode } from "./height-code";
+import { dropHeightCode, withoutHeightCode } from "./height-code";
 import { heightsForKept, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
 import { U1, MACHINES, canTarget, configFamily, type Machine, type Flavour } from "./targets";
@@ -150,7 +150,7 @@ const EXHAUSTIVE_DROP_MAX = 8;
 import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, hasPrusaPartKinds, losesPrusaSettings, generateOrcaModelSettings, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
 import { toPrusaProject, prusaToPrusa, prusaSettings, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
-import { insertSwapPauses, buildBandSwapPlan, mergeOwnStops, singleNozzleColourChanges, type OwnStops, type SwapInstruction } from "./swap-pauses";
+import { insertSwapPauses, buildBandSwapPlan, mergeOwnStops, singleNozzleColourChanges, type OwnStops, type OwnStopsSource, type SwapInstruction } from "./swap-pauses";
 import { mixRgb } from "./filament-mixer";
 import { serializeMixedDefs, MIXED_DITHERING_DEFAULTS, type MixedDef } from "./mixed-filament";
 
@@ -2652,8 +2652,29 @@ export type Analysis = {
   fullSpectrumFile?: boolean; // a PrusaSlicer ColorMix file: first 4 palette entries are the physical bases
   flavour?: Flavour; // source slicer 3MF dialect (bambu/orca/prusa/generic) — drives retarget grouping
   prusaModel?: string; // the printer_model a PrusaSlicer project was made for, when its settings are that printer's
+  ownStops?: OwnStopsSource; // painted files: pauses and colour changes by height the project has itself
   prusaStale?: boolean; // a PrusaSlicer project whose settings are not the printer's it names (prusaSettings)
 };
+
+/** The plate numbers a model_settings.config names, in its order. */
+const plateNumbers = (modelSettings: string) => [...modelSettings.matchAll(/key="plater_id"\s+value="(\d+)"/g)].map((m) => Number(m[1]));
+
+/** A project's own stops by height, less the raw G-code a move to the U1 removes; undefined when it has none. */
+function ownStopsOf(entries: Record<string, Uint8Array>): OwnStopsSource | undefined {
+  const find = (re: RegExp) => Object.entries(entries).find(([p]) => re.test(p))?.[1];
+  const file = find(/(^|\/)custom_gcode_per_layer\.xml$/i);
+  if (!file) return undefined;
+  const xml = projectPrinterModel(entries) === MACHINES.u1.printerModel ? strFromU8(file) : withoutHeightCode(strFromU8(file)).xml;
+  if (!/<layer\b/.test(xml)) return undefined;
+  const settings = find(/model_settings\.config$/i);
+  let layerHeight = NaN;
+  try {
+    layerHeight = parseFloat(String(parseProjectConfig(find(/project_settings\.config$/i)!).layer_height));
+  } catch {
+    /* no readable settings: the converter falls back the same way */
+  }
+  return { xml, plates: settings ? plateNumbers(strFromU8(settings)) : [], ...(Number.isFinite(layerHeight) ? { layerHeight } : {}) };
+}
 
 /** Count how often each slot index (1-based) is referenced by object extruder metadata. */
 function tallyUsageByCount(entries: Record<string, Uint8Array>, n: number): number[] {
@@ -2890,6 +2911,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
   }
 
   const prusa = prusaSettings(entries);
+  const ownStops = ownStopsOf(entries);
   return {
     colors: colors.map(normalizeHex),
     types,
@@ -2901,8 +2923,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
     bandPlan,
     fullSpectrumFile,
     flavour: detectFlavour(entries),
-    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}),
-  };
+    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}), ...(painted && ownStops ? { ownStops } : {}) };
 }
 
 /** Coarse material family — used to flag prime/wipe-tower adhesion risk between mixed filaments. */
@@ -3897,8 +3918,9 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const from = chosen && (projectPrinterModel(raw) ?? prusaPrinterModel(raw));
   const heightCode = chosen && from !== chosen.printerModel ? dropHeightCode(raw, strFromU8, strToU8) : [];
   const told = heightCode.length ? { heightCode } : {};
-  // Only Snapmaker's slicer finds an object's layer heights by its id; every other one counts positions.
-  if (target !== "u1" && target !== "current") {
+  // Snapmaker Orca writes layer heights by object id since 2.4.1. Its own 2.4.0 and older, Bambu Studio and
+  // OrcaSlicer count positions, and 2.4.1 still reads a file without the version line that way.
+  if (target !== "current") {
     const root = Object.entries(raw).find(([p]) => /^\/?3D\/3dmodel\.model$/i.test(p))?.[1];
     for (const path of Object.keys(raw)) {
       if (!root || !/(^|\/)layer_heights_profile\.txt$/i.test(path)) continue;
@@ -4595,7 +4617,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   if (target === "u1" && bandSwapXml) {
     const own = Object.keys(out).filter((p) => /(^|\/)custom_gcode_per_layer\.xml$/i.test(p));
     const ms = Object.entries(out).find(([p]) => /model_settings\.config$/i.test(p))?.[1];
-    const plates = ms ? [...strFromU8(ms).matchAll(/key="plater_id"\s+value="(\d+)"/g)].map((m) => Number(m[1])) : [];
+    const plates = ms ? plateNumbers(strFromU8(ms)) : [];
     const { xml, ...rest } = mergeOwnStops(bandSwapXml, own.length ? strFromU8(out[own[0]]) : null, plates, bandLayerHeight);
     for (const p of own) delete out[p];
     out["Metadata/custom_gcode_per_layer.xml"] = strToU8(xml);

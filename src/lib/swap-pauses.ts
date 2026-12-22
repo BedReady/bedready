@@ -304,6 +304,16 @@ export function mergeOwnStops(planXml: string, ownXml: string | null, plates: nu
   };
 }
 
+/** The pauses and colour changes a project has itself, as the converter will find them for the U1. */
+export type OwnStopsSource = { xml: string; plates: number[]; layerHeight?: number };
+
+/** What a band swap will do to them, before converting: the same plan and merge as the conversion. */
+export function bandStopsPreview(bands: { state: number; z0: number; z1: number }[], colours: string[], baseState: number, own: OwnStopsSource): OwnStops {
+  const plan = buildBandSwapPlan(bands, colours, "M600", own.layerHeight, baseState);
+  const { kept, joined, lost } = mergeOwnStops(plan.customGcodeXml, own.xml, own.plates, own.layerHeight);
+  return { kept: plan.instructions.length ? kept : 0, joined, lost };
+}
+
 // ── One nozzle ────────────────────────────────────────────────────────────────────────────────────
 // A single-nozzle printer (an Ender, an A1 without AMS) has one filament path, so a file that changes
 // filament BY HEIGHT keeps its colours only as pauses: every tool change (type 2) becomes a pause
