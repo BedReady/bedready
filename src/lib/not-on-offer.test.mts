@@ -26,6 +26,6 @@ test("every other printer stays on offer", async () => {
 test("a saved choice: the extension keeps it, so it never converts for the U1 instead; the image tools fall back and say so", () => {
   assert.equal(sanitize({ target: "bambu-h2d" }).target, "bambu-h2d");
   assert.equal(sanitize({ target: "toString" }).target, "u1");
-  assert.equal(imageTarget("bambu-h2d"), U1);
+  assert.equal(imageTarget("bambu-h2d").id, U1.id);
   assert.ok(isOurOutput("vase.bambu-h2d.3mf")); // files we wrote while it was on offer
 });
