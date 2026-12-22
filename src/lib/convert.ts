@@ -20,7 +20,7 @@ const MAX_ZIP_INFLATED = 800 * 1024 * 1024; // 800 MB decompressed (sum of entri
  * discarded, so a legitimate 228 MB multi-plate model just produced "Couldn't read that 3MF." The
  * numbers travel with the error now so the page can say what actually happened and what to do.
  */
-export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments";
+export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments" | "lost_parts";
 
 export class ThreeMFError extends Error {
   constructor(
@@ -29,7 +29,7 @@ export class ThreeMFError extends Error {
     readonly sizeMB: number,
     readonly capMB: number,
   ) {
-    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : code === "unclear_filaments" ? "unclear_filaments: cannot tell which temperature belongs to which filament" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
+    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : code === "unclear_filaments" ? "unclear_filaments: cannot tell which temperature belongs to which filament" : code === "lost_parts" ? "lost_parts: the converted file would hold fewer objects than the original" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
     this.name = "ThreeMFError";
   }
 }
@@ -145,8 +145,8 @@ const tooManyColours = (n: number) => new Error(`This .3mf declares ${n} filamen
 // first (O(N²) a round) and leave the expensive mix test for the last few. Real palettes rarely
 // exceed it, so their result is unchanged.
 const EXHAUSTIVE_DROP_MAX = 8;
-import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
-import { toPrusaProject, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
+import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, hasPrusaPartKinds, losesPrusaSettings, generateOrcaModelSettings, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
+import { toPrusaProject, prusaToPrusa, prusaSettings, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
 import { insertSwapPauses, buildBandSwapPlan, singleNozzleColourChanges, type SwapInstruction } from "./swap-pauses";
 import { mixRgb } from "./filament-mixer";
@@ -771,6 +771,24 @@ const PLATE_TEMP_KEY: Record<string, string> = {
   "Textured PEI Plate": "textured_plate_temp", "Cool Plate": "cool_plate_temp", "Engineering Plate": "eng_plate_temp",
   "High Temp Plate": "hot_plate_temp", "Smooth PEI Plate": "hot_plate_temp", "Graphic Effect Plate": "textured_plate_temp",
 };
+
+/** A PrusaSlicer part's or modifier's own settings, in Orca's names. Settings Orca keeps per object
+ *  (layer height, skirts, supports) are not a part's to set. Feature filaments: 0 means the default. */
+export function orcaPartSettings(meta: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of ["perimeters", "top_solid_layers", "bottom_solid_layers", "fill_density"]) {
+    const v = meta[k], to = PRUSA_PROCESS_KEYS.find(([p]) => p === k)![1];
+    if (v && (k === "fill_density" ? /^\d+(\.\d+)?%$/ : /^\d+$/).test(v)) out[to] = v;
+  }
+  const named: [string, string, Record<string, string>][] = [
+    ["fill_pattern", "sparse_infill_pattern", PRUSA_INFILL], ["top_fill_pattern", "top_surface_pattern", PRUSA_SURFACE],
+    ["bottom_fill_pattern", "bottom_surface_pattern", PRUSA_SURFACE], ["seam_position", "seam_position", PRUSA_SEAM],
+  ];
+  for (const [k, to, map] of named) if (map[meta[k] ?? ""]) out[to] = map[meta[k]];
+  for (const [k, to] of [["perimeter_extruder", "wall_filament"], ["infill_extruder", "sparse_infill_filament"], ["solid_infill_extruder", "solid_infill_filament"]])
+    if (/^[1-9]\d*$/.test(meta[k] ?? "")) out[to] = meta[k];
+  return out;
+}
 
 export type SourceProcess = { ini: string; slotSrc: number[] };
 
@@ -1576,20 +1594,6 @@ export function addOrcaEditableText(settingsXml: string, entries: Record<string,
   return { xml: out + settingsXml.slice(i), count };
 }
 
-/** Orca/Bambu projects require a model_settings.config (plate + object assignments). Prusa files have
- *  none, so synthesize a minimal valid one from the .model's build items, or Orca falls back to
- *  geometry-only on load. */
-function generateOrcaModelSettings(mainModelXml: string): string {
-  const items = [...mainModelXml.matchAll(/<item\b([^>]*?)\/>/g)]
-    .map((m) => ({ id: /objectid="(\d+)"/.exec(m[1])?.[1], tr: /transform="([^"]*)"/.exec(m[1])?.[1] ?? "1 0 0 0 1 0 0 0 1 0 0 0" }))
-    .filter((it): it is { id: string; tr: string } => !!it.id);
-  if (!items.length) return "";
-  const objs = items.map((it) => `  <object id="${it.id}">\n    <metadata key="name" value="object ${it.id}"/>\n    <metadata key="extruder" value="1"/>\n  </object>`).join("\n");
-  const insts = items.map((it) => `    <model_instance>\n      <metadata key="object_id" value="${it.id}"/>\n      <metadata key="instance_id" value="0"/>\n    </model_instance>`).join("\n");
-  const asm = items.map((it) => `  <assemble_item object_id="${it.id}" instance_id="0" transform="${it.tr}" offset="0 0 0"/>`).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${objs}\n  <plate>\n    <metadata key="plater_id" value="1"/>\n    <metadata key="plater_name" value=""/>\n    <metadata key="locked" value="false"/>\n${insts}\n  </plate>\n  <assemble>\n${asm}\n  </assemble>\n</config>\n`;
-}
-
 /** Parse the filament palette from a PrusaSlicer Slic3r_PE.config (INI; keys are `; key = a;b;c`).
  *  Prusa files carry no project_settings.config, so this is where their colours/types come from. */
 function readPrusaPalette(entries: Record<string, Uint8Array>): { colours: string[]; types: string[] } | null {
@@ -1753,12 +1757,14 @@ function eachVertex(xml: string, f: (x: number, y: number, z: number) => void): 
     i = close + 1;
   }
 }
-type ItemBox = { key: string; box: [number, number, number, number] };
+type ItemBox = { key: string; box: [number, number, number, number]; z: [number, number] };
+/** Per object of a Slic3r_PE_model.config: its volumes' triangle ranges and how many settings it has. */
+type PrusaParts = Map<string, { vols: { first: number; last: number; model: boolean }[]; settings: number }>;
 /**
  * XY box of each printable build item's mesh as placed, components resolved (one level, as Bambu,
  * Orca and PrusaSlicer write them), keyed "objectid#n" like replateShifts.
  */
-function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string): ItemBox[] {
+function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?: PrusaParts): ItemBox[] {
   const b = mainXml.indexOf("<build"), e = mainXml.indexOf("</build>", b);
   if (b < 0 || e < 0) return [];
   const files = new Map<string, string>();
@@ -1778,7 +1784,21 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string): ItemBo
     const out: number[] = [];
     const obj = elementById(mainXml, "object", id);
     if (obj) {
-      if (obj.includes("<mesh")) eachVertex(obj, (x, y, z) => out.push(x, y, z));
+      if (obj.includes("<mesh")) {
+        // A hole, modifier or support blocker prints nothing: only the model parts' corners count.
+        const vols = prusa?.get(id)?.vols ?? [];
+        let keep: Set<number> | null = null;
+        if (vols.some((v) => !v.model)) {
+          keep = new Set();
+          let t = 0;
+          for (const m of obj.matchAll(/<triangle\b[^>]*?\bv1="(\d+)"[^>]*?\bv2="(\d+)"[^>]*?\bv3="(\d+)"/g)) {
+            if (vols.some((v) => v.model && t >= v.first && t <= v.last)) keep.add(+m[1]).add(+m[2]).add(+m[3]);
+            t++;
+          }
+        }
+        let n = 0;
+        eachVertex(obj, (x, y, z) => { if (!keep || keep.has(n)) out.push(x, y, z); n++; });
+      }
       let i = 0;
       for (;;) {
         i = obj.indexOf("<component", i);
@@ -1815,12 +1835,12 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string): ItemBo
     seen.set(a.objectid, n + 1);
     if (a.printable === "0") continue;
     const m = parseM12(a.transform), v = verticesOf(a.objectid);
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (let k = 0; k < v.length; k += 3) {
-      const [x, y] = applyM12(m, v[k], v[k + 1], v[k + 2]);
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      const [x, y, z] = applyM12(m, v[k], v[k + 1], v[k + 2]);
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
     }
-    if (Number.isFinite(x0)) out.push({ key: `${a.objectid}#${n}`, box: [x0, y0, x1, y1] });
+    if (Number.isFinite(x0)) out.push({ key: `${a.objectid}#${n}`, box: [x0, y0, x1, y1], z: [z0, z1] });
   }
   return out;
 }
@@ -1834,6 +1854,76 @@ function unionBox(boxes: [number, number, number, number][]): [number, number, n
 /** XY bounds of every printable build item's mesh as placed. Null when there is nothing to measure. */
 export function layoutBounds(entries: Record<string, Uint8Array>, mainXml: string): [number, number, number, number] | null {
   return unionBox(itemBoxes(entries, mainXml).map((i) => i.box));
+}
+
+const PRUSA_TOWER = "Metadata/Prusa_Slicer_wipe_tower_information.xml";
+/** Room kept for the purge tower: PrusaSlicer's 60 mm default width, and as deep. */
+const TOWER = 60, TOWER_GAP = 10, TOWER_EDGE = 5;
+
+/**
+ * Where things land when PrusaSlicer opens a file that carries no settings. It centres everything on
+ * the bed as one block (Plater.cpp load_files), and puts the purge tower at (180, 140) when the file
+ * gives no place for it (Format/3mf.cpp): on an XL that is inside a centred model, and the sliced paths
+ * collide (2.9.7, 2026-12-22). So write the tower beside the block, on its roomiest side.
+ *
+ * Returns what the person has to be told, each only when it applies to this file:
+ *   Arrange  the block is several plates, or wider than the bed;
+ *   Tower    no side has room for the purge tower, so it stays at (180, 140);
+ *   Sunk     a model reaches below the bed: without settings PrusaSlicer lifts it (ensure_on_bed(false));
+ *   Heights  PrusaSlicer will ask whether the objects are one (FileReader.cpp looks_like_multipart_object);
+ *            yes makes them one object with filaments 1, 2, 3 ….
+ */
+function placeForPrusa(out: Record<string, Uint8Array>, machine: Machine, plates: number, colours: number): PrusaNote[] {
+  const main = Object.keys(out).find((p) => p.toLowerCase() === "3d/3dmodel.model");
+  if (!main) return [];
+  const xml = strFromU8(out[main]);
+  const parts = prusaParts(out);
+  const items = itemBoxes(out, xml, parts);
+  const all = unionBox(items.map((b) => b.box));
+  if (!all) return [];
+  const { x: W, y: D } = machine.bed;
+  const w = all[2] - all[0], d = all[3] - all[1];
+  const notes: PrusaNote[] = [];
+  const arrange = plates > 1 || (items.length > 1 && (w > W || d > D));
+  if (arrange) notes.push("warnPrusaArrange");
+  if (machine.toolheads > 1) {
+    const need = TOWER + TOWER_GAP + TOWER_EDGE;
+    const side = (W - w) / 2, front = (D - d) / 2;
+    const right = [(W + w) / 2 + TOWER_GAP, (D - TOWER) / 2], back = [(W - TOWER) / 2, (D + d) / 2 + TOWER_GAP];
+    const at = arrange || Math.max(side, front) < need ? null : side >= front ? right : back;
+    if (at) out[PRUSA_TOWER] = strToU8(`<?xml version="1.0" encoding="UTF-8"?>\n<wipe_tower_information bed_idx="0" position_x="${+at[0].toFixed(2)}" position_y="${+at[1].toFixed(2)}" rotation_deg="0"/>\n`);
+    else if (colours > 1) notes.push("warnPrusaTower");
+  }
+  if (items.some((i) => i.z[0] < -0.05)) notes.push("warnPrusaSunk");
+
+  // PrusaSlicer's own test, object by object: it gives up at the first one with parts or settings.
+  const objects = [...new Map(items.map((i) => [i.key.split("#")[0], i] as const).reverse()).entries()].reverse();
+  for (const [n, [id, i]] of objects.entries()) {
+    const p = parts?.get(id);
+    const volumes = p?.vols.length || (elementById(xml, "object", id)?.match(/<component\b/g)?.length ?? 1);
+    if (objects.length < 2 || volumes > 1 || (p?.settings ?? 0) > 1) break;
+    const f = objects[0][1], eps = 1e-4;
+    if (n && i.box[0] <= f.box[2] + eps && i.box[2] >= f.box[0] - eps && i.box[1] <= f.box[3] + eps && i.box[3] >= f.box[1] - eps && i.z[0] <= f.z[1] + eps && i.z[1] >= f.z[0] - eps) {
+      notes.push("warnPrusaHeights");
+      break;
+    }
+  }
+  return notes;
+}
+
+function prusaParts(entries: Record<string, Uint8Array>): PrusaParts | undefined {
+  const e = Object.entries(entries).find(([p]) => p.toLowerCase().endsWith("slic3r_pe_model.config"));
+  if (!e) return undefined;
+  const out: PrusaParts = new Map();
+  for (const m of strFromU8(e[1]).matchAll(/<object id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)) {
+    const vols = [...m[2].matchAll(/<volume firstid="(\d+)" lastid="(\d+)"[^>]*>([\s\S]*?)<\/volume>/g)].map((v) => ({
+      first: +v[1], last: +v[2],
+      model: !/key="modifier" value="1"/.test(v[3]) && (/key="volume_type" value="(\w+)"/.exec(v[3])?.[1] ?? "ModelPart") === "ModelPart",
+    }));
+    const settings = [...m[2].split("<volume")[0].matchAll(/type="object" key="(\w+)"/g)].filter((k) => k[1] !== "name").length;
+    out.set(m[1], { vols, settings });
+  }
+  return out;
 }
 /**
  * The extra shift that brings a one-plate arrangement (after the `dx`/`dy` already planned) onto a bed
@@ -2505,6 +2595,8 @@ export type Analysis = {
   bandPlan?: BandPlan; // painted files only: vertical colour-banding analysis (manual filament-swap candidacy)
   fullSpectrumFile?: boolean; // a PrusaSlicer ColorMix file: first 4 palette entries are the physical bases
   flavour?: Flavour; // source slicer 3MF dialect (bambu/orca/prusa/generic) — drives retarget grouping
+  prusaModel?: string; // the printer_model a PrusaSlicer project was made for, when its settings are that printer's
+  prusaStale?: boolean; // a PrusaSlicer project whose settings are not the printer's it names (prusaSettings)
 };
 
 /** Count how often each slot index (1-based) is referenced by object extruder metadata. */
@@ -2741,6 +2833,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
     }
   }
 
+  const prusa = prusaSettings(entries);
   return {
     colors: colors.map(normalizeHex),
     types,
@@ -2752,6 +2845,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
     bandPlan,
     fullSpectrumFile,
     flavour: detectFlavour(entries),
+    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}),
   };
 }
 
@@ -2771,6 +2865,9 @@ function materialFamily(t: string): string {
 // locale, so building English here made every converter advisory English in all 7 locales — the page
 // around them was translated and these were not. The render site resolves `key` against the
 // `convert` namespace.
+/** Messages about opening a file saved for a Prusa (CleanResult.prusaNotes), shared by the page and the extension. */
+export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
+
 export type ConvertWarning = {
   level: "warn" | "info";
   key: string;
@@ -2790,6 +2887,22 @@ export function warningTextEn(w: ConvertWarning): string {
   switch (w.key) {
     case "warnMixedFilaments":
       return `This file mixes ${p.families} filaments. On the U1's prime/wipe tower these can fail to bond to each other (e.g. PLA won't stick to PETG → "spaghetti"). In Orca, set the prime tower's filament to your main material instead of "Default".`;
+    case "warnPrusaPickFirst":
+      return `Choose your ${p.printer} and filament in PrusaSlicer first, then open this file as a project. It uses the profiles you chose: spool colors and print settings aren't in the file.`;
+    case "warnPrusaArrange":
+      return "These models come from more than one plate or a bigger bed, and PrusaSlicer opens them as one block. Press Arrange there before you slice.";
+    case "warnPrusaStale":
+      return "The printer settings in this file are incomplete or belong to another printer, as in files BedReady saved for a Prusa before 0.6.22, so they are left out. Convert the original file again if you have it.";
+    case "warnPrusaTower":
+      return "There's no clear room for the purge tower beside these models. In PrusaSlicer, move it off them before you slice.";
+    case "warnPrusaSunk":
+      return "Some models reach below the bed. PrusaSlicer lifts them onto it, so the hidden part prints too. Lower them again there before you slice.";
+    case "warnPrusaHeights":
+      return "If PrusaSlicer asks about objects at multiple heights, answer No.";
+    case "warnPartKinds":
+      return "This file type can't hold PrusaSlicer's negative volumes, modifiers, support blockers or enforcers, so they're left out. Holes cut by a negative volume print solid. Add them again in your slicer.";
+    case "warnPartSettings":
+      return "Some settings on modifiers, parts or objects weren't carried over. Check them in your slicer.";
     case "warnPaintedEdits":
       return `Colors are painted onto the mesh. After converting, don't use "Split to objects/parts" or the Cut tool in Orca — those drop painted colors.`;
     case "warnOverFourByLayer":
@@ -3069,6 +3182,11 @@ export type CleanResult = {
   preserved: boolean; // true = kept the creator's settings (identity-swap); false = stamped U1 profile
   swaps: SwapInstruction[]; // M600 spool-swap plan, when swap-pauses were inserted (else empty)
   diff: DiffReport | null; // what the conversion changed (U1 target only; null for import/STL)
+  /** Saved for PrusaSlicer without printer, filament or print settings: the person has to choose their
+   *  printer and filament there before opening it, or it slices with whatever was selected. */
+  prusaPickFirst?: boolean;
+  /** What to tell the person about opening it in PrusaSlicer, in order; warnPrusaPickFirst takes {printer}. */
+  prusaNotes?: PrusaNote[];
   /** Bambu/Orca → PrusaSlicer project only: what the source carried that the project could not. */
   untranslated?: PrusaUntranslated[];
 };
@@ -3163,17 +3281,53 @@ export function retargetPrinterIdentity(o: Record<string, unknown>, machine: Mac
   }
 }
 
+/** How many build items place an object that has a mesh, its own or a component's. */
+export function countPlacedObjects(entries: Record<string, Uint8Array>): number {
+  const norm = (p: string) => p.replace(/^\//, "").toLowerCase();
+  const solid = new Map<string, true | string[]>(); // "file#id" → has triangles, or the "file#id"s it is made of
+  const items: string[] = [];
+  for (const [path, data] of Object.entries(entries)) {
+    if (!path.toLowerCase().endsWith(".model")) continue;
+    const xml = strFromU8(data), file = norm(path);
+    let end = 0;
+    for (let a = xml.indexOf("<object "); a >= 0; a = xml.indexOf("<object ", end)) {
+      end = xml.indexOf("</object>", a);
+      if (end < 0) end = xml.length;
+      const key = `${file}#${tagAttrs(xml.slice(a, xml.indexOf(">", a) + 1)).id}`;
+      let t = xml.indexOf("<triangle", a);
+      if (t >= 0 && xml[t + 9] === "s") t = xml.indexOf("<triangle", t + 9); // past <triangles>
+      if (t >= 0 && t < end) { solid.set(key, true); continue; }
+      const refs = [...xml.slice(a, end).matchAll(/<component\b[^>]*>/g)].map((m) => tagAttrs(m[0]));
+      solid.set(key, refs.map((r) => `${norm(r["p:path"] ?? r.path ?? file)}#${r.objectid}`));
+    }
+    const build = xml.indexOf("<build", end);
+    if (build >= 0) for (const m of xml.slice(build).matchAll(/<item\b[^>]*>/g)) items.push(`${file}#${tagAttrs(m[0]).objectid}`);
+  }
+  const has = (key: string, depth = 0): boolean => {
+    const s = solid.get(key);
+    return s === true || (!!s && depth < 8 && s.some((k) => has(k, depth + 1)));
+  };
+  return items.filter((k) => has(k)).length;
+}
+
+/** Zip a converted project, unless an object of the original is missing from it: a model must never lose
+ *  a part without a word (#215 review). */
+function packThreeMF(out: Record<string, Uint8Array>, raw: Record<string, Uint8Array>): Uint8Array {
+  if (countPlacedObjects(out) < countPlacedObjects(raw)) throw new ThreeMFError("lost_parts", 0, 0);
+  return zipSync(out, { level: 6 });
+}
+
 /** "Generic / strip vendor lock" export: keep geometry + rels + content-types + thumbnails, drop every
  *  vendor slicer config. Colours/painting live in the .model, so they survive. Shared by the "generic"
  *  target and by a cross-family retarget (where rewriting metadata can't produce a coherent file). */
-function stripToGeneric(entries: Record<string, Uint8Array>): CleanResult {
+function stripToGeneric(entries: Record<string, Uint8Array>, raw: Record<string, Uint8Array>): CleanResult {
   const out: Record<string, Uint8Array> = {};
   const removed: string[] = [];
   for (const [path, data] of Object.entries(entries)) {
     if (isGenericKeep(path)) out[path] = data;
     else removed.push(path);
   }
-  const zipped = zipSync(out, { level: 6 });
+  const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),
     removed,
@@ -3187,6 +3341,7 @@ function stripToGeneric(entries: Record<string, Uint8Array>): CleanResult {
     preserved: false,
     swaps: [],
     diff: null,
+    ...(hasPrusaPartKinds(raw) ? { untranslated: ["part_kinds" as const] } : {}),
   };
 }
 
@@ -3198,9 +3353,11 @@ function stripToGeneric(entries: Record<string, Uint8Array>): CleanResult {
  *     count when the source has more colours (or the UI supplied a slot assignment).
  *   • DIFFERENT families (e.g. Bambu → Prusa) → fall back to a clean Generic 3MF (the same output the
  *     "generic" target produces) so cross-ecosystem still yields an openable file with colours intact.
+ * `entries` have PrusaSlicer's per-part colours painted onto the faces (applyPrusaVolumePaint), which is
+ * what counting colours needs; `raw` is the file as it came, which Prusa → Prusa keeps.
  * The U1's Full Spectrum / M600 / band-swap features are NOT applied here — those are U1 hardware-only.
  */
-function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, opts?: CleanOpts): CleanResult {
+function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string, Uint8Array>, machine: Machine, opts?: CleanOpts): CleanResult {
   const srcFlavour = detectFlavour(entries);
   const srcFamily = configFamily(srcFlavour);
   const tgtFamily = configFamily(machine.flavour);
@@ -3211,7 +3368,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
   // Only for a machine whose exact PrusaSlicer preset name is known: the project names that preset,
   // and a guessed name resolves to nothing. Every Prusa entry in targets.ts now carries one.
   const toPrusa = srcFamily === "bbl" && tgtFamily === "prusa" && !!machine.printerSettingsId;
-  if (!reprofile && !toPrusa) return stripToGeneric(entries);
+  if (!reprofile && !toPrusa) return stripToGeneric(entries, raw);
 
   // Read the source palette (Bambu/Orca JSON project settings, else a Prusa Slic3r_PE.config).
   let srcColours: string[] = [];
@@ -3297,8 +3454,11 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
         projectMap = srcColours.map((_, i) => (plan.map[i] >= slots ? plan.map[i] : map ? map[i] : Math.min(i, slots - 1)));
       }
     }
-    const project = toPrusaProject(entries, machine, { map: projectMap, blends, colours, types: map ? useTypes : srcTypes });
-    const zippedProject = zipSync(project.out, { level: 6 });
+    const project = toPrusaProject(entries, machine, { map: projectMap, blends, colours });
+    const ms = Object.entries(entries).find(([p]) => p.toLowerCase().endsWith("model_settings.config"));
+    const plates = ms ? parsePlates(strFromU8(ms[1])).filter((p) => p.inst.length).length : 1;
+    const notes = placeForPrusa(project.out, machine, plates, Math.min(colorsTotal, slots));
+    const zippedProject = packThreeMF(project.out, raw);
     return {
       blob: new Blob([zippedProject.buffer as ArrayBuffer], { type: "model/3mf" }),
       removed: project.removed,
@@ -3320,6 +3480,43 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
         : [],
       diff: null,
       untranslated: project.untranslated,
+      prusaPickFirst: true,
+      prusaNotes: ["warnPrusaPickFirst", ...notes],
+    };
+  }
+
+  if (srcFamily === "prusa") {
+    // The same printer with no filament moved: nothing in its settings is wrong, so they all stay, with
+    // any colour edited on the page. Another printer, or filaments moved to other tools: see prusaToPrusa.
+    const settings = prusaSettings(raw);
+    const same = !!machine.printerModel && !!settings?.own && settings.model === machine.printerModel && !reduced;
+    let kept: Record<string, Uint8Array> = raw;
+    let dropped: string[] = [];
+    let notes: PrusaNote[] = [];
+    if (same && recoloured) {
+      const list = srcColours.map((c, i) => useColours[i] ?? normalizeHex(c)).join(";");
+      kept = Object.fromEntries(Object.entries(raw).map(([p, d]) => [p, p.toLowerCase().endsWith("slic3r_pe.config")
+        ? strToU8(strFromU8(d).replace(/^(;?\s*(?:extruder|filament)_colour\s*=).*$/gim, `$1 ${list}`))
+        : d]));
+    } else if (!same) {
+      ({ out: kept, removed: dropped } = prusaToPrusa(raw, machine, reduced ? map : null));
+      notes = ["warnPrusaPickFirst", ...(settings && !settings.own ? ["warnPrusaStale" as const] : []), ...placeForPrusa(kept, machine, 1, Math.min(colorsTotal, slots))];
+    }
+    const zippedPrusa = packThreeMF(kept, raw);
+    return {
+      blob: new Blob([zippedPrusa.buffer as ArrayBuffer], { type: "model/3mf" }),
+      removed: dropped,
+      kept: Object.keys(kept).length,
+      colorsKept: Math.min(colorsTotal, slots),
+      colorsTotal,
+      over4: colorsTotal > 4,
+      reduced,
+      painted: Object.entries(raw).some(([p, d]) => p.toLowerCase().endsWith(".model") && /slic3rpe:mmu_segmentation|paint_color/.test(strFromU8(d))),
+      manual,
+      preserved: same,
+      swaps: [],
+      diff: null,
+      ...(same ? {} : { prusaPickFirst: true, prusaNotes: notes }),
     };
   }
 
@@ -3417,31 +3614,6 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
       continue;
     }
 
-    // PrusaSlicer text config: rewrite printer identity + bed (same-family Prusa → Prusa retarget).
-    if (base === "slic3r_pe.config") {
-      let text = strFromU8(data);
-      if (machine.printerModel) text = text.replace(/^(;?\s*printer_model\s*=).*$/im, `$1 ${machine.printerModel}`);
-      // One value per extruder, as the source had them: an MMU3 project lists five, and a single value
-      // turned it into a one-extruder printer. The count is the source's: its other per-extruder lists
-      // and filament list are that long.
-      text = text.replace(/^(;?\s*nozzle_diameter\s*=)(.*)$/im, (_m, k: string, v: string) => `${k} ${v.split(",").map(() => nozzleStr).join(",")}`);
-      // The preset the project names. Prusa entries in targets.ts carry the exact name and variant from
-      // Prusa's bundle; without one the line goes rather than keep naming the source's printer.
-      for (const [key, val] of [["printer_settings_id", machine.printerSettingsId], ["printer_variant", machine.printerVariant]] as const) {
-        const line = new RegExp(`^(;?\\s*${key}\\s*=).*$`, "im");
-        text = val ? text.replace(line, `$1 ${val}`) : text.replace(new RegExp(`^;?\\s*${key}\\s*=.*(\\r?\\n|$)`, "im"), "");
-      }
-      const { x, y, z } = machine.bed;
-      text = text.replace(/^(;?\s*bed_shape\s*=).*$/im, `$1 0x0,${x}x0,${x}x${y},0x${y}`);
-      text = text.replace(/^(;?\s*max_print_height\s*=).*$/im, `$1 ${z}`);
-      if (recoloured) {
-        const list = srcColours.map((c, i) => useColours[i] ?? normalizeHex(c)).join(";");
-        text = text.replace(/^(;?\s*(?:extruder|filament)_colour\s*=).*$/gim, `$1 ${list}`);
-      }
-      out[path] = strToU8(text);
-      continue;
-    }
-
     // Drop sliced/cache junk (gcode, plate artifacts, slice_info) — regenerated on re-slice.
     if (isStrippable(path)) {
       removed.push(path);
@@ -3504,7 +3676,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
     out[path] = data;
   }
 
-  const zipped = zipSync(out, { level: 6 });
+  const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),
     removed,
@@ -3523,19 +3695,21 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
 
 export async function cleanThreeMF(file: File, target: CleanTarget, opts?: CleanOpts): Promise<CleanResult> {
   const buf = new Uint8Array(await file.arrayBuffer());
-  const entries = applyPrusaVolumePaint(readThreeMF(buf)); // Prusa multi-volume → paint, then process
+  const raw = readThreeMF(buf);
+  // Prusa multi-volume → paint, then process. Only a U1 project has a place for holes and modifiers.
+  const entries = applyPrusaVolumePaint(raw, target === "u1" ? orcaPartSettings : undefined);
 
   // Generic "strip vendor lock": produce a clean core-spec 3MF — keep geometry (.model + rels),
   // [Content_Types].xml and thumbnails/images; drop every vendor slicer config (Metadata/*.config,
   // slice_info, .gcode, .ini…). Colours/painting live in the .model, so they're preserved; only the
   // vendor *config* is removed. No U1 profile is stamped or preserved. Mirrors the app's normalize mode.
-  if (target === "generic") return stripToGeneric(entries);
+  if (target === "generic") return stripToGeneric(entries, raw);
 
   // RETARGET: a specific non-U1 target printer from the registry. Same slicer family → rewrite the vendor
   // config for that printer; cross family → clean Generic 3MF. The U1 branch below is untouched (the U1
   // stays the default and only it gets Full Spectrum / M600 / band-swap — U1 hardware features).
   const targetMachine = target !== "u1" && target !== "current" ? MACHINES[target] : undefined;
-  if (targetMachine && targetMachine.id !== "u1") return retargetThreeMF(entries, targetMachine, opts);
+  if (targetMachine && targetMachine.id !== "u1") return retargetThreeMF(entries, raw, targetMachine, opts);
 
   // PrusaSlicer stores paint under slic3rpe:* attrs (byte-identical values, just a different name).
   // Rename to Orca's paint_* up front so the entire painted pipeline below — detection, usage tally,
@@ -4207,7 +4381,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     }
   }
 
-  const zipped = zipSync(out, { level: 6 });
+  const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),
     removed,
@@ -4222,6 +4396,9 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     preserved: target === "u1" && canPreserve,
     swaps,
     diff,
+    ...(target !== "u1"
+      ? hasPrusaPartKinds(raw) ? { untranslated: ["part_kinds" as const] } : {}
+      : losesPrusaSettings(raw, orcaPartSettings) ? { untranslated: ["prusa_part_settings" as const] } : {}),
   };
 }
 

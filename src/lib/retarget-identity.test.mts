@@ -2,8 +2,7 @@
 //
 // A retarget rewrote printer_model and invented printer_settings_id ("Creality K2 Plus", which no
 // slicer has), and kept the SOURCE printer's start/end G-code, filament-change G-code, G-code flavour,
-// excluded bed corner and inherits_group. Prusa → Prusa wrote one nozzle_diameter for a five-extruder
-// MMU3 (2026-11-07 review, repro r1).
+// excluded bed corner and inherits_group. Prusa → Prusa: see prusa-to-prusa.test.mts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
@@ -18,23 +17,6 @@ const model = (app: string) =>
 async function entry(blob: Blob, name: string): Promise<string> {
   return strFromU8(unzipSync(new Uint8Array(await blob.arrayBuffer()))[name]);
 }
-
-// ---------- Prusa → Prusa ----------
-const PRUSA_INI = "; printer_model = MK4ISMMU3\n; printer_settings_id = Original Prusa MK4 MMU3 0.4 nozzle\n; printer_variant = 0.4\n; nozzle_diameter = 0.4,0.4,0.4,0.4,0.4\n; extruder_colour = #FF0000;#00FF00;#0000FF;#FFFFFF;#000000\n; filament_colour = #FF0000;#00FF00;#0000FF;#FFFFFF;#000000\n; bed_shape = 0x0,250x0,250x210,0x210\n";
-
-test("retarget Prusa → Prusa: nozzle_diameter keeps one value per extruder (MMU3 has five)", async () => {
-  const r = await cleanThreeMF(f3({ "3D/3dmodel.model": model("PrusaSlicer-2.9.0"), "Metadata/Slic3r_PE.config": PRUSA_INI }), "prusa-mk4s-mmu3");
-  const ini = await entry(r.blob, "Metadata/Slic3r_PE.config");
-  assert.match(ini, /^; nozzle_diameter = 0\.4,0\.4,0\.4,0\.4,0\.4$/m);
-});
-
-test("retarget Prusa → Prusa: the project names the target's own preset and variant from targets.ts", async () => {
-  const r = await cleanThreeMF(f3({ "3D/3dmodel.model": model("PrusaSlicer-2.9.0"), "Metadata/Slic3r_PE.config": PRUSA_INI }), "prusa-mk4s-mmu3");
-  const ini = await entry(r.blob, "Metadata/Slic3r_PE.config");
-  assert.match(ini, /^; printer_model = MK4SMMU3$/m);
-  assert.match(ini, /^; printer_settings_id = Original Prusa MK4S MMU3 0\.4 nozzle$/m);
-  assert.match(ini, /^; printer_variant = 0\.4$/m);
-});
 
 // ---------- Bambu → Orca / Bambu ----------
 const X1C = {

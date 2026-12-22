@@ -4,8 +4,10 @@
 // needs the file uploaded somewhere, and BedReady never uploads.
 import { useTranslations } from "next-intl";
 import { slicerFor } from "@/lib/slicer-for";
+import { MACHINES } from "@/lib/targets";
+import type { PrusaNote } from "@/lib/convert";
 
-export default function OpenInSlicer({ targetId, className = "" }: { targetId: string; className?: string }) {
+export default function OpenInSlicer({ targetId, notes = [], className = "" }: { targetId: string; notes?: PrusaNote[]; className?: string }) {
   const t = useTranslations("convert");
   const slicer = slicerFor(targetId);
   if (!slicer) return null;
@@ -14,8 +16,11 @@ export default function OpenInSlicer({ targetId, className = "" }: { targetId: s
       <h2 id="open-in-slicer" className="font-semibold text-fg">
         {t("openInTitle", { slicer })}
       </h2>
+      {/* A file saved for a Prusa names no printer (lib/prusa-project.ts): choosing it comes first, and
+          step 2's "the colors and settings come with it" is not true of it. */}
+      {notes.map((n) => <p key={n} className="mt-1 font-medium text-fg">{t(n, { printer: MACHINES[targetId]?.name ?? "" })}</p>)}
       <p className="mt-1 text-fg-muted">{t("openInStep1")}</p>
-      <p className="mt-1 text-fg-muted">{t("openInStep2")}</p>
+      {!notes.includes("warnPrusaPickFirst") && <p className="mt-1 text-fg-muted">{t("openInStep2")}</p>}
     </section>
   );
 }

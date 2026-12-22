@@ -13,7 +13,7 @@
 // The language is the BROWSER's (i18n.getUILanguage), not the page's: the toast and the in-page
 // button appear on MakerWorld, whose language says nothing about the reader's.
 import { IntlMessageFormat } from "intl-messageformat";
-import type { ConvertWarning } from "../../src/lib/convert";
+import type { CleanResult, ConvertWarning } from "../../src/lib/convert";
 import { warningTextEn } from "../../src/lib/convert";
 import en from "../../messages/en.json";
 import ar from "../../messages/ar.json";
@@ -71,6 +71,12 @@ export function t(key: string, values?: Record<string, string | number>, loc: Lo
   }
 }
 
+/** What to know about the saved file: before opening it in PrusaSlicer, and parts it could not hold. */
+export function fileNotes(r: CleanResult, printer: string): string[] {
+  const keys = [...(r.prusaNotes ?? []), ...(r.untranslated?.includes("part_kinds") ? ["warnPartKinds"] : []), ...(r.untranslated?.includes("prusa_part_settings") ? ["warnPartSettings"] : [])];
+  return keys.map((key) => warningText({ level: "info", key, params: { printer } }));
+}
+
 /** A converter advisory, worded as /convert words it in this language. */
 export function warningText(w: ConvertWarning, loc: Locale = locale): string {
   const src = BUNDLES[loc]?.convert?.[w.key];
@@ -95,6 +101,9 @@ export function localizeDocument(doc: Document = document): void {
   });
 }
 
-/** The converter stopped because the file does not say which temperature is whose (convert.ts): the
- *  person can fix that by saving the project again, so every surface says so (`errorFilaments`). */
-export const isUnclear = (e: unknown): boolean => (e as { code?: string } | null)?.code === "unclear_filaments";
+/** The converter stopped on purpose (convert.ts), in this language, or null. Either the file does not say
+ *  which temperature is whose, which saving the project again fixes, or an object would have gone missing. */
+export function stopReason(e: unknown): string | null {
+  const code = (e as { code?: string } | null)?.code;
+  return code === "unclear_filaments" ? t("errorFilaments") : code === "lost_parts" ? t("errorLostParts") : null;
+}

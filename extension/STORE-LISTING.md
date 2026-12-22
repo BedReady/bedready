@@ -4,6 +4,11 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.23** (in this repo, not submitted): PrusaSlicer negative volumes, modifiers, support blockers and enforcers stay
+  what they are in a U1 file; before, they printed as solid plastic. A generic 3MF can't hold them, so there they are left out and the popup says so.
+- **0.6.22** (in this repo, not submitted): a file converted for a Prusa no longer carries a partial settings file,
+  which made PrusaSlicer slice with bare defaults (bed at 0 °C, no Prusa start G-code). The popup, the toast and
+  the in-page button say to choose the printer and filament in PrusaSlicer first. **No permission changes.**
 - **0.6.21** (in this repo, not submitted): when a file does not say which temperature belongs to which filament,
   the one-click paths now say so and what to do, as the popup already did. **No permission changes.**
 - **0.6.20** (in this repo, not submitted): color changes by height, and height ranges that name a filament, move

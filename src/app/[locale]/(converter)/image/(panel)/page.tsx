@@ -21,7 +21,7 @@ import { isHeic, looksHeic } from "@/lib/heic";
 import PrinterPicker, { storedImageTarget } from "@/components/PrinterPicker";
 import { bedShortSide, isToolchanger, printerLabel, reliefHeads, targetSlug } from "@/lib/image-targets";
 import { forTarget } from "@/lib/image-retarget";
-import { U1, type Machine } from "@/lib/targets";
+import { prusaPickFirst, U1, type Machine } from "@/lib/targets";
 
 // three.js only loads once a preview mesh exists (matches the converter's on-demand PaintPreview).
 const PaintPreview = dynamic(() => import("@/components/PaintPreview"), {
@@ -104,6 +104,7 @@ async function pixelsFromFile(file: File, grid: number): Promise<{ px: Uint8Clam
 
 export default function ImagePage() {
   const t = useTranslations("image");
+  const tConvert = useTranslations("convert");
   const [status, setStatus] = useState<Status>("idle");
   // A file was made on this page: shows "Share on MakerRun" under the download buttons.
   const [made, setMade] = useState(false);
@@ -510,6 +511,7 @@ export default function ImagePage() {
         onChange={setTarget}
         label={t("printOn")}
         hint={t("printOnHint")}
+        note={prusaPickFirst(target) && tConvert("warnPrusaPickFirst", { printer })}
         className="mt-6 rounded-lg border border-line bg-surface-2 p-4"
       />
 

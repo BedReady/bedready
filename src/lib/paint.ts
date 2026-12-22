@@ -173,57 +173,167 @@ export function encodeSolidPaint(state: number): string {
   return bitsToHex(bits);
 }
 
-/** PrusaSlicer "multi-volume" files split one mesh into per-color volumes (triangle ranges with an
- *  extruder each, in Slic3r_PE_model.config) instead of painting. Translate those volumes into
- *  paint_color on each triangle so the rest of the pipeline (preview, reduce, convert) just works.
- *  No-op for any file without that config (Bambu, or already-painted Prusa). */
-export function applyPrusaVolumePaint(entries: Record<string, Uint8Array>): Record<string, Uint8Array> {
-  const cfgEntry = Object.entries(entries).find(([p]) => p.toLowerCase().endsWith("slic3r_pe_model.config"));
-  if (!cfgEntry) return entries;
-  const cfgXml = strFromU8(cfgEntry[1]);
+// ---------- PrusaSlicer volumes ----------
+// PrusaSlicer keeps an object's parts in one mesh: Slic3r_PE_model.config gives each a triangle range, a
+// kind and maybe an extruder. Only a ModelPart is printed. Up to 0.6.22 every range became a painted
+// solid: a hole was filled, and a modifier or a support blocker printed as plastic (Dec 2026 review, A5).
 
-  type ObjInfo = { objExtruder: number; vols: { first: number; last: number; extruder: number }[] };
-  const objects = new Map<number, ObjInfo>();
-  for (const om of cfgXml.matchAll(/<object id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)) {
-    const oid = parseInt(om[1], 10);
-    const body = om[2];
-    const objExtruder = parseInt(body.match(/key="extruder" value="(\d+)"/)?.[1] ?? "1", 10);
-    const vols: ObjInfo["vols"] = [];
-    for (const vm of body.matchAll(/<volume firstid="(\d+)" lastid="(\d+)"[^>]*>([\s\S]*?)<\/volume>/g)) {
-      vols.push({ first: parseInt(vm[1], 10), last: parseInt(vm[2], 10), extruder: parseInt(vm[3].match(/key="extruder" value="(\d+)"/)?.[1] ?? String(objExtruder), 10) });
-    }
-    objects.set(oid, { objExtruder, vols });
+const ORCA_SUBTYPE: Record<string, string> = {
+  ModelPart: "normal_part", NegativeVolume: "negative_part", ParameterModifier: "modifier_part",
+  SupportBlocker: "support_blocker", SupportEnforcer: "support_enforcer",
+};
+type PrusaVolume = { first: number; last: number; subtype: string; extruder: number; meta: Record<string, string> };
+type PrusaObject = { extruder: number; name: string; meta: Record<string, string>; vols: PrusaVolume[] };
+
+function prusaObjects(entries: Record<string, Uint8Array>): Map<number, PrusaObject> {
+  const objects = new Map<number, PrusaObject>();
+  const cfg = Object.entries(entries).find(([p]) => p.toLowerCase().endsWith("slic3r_pe_model.config"));
+  if (!cfg) return objects;
+  const metaOf = (xml: string): Record<string, string> =>
+    Object.fromEntries([...xml.matchAll(/<metadata\b[^>]*?\bkey="([^"]+)" value="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+  const num = (v: string | undefined) => (/^\d+$/.test(v ?? "") ? parseInt(v!, 10) : 0);
+  for (const om of strFromU8(cfg[1]).matchAll(/<object id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)) {
+    const own = metaOf(om[2].split("<volume")[0]);
+    const vols = [...om[2].matchAll(/<volume firstid="(\d+)" lastid="(\d+)"[^>]*>([\s\S]*?)<\/volume>/g)].map((vm) => {
+      const meta = metaOf(vm[3]);
+      const kind = meta.volume_type ?? (meta.modifier === "1" ? "ParameterModifier" : "ModelPart"); // before 2.0: modifier="1"
+      return { first: +vm[1], last: +vm[2], subtype: ORCA_SUBTYPE[kind] ?? "normal_part", extruder: num(meta.extruder), meta };
+    });
+    objects.set(+om[1], { extruder: num(own.extruder) || 1, name: own.name ?? "", meta: own, vols }); // 0 = the default, 1
   }
-  const withVols = [...objects.values()].filter((o) => o.vols.length);
-  if (!withVols.length) return entries; // nothing to translate
-  const onlyObj = objects.size === 1 ? [...objects.values()][0] : null;
+  return objects;
+}
+
+/** Does a PrusaSlicer project hold parts that are not printed (holes, modifiers, support blockers or enforcers)? */
+export function hasPrusaPartKinds(entries: Record<string, Uint8Array>): boolean {
+  return [...prusaObjects(entries).values()].some((o) => o.vols.some((v) => v.subtype !== "normal_part"));
+}
+
+/** Is a setting made on an object, a part or a modifier not carried by `settingsOf`? Only objects that
+ *  are split into parts keep any (see applyPrusaVolumePaint). */
+export function losesPrusaSettings(entries: Record<string, Uint8Array>, settingsOf: (meta: Record<string, string>) => Record<string, string>): boolean {
+  const NOT_A_SETTING = /^(name|extruder|matrix|volume_type|modifier|source_.*)$/;
+  const lost = (meta: Record<string, string>, kept: boolean) => Object.entries(meta).some(([k, v]) =>
+    !NOT_A_SETTING.test(k) && !(/_extruder$/.test(k) && v === "0") && !(kept && Object.keys(settingsOf({ [k]: v })).length));
+  return [...prusaObjects(entries).values()].some((o) => {
+    const split = o.vols.some((v) => v.subtype !== "normal_part");
+    return lost(o.meta, false) || o.vols.some((v) => /^(normal|modifier)_part$/.test(v.subtype) && lost(v.meta, split));
+  });
+}
+
+/**
+ * Translate PrusaSlicer's volumes for the rest of the pipeline (preview, reduce, convert). Each printed
+ * triangle is painted with its part's filament. Parts that are not printed are left out, unless
+ * `settingsOf` is given: then an object holding any becomes components, one mesh per part, described
+ * in a new model_settings.config as Bambu Studio and Orca write it. `settingsOf` turns a volume's
+ * PrusaSlicer settings into Orca's, for modifiers. Without Slic3r_PE_model.config, nothing changes.
+ */
+export function applyPrusaVolumePaint(
+  entries: Record<string, Uint8Array>,
+  settingsOf?: (meta: Record<string, string>) => Record<string, string>,
+): Record<string, Uint8Array> {
+  const objects = prusaObjects(entries);
+  if (![...objects.values()].some((o) => o.vols.length)) return entries;
+  // A lone entry whose id matches nothing describes the lone mesh, and only then: applied to every object
+  // of a file with more, it cut or removed the others (#215 review; a file we saved for a Prusa lists
+  // only its flattened objects).
+  let meshes = 0;
+  for (const [p, d] of Object.entries(entries)) if (p.toLowerCase().endsWith(".model")) meshes += strFromU8(d).split(/<mesh\b/).length - 1;
+  const onlyObj = objects.size === 1 && meshes === 1 ? [...objects.values()][0] : null;
+  const xmlAttr = (v: string) => v.replace(/&(?!\w+;|#)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const partLists = new Map<string, string>(); // object id → its <object> in model_settings.config
 
   const out: Record<string, Uint8Array> = { ...entries };
   for (const [path, data] of Object.entries(entries)) {
     if (!path.toLowerCase().endsWith(".model")) continue;
     let changed = false;
-    const xml = strFromU8(data).replace(/<object id="(\d+)"([^>]*)>([\s\S]*?)<\/object>/g, (block, oidStr) => {
+    const source = strFromU8(data);
+    let nextId = 1;
+    for (const m of source.matchAll(/<object\b[^>]*?\bid="(\d+)"/g)) nextId = Math.max(nextId, +m[1] + 1);
+    const xml = source.replace(/<object id="(\d+)"([^>]*)>([\s\S]*?)<\/object>/g, (block, oidStr: string, attrs: string, body: string) => {
       const info = objects.get(parseInt(oidStr, 10)) ?? onlyObj;
-      if (!info || !info.vols.length) return block;
-      const extOf = (t: number): number => {
-        for (const v of info.vols) if (t >= v.first && t <= v.last) return v.extruder;
-        return info.objExtruder;
-      };
+      if (!info || !info.vols.length || !/<triangle\b/.test(body)) return block;
+      const volOf = (t: number) => info.vols.find((v) => t >= v.first && t <= v.last);
+      const special = info.vols.some((v) => v.subtype !== "normal_part") && info.vols.some((v) => v.subtype === "normal_part");
+      // A face painted by us would print over a modifier's filament, so there the parts name theirs instead.
+      const split = special && !!settingsOf;
+      const byPart = split && info.vols.some((v) => v.subtype === "modifier_part" && (v.extruder || /_extruder"/.test(JSON.stringify(v.meta))));
+      const groups = new Map<PrusaVolume | undefined, string[]>();
       let t = -1;
       // Linear on purpose: `([^>]*?)\s*\/>` let both halves match whitespace, so a run of spaces with no
       // "/>" backtracked quadratically — a 903-byte file held the main thread 15 s (2026-10-02 review).
-      return block.replace(/<triangle\b([^>]*)\/>/g, (tri, rawAttrs: string) => {
-        const attrs = rawAttrs.trimEnd();
-        t++;
-        if (/paint_color=|mmu_segmentation=/.test(attrs)) return tri; // explicitly painted → leave it
-        // Paint every face with its exact filament (no reliance on an ambiguous "base" extruder).
-        changed = true;
-        return `<triangle${attrs} paint_color="${encodeSolidPaint(extOf(t))}"/>`;
+      const painted = block.replace(/<triangle\b([^>]*)\/>/g, (tri, rawAttrs: string) => {
+        const a = rawAttrs.trimEnd();
+        const v = volOf(++t);
+        const printed = !v || v.subtype === "normal_part";
+        let face = tri;
+        if (!printed) face = `<triangle${a.replace(/\s(?:paint_color|slic3rpe:mmu_segmentation)="[^"]*"/g, "")}/>`;
+        else if (!byPart && !/paint_color=|mmu_segmentation=/.test(a)) {
+          // Paint every face with its exact filament (no reliance on an ambiguous "base" extruder).
+          face = `<triangle${a} paint_color="${encodeSolidPaint(v?.extruder || info.extruder)}"/>`;
+        }
+        if (face !== tri) changed = true;
+        if (special) {
+          const g = groups.get(v);
+          if (g) g.push(face); else groups.set(v, [face]);
+        }
+        return face;
       });
+      if (!special) return painted;
+
+      changed = true;
+      const vertices = [...body.matchAll(/<vertex\b[^>]*\/>/g)].map((m) => m[0]);
+      // One mesh from some of the triangles, with only the corners they use.
+      const mesh = (faces: string[]) => {
+        const at = new Map<string, number>();
+        const triangles = faces.map((f) => f.replace(/\b(v[123])="(\d+)"/g, (_m, k: string, n: string) => {
+          let i = at.get(n);
+          if (i === undefined) at.set(n, (i = at.size));
+          return `${k}="${i}"`;
+        })).join("");
+        return `<mesh><vertices>${[...at.keys()].map((n) => vertices[+n] ?? "").join("")}</vertices><triangles>${triangles}</triangles></mesh>`;
+      };
+      if (!split) {
+        const faces = [...groups].filter(([v]) => !v || v.subtype === "normal_part").flatMap(([, f]) => f);
+        return `<object id="${oidStr}"${attrs}>${mesh(faces)}</object>`;
+      }
+      const parts = [...groups].map(([v, faces]) => ({ v, faces, id: nextId++ }));
+      const meta = (k: string, v: string | number) => `<metadata key="${k}" value="${xmlAttr(String(v))}"/>`;
+      partLists.set(oidStr, `  <object id="${oidStr}">\n    ${meta("name", info.name || `object ${oidStr}`)}\n    ${meta("extruder", info.extruder)}\n${parts.map(({ v, id }) => {
+        const kind = v?.subtype ?? "normal_part";
+        const lines = [meta("name", v?.meta.name || `part ${id}`), meta("matrix", "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1")];
+        // Only a part that names a filament of its own: a modifier without one keeps what it covers.
+        if (v?.extruder && (kind === "normal_part" || kind === "modifier_part")) lines.push(meta("extruder", v.extruder));
+        if (v && (kind === "normal_part" || kind === "modifier_part")) for (const [k, x] of Object.entries(settingsOf!(v.meta))) lines.push(meta(k, x));
+        return `    <part id="${id}" subtype="${kind}">\n      ${lines.join("\n      ")}\n    </part>`;
+      }).join("\n")}\n  </object>`);
+      return parts.map((p) => `<object id="${p.id}" type="model">${mesh(p.faces)}</object>`).join("") +
+        `<object id="${oidStr}"${attrs}><components>${parts.map((p) => `<component objectid="${p.id}"/>`).join("")}</components></object>`;
     });
     if (changed) out[path] = strToU8(xml);
+    if (partLists.size && /<build\b/.test(xml)) out["Metadata/model_settings.config"] = strToU8(generateOrcaModelSettings(xml, partLists));
   }
   return out;
+}
+
+/** Orca/Bambu projects require a model_settings.config (plate + object assignments). Prusa files have
+ *  none, so synthesize a minimal valid one from the .model's build items, or Orca falls back to
+ *  geometry-only on load. `known` gives an object's own entry, by id, in place of the minimal one. */
+export function generateOrcaModelSettings(mainModelXml: string, known?: Map<string, string>): string {
+  const seen = new Map<string, number>();
+  const items = [...mainModelXml.matchAll(/<item\b([^>]*?)\/>/g)]
+    .map((m) => ({ id: /objectid="(\d+)"/.exec(m[1])?.[1], tr: /transform="([^"]*)"/.exec(m[1])?.[1] ?? "1 0 0 0 1 0 0 0 1 0 0 0" }))
+    .filter((it): it is { id: string; tr: string } => !!it.id)
+    .map((it) => { // the n-th item of an object is its instance n
+      const n = seen.get(it.id) ?? 0;
+      seen.set(it.id, n + 1);
+      return { ...it, n };
+    });
+  if (!items.length) return "";
+  const objs = [...seen.keys()].map((id) => known?.get(id) ?? `  <object id="${id}">\n    <metadata key="name" value="object ${id}"/>\n    <metadata key="extruder" value="1"/>\n  </object>`).join("\n");
+  const insts = items.map((it) => `    <model_instance>\n      <metadata key="object_id" value="${it.id}"/>\n      <metadata key="instance_id" value="${it.n}"/>\n    </model_instance>`).join("\n");
+  const asm = items.map((it) => `  <assemble_item object_id="${it.id}" instance_id="${it.n}" transform="${it.tr}" offset="0 0 0"/>`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${objs}\n  <plate>\n    <metadata key="plater_id" value="1"/>\n    <metadata key="plater_name" value=""/>\n    <metadata key="locked" value="false"/>\n${insts}\n  </plate>\n  <assemble>\n${asm}\n  </assemble>\n</config>\n`;
 }
 
 /** Remap every leaf state in a paint_color code using stateMap, preserving structure. */

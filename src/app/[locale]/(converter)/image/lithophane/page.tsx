@@ -18,7 +18,7 @@ import { isHeic, looksHeic } from "@/lib/heic";
 import PrinterPicker, { storedImageTarget } from "@/components/PrinterPicker";
 import { bedShortSide, isToolchanger, printerLabel, targetSlug } from "@/lib/image-targets";
 import { forTarget } from "@/lib/image-retarget";
-import { U1, type Machine } from "@/lib/targets";
+import { prusaPickFirst, U1, type Machine } from "@/lib/targets";
 
 // Colour lithophane (Figma jVaEwz4pUB5vTXwh5vxXev, page "Lithophane"). The converter's tool split:
 // settings in one column, the predicted print beside it, sticky. The planning and the 3MF both run in
@@ -402,7 +402,7 @@ export default function LithophanePage() {
 
       {/* Print on (Figma 46:444): the printer the download is built for. */}
       <section className="mt-4 rounded-lg border border-line bg-surface-2 p-4">
-        <PrinterPicker value={target} onChange={setTarget} label={t("printOn")} />
+        <PrinterPicker value={target} onChange={setTarget} label={t("printOn")} note={prusaPickFirst(target) && t("prusaPickFirst", { printer })} />
         {mode !== "classic" && !isToolchanger(target) && (
           <p role="note" className="notice notice-warn mt-2 text-xs">
             {t("purgeNote", { printer })}

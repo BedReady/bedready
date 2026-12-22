@@ -6,9 +6,9 @@
 // the 4 heads (2- and 3-filament) — instead of silently merging the extras into their nearest match.
 // Simple files (≤4 colours or unpainted) stay drop-and-go: analyse, convert, done.
 import { analyzeThreeMF, cleanThreeMF, convertWarnings, detectProfile, download, isWebKit, OVER_FOUR_KEYS, type Analysis, type ConvertWarning } from "../../src/lib/convert";
-import { configFamily, U1_NOZZLES, U1_TESTED_NOZZLE } from "../../src/lib/targets";
+import { configFamily, prusaPickFirst, U1_NOZZLES, U1_TESTED_NOZZLE } from "../../src/lib/targets";
 import { stash, grant, canHandOff, editorUrl, bytesToBase64 } from "./handoff";
-import { t, warningText, localizeDocument, isUnclear } from "./i18n";
+import { t, warningText, fileNotes, localizeDocument, stopReason } from "./i18n";
 import { TARGETS, loadSettings, saveSettings, machineOf, quickOpts, shortName, suffixOf, alreadyFor, DEFAULTS, type Settings } from "./settings";
 
 declare const browser: any;
@@ -68,6 +68,7 @@ const opts = document.getElementById("opts") as HTMLElement;
 const targetSel = document.getElementById("target") as HTMLSelectElement;
 const nozzleSel = document.getElementById("nozzle") as HTMLSelectElement;
 const nozzleField = document.getElementById("nozzle-field") as HTMLElement;
+const prusaNote = document.getElementById("prusa-note") as HTMLElement;
 const nozzleNote = document.getElementById("nozzle-note") as HTMLElement;
 const autoBox = document.getElementById("auto") as HTMLInputElement;
 const keepBox = document.getElementById("keep") as HTMLInputElement;
@@ -116,6 +117,9 @@ function reflect(): void {
   nozzleNote.hidden = settings.nozzle === U1_TESTED_NOZZLE;
   nozzleNote.textContent = t("nozzleNote", { size: U1_TESTED_NOZZLE });
   const m = machineOf(settings);
+  // Said before the download too: the file will not choose the printer (convert.ts, prusaPickFirst).
+  prusaNote.hidden = !prusaPickFirst(m);
+  prusaNote.textContent = prusaNote.hidden ? "" : warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: m!.name } });
   title.textContent = t("title", { printer: settings.target === "generic" ? t("anySlicer") : m?.name.replace(/\s*\(.*\)$/, "") ?? shortName(settings) });
   siteLink.href = `https://bedready.io/convert?to=${encodeURIComponent(settings.target)}`;
 }
@@ -159,7 +163,7 @@ void (async () => {
 type CleanResult = Awaited<ReturnType<typeof cleanThreeMF>>;
 
 function resultText(r: CleanResult, fullSpectrum: boolean, warns: ConvertWarning[], a?: Analysis, already = false): string {
-  if (settings.target !== "u1") return retargetText(a, warns, already);
+  if (settings.target !== "u1") return retargetText(r, a, warns, already);
   const mixes = r.diff?.fullSpectrumMixes ?? 0;
   const headline =
     fullSpectrum && mixes > 0
@@ -196,19 +200,21 @@ async function runConvert(f: File, fullSpectrum: boolean, analysis?: Analysis): 
       warns = warns.filter((w) => !OVER_FOUR_KEYS.includes(w.key));
     status.textContent = resultText(r, fullSpectrum, warns, a, already);
   } catch (e) {
-    status.textContent = isUnclear(e) ? t("errorFilaments") : t("error", { message: e instanceof Error ? e.message : String(e) });
+    status.textContent = stopReason(e) ?? t("error", { message: e instanceof Error ? e.message : String(e) });
   }
 }
 
 // A non-U1 target: same slicer family → the printer profile was rewritten; otherwise the file became a
 // clean generic 3MF, because a Bambu config means nothing to PrusaSlicer. Say which, as /convert does.
-function retargetText(a: Analysis | undefined, warns: ConvertWarning[], already: boolean): string {
+function retargetText(r: CleanResult, a: Analysis | undefined, warns: ConvertWarning[], already: boolean): string {
   const m = machineOf(settings);
   const n = a?.colors.length ?? 0;
   const lines: string[] = [];
   if (!m) lines.push(t("doneGeneric"));
+  else if (r.prusaPickFirst) lines.push(t("donePrusa", { printer: m.name }));
   else if (a?.flavour && configFamily(a.flavour) === configFamily(m.flavour)) lines.push(t("doneRewritten", { printer: m.name }));
   else lines.push(t("doneOtherSlicer", { printer: m.name }));
+  lines.push(...fileNotes(r, m?.name ?? shortName(settings)));
   if (already) lines.push(t("alreadySetUp", { printer: m?.name ?? shortName(settings) }));
   if (m && n > m.toolheads) lines.push("⚠ " + t("tooManyColors", { count: n, printer: m.name, heads: m.toolheads }));
   // The over-four advisories are U1 sentences (4 heads); everything else applies to any printer.

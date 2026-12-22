@@ -33,7 +33,7 @@ import { join, resolve } from "node:path";
 import { unzipSync, zipSync, strToU8, strFromU8 } from "fflate";
 
 import { cleanThreeMF } from "../src/lib/convert.ts";
-import { u1NozzleVariant } from "../src/lib/targets.ts";
+import { MACHINES, u1NozzleVariant } from "../src/lib/targets.ts";
 import { encodeSolidPaint } from "../src/lib/paint.ts";
 import { buildFlatU1_3mf } from "../src/lib/hueforge-3mf.ts";
 import { imageToHueForgeU1 } from "../src/lib/hueforge-pipeline.ts";
@@ -181,17 +181,42 @@ function exportOrca(input, dir) {
   return { ...r, entries: existsSync(out) ? unzipSync(new Uint8Array(readFileSync(out))) : null };
 }
 
+/** An empty data folder, so a run never reads or writes the profiles of the person whose machine this is. */
+function prusaData(dir) {
+  const d = join(dir, "prusa-data");
+  mkdirSync(d, { recursive: true });
+  return d;
+}
+
 /** PrusaSlicer: load a project and save it again as a 3MF, without re-arranging; returns that file's entries. */
 function exportPrusa(input, dir) {
   const out = join(dir, "prusa-reexport.3mf");
-  const r = run(PRUSA, ["--dont-arrange", "--export-3mf", "--output", out, input], dir);
+  const r = run(PRUSA, ["--datadir", prusaData(dir), "--dont-arrange", "--export-3mf", "--output", out, input], dir);
   return { ...r, entries: existsSync(out) ? unzipSync(new Uint8Array(readFileSync(out))) : null };
 }
 
-/** PrusaSlicer: export G-code from a project file, using the config the project carries. */
-function slicePrusa(input, dir) {
+/**
+ * PrusaSlicer: export G-code from a project file. A converted file names no printer and carries no
+ * settings (lib/prusa-project.ts), so the profile the person would have selected is passed beside it:
+ * a stand-in with that printer's identity, bed and tools, and a bed temperature nothing else uses.
+ */
+const CHOSEN_BED = 61;
+const CHOSEN_START = "M117 CHOSEN PROFILE";
+function slicePrusa(input, dir, target) {
   const gcodePath = join(dir, "out.gcode");
-  const r = run(PRUSA, ["--export-gcode", "--output", gcodePath, input], dir);
+  const m = MACHINES[target];
+  const { x, y, z } = m.bed;
+  const each = (v, sep = ",") => Array(m.toolheads).fill(v).join(sep);
+  const profile = join(dir, "chosen-profile.ini");
+  writeFileSync(profile, [
+    `printer_settings_id = ${m.printerSettingsId}`, `printer_model = ${m.printerModel}`,
+    `bed_shape = 0x0,${x}x0,${x}x${y},0x${y}`, `max_print_height = ${z}`, `nozzle_diameter = ${each(m.nozzle)}`,
+    `filament_diameter = ${each(1.75)}`, `filament_type = ${each("PLA", ";")}`,
+    `start_gcode = G28\\n${CHOSEN_START}`,
+    `temperature = ${each(215)}`, `first_layer_temperature = ${each(215)}`,
+    `bed_temperature = ${each(CHOSEN_BED)}`, `first_layer_bed_temperature = ${each(CHOSEN_BED)}`,
+  ].join("\n") + "\n");
+  const r = run(PRUSA, ["--datadir", prusaData(dir), "--load", profile, "--export-gcode", "--output", gcodePath, input], dir);
   return { ...r, gcodePath, gcode: existsSync(gcodePath) ? readFileSync(gcodePath, "utf8") : null };
 }
 
@@ -345,6 +370,57 @@ function gradientImage(w = 48, h = 32) {
  * A PrusaSlicer MK4 MMU3 project: three boxes on extruders 1, 3 and 5. `xl` lays it out as a Prusa XL
  * 5T project instead, with the boxes near the back of its 360 mm bed (y 300), off the U1's 270 mm.
  */
+/**
+ * One PrusaSlicer object of four parts (synthetic): a 40 mm block at the middle of the bed, a 12 mm
+ * negative volume through it, a modifier on extruder 2 with 100% infill in one corner, and a support
+ * blocker standing beside the block. Only the block is printed.
+ */
+function prusaPartKindsProject() {
+  const parts = [
+    ["ModelPart", [-20, -20, 0], [20, 20, 6], { extruder: 1 }],
+    ["NegativeVolume", [-6, -6, -1], [6, 6, 7], {}],
+    ["ParameterModifier", [8, 8, 0], [20, 20, 6], { extruder: 2, fill_density: "100%" }],
+    ["SupportBlocker", [30, -5, 0], [40, 5, 6], {}],
+  ];
+  const FACES = 12, CORNERS = 8;
+  const meshes = parts.map(([, lo, hi]) => boxMesh(lo, hi));
+  const vertices = meshes.map((m) => /<vertices>(.*)<\/vertices>/.exec(m)[1]).join("");
+  const triangles = meshes.map((m, i) => /<triangles>(.*)<\/triangles>/.exec(m)[1].replace(/(v[123]=")(\d+)/g, (_m, k, n) => k + (+n + i * CORNERS))).join("");
+  const meta = (type, k, v) => `<metadata type="${type}" key="${k}" value="${v}"/>`;
+  return {
+    "[Content_Types].xml": CONTENT_TYPES,
+    "_rels/.rels": ROOT_RELS,
+    "3D/3dmodel.model": strToU8(`<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06"><metadata name="slic3rpe:Version3mf">1</metadata><metadata name="Application">PrusaSlicer-2.9.4</metadata><resources><object id="1" type="model"><mesh><vertices>${vertices}</vertices><triangles>${triangles}</triangles></mesh></object></resources><build><item objectid="1" transform="1 0 0 0 1 0 0 0 1 125 105 0" printable="1"/></build></model>`),
+    "Metadata/Slic3r_PE.config": strToU8(`; printer_model = MK4SMMU3\n; printer_settings_id = Original Prusa MK4S MMU3 0.4 nozzle\n; nozzle_diameter = 0.4,0.4\n; extruder_colour = #FF0000;#0000FF\n; filament_colour = #FF0000;#0000FF\n; filament_type = PLA;PLA\n; layer_height = 0.2\n; fill_density = 15%\n; perimeters = 2\n; temperature = 215,215\n; first_layer_temperature = 215,215\n; bed_temperature = 60,60\n; first_layer_bed_temperature = 60,60\n; start_gcode = M862.3 P "MK4S"\n`),
+    "Metadata/Slic3r_PE_model.config": strToU8(`<?xml version="1.0" encoding="UTF-8"?>\n<config><object id="1" instances_count="1">${meta("object", "name", "block")}${parts.map(([kind, , , own], i) => `<volume firstid="${i * FACES}" lastid="${(i + 1) * FACES - 1}">${meta("volume", "name", kind)}${meta("volume", "volume_type", kind)}${Object.entries(own).map(([k, v]) => meta("volume", k, v)).join("")}</volume>`).join("")}</object></config>`),
+  };
+}
+
+/** Points along every extruding move of the model (not its prime tower) between two heights: [x, y, tool], one each 0.5 mm. */
+function printedPoints(gcode, z0, z1) {
+  let x = 0, y = 0, z = 0, tool = 0, last = 0, relative = false, tower = false;
+  const out = [];
+  for (const line of gcode.split("\n")) {
+    const t = /^T(\d+)\b/.exec(line);
+    if (t) tool = +t[1];
+    if (/^;\s*(TYPE|FEATURE):/.test(line)) tower = /tower/i.test(line);
+    if (/^M83\b/.test(line)) relative = true;
+    if (/^M82\b/.test(line)) relative = false;
+    if (/^G92\b.*E0/.test(line)) last = 0;
+    if (!/^G[0123]\b/.test(line)) continue;
+    const v = (k) => { const m = new RegExp(`\\s${k}(-?[\\d.]+)`).exec(line); return m ? +m[1] : null; };
+    const nx = v("X") ?? x, ny = v("Y") ?? y, e = v("E");
+    z = v("Z") ?? z;
+    if (!tower && e != null && (relative ? e : e - last) > 0 && z >= z0 && z <= z1 && (nx !== x || ny !== y)) {
+      const n = Math.max(1, Math.ceil(Math.hypot(nx - x, ny - y) / 0.5));
+      for (let i = 0; i <= n; i++) out.push([x + ((nx - x) * i) / n, y + ((ny - y) * i) / n, tool]);
+    }
+    if (e != null) last = e;
+    x = nx; y = ny;
+  }
+  return out;
+}
+
 function prusaMmu3Project({ xl = false } = {}) {
   const y = xl ? 300 : 100;
   const objects = [
@@ -627,6 +703,27 @@ const CASES = [
     },
   },
   {
+    name: "u1-prusa-part-kinds",
+    what: "PrusaSlicer project (synthetic): a block with a negative volume, a modifier on filament 2 and a support blocker → U1",
+    slicer: "orca",
+    pla: false,
+    async build() {
+      const r = await cleanThreeMF(zipFile(prusaPartKindsProject(), "part-kinds.3mf"), "u1");
+      return { bytes: await blobBytes(r), expectTools: 2 };
+    },
+    check(gcode, fail) {
+      // Measured from the block's own left and front edges: the slicer may move the object on the bed.
+      const pts = printedPoints(gcode, 2, 4), cx = Math.min(...pts.map((q) => q[0])) + 20, cy = Math.min(...pts.map((q) => q[1])) + 20;
+      const at = (x0, y0, x1, y1) => pts.filter(([x, y]) => x > cx + x0 && x < cx + x1 && y > cy + y0 && y < cy + y1);
+      const tools = (p) => [...new Set(p.map((q) => q[2]))].sort().join("+") || "none";
+      if (!at(-19, -19, -8, 19).length) fail("the block itself was not found where it should print");
+      if (at(-5, -5, 5, 5).length) fail("the hole is filled: plastic inside the negative volume");
+      if (at(31, -4, 39, 4).length) fail("the support blocker printed as a solid block");
+      const corner = tools(at(10, 10, 18, 18)), rest = tools(at(-19, -19, -8, 19));
+      if (corner !== "1" || rest !== "0") fail(`the modifier's corner printed with tool ${corner} and the rest with ${rest}, expected 1 and 0`);
+    },
+  },
+  {
     name: "u1-preserve-objects-2",
     what: "Bambu P1S project, two cubes on slots 1 and 3 → U1, preserve mode (the default)",
     slicer: "orca",
@@ -657,6 +754,7 @@ const CASES = [
   },
   {
     name: "prusa-xl-5t-painted",
+    target: "prusa-xl-5t",
     what: "Bambu P1S project, one cube painted in four colors → Prusa XL 5T project: each colour on its own tool",
     slicer: "prusa",
     pla: false, // a PrusaSlicer target carries its own temperatures
@@ -813,6 +911,7 @@ const CASES = [
   },
   {
     name: "prusa-editable-text",
+    target: "prusa-mk4s-mmu3",
     what: "Bambu P1S project with a Bambu text part → PrusaSlicer MK4S MMU3 project: the text stays editable in PrusaSlicer",
     slicer: "prusa",
     pla: false, // a PrusaSlicer target carries its own temperatures
@@ -954,6 +1053,7 @@ const CASES = [
   },
   {
     name: "prusa-mmu3-retarget",
+    target: "prusa-mk4s-mmu3",
     what: "PrusaSlicer MK4 MMU3 project (5 filaments, boxes on 1/3/5) → MK4S MMU3 retarget",
     slicer: "prusa",
     pla: false, // the fixture's own temperatures pass through; the check here is the extruder count
@@ -1043,6 +1143,7 @@ const CASES = [
     // PrusaSlicer: a colour change becomes the printer's own M600 (one tool); on an MMU the by-height
     // changes stay tool changes (Prusa_Slicer_custom_gcode_per_print_z.xml, prusaPerHeight).
     name: `${target}-by-height-3`,
+    target,
     what: control
       ? `Bambu P1S project changing filament by height (3 colours) → ${model}: three tools, by height`
       : `Bambu P1S project changing filament by height (3 colours) → ${model}, one nozzle: two colour changes`,
@@ -1244,7 +1345,7 @@ async function runCase(c) {
   const input = join(dir, `${c.name}.3mf`);
   writeFileSync(input, built.bytes);
 
-  const sliced = c.slicer === "orca" ? sliceOrca(input, dir, c.plate) : c.slicer === "bambu" ? sliceBambu(input, dir, c.plate) : c.slicer === "upstream" ? sliceUpstreamOrca(input, dir) : slicePrusa(input, dir);
+  const sliced = c.slicer === "orca" ? sliceOrca(input, dir, c.plate) : c.slicer === "bambu" ? sliceBambu(input, dir, c.plate) : c.slicer === "upstream" ? sliceUpstreamOrca(input, dir) : slicePrusa(input, dir, c.target);
   writeFileSync(join(dir, "slicer.log"), sliced.log);
   if (sliced.status !== 0) fail(`slicer exited ${sliced.status}`);
   const errLine = sliced.log.split("\n").find((l) => SLICER_ERRORS.test(l));
@@ -1259,6 +1360,9 @@ async function runCase(c) {
     if (c.slicer === "bambu") used = used.filter((t) => t < 255);
     if (used.length !== built.expectTools) fail(`tools used: ${used.map((t) => `T${t}`).join(" ") || "none"} (${used.length}), expected ${built.expectTools}`);
     if (c.pla) checkPla(sliced.gcode, used, fail);
+    // The file must not override the profile the person chose: it did until 0.6.22, with the bed at 0 °C.
+    if (c.slicer === "prusa" && !bedTemps(sliced.gcode).includes(CHOSEN_BED)) fail(`bed ${[...new Set(bedTemps(sliced.gcode))].join("/") || "never set"}: the file overrode the chosen profile's ${CHOSEN_BED} °C`);
+    if (c.slicer === "prusa" && !sliced.gcode.includes(`\n${CHOSEN_START}`)) fail("the file overrode the chosen profile's start G-code");
     c.check?.(sliced.gcode, fail, built);
   }
 
