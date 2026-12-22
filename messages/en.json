@@ -157,6 +157,8 @@
     "warnPrusaTower": "There's no clear room for the purge tower beside these models. In PrusaSlicer, move it off them before you slice.",
     "warnPrusaSunk": "Some models reach below the bed. PrusaSlicer lifts them onto it, so the hidden part prints too. Lower them again there before you slice.",
     "warnPrusaHeights": "If PrusaSlicer asks about objects at multiple heights, answer No.",
+    "warnPurgeReset": "The purge table in this file couldn't be read, so every color change uses the standard amount. Recalculate the flushing volumes in your slicer before you print.",
+    "warnStandardFlow": "This file was set for a High Flow nozzle. It's now set for a standard one. If your {printer} has a High Flow nozzle, choose it in your slicer.",
     "donePrusaProject": "Done — saved as a PrusaSlicer project for {name}.",
     "colorMixLabel": "Mix colors no spool matches (ColorMix)",
     "colorMixHint": "A color with no close spool is printed as a blend of two or three loaded spools, alternated layer by layer, in PrusaSlicer's own FullSpectrum format. More tool changes, so compare the preview first.",

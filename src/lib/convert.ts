@@ -919,11 +919,23 @@ function fitFlushMatrix(out: Record<string, unknown>, ref: Record<string, unknow
 }
 
 /**
+ * How a purge matrix is laid out: `tables` squares of `size` × `size`, or null when its length says neither.
+ * Its size need not be the filament count. Snapmaker's four-headed U1 has one table, and files BedReady
+ * saved before 0.6.22 hold a 7 × 7 one for four filaments. Bambu Studio takes the number of tables from
+ * flush_multiplier and reads the pairs a bigger or smaller table does hold (PresetBundle.cpp,
+ * update_multi_material_filament_presets), and so do we; a layout that fits the filaments exactly goes first.
+ */
+function flushLayout(length: number, count: number, multiplier: unknown, nozzles: number): { tables: number; size: number } | null {
+  const layouts = [...(Array.isArray(multiplier) && multiplier.length ? [multiplier.length] : []), ...(nozzles === 2 ? [2] : []), 1]
+    .map((tables) => ({ tables, size: Math.sqrt(length / tables) }))
+    .filter((l) => Number.isInteger(l.size));
+  return layouts.find((l) => l.size === count) ?? layouts[0] ?? null;
+}
+
+/**
  * Fit the purge volumes of a retarget to its slots and to the TARGET's nozzles, in place: `from[s]` is the
- * source filament in slot s (-1: none), `kept[s]` whether the slot still shows that filament's colour, and
- * `count` how many filaments the source had. The matrix is one [from][to] square per nozzle. How many the
- * source has comes from its size: flush_multiplier has one entry per nozzle in newer files, but is a single
- * value ("0.3") in older ones and absent from some.
+ * source filament in slot s (-1: none), `kept[s]` whether the slot still shows that filament's colour. The
+ * matrix is one [from][to] square per nozzle. Returns false when the file had one that cannot be read.
  *
  * The slicer divides the matrix by the printer's nozzles and does not check it (prepare_flush_matrices). A
  * P1S's single square on an H2D gave each nozzle half of it, and the rest was read from past its end. An
@@ -932,27 +944,39 @@ function fitFlushMatrix(out: Record<string, unknown>, ref: Record<string, unknow
  * keeps the larger of its volumes, and a nozzle the source did not have gets the last square there is.
  *
  * Filaments that moved take their volumes along: in the old order, black → white could get white → black's
- * small purge. A slot whose colour was changed, a pair the file does not know and a matrix that cannot be
- * read get at least the slicers' own default: too much purge costs a little filament, too little mixes two.
+ * small purge. A slot whose colour was changed, a pair the file does not know, a matrix that cannot be read
+ * and a 0 between two different colours get at least the slicers' own default: too much purge costs a little
+ * filament, too little mixes two.
  */
-function fitFlushVolumes(o: Record<string, unknown>, count: number, from: number[], kept: boolean[], nozzles: number): void {
-  const n = from.length;
-  const src = o.flush_volumes_matrix;
-  let squares = 1;
-  if (Array.isArray(src) && src.length) {
-    const readable = count > 0 && src.length % (count * count) === 0;
-    if (readable) squares = src.length / (count * count);
+function fitFlushVolumes(
+  o: Record<string, unknown>,
+  src: { colours: string[]; nozzles: number },
+  from: number[],
+  kept: boolean[],
+  nozzles: number,
+): boolean {
+  const n = from.length, matrix = o.flush_volumes_matrix;
+  const has = Array.isArray(matrix) && matrix.length > 0;
+  if (!n) {
+    delete o.flush_volumes_matrix; // no filaments named: the slicer makes its own table
+    return true;
+  }
+  const layout = has ? flushLayout(matrix.length, src.colours.length, o.flush_multiplier, src.nozzles) : null;
+  const tables = layout?.tables ?? 1;
+  if (has) {
+    const volume = (table: number, a: number, b: number): string => {
+      if (!layout || a < 0 || b < 0 || a >= layout.size || b >= layout.size || a === b) return DEFAULT_FLUSH;
+      const v = String(matrix[(table * layout.size + a) * layout.size + b]);
+      const same = normalizeHex(src.colours[a] ?? "") === normalizeHex(src.colours[b] ?? "");
+      return Number(v) > 0 || (same && Number(v) === 0) ? v : DEFAULT_FLUSH;
+    };
     const m: string[] = [];
     for (let z = 0; z < nozzles; z++) {
-      const read = nozzles === 1 ? Array.from({ length: squares }, (_, k) => k) : [Math.min(z, squares - 1)];
+      const read = nozzles === 1 ? Array.from({ length: tables }, (_, k) => k) : [Math.min(z, tables - 1)];
       for (let i = 0; i < n; i++) {
         for (let j = 0; j < n; j++) {
-          const a = from[i], b = from[j];
-          const known = readable && a >= 0 && b >= 0 && a < count && b < count && a !== b;
-          const v = known
-            ? read.map((k) => String(src[k * count * count + a * count + b])).reduce((x, y) => (Number(y) > Number(x) ? y : x))
-            : DEFAULT_FLUSH;
-          m.push(i === j ? "0" : kept[i] && kept[j] ? v : String(Math.max(Number(v) || 0, Number(DEFAULT_FLUSH))));
+          const v = read.map((k) => volume(k, from[i], from[j])).reduce((x, y) => (Number(y) > Number(x) ? y : x));
+          m.push(i === j ? "0" : kept[i] && kept[j] ? v : String(Math.max(Number(v), Number(DEFAULT_FLUSH))));
         }
       }
     }
@@ -964,18 +988,19 @@ function fitFlushVolumes(o: Record<string, unknown>, count: number, from: number
     // Bambu Studio counts the squares by the entries here (update_multi_material_filament_presets), so two
     // nozzles need two, also where the file has a single value or, for the first key, none (its default is 1).
     if (!Array.isArray(v)) {
-      const one = v ?? (k === "flush_multiplier" && Array.isArray(src) && src.length ? "1" : undefined);
+      const one = v ?? (k === "flush_multiplier" && has ? "1" : undefined);
       if (nozzles > 1 && one !== undefined) o[k] = Array<string>(nozzles).fill(String(one));
       continue;
     }
     if (!v.length || v.length === nozzles) continue;
-    const real = v.slice(0, squares);
+    const real = v.slice(0, tables);
     o[k] = nozzles === 1
       ? [real.reduce((x, y) => (Number(y) > Number(x) ? y : x))]
       : Array.from({ length: nozzles }, (_, z) => real[Math.min(z, real.length - 1)]);
   }
   const vec = o.flush_volumes_vector;
   if (Array.isArray(vec) && vec.length) o.flush_volumes_vector = from.flatMap((a) => [0, 1].map((x) => String((a >= 0 ? vec[2 * a + x] : null) ?? "140")));
+  return !has || !!layout;
 }
 
 // ---------- a U1 file that declares nothing ----------
@@ -2896,6 +2921,9 @@ function materialFamily(t: string): string {
 /** Messages about opening a file saved for a Prusa (CleanResult.prusaNotes), shared by the page and the extension. */
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
+/** Messages about a file saved for another Bambu- or Orca-family printer (CleanResult.retargetNotes); each takes {printer}. */
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow";
+
 export type ConvertWarning = {
   level: "warn" | "info";
   key: string;
@@ -2927,6 +2955,10 @@ export function warningTextEn(w: ConvertWarning): string {
       return "Some models reach below the bed. PrusaSlicer lifts them onto it, so the hidden part prints too. Lower them again there before you slice.";
     case "warnPrusaHeights":
       return "If PrusaSlicer asks about objects at multiple heights, answer No.";
+    case "warnPurgeReset":
+      return "The purge table in this file couldn't be read, so every color change uses the standard amount. Recalculate the flushing volumes in your slicer before you print.";
+    case "warnStandardFlow":
+      return `This file was set for a High Flow nozzle. It's now set for a standard one. If your ${p.printer} has a High Flow nozzle, choose it in your slicer.`;
     case "warnPartKinds":
       return "This file type can't hold PrusaSlicer's negative volumes, modifiers, support blockers or enforcers, so they're left out. Holes cut by a negative volume print solid. Add them again in your slicer.";
     case "warnPartSettings":
@@ -3215,6 +3247,8 @@ export type CleanResult = {
   prusaPickFirst?: boolean;
   /** What to tell the person about opening it in PrusaSlicer, in order; warnPrusaPickFirst takes {printer}. */
   prusaNotes?: PrusaNote[];
+  /** Saved for another Bambu- or Orca-family printer: settings that had to change, for the person to check. */
+  retargetNotes?: RetargetNote[];
   /** Bambu/Orca → PrusaSlicer project only: what the source carried that the project could not. */
   untranslated?: PrusaUntranslated[];
 };
@@ -3588,6 +3622,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
 
   const out: Record<string, Uint8Array> = {};
   const removed: string[] = [];
+  const retargetNotes: RetargetNote[] = [];
   for (const [path, data] of Object.entries(entries)) {
     const lower = path.toLowerCase();
     const base = lower.split("/").pop() ?? "";
@@ -3601,6 +3636,10 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
         out[path] = data;
         continue;
       }
+      // parseProjectConfig has already put the standard hot end's name here.
+      const flow = (JSON.parse(strFromU8(data)) as Record<string, unknown>).nozzle_volume_type;
+      if (Array.isArray(flow) && flow.some((v) => /high.?flow/i.test(String(v)))) retargetNotes.push("warnStandardFlow");
+      const purge = { colours: srcColours, nozzles: Array.isArray(o.nozzle_diameter) ? o.nozzle_diameter.length : 1 };
       retargetPrinterIdentity(o, machine);
       // One entry per hotend of the TARGET: its length is how many the slicer thinks the printer has.
       o.nozzle_diameter = Array<string>(nozzles).fill(nozzleStr);
@@ -3611,6 +3650,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
         o.wipe_tower_y = bedFit.tower.y.map(fmt);
       }
       if (machine.flavour === "bambu") bambuCompat(o, Number(machine.nozzle ?? 0.4), srcFromBambu);
+      let readable = true;
       if (reduced && map) {
         const from = sources!.slice(0, useColours.length);
         // Reindex every source per-filament array into the reduced slot set,
@@ -3629,24 +3669,24 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
         // Reindexed with the rest just above; it numbers the slots, so it starts over.
         if (Array.isArray(o.filament_self_index)) o.filament_self_index = useColours.map((_, i) => String(i + 1));
         remapSlotRefs(o, { slot: map });
-        fitFlushVolumes(o, colorsTotal, from, from.map((oi, s) => oi >= 0 && normalizeHex(srcColours[oi]) === normalizeHex(useColours[s])), nozzles);
+        readable = fitFlushVolumes(o, purge, from, from.map((oi, s) => oi >= 0 && normalizeHex(srcColours[oi]) === normalizeHex(useColours[s])), nozzles);
         o.filament_colour = useColours.slice();
         o.filament_type = useTypes.slice();
       } else if (recoloured) {
         const now = srcColours.map((c, i) => useColours[i] ?? normalizeHex(c));
-        fitFlushVolumes(o, now.length, now.map((_, i) => i), now.map((c, i) => normalizeHex(c) === normalizeHex(srcColours[i])), nozzles);
+        readable = fitFlushVolumes(o, purge, now.map((_, i) => i), now.map((c, i) => normalizeHex(c) === normalizeHex(srcColours[i])), nozzles);
         o.filament_colour = now;
       } else {
         const same = Array.from({ length: colorsTotal }, (_, i) => i);
-        fitFlushVolumes(o, colorsTotal, same, same.map(() => true), nozzles);
+        readable = fitFlushVolumes(o, purge, same, same.map(() => true), nozzles);
       }
       // What each of the target's nozzles is, in the words Bambu Studio and OrcaSlicer read (collapseFlowVariants
       // writes Snapmaker's). The values are the standard hot end's.
       if (Array.isArray(o.nozzle_volume_type)) o.nozzle_volume_type = Array<string>(nozzles).fill("Standard");
-      for (const k of ["extruder_ams_count", "extruder_nozzle_stats"]) {
-        const v = o[k];
-        if (Array.isArray(v) && v.length > nozzles) o[k] = v.slice(0, nozzles);
-      }
+      // Bambu Studio picks the speed lists by this one first (get_extruder_nozzle_volume_count).
+      for (const k of ["extruder_nozzle_stats", "extruder_nozzle_stats_new"]) if (Array.isArray(o[k])) o[k] = Array<string>(nozzles).fill("Standard#1");
+      if (Array.isArray(o.extruder_ams_count) && o.extruder_ams_count.length > nozzles) o.extruder_ams_count = o.extruder_ams_count.slice(0, nozzles);
+      if (!readable) retargetNotes.push("warnPurgeReset");
       // Which nozzle prints each filament: a one-nozzle target has only the first.
       if (oneNozzle && Array.isArray(o.filament_map)) o.filament_map = o.filament_map.map(() => "1");
       out[path] = strToU8(JSON.stringify(o));
@@ -3729,6 +3769,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
     preserved: false,
     swaps,
     diff: null,
+    ...(retargetNotes.length ? { retargetNotes } : {}),
   };
 }
 

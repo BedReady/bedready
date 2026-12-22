@@ -169,12 +169,13 @@ for (const target of ["bambu-p1s", "bambu-a1-mini", "creality-k2"] as CleanTarge
     right[2] = "900";
     const cfg = {
       flush_volumes_matrix: [...left, ...right], flush_multiplier: ["1", "1.3"], flush_multiplier_fast: ["1.4", "1.2"], nozzle_diameter: ["0.4", "0.4"],
-      nozzle_volume_type: ["Standard", "High Flow"], extruder_ams_count: ["1#0|4#1", "1#0|4#0"], extruder_nozzle_stats: ["Standard#1", "High Flow#1"],
+      nozzle_volume_type: ["Standard", "High Flow"], extruder_ams_count: ["1#0|4#1", "1#0|4#0"], extruder_nozzle_stats: ["High Flow#1", "Standard#1"],
     };
     const c = (await out(source(3, {}, cfg), target)).cfg;
     assert.deepEqual(c.flush_volumes_matrix, ["0", "102", "900", "201", "0", "203", "301", "302", "0"]);
     assert.deepEqual([c.flush_multiplier, c.flush_multiplier_fast, c.nozzle_diameter], [["1.3"], ["1.4"], ["0.4"]]);
     assert.deepEqual([c.nozzle_volume_type, c.extruder_ams_count, c.extruder_nozzle_stats], [["Standard"], ["1#0|4#1"], ["Standard#1"]]);
+    assert.deepEqual((await out(source(3, {}, cfg), target)).r.retargetNotes, ["warnStandardFlow"]);
   });
 }
 
@@ -191,6 +192,47 @@ test("a one-nozzle file on a one-nozzle printer keeps its purge settings as they
   assert.deepEqual([c.flush_volumes_matrix, c.flush_multiplier], [purge(3), "0.3"]);
   const none = (await out(source(3), "bambu-h2d")).cfg;
   assert.deepEqual([none.flush_volumes_matrix, none.flush_multiplier], [undefined, undefined]);
+});
+
+// Real files hold such tables: every U1 project (four heads, one table), and older BedReady ones (7 × 7 for four filaments).
+test("a table for more filaments than the file has is read as that table, not as several nozzles'", async () => {
+  // 16 numbers for 2 filaments divide into four 2 × 2 tables, but they are one 4 × 4: 1 → 2 is 102.
+  for (const mult of [{}, { flush_multiplier: "0.3" }, { flush_multiplier: ["1"] }]) {
+    const f = () => source(2, {}, { flush_volumes_matrix: purge(4), ...mult });
+    const one = await out(f(), "bambu-p1s"), two = await out(f(), "bambu-h2d");
+    assert.deepEqual(one.cfg.flush_volumes_matrix, ["0", "102", "201", "0"]);
+    assert.deepEqual(two.cfg.flush_volumes_matrix, ["0", "102", "201", "0", "0", "102", "201", "0"]);
+    assert.equal(two.r.retargetNotes, undefined);
+  }
+});
+
+test("a U1's one table is not divided among its four heads, and a smaller one keeps the pairs it has", async () => {
+  const u1 = { nozzle_diameter: Array(4).fill("0.4") };
+  assert.deepEqual((await out(source(4, {}, { ...u1, flush_volumes_matrix: purge(4) }), "bambu-p1s")).cfg.flush_volumes_matrix, purge(4));
+  const old = (await out(source(4, {}, { ...u1, flush_volumes_matrix: purge(7), flush_multiplier: "0.3" }), "bambu-p1s")).cfg;
+  assert.deepEqual(old.flush_volumes_matrix, purge(4));
+  const small = (await out(source(3, {}, { ...u1, flush_volumes_matrix: purge(2) }), "bambu-p1s")).cfg;
+  assert.deepEqual(small.flush_volumes_matrix, ["0", "102", "280", "201", "0", "280", "280", "280", "0"]);
+});
+
+test("a table that cannot be read becomes the default, and the person is told", async () => {
+  for (const target of ["bambu-p1s", "bambu-h2d"] as CleanTarget[]) {
+    const o = await out(source(3, {}, { flush_volumes_matrix: purge(3).slice(1) }), target);
+    assert.ok(o.cfg.flush_volumes_matrix.every((v, i) => v === (i % 9 % 4 ? "280" : "0")));
+    assert.deepEqual(o.r.retargetNotes, ["warnPurgeReset"]);
+  }
+});
+
+test("two different colours never get a purge of 0; two spools of one colour may", async () => {
+  const m = ["0", "0", "nil", "-5", "0", "0", "150", "0", "0"];
+  const f = (colours: string[]) => source(3, {}, { filament_colour: colours, flush_volumes_matrix: m });
+  assert.deepEqual((await out(f(SIX.slice(0, 3)), "bambu-p1s")).cfg.flush_volumes_matrix, ["0", "280", "280", "280", "0", "280", "150", "280", "0"]);
+  assert.deepEqual((await out(f([SIX[0], SIX[1], SIX[1]]), "bambu-p1s")).cfg.flush_volumes_matrix, ["0", "280", "280", "280", "0", "0", "150", "0", "0"]);
+});
+
+test("a file that names no filaments gets no purge table at all", async () => {
+  const c = (await out(source(0, {}, { filament_colour: undefined, flush_volumes_matrix: purge(2) }), "bambu-h2d")).cfg;
+  assert.ok(!("flush_volumes_matrix" in c));
 });
 
 test("an H2D project on one nozzle names only that nozzle; on an H2D the plate's list moves", async () => {

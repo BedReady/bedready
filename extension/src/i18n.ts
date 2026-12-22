@@ -73,7 +73,7 @@ export function t(key: string, values?: Record<string, string | number>, loc: Lo
 
 /** What to know about the saved file: before opening it in PrusaSlicer, and parts it could not hold. */
 export function fileNotes(r: CleanResult, printer: string): string[] {
-  const keys = [...(r.prusaNotes ?? []), ...(r.untranslated?.includes("part_kinds") ? ["warnPartKinds"] : []), ...(r.untranslated?.includes("prusa_part_settings") ? ["warnPartSettings"] : [])];
+  const keys = [...(r.prusaNotes ?? []), ...(r.retargetNotes ?? []), ...(r.untranslated?.includes("part_kinds") ? ["warnPartKinds"] : []), ...(r.untranslated?.includes("prusa_part_settings") ? ["warnPartSettings"] : [])];
   return keys.map((key) => warningText({ level: "info", key, params: { printer } }));
 }
 
