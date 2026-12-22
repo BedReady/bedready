@@ -5,10 +5,10 @@
 // ⚠️ Selectors below catch direct <a href="*.3mf"> links. Several of these sites trigger downloads via
 // JS/buttons rather than plain anchors — those need per-site selector tuning (see README). The popup
 // (drag-drop a downloaded file) is the always-works fallback.
-import { cleanThreeMF, download } from "../../src/lib/convert";
+import { ThreeMFError, cleanThreeMF, download } from "../../src/lib/convert";
 import { t, dir, stopReason, fileNotes } from "./i18n";
 import { toastCard } from "./toast";
-import { DEFAULTS, loadSettings, machineOf, onSettingsChanged, quickOpts, shortName, suffixOf, type Settings } from "./settings";
+import { DEFAULTS, loadSettings, machineOf, notOnOffer, onSettingsChanged, quickOpts, shortName, suffixOf, type Settings } from "./settings";
 import { editorUrl } from "./handoff";
 import { fitTone, parseFitLine } from "../../src/lib/fit-check";
 // import { initMakerWorldColors } from "./makerworld-colors"; // paused — see note at the call site below
@@ -72,6 +72,7 @@ function relabel(): void {
 }
 
 async function convertUrl(url: string, name: string): Promise<void> {
+  if (notOnOffer(settings)) throw new ThreeMFError("no_target", 0, 0); // before the file is fetched
   const res = await fetch(url, { credentials: "same-origin" });
   if (!res.ok) throw new Error(`download failed (${res.status})`);
   const fname = name.toLowerCase().endsWith(".3mf") ? name : `${name}.3mf`;
@@ -160,8 +161,11 @@ async function makerWorldFileLink(): Promise<{ id: string; url: string; name: st
 }
 
 async function convertMakerWorld(btn: HTMLButtonElement): Promise<void> {
-  const link = await makerWorldFileLink();
-  if (link === "signin") {
+  // Before MakerWorld is asked for a file that would not be used.
+  const link = notOnOffer(settings) ? null : await makerWorldFileLink();
+  if (!link) {
+    showToast("error", t("errorNoTarget"));
+  } else if (link === "signin") {
     showToast("error", t("mwSignIn"));
   } else {
     // The background worker shows progress in the toast and saves the file.

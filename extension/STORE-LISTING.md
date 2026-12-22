@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.29** (in this repo, not submitted): Bambu Lab H2D is no longer offered as a target (Bambu Studio opens our file as bare geometry); someone
+  who had chosen it is told, and the download is left alone. Files made FOR an H2D still convert to other printers. **No permission changes.**
 - **0.6.28** (in this repo, not submitted): filament and process G-code written for another printer model is left out, and the person is told
   if it was their own. The automatic tower brim (-1) becomes 3 mm outside Bambu Studio. **No permission changes.**
 - **0.6.27** (in this repo, not submitted): two new notes after saving for another Bambu- or Orca-family printer: the purge table could not
