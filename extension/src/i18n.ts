@@ -13,7 +13,7 @@
 // The language is the BROWSER's (i18n.getUILanguage), not the page's: the toast and the in-page
 // button appear on MakerWorld, whose language says nothing about the reader's.
 import { IntlMessageFormat } from "intl-messageformat";
-import type { ConvertWarning } from "../../src/lib/convert";
+import type { CleanResult, ConvertWarning } from "../../src/lib/convert";
 import { warningTextEn } from "../../src/lib/convert";
 import en from "../../messages/en.json";
 import ar from "../../messages/ar.json";
@@ -69,6 +69,11 @@ export function t(key: string, values?: Record<string, string | number>, loc: Lo
   } catch {
     return src; // a malformed translation shows its raw text rather than nothing
   }
+}
+
+/** What to know before opening a file saved for a Prusa, one sentence or two per note, in order. */
+export function prusaNotes(r: CleanResult, printer: string): string[] {
+  return (r.prusaNotes ?? []).map((key) => warningText({ level: "info", key, params: { printer } }));
 }
 
 /** A converter advisory, worded as /convert words it in this language. */

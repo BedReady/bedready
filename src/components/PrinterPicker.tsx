@@ -20,8 +20,8 @@ export function storedImageTarget(): Machine {
  * jVaEwz4pUB5vTXwh5vxXev, "Image tools — Print on picker" 46:247 and "Lithophane — Print on picker" 46:444).
  */
 export default function PrinterPicker({
-  value, onChange, label, hint, className,
-}: { value: Machine; onChange: (m: Machine) => void; label: string; hint?: React.ReactNode; className?: string }) {
+  value, onChange, label, hint, note, className,
+}: { value: Machine; onChange: (m: Machine) => void; label: string; hint?: React.ReactNode; note?: React.ReactNode; className?: string }) {
   const id = useId();
   // Saved when the person picks, never on mount: a child's effects run before its page's, so saving
   // the initial U1 on mount overwrote the stored choice before the page had read it.
@@ -51,6 +51,7 @@ export default function PrinterPicker({
         ))}
       </select>
       {hint && <p className="mt-2 text-xs text-fg-subtle">{hint}</p>}
+      {note && <p className="notice notice-info mt-2">{note}</p>}
     </div>
   );
 }
