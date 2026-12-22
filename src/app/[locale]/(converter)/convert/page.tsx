@@ -1191,6 +1191,7 @@ export default function ConvertPage() {
       };
       const orig = new Uint8Array(await file.arrayBuffer());
       const out: { name: string; bytes: Uint8Array }[] = [];
+      let settingsLost = false; // settings on a part, modifier or object that did not carry over
       for (let i = 0; i < groups.length; i++) {
         if (run !== pickRun.current) return; // another file was picked: stop here
         setProgress(i / groups.length);
@@ -1203,10 +1204,12 @@ export default function ConvertPage() {
         const subBytes = await subsetThreeMFAsync(orig.slice(), new Set(groups[i].ids),
           [(bed - cx) / mesh.mmPerUnit, (bed - cy) / mesh.mmPerUnit]);
         const r = await cleanThreeMFAsync(new File([subBytes as BlobPart], `${groups[i].name}.3mf`), "u1", fileIndependentOpts());
+        settingsLost ||= !!r.untranslated?.includes("prusa_part_settings");
         out.push({ name: `${base}_${groups[i].name}.u1.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
       }
       if (run !== pickRun.current) return;
       deliver(new Blob([zipFiles(out) as BlobPart]), `${base}.u1.parts.zip`);
+      if (settingsLost) setWarn(t("warnPartSettings"));
       setMessage(t("splitDone", { count: out.length }));
       track("convert_success", { ...acquisitionProps(), mode: "u1", profile: `split-${scope}`, colors: mesh.palette.length, reduced: true });
       bumpConvertCount();

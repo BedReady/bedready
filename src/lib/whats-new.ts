@@ -42,7 +42,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
-    text: "Picking another file or photo while a conversion is still running no longer downloads the old one over it. This covers splitting, STL export and server conversion, and the image and lithophane tools. The note that painted colors may need re-applying, shown when a printer gets a generic file, is now complete in every language.",
+    text: "Picking another file or photo while a conversion is still running no longer downloads the old one over it. This covers splitting, STL export and server conversion, and the image and lithophane tools. The note that painted colors may need re-applying, shown when a printer gets a generic file, is now complete in every language. Splitting a file, and the browser extension's popup (0.6.24), now also say when settings made on a part or modifier were not carried over.",
   },
   {
     date: "2026-12-22",
