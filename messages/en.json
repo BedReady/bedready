@@ -159,6 +159,7 @@
     "warnPrusaHeights": "If PrusaSlicer asks about objects at multiple heights, answer No.",
     "warnPurgeReset": "The purge table in this file couldn't be read, so every color change uses the standard amount. Recalculate the flushing volumes in your slicer before you print.",
     "warnStandardFlow": "This file was set for a High Flow nozzle. It's now set for a standard one. If your {printer} has a High Flow nozzle, choose it in your slicer.",
+    "warnFilamentCode": "Your own filament or process G-code was written for another printer, so it was removed. Add it again in your slicer if your {printer} understands it.",
     "donePrusaProject": "Done — saved as a PrusaSlicer project for {name}.",
     "colorMixLabel": "Mix colors no spool matches (ColorMix)",
     "colorMixHint": "A color with no close spool is printed as a blend of two or three loaded spools, alternated layer by layer, in PrusaSlicer's own FullSpectrum format. More tool changes, so compare the preview first.",

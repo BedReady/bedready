@@ -1091,7 +1091,7 @@ export default function ConvertPage() {
       const UNTRANSLATED = { per_height_colors: "untranslatedPerHeightColors", height_ranges: "untranslatedHeightRanges", part_settings: "untranslatedPartSettings", part_kinds: "warnPartKinds", prusa_part_settings: "warnPartSettings" } as const;
       setWarn([
         ...(res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])),
-        ...(res.retargetNotes ?? []).map((n) => t(n, { printer: targetMachine?.name ?? "" })),
+        ...(res.retargetNotes ?? []).map((n) => t(n, { printer: (targetMachine ?? MACHINES.u1).name })),
       ].join(" "));
       setPrusaNotes(res.prusaNotes ?? []);
       setMessage(
@@ -1194,6 +1194,7 @@ export default function ConvertPage() {
       };
       const orig = new Uint8Array(await file.arrayBuffer());
       const out: { name: string; bytes: Uint8Array }[] = [];
+      const notes = new Set<RetargetNote>();
       let settingsLost = false; // settings on a part, modifier or object that did not carry over
       for (let i = 0; i < groups.length; i++) {
         if (run !== pickRun.current) return; // another file was picked: stop here
@@ -1208,11 +1209,12 @@ export default function ConvertPage() {
           [(bed - cx) / mesh.mmPerUnit, (bed - cy) / mesh.mmPerUnit]);
         const r = await cleanThreeMFAsync(new File([subBytes as BlobPart], `${groups[i].name}.3mf`), "u1", fileIndependentOpts());
         settingsLost ||= !!r.untranslated?.includes("prusa_part_settings");
+        for (const n of r.retargetNotes ?? []) notes.add(n);
         out.push({ name: `${base}_${groups[i].name}.u1.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
       }
       if (run !== pickRun.current) return;
       deliver(new Blob([zipFiles(out) as BlobPart]), `${base}.u1.parts.zip`);
-      if (settingsLost) setWarn(t("warnPartSettings"));
+      if (settingsLost || notes.size) setWarn([settingsLost ? t("warnPartSettings") : "", ...[...notes].map((n) => t(n, { printer: MACHINES.u1.name }))].filter(Boolean).join(" "));
       setMessage(t("splitDone", { count: out.length }));
       track("convert_success", { ...acquisitionProps(), mode: "u1", profile: `split-${scope}`, colors: mesh.palette.length, reduced: true });
       bumpConvertCount();
