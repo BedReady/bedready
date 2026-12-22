@@ -159,6 +159,7 @@
     "warnPrusaHeights": "如果 PrusaSlicer 询问多个高度上的对象，请选择“否”。",
     "warnPurgeReset": "无法读取此文件中的冲刷量表，因此每次换色都使用标准用量。打印前请在切片软件中重新计算冲刷体积。",
     "warnStandardFlow": "此文件原本按 High Flow（高流量）喷嘴设置，现已改为标准喷嘴。如果你的 {printer} 装有高流量喷嘴，请在切片软件中选择它。",
+    "warnFilamentCode": "你在耗材或工艺设置中自行添加的 G-code 是为另一台打印机编写的，因此已移除。如果你的 {printer} 支持这些代码，请在切片软件中重新添加。",
     "donePrusaProject": "完成 — 已保存为 {name} 的 PrusaSlicer 项目。",
     "colorMixLabel": "混合没有相近耗材的颜色 (ColorMix)",
     "colorMixHint": "没有相近耗材的颜色会用两到三卷已装载耗材逐层交替混合打印，采用 PrusaSlicer 自己的 FullSpectrum 格式。换头次数会增加，请先对比预览。",

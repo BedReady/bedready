@@ -159,6 +159,7 @@
     "warnPrusaHeights": "Si PrusaSlicer vous interroge sur des objets à plusieurs hauteurs, répondez Non.",
     "warnPurgeReset": "La table de purge de ce fichier était illisible : chaque changement de couleur utilise donc la quantité standard. Recalculez les volumes de purge dans votre slicer avant d’imprimer.",
     "warnStandardFlow": "Ce fichier était réglé pour une buse High Flow ; il l’est maintenant pour une buse standard. Si votre {printer} a une buse High Flow, choisissez-la dans votre slicer.",
+    "warnFilamentCode": "Votre propre G-code de filament ou de traitement était écrit pour une autre imprimante : il a été retiré. Ajoutez-le à nouveau dans votre slicer si votre {printer} le comprend.",
     "donePrusaProject": "Terminé — enregistré comme projet PrusaSlicer pour {name}.",
     "colorMixLabel": "Mélanger les couleurs sans bobine proche (ColorMix)",
     "colorMixHint": "Une couleur sans bobine proche est imprimée comme un mélange de deux ou trois bobines chargées, alternées couche par couche, au format FullSpectrum de PrusaSlicer. Plus de changements d'outil : comparez d'abord l'aperçu.",

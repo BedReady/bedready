@@ -276,6 +276,7 @@ function isStrippable(path: string): boolean {
   if (base.endsWith(".ini") && p.includes("metadata/")) return true;
   if (/^metadata\/(plate|top|pick)_/.test(p)) return true;
   if (base.endsWith(".gcode") || base.endsWith(".gcode.md5")) return true;
+  if (base === "model_settings.config.rels") return true; // names only that sliced G-code
   return false;
 }
 
@@ -2922,8 +2923,8 @@ function materialFamily(t: string): string {
 /** Messages about opening a file saved for a Prusa (CleanResult.prusaNotes), shared by the page and the extension. */
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
-/** Messages about a file saved for another Bambu- or Orca-family printer (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow";
+/** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -2960,6 +2961,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return "The purge table in this file couldn't be read, so every color change uses the standard amount. Recalculate the flushing volumes in your slicer before you print.";
     case "warnStandardFlow":
       return `This file was set for a High Flow nozzle. It's now set for a standard one. If your ${p.printer} has a High Flow nozzle, choose it in your slicer.`;
+    case "warnFilamentCode":
+      return `Your own filament or process G-code was written for another printer, so it was removed. Add it again in your slicer if your ${p.printer} understands it.`;
     case "warnPartKinds":
       return "This file type can't hold PrusaSlicer's negative volumes, modifiers, support blockers or enforcers, so they're left out. Holes cut by a negative volume print solid. Add them again in your slicer.";
     case "warnPartSettings":
@@ -3248,7 +3251,7 @@ export type CleanResult = {
   prusaPickFirst?: boolean;
   /** What to tell the person about opening it in PrusaSlicer, in order; warnPrusaPickFirst takes {printer}. */
   prusaNotes?: PrusaNote[];
-  /** Saved for another Bambu- or Orca-family printer: settings that had to change, for the person to check. */
+  /** Saved for another printer model: settings that had to change, for the person to check. */
   retargetNotes?: RetargetNote[];
   /** Bambu/Orca → PrusaSlicer project only: what the source carried that the project could not. */
   untranslated?: PrusaUntranslated[];
@@ -3341,6 +3344,80 @@ export function retargetPrinterIdentity(o: Record<string, unknown>, machine: Mac
   for (const k of ["inherits_group", "different_settings_to_system"]) {
     const v = o[k];
     if (Array.isArray(v) && v.length) o[k] = [...v.slice(0, -1), ""];
+  }
+}
+
+// ---------- G-code that belongs to another printer ----------
+// Filament (and Orca process) presets carry G-code of their own, written for one printer's firmware: a P1S
+// filament sets a chamber target and a fan the U1 numbers differently (M142, M106 P3), a Creality one sets
+// the nozzle temperature itself. It used to come along as the creator's setting, and for the U1 it was even
+// declared as changed, so Snapmaker Orca kept it over its own preset (2026-12-22, 0.6.27 and before).
+// When the printer MODEL changes, every *_gcode value is the target's or blank, by its name's ending so that a
+// key we have never seen is covered too. No source code is ever declared; filament start and end code is declared
+// WITH that new value, because the presets are still found by the source's names: OrcaSlicer fills in whatever is
+// not declared from the preset of that name, and put the P1S's code straight back (sliced 2026-12-22).
+// For the same model it is the owner's: untouched.
+const isGcodeKey = (k: string) => k.endsWith("_gcode") && k !== "emit_machine_limits_to_gcode"; // that one is an on/off setting
+const hasCode = (v: unknown) => (Array.isArray(v) ? v : [v]).some((x) => String(x ?? "").split("\n").some((l) => l.replace(/;.*/, "").trim()));
+const declaredKeys = (cfg: Record<string, unknown>): string[] =>
+  Array.isArray(cfg.different_settings_to_system) ? cfg.different_settings_to_system.flatMap((x) => String(x ?? "").split(";")) : [];
+
+/** The printer model a Bambu- or Orca-family project was saved for. */
+function projectPrinterModel(entries: Record<string, Uint8Array>): string | undefined {
+  const e = Object.entries(entries).find(([p]) => p.toLowerCase().endsWith("project_settings.config"));
+  try {
+    return e && String((JSON.parse(strFromU8(e[1])) as Record<string, unknown>).printer_model ?? "");
+  } catch {
+    return undefined;
+  }
+}
+
+/** Whether someone wrote filament or process G-code of their own: declared as changed, and not empty. */
+function hasOwnGcode(cfg: Record<string, unknown> | null): boolean {
+  return !!cfg && declaredKeys(cfg).some((k) => /^(filament|process)_/.test(k) && isGcodeKey(k) && hasCode(cfg[k]));
+}
+
+/** Take every G-code key off the list of values the slicer keeps over its own presets, in place. */
+function undeclareGcode(cfg: Record<string, unknown>): void {
+  const d = cfg.different_settings_to_system;
+  if (Array.isArray(d)) cfg.different_settings_to_system = d.map((x) => String(x ?? "").split(";").filter((k) => k && !isGcodeKey(k)).join(";"));
+}
+
+/** Have the slicer keep filament start and end code as written here, per filament; other G-code keys come off the list. */
+const FILAMENT_CODE = ["filament_start_gcode", "filament_end_gcode"];
+function declareFilamentGcode(cfg: Record<string, unknown>): void {
+  undeclareGcode(cfg);
+  const n = Array.isArray(cfg.filament_colour) ? cfg.filament_colour.length : 0;
+  if (!n) return; // the list goes by filament: without a count there is no place to write it
+  const list = Array.isArray(cfg.different_settings_to_system) ? cfg.different_settings_to_system.map((x) => String(x ?? "")) : [];
+  while (list.length < n + 2) list.push(""); // [print, one per filament, printer]; the slicer pads a short one the same way
+  for (let i = 1; i <= n; i++) list[i] = [list[i], ...FILAMENT_CODE].filter(Boolean).join(";");
+  cfg.different_settings_to_system = list;
+}
+
+/** Filament G-code from the target's own preset for that slot, or blank; other filament and process code goes. */
+function targetFilamentGcode(cfg: Record<string, unknown>, own: (slot: number) => Record<string, unknown> | null): void {
+  for (const k of new Set([...FILAMENT_CODE, ...Object.keys(cfg).filter(isGcodeKey)])) {
+    const list = Array.isArray(cfg.filament_colour) ? cfg.filament_colour : cfg[k]; // some projects name no colour
+    if (FILAMENT_CODE.includes(k)) {
+      if (list !== undefined) cfg[k] = Array.from({ length: Array.isArray(list) ? list.length : 1 }, (_, i) => String(own(i)?.[k] ?? ""));
+    } else if (/^(filament|process)_/.test(k)) delete cfg[k];
+  }
+  declareFilamentGcode(cfg);
+}
+
+/** A preset saved inside the project (Metadata/filament_settings_1.config …) for another model: null = leave it out. */
+const EMBEDDED_PRESET = /^(filament|process|machine)_settings_\d+\.config$/;
+function embeddedPresetForTarget(base: string, data: Uint8Array): Uint8Array | null {
+  if (base.startsWith("machine_")) return null; // the source printer itself
+  try {
+    const o = JSON.parse(strFromU8(data)) as Record<string, unknown>;
+    const keys = Object.keys(o).filter(isGcodeKey);
+    if (!keys.length) return data;
+    for (const k of keys) o[k] = Array.isArray(o[k]) ? (o[k] as unknown[]).map(() => "") : "";
+    return strToU8(JSON.stringify(o));
+  } catch {
+    return null; // not one we can read, so not one we can vouch for
   }
 }
 
@@ -3624,6 +3701,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   const out: Record<string, Uint8Array> = {};
   const removed: string[] = [];
   const retargetNotes: RetargetNote[] = [];
+  const srcModel = projectPrinterModel(entries);
   for (const [path, data] of Object.entries(entries)) {
     const lower = path.toLowerCase();
     const base = lower.split("/").pop() ?? "";
@@ -3639,9 +3717,14 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       }
       // parseProjectConfig has already put the standard hot end's name here.
       const flow = (JSON.parse(strFromU8(data)) as Record<string, unknown>).nozzle_volume_type;
+      const newModel = srcModel !== machine.printerModel;
       if (Array.isArray(flow) && flow.some((v) => /high.?flow/i.test(String(v)))) retargetNotes.push("warnStandardFlow");
       const purge = { colours: srcColours, types: Array.isArray(o.filament_type) ? o.filament_type.map(String) : [], nozzles: Array.isArray(o.nozzle_diameter) ? o.nozzle_diameter.length : 1 };
+      if (newModel && hasOwnGcode(o)) retargetNotes.push("warnFilamentCode");
       retargetPrinterIdentity(o, machine);
+      // Bambu Studio's "automatic" tower brim. Snapmaker Orca's command line refuses it (exit 238), so no
+      // other make's slicer is asked to read it: the 3 mm they all start from.
+      if (machine.flavour !== "bambu" && Number(o.prime_tower_brim_width) < 0) o.prime_tower_brim_width = "3";
       // One entry per hotend of the TARGET: its length is how many the slicer thinks the printer has.
       o.nozzle_diameter = Array<string>(nozzles).fill(nozzleStr);
       o.printable_area = printableArea.slice();
@@ -3690,6 +3773,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       if (!readable) retargetNotes.push("warnPurgeReset");
       // Which nozzle prints each filament: a one-nozzle target has only the first.
       if (oneNozzle && Array.isArray(o.filament_map)) o.filament_map = o.filament_map.map(() => "1");
+      if (newModel) targetFilamentGcode(o, () => null);
       out[path] = strToU8(JSON.stringify(o));
       continue;
     }
@@ -3697,6 +3781,13 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
     // Drop sliced/cache junk (gcode, plate artifacts, slice_info) — regenerated on re-slice.
     if (isStrippable(path)) {
       removed.push(path);
+      continue;
+    }
+
+    if (EMBEDDED_PRESET.test(base) && srcModel !== machine.printerModel) {
+      const preset = embeddedPresetForTarget(base, data);
+      if (preset) out[path] = preset;
+      else removed.push(path);
       continue;
     }
 
@@ -4312,6 +4403,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   if (dropVlh && diff) diff.vlhDropped = true;
   // High Flow goes on last, after the U1 clamps: its speeds sit above the standard ceilings on purpose.
   const highFlow = !!opts?.highFlow && target === "u1" && machine.id === U1.id;
+  const newModel = target === "u1" && srcCfg?.printer_model !== machine.printerModel;
   const finishConfig = (cfg: string): string => {
     const o = JSON.parse(withMixes(cfg)) as Record<string, unknown>;
     // The fitted tower positions, only where the source's own came across (preserve mode).
@@ -4324,9 +4416,12 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       const slots = applyHighFlow(o);
       if (diff) diff.highFlow = slots;
     }
+    // The next step must find something else declared than G-code, and declares every key there is.
+    if (newModel) undeclareGcode(o);
     // Last, on the finished config: a file that still declares nothing (stamp mode) declares everything
     // but the machine G-code, so upstream OrcaSlicer slices it.
     declareWhenNothingIs(o);
+    if (newModel) targetFilamentGcode(o, (i) => u1FilamentPreset((o.filament_type as string[] | undefined)?.[i]));
     return JSON.stringify(o);
   };
   const makeU1Config = () =>
@@ -4426,6 +4521,10 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       const t = addOrcaEditableText(xml, entries); // Bambu text → editable in Snapmaker Orca
       if (diff && t.count) diff.editableText = t.count;
       out[path] = t.count || (reduced && slotRemap) ? strToU8(t.xml) : data;
+    } else if (newModel && EMBEDDED_PRESET.test(base)) {
+      const preset = embeddedPresetForTarget(base, data);
+      if (preset) out[path] = preset;
+      else removed.push(path);
     } else if (reduced && slotRemap && lower.endsWith(".config")) {
       out[path] = strToU8(remapSlotRefs(strFromU8(data), slotRemap));
     } else {
@@ -4477,6 +4576,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     preserved: target === "u1" && canPreserve,
     swaps,
     diff,
+    ...(newModel && hasOwnGcode(srcCfg) ? { retargetNotes: ["warnFilamentCode" as const] } : {}),
     ...(target !== "u1"
       ? hasPrusaPartKinds(raw) ? { untranslated: ["part_kinds" as const] } : {}
       : losesPrusaSettings(raw, orcaPartSettings) ? { untranslated: ["prusa_part_settings" as const] } : {}),

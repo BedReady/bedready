@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
+    text: "Filament G-code written for another printer no longer comes along when you convert for a different model. Before, a Bambu Lab or Creality filament's fan, chamber or temperature commands could end up in a Snapmaker U1 print. If you wrote filament G-code of your own, the converter now tells you it was removed. If you converted such a file, convert the original again. In the browser extension too (0.6.28).",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
     text: "Converting for another Bambu Lab or Orca-family printer now tells you when a file's purge table couldn't be read and standard amounts were used, and when a High Flow nozzle setting was changed to a standard one. In the browser extension too (0.6.27).",
   },
   {
