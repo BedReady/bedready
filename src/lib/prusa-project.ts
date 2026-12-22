@@ -474,7 +474,7 @@ export function toPrusaProject(
   let painted = flat.painted;
   for (const [path, data] of Object.entries(entries)) {
     const lower = path.toLowerCase();
-    if (lower.startsWith("metadata/") && (lower.endsWith(".config") || lower.endsWith(".json") || lower.endsWith(".xml") || lower.endsWith(".gcode") || lower.endsWith(".md5"))) {
+    if (lower.startsWith("metadata/") && (lower.endsWith(".config") || lower.endsWith(".json") || lower.endsWith(".xml") || lower.endsWith(".gcode") || lower.endsWith(".md5") || lower.endsWith("model_settings.config.rels"))) {
       removed.push(path); // Bambu/Orca settings, slice info, plate JSON: meaningless to PrusaSlicer
       continue;
     }

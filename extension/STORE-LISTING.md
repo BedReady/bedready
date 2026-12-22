@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.28** (in this repo, not submitted): filament and process G-code written for another printer model is left out, and the person is told
+  if it was their own. The automatic tower brim (-1) becomes 3 mm outside Bambu Studio. **No permission changes.**
 - **0.6.27** (in this repo, not submitted): two new notes after saving for another Bambu- or Orca-family printer: the purge table could not
   be read, or a High Flow nozzle setting became a standard one. **No permission changes.**
 - **0.6.26** (in this repo, not submitted): a file saved for a printer with another number of nozzles (H2D to P1S, or

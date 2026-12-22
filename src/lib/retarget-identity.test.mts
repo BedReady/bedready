@@ -45,10 +45,10 @@ for (const [target, preset, model_] of [
     assert.equal(o.printer_variant, "0.4");
     for (const k of MACHINE_KEYS) assert.ok(!(k in o), `${k} is the X1C's and must not reach a ${model_}`);
     assert.deepEqual(o.inherits_group, ["", "", ""], "the printer entry names no X1C parent");
-    assert.deepEqual(o.different_settings_to_system, ["layer_height", "", ""], "X1C printer edits are not the target's");
+    assert.deepEqual(o.different_settings_to_system, ["layer_height", "filament_start_gcode;filament_end_gcode", ""], "X1C printer edits are not the target's");
     // The creator's process and filament settings stay.
     assert.equal(o.layer_height, "0.16");
-    assert.deepEqual(o.filament_start_gcode, ["; filament start"]);
+    assert.deepEqual(o.filament_start_gcode, [""]); // written for the X1C, see printer-gcode.test.mts
     assert.deepEqual(o.nozzle_diameter, ["0.4"]);
     // The process preset's printer list names the target, or Snapmaker/Bambu/Orca refuse to slice it.
     assert.deepEqual(o.print_compatible_printers, [preset]);
