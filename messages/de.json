@@ -157,6 +157,8 @@
     "warnPrusaTower": "Neben diesen Modellen ist kein freier Platz für den Reinigungsturm. Schiebe ihn in PrusaSlicer vor dem Slicen von ihnen weg.",
     "warnPrusaSunk": "Einige Modelle reichen unter das Druckbett. PrusaSlicer hebt sie darauf an, sodass auch der verdeckte Teil gedruckt wird. Senke sie dort vor dem Slicen wieder ab.",
     "warnPrusaHeights": "Wenn PrusaSlicer nach Objekten auf mehreren Höhen fragt, antworte mit Nein.",
+    "warnPurgeReset": "Die Spültabelle in dieser Datei war nicht lesbar, deshalb nutzt jeder Farbwechsel die Standardmenge. Berechne die Spülvolumen vor dem Druck in deinem Slicer neu.",
+    "warnStandardFlow": "Diese Datei war für eine High-Flow-Düse eingestellt und ist jetzt für eine Standarddüse eingestellt. Hat dein {printer} eine High-Flow-Düse, wähle sie im Slicer aus.",
     "donePrusaProject": "Fertig – als PrusaSlicer-Projekt für {name} gespeichert.",
     "colorMixLabel": "Farben ohne passende Spule mischen (ColorMix)",
     "colorMixHint": "Eine Farbe ohne ähnliche Spule wird als Mischung aus zwei oder drei geladenen Spulen gedruckt, Schicht für Schicht abwechselnd, im FullSpectrum-Format von PrusaSlicer. Mehr Werkzeugwechsel – vergleiche vorher die Vorschau.",

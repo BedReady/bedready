@@ -157,6 +157,8 @@
     "warnPrusaTower": "Não há espaço livre para a torre de purga ao lado destes modelos. No PrusaSlicer, afaste-a deles antes de fatiar.",
     "warnPrusaSunk": "Alguns modelos ficam em parte abaixo da mesa. O PrusaSlicer os ergue até ela, então a parte escondida também é impressa. Abaixe-os de novo nele antes de fatiar.",
     "warnPrusaHeights": "Se o PrusaSlicer perguntar sobre objetos em várias alturas, responda Não.",
+    "warnPurgeReset": "Não foi possível ler a tabela de purga deste arquivo, então cada troca de cor usa a quantidade padrão. Recalcule os volumes de purga no seu fatiador antes de imprimir.",
+    "warnStandardFlow": "Este arquivo estava configurado para um bico High Flow e agora está para um bico padrão. Se a sua {printer} tem um bico High Flow, escolha-o no fatiador.",
     "donePrusaProject": "Pronto — salvo como projeto do PrusaSlicer para {name}.",
     "colorMixLabel": "Misturar cores sem carretel parecido (ColorMix)",
     "colorMixHint": "Uma cor sem carretel parecido é impressa como mistura de dois ou três carretéis carregados, alternados camada a camada, no formato FullSpectrum do próprio PrusaSlicer. Mais trocas de ferramenta, então compare a prévia antes.",

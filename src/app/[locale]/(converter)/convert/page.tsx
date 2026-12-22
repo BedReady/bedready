@@ -28,7 +28,7 @@ import {
   type Analysis,
   type DiffReport,
 } from "@/lib/convert";
-import type { PrusaNote } from "@/lib/convert";
+import type { PrusaNote, RetargetNote } from "@/lib/convert";
 import { cleanThreeMFAsync, analyzeThreeMFAsync, subsetThreeMFAsync, extractPlateAsync } from "@/lib/convert-client";
 import { receiveFromExtension } from "@/lib/extension-handoff";
 import { MACHINES, RETARGET_MACHINES, configFamily, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
@@ -1089,7 +1089,10 @@ export default function ConvertPage() {
       setStatus("done");
       // A PrusaSlicer project cannot carry everything a Bambu/Orca file holds: say what was left out.
       const UNTRANSLATED = { per_height_colors: "untranslatedPerHeightColors", height_ranges: "untranslatedHeightRanges", part_settings: "untranslatedPartSettings", part_kinds: "warnPartKinds", prusa_part_settings: "warnPartSettings" } as const;
-      setWarn((res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])).join(" "));
+      setWarn([
+        ...(res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])),
+        ...(res.retargetNotes ?? []).map((n) => t(n, { printer: targetMachine?.name ?? "" })),
+      ].join(" "));
       setPrusaNotes(res.prusaNotes ?? []);
       setMessage(
         res.prusaPickFirst
@@ -1240,6 +1243,7 @@ export default function ConvertPage() {
     track("batch_convert_start", { files: list.length });
     const out: { name: string; bytes: Uint8Array }[] = [];
     const prusaSeen = new Set<PrusaNote>(); // each note once, however many files it applies to
+    const retargetSeen = new Map<RetargetNote, string[]>(); // each note with the files it applies to
     const partsLost: string[] = []; // files whose holes, modifiers or support blockers were left out
     const settingsLost: string[] = []; // files with settings on a part, modifier or object left out
     const failed: string[] = [];
@@ -1253,6 +1257,7 @@ export default function ConvertPage() {
         const r = await cleanThreeMFAsync(list[i], targetId, targetId === "u1" ? fileIndependentOpts() : {});
         out.push({ name: list[i].name.replace(/\.3mf$/i, "") + `.${batchSlug}.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
         for (const n of r.prusaNotes ?? []) prusaSeen.add(n);
+        for (const n of r.retargetNotes ?? []) retargetSeen.set(n, [...(retargetSeen.get(n) ?? []), list[i].name]);
         if (r.untranslated?.includes("part_kinds")) partsLost.push(list[i].name);
         if (r.untranslated?.includes("prusa_part_settings")) settingsLost.push(list[i].name);
         bumpConvertCount();
@@ -1280,6 +1285,7 @@ export default function ConvertPage() {
         why,
         partsLost.length ? `${partsLost.join(", ")}: ${t("warnPartKinds")}` : "",
         settingsLost.length ? `${settingsLost.join(", ")}: ${t("warnPartSettings")}` : "",
+        ...[...retargetSeen].map(([n, names]) => `${names.join(", ")}: ${t(n, { printer: MACHINES[targetId]?.name ?? "" })}`),
         ...[...prusaSeen].map((n) => t(n, { printer: MACHINES[targetId]?.name ?? "" })),
       ].filter(Boolean).join(" "),
     );

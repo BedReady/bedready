@@ -42,6 +42,16 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
+    text: "Converting for another Bambu Lab or Orca-family printer now tells you when a file's purge table couldn't be read and standard amounts were used, and when a High Flow nozzle setting was changed to a standard one. In the browser extension too (0.6.27).",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
+    text: "Converting between a Bambu Lab printer with two nozzles (H2D, X2D) and one with a single nozzle now gives the file the right purge table for the new printer. Before, some colour changes could purge the wrong amount. In the browser extension too (0.6.26).",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
     text: "A few valid 3MF files, mostly large ones, stopped with an error although nothing was wrong with them. They now open and convert, in the browser extension too (0.6.25). If a file of yours failed, try it again.",
   },
   {
