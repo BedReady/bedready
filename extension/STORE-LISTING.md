@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.25** (in this repo, not submitted): a valid .3mf that stopped with "unexpected EOF" now converts; the zip is read by its own
+  directory. Same limits on what is unpacked. **No permission changes.**
 - **0.6.24** (in this repo, not submitted): the popup says when settings on a modifier, part or object of a PrusaSlicer project
   were not carried into the U1 file, as the notification and the button already did.
 - **0.6.23** (in this repo, not submitted): PrusaSlicer negative volumes, modifiers, support blockers and enforcers stay
