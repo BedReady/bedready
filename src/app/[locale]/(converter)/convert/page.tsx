@@ -213,6 +213,7 @@ export default function ConvertPage() {
   const [reportSent, setReportSent] = useState<"idle" | "sending" | "done" | "failed">("idle");
   const [warn, setWarn] = useState("");
   const [pickFirst, setPickFirst] = useState(false); // the file names no printer: choose it in PrusaSlicer first
+  const [arrange, setArrange] = useState(false); // …and its models arrive as one block
   // A multi-plate project can be far too big to open whole while every individual plate is small.
   // When the whole-file read fails on size, we look at the plate layout (which costs ~80 KB and a few
   // ms, since nothing decompresses) and offer them one at a time instead of a dead end.
@@ -399,6 +400,7 @@ export default function ConvertPage() {
     setMessage("");
     setWarn("");
     setPickFirst(false);
+    setArrange(false);
     setSwapPlan([]);
     setDiff(null);
     setPinned([]);
@@ -564,6 +566,7 @@ export default function ConvertPage() {
       setMessage("");
       setWarn("");
       setPickFirst(false);
+      setArrange(false);
       setStlSet({ name: (zip ? zip.name.replace(/\.zip$/i, "") : parts[0].name) || "multicolor", parts, heads: parts.map((_, i) => i % 4), arrange: "keep", leftOut: all.slice(STL_SET_LIMITS.files).map((p) => p.name) });
       return;
     }
@@ -605,6 +608,7 @@ export default function ConvertPage() {
       setMessage("");
       setWarn("");
       setPickFirst(false);
+      setArrange(false);
       return;
     }
     if (!lower.endsWith(".3mf")) {
@@ -623,6 +627,7 @@ export default function ConvertPage() {
     setMessage(f.name);
     setWarn("");
     setPickFirst(false);
+    setArrange(false);
     setMesh(null);
     setPreviewNote("");
     setBigFile(false);
@@ -1045,6 +1050,7 @@ export default function ConvertPage() {
     setMessage(isRetarget ? t("retargeting", { name: targetMachine!.name }) : target === "u1" ? t("applyingProfile") : t("strippingProfile"));
     setWarn("");
     setPickFirst(false);
+    setArrange(false);
     try {
       // Painted files only use the manual mapping when the preview loaded; otherwise
       // cleanThreeMF auto-reduces by painted area.
@@ -1082,6 +1088,7 @@ export default function ConvertPage() {
       const UNTRANSLATED = { per_height_colors: "untranslatedPerHeightColors", height_ranges: "untranslatedHeightRanges", part_settings: "untranslatedPartSettings" } as const;
       setWarn((res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])).join(" "));
       setPickFirst(!!res.prusaPickFirst);
+      setArrange(!!res.prusaArrange);
       setMessage(
         res.prusaPickFirst
           ? t("donePrusaProject", { name: targetMachine!.name })
@@ -1143,6 +1150,7 @@ export default function ConvertPage() {
     setProgress(0);
     setWarn("");
     setPickFirst(false);
+    setArrange(false);
     try {
       const base = file.name.replace(/\.3mf$/i, "");
       const clean = (s: string) => (s || "").replace(/[^a-z0-9._-]+/gi, "_").replace(/^_+|_+$/g, "").slice(0, 40);
@@ -1221,6 +1229,7 @@ export default function ConvertPage() {
     track("batch_convert_start", { files: list.length });
     const out: { name: string; bytes: Uint8Array }[] = [];
     let prusaPick = false;
+    let prusaArrange = false;
     const failed: string[] = [];
     const unclear: string[] = []; // of the failed: files whose fix the person can make themselves
     for (let i = 0; i < list.length; i++) {
@@ -1231,6 +1240,7 @@ export default function ConvertPage() {
         const r = await cleanThreeMFAsync(list[i], targetId, targetId === "u1" ? fileIndependentOpts() : {});
         out.push({ name: list[i].name.replace(/\.3mf$/i, "") + `.${batchSlug}.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
         if (r.prusaPickFirst) prusaPick = true;
+        if (r.prusaArrange) prusaArrange = true;
         bumpConvertCount();
       } catch (e) {
         console.error("[batch]", list[i].name, e);
@@ -1253,6 +1263,7 @@ export default function ConvertPage() {
         failed.length ? t("batchDonePartial", { done: out.length, failed: failed.length, names: failed.join(", ") }) : t("batchDone", { count: out.length }),
         why,
         prusaPick ? t("warnPrusaPickFirst", { printer: MACHINES[targetId]?.name ?? "" }) : "",
+        prusaArrange ? t("warnPrusaArrange") : "",
       ].filter(Boolean).join(" "),
     );
   }
@@ -1272,6 +1283,7 @@ export default function ConvertPage() {
     setMessage(t("serverUploading"));
     setWarn("");
     setPickFirst(false);
+    setArrange(false);
     try {
       const fd = new FormData();
       fd.append("file", file);
@@ -3071,7 +3083,7 @@ export default function ConvertPage() {
       {/* Not for a .zip (parts, batch): those are never staged, so the upload tab would get an
           older file or nothing. */}
       {status === "done" && result && !/\.zip$/i.test(result.name) && <ShareOnMakerRun from="convert" className="mt-3" />}
-      {status === "done" && result && <OpenInSlicer targetId={targetId} pickFirst={pickFirst} className="mt-3" />}
+      {status === "done" && result && <OpenInSlicer targetId={targetId} pickFirst={pickFirst} arrange={arrange} className="mt-3" />}
       {status === "done" && file && (
         reportSent === "done" ? (
           <p className="mt-3 text-xs text-green-300">{t("reportSentImprove")}</p>

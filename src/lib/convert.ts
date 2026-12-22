@@ -1835,6 +1835,37 @@ function unionBox(boxes: [number, number, number, number][]): [number, number, n
 export function layoutBounds(entries: Record<string, Uint8Array>, mainXml: string): [number, number, number, number] | null {
   return unionBox(itemBoxes(entries, mainXml).map((i) => i.box));
 }
+
+const PRUSA_TOWER = "Metadata/Prusa_Slicer_wipe_tower_information.xml";
+/** Room kept for the purge tower: PrusaSlicer's 60 mm default width, and as deep. */
+const TOWER = 60, TOWER_GAP = 10, TOWER_EDGE = 5;
+
+/**
+ * Where things land when PrusaSlicer opens a file that carries no settings. It centres everything on
+ * the bed as one block (Plater.cpp load_files), and puts the purge tower at (180, 140) when the file
+ * gives no place for it (Format/3mf.cpp): on an XL that is inside a centred model, and the sliced paths
+ * collide (2.9.7, 2026-12-22). So write the tower beside the block, on its roomiest side; with no room
+ * on any side, leave it to the person. `arrange`: the block is several plates, or wider than the bed.
+ */
+function placeForPrusa(out: Record<string, Uint8Array>, machine: Machine, plates: number): { arrange: boolean } {
+  const main = Object.keys(out).find((p) => p.toLowerCase() === "3d/3dmodel.model");
+  const boxes = main ? itemBoxes(out, strFromU8(out[main])) : [];
+  const all = unionBox(boxes.map((b) => b.box));
+  if (!all) return { arrange: plates > 1 };
+  const { x: W, y: D } = machine.bed;
+  const w = all[2] - all[0], d = all[3] - all[1];
+  const arrange = plates > 1 || (boxes.length > 1 && (w > W || d > D));
+  if (machine.toolheads > 1 && !arrange) {
+    const need = TOWER + TOWER_GAP + TOWER_EDGE;
+    const side = (W - w) / 2, front = (D - d) / 2;
+    const at = side >= need && side >= front ? [(W + w) / 2 + TOWER_GAP, (D - TOWER) / 2]
+      : front >= need ? [(W - TOWER) / 2, (D + d) / 2 + TOWER_GAP]
+      : side >= need ? [(W + w) / 2 + TOWER_GAP, (D - TOWER) / 2]
+      : null;
+    if (at) out[PRUSA_TOWER] = strToU8(`<?xml version="1.0" encoding="UTF-8"?>\n<wipe_tower_information bed_idx="0" position_x="${+at[0].toFixed(2)}" position_y="${+at[1].toFixed(2)}" rotation_deg="0"/>\n`);
+  }
+  return { arrange };
+}
 /**
  * The extra shift that brings a one-plate arrangement (after the `dx`/`dy` already planned) onto a bed
  * of `area`, centred, or null when it is already on the bed or cannot fit in either direction.
@@ -2794,6 +2825,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return `This file mixes ${p.families} filaments. On the U1's prime/wipe tower these can fail to bond to each other (e.g. PLA won't stick to PETG → "spaghetti"). In Orca, set the prime tower's filament to your main material instead of "Default".`;
     case "warnPrusaPickFirst":
       return `Choose your ${p.printer} and filament in PrusaSlicer first, then open this file as a project. It uses the profiles you chose: spool colors and print settings aren't in the file.`;
+    case "warnPrusaArrange":
+      return "These models come from more than one plate or a bigger bed, and PrusaSlicer opens them as one block. Press Arrange there before you slice.";
     case "warnPaintedEdits":
       return `Colors are painted onto the mesh. After converting, don't use "Split to objects/parts" or the Cut tool in Orca — those drop painted colors.`;
     case "warnOverFourByLayer":
@@ -3076,6 +3109,8 @@ export type CleanResult = {
   /** Saved for PrusaSlicer without printer, filament or print settings: the person has to choose their
    *  printer and filament there before opening it, or it slices with whatever was selected. */
   prusaPickFirst?: boolean;
+  /** Same files: the models come from several plates, or a bigger bed, and arrive as one block. */
+  prusaArrange?: boolean;
   /** Bambu/Orca → PrusaSlicer project only: what the source carried that the project could not. */
   untranslated?: PrusaUntranslated[];
 };
@@ -3307,6 +3342,9 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       }
     }
     const project = toPrusaProject(entries, machine, { map: projectMap, blends, colours });
+    const ms = Object.entries(entries).find(([p]) => p.toLowerCase().endsWith("model_settings.config"));
+    const plates = ms ? parsePlates(strFromU8(ms[1])).filter((p) => p.inst.length).length : 1;
+    const { arrange } = placeForPrusa(project.out, machine, plates);
     const zippedProject = zipSync(project.out, { level: 6 });
     return {
       blob: new Blob([zippedProject.buffer as ArrayBuffer], { type: "model/3mf" }),
@@ -3330,6 +3368,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       diff: null,
       untranslated: project.untranslated,
       prusaPickFirst: true,
+      ...(arrange ? { prusaArrange: true } : {}),
     };
   }
 
@@ -3339,6 +3378,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
     const same = !!machine.printerModel && prusaPrinterModel(raw) === machine.printerModel && !reduced;
     let kept: Record<string, Uint8Array> = raw;
     let dropped: string[] = [];
+    let arrange = false;
     if (same && recoloured) {
       const list = srcColours.map((c, i) => useColours[i] ?? normalizeHex(c)).join(";");
       kept = Object.fromEntries(Object.entries(raw).map(([p, d]) => [p, p.toLowerCase().endsWith("slic3r_pe.config")
@@ -3346,6 +3386,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
         : d]));
     } else if (!same) {
       ({ out: kept, removed: dropped } = prusaToPrusa(raw, machine, reduced ? map : null));
+      arrange = placeForPrusa(kept, machine, 1).arrange;
     }
     const zippedPrusa = zipSync(kept, { level: 6 });
     return {
@@ -3362,6 +3403,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       swaps: [],
       diff: null,
       ...(same ? {} : { prusaPickFirst: true }),
+      ...(arrange ? { prusaArrange: true } : {}),
     };
   }
 

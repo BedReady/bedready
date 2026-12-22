@@ -150,6 +150,7 @@
     "targetPrusaProjectGroup": "PrusaSlicer project — colors on its tools",
     "targetPrusaProjectNote": "Saved as a PrusaSlicer project for {name}: every painted color goes to the tool the slots below assign it.",
     "warnPrusaPickFirst": "Choose your {printer} and filament in PrusaSlicer first, then open this file as a project. It uses the profiles you chose: spool colors and print settings aren't in the file.",
+    "warnPrusaArrange": "These models come from more than one plate or a bigger bed, and PrusaSlicer opens them as one block. Press Arrange there before you slice.",
     "donePrusaProject": "Done — saved as a PrusaSlicer project for {name}.",
     "colorMixLabel": "Mix colors no spool matches (ColorMix)",
     "colorMixHint": "A color with no close spool is printed as a blend of two or three loaded spools, alternated layer by layer, in PrusaSlicer's own FullSpectrum format. More tool changes, so compare the preview first.",

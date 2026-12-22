@@ -150,6 +150,7 @@
     "targetPrusaProjectGroup": "Projet PrusaSlicer — couleurs sur ses outils",
     "targetPrusaProjectNote": "Enregistré comme projet PrusaSlicer pour {name} : chaque couleur peinte va sur l'outil que lui attribuent les emplacements ci-dessous.",
     "warnPrusaPickFirst": "Choisissez d'abord votre {printer} et votre filament dans PrusaSlicer, puis ouvrez ce fichier en tant que projet. Il utilise les profils que vous avez choisis : les couleurs des bobines et les réglages d'impression ne sont pas dans le fichier.",
+    "warnPrusaArrange": "Ces modèles viennent de plusieurs plateaux ou d'un plateau plus grand, et PrusaSlicer les ouvre en un seul bloc. Cliquez-y sur Agencer (Arrange) avant de découper.",
     "donePrusaProject": "Terminé — enregistré comme projet PrusaSlicer pour {name}.",
     "colorMixLabel": "Mélanger les couleurs sans bobine proche (ColorMix)",
     "colorMixHint": "Une couleur sans bobine proche est imprimée comme un mélange de deux ou trois bobines chargées, alternées couche par couche, au format FullSpectrum de PrusaSlicer. Plus de changements d'outil : comparez d'abord l'aperçu.",

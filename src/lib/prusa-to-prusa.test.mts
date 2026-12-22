@@ -37,7 +37,7 @@ const states = (xml: string) => [...xml.matchAll(/mmu_segmentation="([^"]*)"/g)]
 test("another Prusa with room for every filament: the old printer's settings go, everything else is untouched", async () => {
   const { r, text } = await run("prusa-mk4s-mmu3");
   assert.equal(text("ini"), null, "no settings file: a partial one prints with bare defaults");
-  assert.equal(text("tower"), null, "the tower's place on the old bed");
+  assert.doesNotMatch(text("tower") ?? "", /"300"/, "the tower's place on the old bed");
   assert.equal(text("model"), MODEL);
   assert.equal(text("parts"), PARTS, "holes, blockers, modifiers and part settings stay what they are");
   assert.equal(r.prusaPickFirst, true);
@@ -97,4 +97,38 @@ test("the page knows before converting which files leave the printer to the pers
   assert.equal(prusaPickFirst(MACHINES["prusa-mk4s"], a), true);
   assert.equal(prusaPickFirst(MACHINES["prusa-xl-5t"]), true, "an unknown file");
   assert.equal(prusaPickFirst(MACHINES["bambu-a1"], a), false);
+});
+
+// ── Where it lands (PrusaSlicer centres a file without settings, and its tower defaults to 180,140) ──
+
+const towerOf = (xml: string | null) => (xml ? [...xml.matchAll(/position_[xy]="([^"]+)"/g)].map((m) => +m[1]) : null);
+
+test("the purge tower is written beside the centred model, not inside it", async () => {
+  // The model is 9 × 9 mm: centred on the 360 mm bed it ends at 184.5, so 180,140 would sit under it.
+  const { r, text } = await run("prusa-xl-2t");
+  assert.deepEqual(towerOf(text("tower")), [194.5, 150]);
+  assert.equal(r.prusaArrange, undefined);
+  assert.equal((await run("prusa-mk4s")).text("tower"), null, "one tool prints no tower");
+});
+
+test("Bambu: several plates ask for Arrange and get no tower place; one plate gets one", async () => {
+  const box = `<mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="40" y="0" z="0"/><vertex x="0" y="40" z="9"/></vertices><triangles><triangle v1="0" v2="1" v3="2" paint_color="8"/></triangles></mesh>`;
+  const make = (plates: number) => {
+    const ids = Array.from({ length: plates }, (_, i) => i + 1);
+    return new File([zipSync({
+      "3D/3dmodel.model": strToU8(`<?xml version="1.0"?><model unit="millimeter"><metadata name="Application">BambuStudio-02.00.00.00</metadata><resources>${ids.map((i) => `<object id="${i}" type="model">${box}</object>`).join("")}</resources><build>${ids.map((i) => `<item objectid="${i}" transform="1 0 0 0 1 0 0 0 1 ${100 + (i - 1) * 307.2} 100 0"/>`).join("")}</build></model>`),
+      "Metadata/model_settings.config": strToU8(`<config>${ids.map((i) => `<object id="${i}"><metadata key="extruder" value="1"/><part id="${i}" subtype="normal_part"/></object>`).join("")}${ids.map((i) => `<plate><metadata key="plater_id" value="${i}"/><model_instance><metadata key="object_id" value="${i}"/><metadata key="instance_id" value="0"/></model_instance></plate>`).join("")}</config>`),
+      "Metadata/project_settings.config": strToU8(JSON.stringify({ filament_colour: ["#FF0000", "#0000FF"], filament_type: ["PLA", "PLA"], printable_area: ["0x0", "256x0", "256x256", "0x256"] })),
+    }) as BlobPart], "p.3mf");
+  };
+  const go = async (n: number) => {
+    const r = await cleanThreeMF(make(n), "prusa-xl-5t");
+    const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
+    return { r, tower: towerOf(e[NAMES.tower] ? strFromU8(e[NAMES.tower]) : null) };
+  };
+  const one = await go(1), two = await go(2);
+  assert.equal(one.r.prusaArrange, undefined);
+  assert.deepEqual(one.tower, [210, 150]);
+  assert.equal(two.r.prusaArrange, true);
+  assert.equal(two.tower, null);
 });

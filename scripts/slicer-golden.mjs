@@ -181,10 +181,17 @@ function exportOrca(input, dir) {
   return { ...r, entries: existsSync(out) ? unzipSync(new Uint8Array(readFileSync(out))) : null };
 }
 
+/** An empty data folder, so a run never reads or writes the profiles of the person whose machine this is. */
+function prusaData(dir) {
+  const d = join(dir, "prusa-data");
+  mkdirSync(d, { recursive: true });
+  return d;
+}
+
 /** PrusaSlicer: load a project and save it again as a 3MF, without re-arranging; returns that file's entries. */
 function exportPrusa(input, dir) {
   const out = join(dir, "prusa-reexport.3mf");
-  const r = run(PRUSA, ["--dont-arrange", "--export-3mf", "--output", out, input], dir);
+  const r = run(PRUSA, ["--datadir", prusaData(dir), "--dont-arrange", "--export-3mf", "--output", out, input], dir);
   return { ...r, entries: existsSync(out) ? unzipSync(new Uint8Array(readFileSync(out))) : null };
 }
 
@@ -194,6 +201,7 @@ function exportPrusa(input, dir) {
  * a stand-in with that printer's identity, bed and tools, and a bed temperature nothing else uses.
  */
 const CHOSEN_BED = 61;
+const CHOSEN_START = "M117 CHOSEN PROFILE";
 function slicePrusa(input, dir, target) {
   const gcodePath = join(dir, "out.gcode");
   const m = MACHINES[target];
@@ -204,10 +212,11 @@ function slicePrusa(input, dir, target) {
     `printer_settings_id = ${m.printerSettingsId}`, `printer_model = ${m.printerModel}`,
     `bed_shape = 0x0,${x}x0,${x}x${y},0x${y}`, `max_print_height = ${z}`, `nozzle_diameter = ${each(m.nozzle)}`,
     `filament_diameter = ${each(1.75)}`, `filament_type = ${each("PLA", ";")}`,
+    `start_gcode = G28\\n${CHOSEN_START}`,
     `temperature = ${each(215)}`, `first_layer_temperature = ${each(215)}`,
     `bed_temperature = ${each(CHOSEN_BED)}`, `first_layer_bed_temperature = ${each(CHOSEN_BED)}`,
   ].join("\n") + "\n");
-  const r = run(PRUSA, ["--load", profile, "--export-gcode", "--output", gcodePath, input], dir);
+  const r = run(PRUSA, ["--datadir", prusaData(dir), "--load", profile, "--export-gcode", "--output", gcodePath, input], dir);
   return { ...r, gcodePath, gcode: existsSync(gcodePath) ? readFileSync(gcodePath, "utf8") : null };
 }
 
@@ -1281,6 +1290,7 @@ async function runCase(c) {
     if (c.pla) checkPla(sliced.gcode, used, fail);
     // The file must not override the profile the person chose: it did until 0.6.22, with the bed at 0 °C.
     if (c.slicer === "prusa" && !bedTemps(sliced.gcode).includes(CHOSEN_BED)) fail(`bed ${[...new Set(bedTemps(sliced.gcode))].join("/") || "never set"}: the file overrode the chosen profile's ${CHOSEN_BED} °C`);
+    if (c.slicer === "prusa" && !sliced.gcode.includes(`\n${CHOSEN_START}`)) fail("the file overrode the chosen profile's start G-code");
     c.check?.(sliced.gcode, fail, built);
   }
 

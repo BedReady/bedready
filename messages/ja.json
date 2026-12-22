@@ -150,6 +150,7 @@
     "targetPrusaProjectGroup": "PrusaSlicer プロジェクト — 色を各ツールへ",
     "targetPrusaProjectNote": "{name} 用の PrusaSlicer プロジェクトとして保存します。塗られた各色は下のスロットの割り当てどおりのツールに入ります。",
     "warnPrusaPickFirst": "先に PrusaSlicer で {printer} とフィラメントを選び、それからこのファイルをプロジェクトとして開いてください。選んだプロファイルが使われます。スプールの色と印刷設定はファイルに含まれません。",
+    "warnPrusaArrange": "これらのモデルは複数のプレート、またはより大きなベッドのものなので、PrusaSlicer では 1 つのかたまりとして開きます。スライスする前に PrusaSlicer で「配置（Arrange）」を押してください。",
     "donePrusaProject": "完了 — {name} 用の PrusaSlicer プロジェクトとして保存しました。",
     "colorMixLabel": "近いスプールがない色を混色する (ColorMix)",
     "colorMixHint": "近いスプールがない色は、装填中の 2〜3 本のスプールを層ごとに交互に使う混色で印刷されます（PrusaSlicer の FullSpectrum 形式）。ツール交換が増えるので、先にプレビューで比べてください。",

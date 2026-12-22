@@ -150,6 +150,7 @@
     "targetPrusaProjectGroup": "Proyecto de PrusaSlicer — colores en sus herramientas",
     "targetPrusaProjectNote": "Guardado como proyecto de PrusaSlicer para {name}: cada color pintado va a la herramienta que le asignan las ranuras de abajo.",
     "warnPrusaPickFirst": "Elige primero tu {printer} y tu filamento en PrusaSlicer y luego abre este archivo como proyecto. Usa los perfiles que hayas elegido: los colores de las bobinas y los ajustes de impresión no están en el archivo.",
+    "warnPrusaArrange": "Estos modelos vienen de más de una placa o de una cama más grande, y PrusaSlicer los abre como un solo bloque. Pulsa allí Organizar (Arrange) antes de laminar.",
     "donePrusaProject": "Listo: guardado como proyecto de PrusaSlicer para {name}.",
     "colorMixLabel": "Mezclar colores sin bobina parecida (ColorMix)",
     "colorMixHint": "Un color sin bobina parecida se imprime como mezcla de dos o tres bobinas cargadas, alternadas capa a capa, en el formato FullSpectrum de PrusaSlicer. Más cambios de herramienta: compara antes la vista previa.",

@@ -80,7 +80,7 @@ async function convertUrl(url: string, name: string): Promise<void> {
   // files with >4 colours, no-op otherwise), matching the download-interception path.
   const out = await cleanThreeMF(file, settings.target, quickOpts(settings));
   download(out.blob, fname.replace(/\.3mf$/i, "") + suffixOf(settings.target));
-  if (out.prusaPickFirst) showToast("done", warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: machineOf(settings)?.name ?? shortName(settings) } }));
+  if (out.prusaPickFirst) showToast("done", warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: machineOf(settings)?.name ?? shortName(settings) } }) + (out.prusaArrange ? " " + warningText({ level: "info", key: "warnPrusaArrange" }) : ""));
 }
 
 function injectButton(anchor: HTMLAnchorElement): void {

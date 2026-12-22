@@ -150,6 +150,7 @@
     "targetPrusaProjectGroup": "PrusaSlicer projesi — renkler kendi araçlarında",
     "targetPrusaProjectNote": "{name} için bir PrusaSlicer projesi olarak kaydedilir: her boyanmış renk, aşağıdaki yuvaların atadığı araca gider.",
     "warnPrusaPickFirst": "Önce PrusaSlicer'da {printer} yazıcınızı ve filamentinizi seçin, sonra bu dosyayı proje olarak açın. Seçtiğiniz profiller kullanılır: makara renkleri ve baskı ayarları dosyada yoktur.",
+    "warnPrusaArrange": "Bu modeller birden fazla plakadan veya daha büyük bir tabladan geliyor ve PrusaSlicer bunları tek blok olarak açar. Dilimlemeden önce orada Düzenle (Arrange) düğmesine basın.",
     "donePrusaProject": "Tamam — {name} için PrusaSlicer projesi olarak kaydedildi.",
     "colorMixLabel": "Hiçbir makaranın eşleşmediği renkleri karıştır (ColorMix)",
     "colorMixHint": "Yakın bir makarası olmayan renk, PrusaSlicer’ın kendi FullSpectrum biçiminde, katman katman dönüşümlü olarak iki veya üç yüklü makaranın karışımı şeklinde basılır. Daha fazla takım değişimi olur, bu yüzden önce önizlemeyi karşılaştırın.",

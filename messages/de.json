@@ -150,6 +150,7 @@
     "targetPrusaProjectGroup": "PrusaSlicer-Projekt — Farben auf seinen Werkzeugen",
     "targetPrusaProjectNote": "Als PrusaSlicer-Projekt für {name} gespeichert: Jede bemalte Farbe kommt auf das Werkzeug, das die Slots unten zuweisen.",
     "warnPrusaPickFirst": "Wähle in PrusaSlicer zuerst deinen {printer} und dein Filament und öffne dann diese Datei als Projekt. Es gelten die von dir gewählten Profile: Spulenfarben und Druckeinstellungen stehen nicht in der Datei.",
+    "warnPrusaArrange": "Diese Modelle stammen von mehr als einer Platte oder einem größeren Druckbett, und PrusaSlicer öffnet sie als einen Block. Klicke dort vor dem Slicen auf „Anordnen“ (Arrange).",
     "donePrusaProject": "Fertig – als PrusaSlicer-Projekt für {name} gespeichert.",
     "colorMixLabel": "Farben ohne passende Spule mischen (ColorMix)",
     "colorMixHint": "Eine Farbe ohne ähnliche Spule wird als Mischung aus zwei oder drei geladenen Spulen gedruckt, Schicht für Schicht abwechselnd, im FullSpectrum-Format von PrusaSlicer. Mehr Werkzeugwechsel – vergleiche vorher die Vorschau.",

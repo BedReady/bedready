@@ -150,6 +150,7 @@
     "targetPrusaProjectGroup": "Projeto do PrusaSlicer — cores nas suas ferramentas",
     "targetPrusaProjectNote": "Salvo como projeto do PrusaSlicer para {name}: cada cor pintada vai para a ferramenta que os slots abaixo atribuem a ela.",
     "warnPrusaPickFirst": "Primeiro escolha sua {printer} e seu filamento no PrusaSlicer e depois abra este arquivo como projeto. Ele usa os perfis que você escolheu: as cores dos carretéis e as configurações de impressão não estão no arquivo.",
+    "warnPrusaArrange": "Estes modelos vêm de mais de uma placa ou de uma mesa maior, e o PrusaSlicer os abre como um único bloco. Clique em Organizar (Arrange) nele antes de fatiar.",
     "donePrusaProject": "Pronto — salvo como projeto do PrusaSlicer para {name}.",
     "colorMixLabel": "Misturar cores sem carretel parecido (ColorMix)",
     "colorMixHint": "Uma cor sem carretel parecido é impressa como mistura de dois ou três carretéis carregados, alternados camada a camada, no formato FullSpectrum do próprio PrusaSlicer. Mais trocas de ferramenta, então compare a prévia antes.",

@@ -205,7 +205,7 @@ async function convertRemote(url: string, base: string, settings: Settings, befo
     await api.downloads.download({ url: bytesToDataUrl(outBytes), filename: outName, saveAs: false });
     const fsMixes = out.diff?.fullSpectrumMixes ?? 0;
     const colorNote = fsMixes > 0 ? " " + t("fullSpectrumNote", { total: out.colorsTotal }) : "";
-    const pickNote = out.prusaPickFirst ? " " + warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: machineOf(settings)?.name ?? who } }) : "";
+    const pickNote = out.prusaPickFirst ? " " + warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: machineOf(settings)?.name ?? who } }) + (out.prusaArrange ? " " + warningText({ level: "info", key: "warnPrusaArrange" }) : "") : "";
     setBadge("✓", "#16a34a", 6000);
     toast("done", t("toastDone", { out: outName, printer: who }) + colorNote + pickNote, kept ? "edit" : undefined);
     notify(t("notifyDoneTitle"), t("notifyDone", { out: outName, printer: who }) + colorNote + pickNote);

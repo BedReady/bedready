@@ -211,7 +211,7 @@ function retargetText(r: CleanResult, a: Analysis | undefined, warns: ConvertWar
   const n = a?.colors.length ?? 0;
   const lines: string[] = [];
   if (!m) lines.push(t("doneGeneric"));
-  else if (r.prusaPickFirst) lines.push(t("donePrusa", { printer: m.name }), warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: m.name } }));
+  else if (r.prusaPickFirst) lines.push(t("donePrusa", { printer: m.name }), warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: m.name } }), ...(r.prusaArrange ? [warningText({ level: "info", key: "warnPrusaArrange" })] : []));
   else if (a?.flavour && configFamily(a.flavour) === configFamily(m.flavour)) lines.push(t("doneRewritten", { printer: m.name }));
   else lines.push(t("doneOtherSlicer", { printer: m.name }));
   if (already) lines.push(t("alreadySetUp", { printer: m?.name ?? shortName(settings) }));

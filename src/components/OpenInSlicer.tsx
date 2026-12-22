@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { slicerFor } from "@/lib/slicer-for";
 import { MACHINES } from "@/lib/targets";
 
-export default function OpenInSlicer({ targetId, pickFirst = false, className = "" }: { targetId: string; pickFirst?: boolean; className?: string }) {
+export default function OpenInSlicer({ targetId, pickFirst = false, arrange = false, className = "" }: { targetId: string; pickFirst?: boolean; arrange?: boolean; className?: string }) {
   const t = useTranslations("convert");
   const slicer = slicerFor(targetId);
   if (!slicer) return null;
@@ -20,6 +20,7 @@ export default function OpenInSlicer({ targetId, pickFirst = false, className = 
       {pickFirst && <p className="mt-1 font-medium text-fg">{t("warnPrusaPickFirst", { printer: MACHINES[targetId]?.name ?? "" })}</p>}
       <p className="mt-1 text-fg-muted">{t("openInStep1")}</p>
       {!pickFirst && <p className="mt-1 text-fg-muted">{t("openInStep2")}</p>}
+      {arrange && <p className="mt-1 font-medium text-fg">{t("warnPrusaArrange")}</p>}
     </section>
   );
 }
