@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
+    text: "Bambu Lab H2D is no longer a target for now. Bambu Studio opens our H2D files as a bare model with default settings, so your print settings were lost. Open the original file in Bambu Studio and choose your H2D there. Files made for an H2D still convert to the other printers. In the browser extension too (0.6.29).",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
     text: "Filament G-code written for another printer no longer comes along when you convert for a different model. Before, a Bambu Lab or Creality filament's fan, chamber or temperature commands could end up in a Snapmaker U1 print. If you wrote filament G-code of your own, the converter now tells you it was removed. If you converted such a file, convert the original again. In the browser extension too (0.6.28).",
   },
   {

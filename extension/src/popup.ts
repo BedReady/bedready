@@ -6,7 +6,7 @@
 // the 4 heads (2- and 3-filament) — instead of silently merging the extras into their nearest match.
 // Simple files (≤4 colours or unpainted) stay drop-and-go: analyse, convert, done.
 import { analyzeThreeMF, cleanThreeMF, convertWarnings, detectProfile, download, isWebKit, OVER_FOUR_KEYS, type Analysis, type ConvertWarning } from "../../src/lib/convert";
-import { configFamily, prusaPickFirst, U1_NOZZLES, U1_TESTED_NOZZLE } from "../../src/lib/targets";
+import { MACHINES, canTarget, configFamily, prusaPickFirst, U1_NOZZLES, U1_TESTED_NOZZLE } from "../../src/lib/targets";
 import { stash, grant, canHandOff, editorUrl, bytesToBase64 } from "./handoff";
 import { t, warningText, fileNotes, localizeDocument, stopReason } from "./i18n";
 import { TARGETS, loadSettings, saveSettings, machineOf, quickOpts, shortName, suffixOf, alreadyFor, DEFAULTS, type Settings } from "./settings";
@@ -108,6 +108,13 @@ function fillPicker(): void {
 }
 
 function reflect(): void {
+  // Saved while it was on offer, and no longer: shown, so the picker says what is chosen, but not to be picked.
+  const gone = !!MACHINES[settings.target] && !canTarget(MACHINES[settings.target]);
+  if (gone && ![...targetSel.options].some((o) => o.value === settings.target)) {
+    const o = new Option(MACHINES[settings.target].name, settings.target);
+    o.disabled = true;
+    targetSel.append(o);
+  }
   targetSel.value = settings.target;
   nozzleSel.value = String(settings.nozzle);
   autoBox.checked = settings.autoConvert;
@@ -118,8 +125,8 @@ function reflect(): void {
   nozzleNote.textContent = t("nozzleNote", { size: U1_TESTED_NOZZLE });
   const m = machineOf(settings);
   // Said before the download too: the file will not choose the printer (convert.ts, prusaPickFirst).
-  prusaNote.hidden = !prusaPickFirst(m);
-  prusaNote.textContent = prusaNote.hidden ? "" : warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: m!.name } });
+  prusaNote.hidden = !gone && !prusaPickFirst(m);
+  prusaNote.textContent = gone ? t("errorNoTarget") : prusaNote.hidden ? "" : warningText({ level: "info", key: "warnPrusaPickFirst", params: { printer: m!.name } });
   title.textContent = t("title", { printer: settings.target === "generic" ? t("anySlicer") : m?.name.replace(/\s*\(.*\)$/, "") ?? shortName(settings) });
   siteLink.href = `https://bedready.io/convert?to=${encodeURIComponent(settings.target)}`;
 }

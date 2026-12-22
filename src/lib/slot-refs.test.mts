@@ -33,7 +33,7 @@ const ranges = (...slots: number[]) => ({
   "Metadata/layer_config_ranges.xml": `<objects><object id="1">${slots.map((s, i) => `<range min_z="${i}" max_z="${i + 1}"><option opt_key="extruder">${s}</option><option opt_key="support_filament">${s}</option><option opt_key="layer_height">0.2</option></range>`).join("")}</object></objects>`,
 });
 async function out(f: File, target: CleanTarget, opts?: CleanOpts) {
-  const r = await cleanThreeMF(f, target, opts);
+  const r = await cleanThreeMF(f, target, { ...opts, notOnOffer: true });
   const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
   const text = (p: string) => (e[`Metadata/${p}`] ? strFromU8(e[`Metadata/${p}`]) : "");
   const layers = [...text("custom_gcode_per_layer.xml").matchAll(/type="(\d)" extruder="(\d+)" color="([^"]*)"/g)].map((m) => ({ type: m[1], slot: Number(m[2]), colour: m[3] }));

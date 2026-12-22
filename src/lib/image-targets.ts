@@ -3,7 +3,7 @@
 // U1 file dropped on /convert would: one engine, so a fix there reaches these tools too. Every target
 // here was sliced from these tools' real output in its own slicer (golden cases image-*-to-*).
 
-import { MACHINES, RETARGET_MACHINES, U1, type Machine } from "./targets";
+import { MACHINES, RETARGET_MACHINES, U1, canTarget, type Machine } from "./targets";
 
 /**
  * The printers the image tools offer: the U1 first, then the converter's targets in their order. Only
@@ -14,9 +14,10 @@ export const IMAGE_TARGETS: readonly Machine[] = [U1, ...RETARGET_MACHINES.filte
 
 export type ImageTargetId = string;
 
-/** A known target id, or the U1's. */
+/** A target on offer, or the U1. */
 export function imageTarget(id: string | null | undefined): Machine {
-  return (id && MACHINES[id]) || U1;
+  const m = id ? MACHINES[id] : undefined;
+  return m && canTarget(m) ? m : U1;
 }
 
 /**

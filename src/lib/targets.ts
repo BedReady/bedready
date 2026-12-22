@@ -280,7 +280,7 @@ const RETARGET: Machine[] = [
   // Bambu's dual-nozzle H2D (two hotends; Bambu Studio maps each filament to a nozzle itself, "Auto For
   // Flush"). Identity from Bambu Studio 2.09.02.62 machine/"Bambu Lab H2D 0.4 nozzle.json": printer_model
   // "Bambu Lab H2D", variant 0.4, printable_area 350×320, height 325 (fdm_bbl_3dp_002_common), two 0.4
-  // nozzles. Four filaments: one AMS, as most H2Ds ship.
+  // nozzles. Four filaments: one AMS, as most H2Ds ship. NOT ON OFFER for now: see canTarget.
   {
     id: "bambu-h2d", name: "Bambu Lab H2D", vendor: "Bambu Lab", flavour: "bambu", nozzles: 2,
     toolheads: 4, buildMM: 350, buildZMM: 325, bed: { x: 350, y: 320, z: 325 }, nozzle: 0.4,
@@ -322,8 +322,17 @@ const RETARGET: Machine[] = [
   },
 ];
 
-/** The non-U1 retarget printers, in menu order. */
-export const RETARGET_MACHINES: Machine[] = RETARGET;
+/**
+ * Whether BedReady may convert FOR this printer. Not a Bambu/Orca printer with more than one nozzle: Bambu
+ * Studio takes such a project's settings only when they name each nozzle's extruder (`extruder_type`, one entry
+ * per `nozzle_diameter`: PresetBundle.cpp, check_project_config). We leave the printer's own lists to its
+ * preset, so its window opened an H2D file as bare geometry with default settings, while its command line
+ * sliced it (2026-12-22). Files FROM such a printer convert as before.
+ */
+export const canTarget = (m: Machine): boolean => configFamily(m.flavour) !== "bbl" || (m.nozzles ?? 1) === 1;
+
+/** The non-U1 printers on offer, in menu order. MACHINES also knows the ones that are not. */
+export const RETARGET_MACHINES: Machine[] = RETARGET.filter(canTarget);
 
 /** Registry of supported target printers, keyed by id (U1 first). */
 export const MACHINES: Record<string, Machine> = {

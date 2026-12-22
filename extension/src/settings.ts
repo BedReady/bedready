@@ -36,7 +36,9 @@ export const TARGETS: { id: CleanTarget; label: string; vendor: string }[] = [
   { id: "generic", label: t("generic"), vendor: t("vendorOther") },
 ];
 
-const isTarget = (v: unknown): v is CleanTarget => TARGETS.some((t) => t.id === v);
+// A printer that was on offer when it was saved stays chosen: falling back to the U1 would convert for the wrong
+// printer without a word. The converter refuses it, and the popup says so (targets.ts, canTarget).
+const isTarget = (v: unknown): v is CleanTarget => TARGETS.some((t) => t.id === v) || (typeof v === "string" && Object.hasOwn(MACHINES, v));
 
 export function sanitize(raw: unknown): Settings {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -107,7 +109,7 @@ export function suffixOf(target: CleanTarget): string {
 export function isOurOutput(name: string): boolean {
   // Chrome de-duplicates a second save as "model.u1 (1).3mf"; that is still ours.
   const n = name.toLowerCase().replace(/ \(\d+\)(\.3mf)$/, "$1");
-  return TARGETS.some((t) => n.endsWith(suffixOf(t.id).toLowerCase()));
+  return ["generic", ...Object.keys(MACHINES)].some((id) => n.endsWith(suffixOf(id as CleanTarget).toLowerCase()));
 }
 
 /**

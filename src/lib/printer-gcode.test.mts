@@ -29,7 +29,7 @@ function source(model: string, n: number, declared: string, extra: Record<string
   }).map(([k, v]) => [k, strToU8(v)]))) as BlobPart], "t.3mf");
 }
 async function convert(f: File, target: string, opts?: CleanOpts) {
-  const r = await cleanThreeMF(f, target as CleanTarget, opts);
+  const r = await cleanThreeMF(f, target as CleanTarget, { ...opts, notOnOffer: true });
   const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
   const files = Object.fromEntries(Object.entries(e).filter(([k]) => !k.endsWith(".model")).map(([k, v]) => [k, strFromU8(v)]));
   const own = files["Metadata/project_settings.config"];
