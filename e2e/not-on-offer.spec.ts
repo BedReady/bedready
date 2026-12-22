@@ -27,7 +27,7 @@ for (const path of ["/image", "/image/lithophane"]) {
   test(`${path}: a saved printer not on offer becomes the U1, with a word about it`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("bedready:imageTarget", "bambu-h2d"));
     await page.goto(path);
-    await expect(page.getByText(/Bambu Lab H2D: BedReady can't convert/)).toBeVisible();
+    await expect(page.getByText(/Bambu Lab H2D: BedReady can't make files for this printer yet\. Choose another printer/)).toBeVisible();
     await expect(page.locator('option[value="bambu-h2d"]')).toHaveCount(0);
   });
 }
