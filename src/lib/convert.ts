@@ -4276,7 +4276,8 @@ export async function extractPrintSettings(file: File): Promise<ProfileSettings 
   const arr = (k: string): unknown[] => (Array.isArray(cfg[k]) ? (cfg[k] as unknown[]) : []);
   const colors = arr("filament_colour").map((c) => normalizeHex(String(c)));
   const filamentTypes = arr("filament_type").map((t) => String(t));
-  const nozzleTemps = arr("nozzle_temperature").map((t) => parseInt(String(t), 10)).filter((n) => Number.isFinite(n));
+  // A layout nobody can read gives no temperatures, not some other filament's.
+  const nozzleTemps = (filamentVariantPicks(cfg) === "unclear" ? [] : arr("nozzle_temperature")).map((t) => parseInt(String(t), 10)).filter((n) => Number.isFinite(n));
   const lh = cfg.layer_height != null ? parseFloat(String(cfg.layer_height)) : NaN;
   const layerHeight = Number.isFinite(lh) ? lh : null;
   let fullSpectrum = Boolean(cfg.mixed_filament_definitions && String(cfg.mixed_filament_definitions).trim());

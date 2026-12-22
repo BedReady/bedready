@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
-import { cleanThreeMF, ThreeMFError } from "./convert.ts";
+import { cleanThreeMF, extractPrintSettings, ThreeMFError } from "./convert.ts";
 
 const MESH = `<vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles>`;
 const MODEL = `<?xml version="1.0"?><model><resources><object id="1"><mesh>${MESH}</mesh></object></resources><build><item objectid="1" transform="1 0 0 0 1 0 0 0 1 128 128 0"/></build></model>`;
@@ -102,3 +102,9 @@ for (const [name, extra] of Object.entries(UNCLEAR)) {
     assert.ok((await cleanThreeMF(f, "u1", { mode: "stamp" })).blob.size > 0);
   });
 }
+
+test("the settings reader gives one temperature per filament, and none when it cannot tell", async () => {
+  const src = source(LAYOUTS["Standard + High Flow"]);
+  assert.deepEqual((await extractPrintSettings(file(src)))?.nozzleTemps, TEMPS.map(Number));
+  assert.deepEqual((await extractPrintSettings(file({ ...src, filament_extruder_variant: undefined })))?.nozzleTemps, []);
+});
