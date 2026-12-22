@@ -1420,7 +1420,8 @@
     "intro": "Dönüştürücüde, görsel araçlarında ve tarayıcı uzantısında yapılan değişiklikler, en yeniden eskiye. Her satır sizin için neyin değiştiğini söyler.",
     "actions": {
       "reconvertMixed": "Yeni bir Bambu Studio sürümünden, farklı malzemeler içeren bir projeyi dönüştürdüyseniz yazdırmadan önce yeniden dönüştürün.",
-      "reconvertPrusa": "Bir Prusa yazıcı için dosya dönüştürdüyseniz yazdırmadan önce orijinal dosyayı yeniden dönüştürün. Önceki sonuç soğuk tablayla ve yanlış başlangıç G-code'uyla yazdırılabiliyordu."
+      "reconvertPrusa": "Bir Prusa yazıcı için dosya dönüştürdüyseniz yazdırmadan önce orijinal dosyayı yeniden dönüştürün. Önceki sonuç soğuk tablayla ve yanlış başlangıç G-code'uyla yazdırılabiliyordu.",
+      "reconvertServer": "Başka bir yazıcı seçiliyken \"Sunucumuzda dönüştür\" seçeneğini kullandıysanız yazdırmadan önce orijinal dosyayı yeniden dönüştürün."
     },
     "areas": {
       "converter": "Dönüştürücü",

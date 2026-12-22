@@ -33,7 +33,7 @@ export type WhatsNewEntry = {
   /** What changed, for the person using it. English. */
   text: string;
   /** What the reader should do about it, translated: a key of `changes.actions`. */
-  action?: "reconvertMixed" | "reconvertPrusa";
+  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer";
   /** The pull request on BedReady/bedready, when there is one. */
   pr?: number;
 };
@@ -49,6 +49,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     area: "converter",
     text: "Files converted for a Prusa printer now print with your own PrusaSlicer profiles. Before, they named the right printer but PrusaSlicer filled in bare default settings: a cold bed and none of Prusa's start routine. Choose your printer and filament in PrusaSlicer first, then open the file. Converting a PrusaSlicer project to another Prusa no longer keeps the old printer's G-code, keeps its modifiers and support blockers, and merges or reorders colors when you ask. The image tools and the browser extension too (0.6.22).",
     action: "reconvertPrusa",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
+    text: "\"Convert on our server\" is now offered only for the Snapmaker U1, the one printer the server converts for. Before, it also showed with another printer chosen, and the file you got back was still for the U1.",
+    action: "reconvertServer",
   },
   {
     date: "2026-12-22",
