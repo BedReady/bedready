@@ -38,6 +38,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
+    text: "Color changes set by height now follow their colors when you reorder slots or when more colors than your printer holds are merged. Before, they could switch to the wrong filament. Height ranges with their own filament follow too. Converting to another Bambu or Creality printer also keeps the bed shape and print speeds intact when colors are merged. In the browser extension too (0.6.20).",
+  },
+  {
+    date: "2026-12-22",
+    area: "converter",
     text: "Files saved by newer versions of Bambu Studio keep the right temperature and flow limit for each filament. A project mixing materials, such as PLA and PETG, could come out with one filament's temperature on another. If you converted one recently, check its temperatures or convert it again. If a file does not say which temperature belongs to which filament, the converter now stops and tells you. In the browser extension too (0.6.19).",
   },
   {

@@ -4,6 +4,10 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.20** (in this repo, not submitted): color changes by height, and height ranges that name a filament, move
+  with their colors when slots are merged or reordered; a retarget to another Bambu/Creality printer no longer
+  cuts the bed outline or speeds when a list happens to be as long as the palette, and writes the target's own
+  number of hotends. **No permission changes.**
 - **0.6.19** (in this repo, served by the site, not submitted): the in-page toast and the popup no longer build
   anything from an HTML string, which Mozilla's validator warned about in 0.6.18 (#211). Looks the same.
   Also: a Bambu Studio 2.x project keeps each filament's own temperature and flow limit. Before, a project
