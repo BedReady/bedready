@@ -33,7 +33,7 @@ import { join, resolve } from "node:path";
 import { unzipSync, zipSync, strToU8, strFromU8 } from "fflate";
 
 import { cleanThreeMF } from "../src/lib/convert.ts";
-import { u1NozzleVariant } from "../src/lib/targets.ts";
+import { MACHINES, u1NozzleVariant } from "../src/lib/targets.ts";
 import { encodeSolidPaint } from "../src/lib/paint.ts";
 import { buildFlatU1_3mf } from "../src/lib/hueforge-3mf.ts";
 import { imageToHueForgeU1 } from "../src/lib/hueforge-pipeline.ts";
@@ -188,10 +188,26 @@ function exportPrusa(input, dir) {
   return { ...r, entries: existsSync(out) ? unzipSync(new Uint8Array(readFileSync(out))) : null };
 }
 
-/** PrusaSlicer: export G-code from a project file, using the config the project carries. */
-function slicePrusa(input, dir) {
+/**
+ * PrusaSlicer: export G-code from a project file. A converted file names no printer and carries no
+ * settings (lib/prusa-project.ts), so the profile the person would have selected is passed beside it:
+ * a stand-in with that printer's identity, bed and tools, and a bed temperature nothing else uses.
+ */
+const CHOSEN_BED = 61;
+function slicePrusa(input, dir, target) {
   const gcodePath = join(dir, "out.gcode");
-  const r = run(PRUSA, ["--export-gcode", "--output", gcodePath, input], dir);
+  const m = MACHINES[target];
+  const { x, y, z } = m.bed;
+  const each = (v, sep = ",") => Array(m.toolheads).fill(v).join(sep);
+  const profile = join(dir, "chosen-profile.ini");
+  writeFileSync(profile, [
+    `printer_settings_id = ${m.printerSettingsId}`, `printer_model = ${m.printerModel}`,
+    `bed_shape = 0x0,${x}x0,${x}x${y},0x${y}`, `max_print_height = ${z}`, `nozzle_diameter = ${each(m.nozzle)}`,
+    `filament_diameter = ${each(1.75)}`, `filament_type = ${each("PLA", ";")}`,
+    `temperature = ${each(215)}`, `first_layer_temperature = ${each(215)}`,
+    `bed_temperature = ${each(CHOSEN_BED)}`, `first_layer_bed_temperature = ${each(CHOSEN_BED)}`,
+  ].join("\n") + "\n");
+  const r = run(PRUSA, ["--load", profile, "--export-gcode", "--output", gcodePath, input], dir);
   return { ...r, gcodePath, gcode: existsSync(gcodePath) ? readFileSync(gcodePath, "utf8") : null };
 }
 
@@ -657,6 +673,7 @@ const CASES = [
   },
   {
     name: "prusa-xl-5t-painted",
+    target: "prusa-xl-5t",
     what: "Bambu P1S project, one cube painted in four colors → Prusa XL 5T project: each colour on its own tool",
     slicer: "prusa",
     pla: false, // a PrusaSlicer target carries its own temperatures
@@ -813,6 +830,7 @@ const CASES = [
   },
   {
     name: "prusa-editable-text",
+    target: "prusa-mk4s-mmu3",
     what: "Bambu P1S project with a Bambu text part → PrusaSlicer MK4S MMU3 project: the text stays editable in PrusaSlicer",
     slicer: "prusa",
     pla: false, // a PrusaSlicer target carries its own temperatures
@@ -954,6 +972,7 @@ const CASES = [
   },
   {
     name: "prusa-mmu3-retarget",
+    target: "prusa-mk4s-mmu3",
     what: "PrusaSlicer MK4 MMU3 project (5 filaments, boxes on 1/3/5) → MK4S MMU3 retarget",
     slicer: "prusa",
     pla: false, // the fixture's own temperatures pass through; the check here is the extruder count
@@ -1043,6 +1062,7 @@ const CASES = [
     // PrusaSlicer: a colour change becomes the printer's own M600 (one tool); on an MMU the by-height
     // changes stay tool changes (Prusa_Slicer_custom_gcode_per_print_z.xml, prusaPerHeight).
     name: `${target}-by-height-3`,
+    target,
     what: control
       ? `Bambu P1S project changing filament by height (3 colours) → ${model}: three tools, by height`
       : `Bambu P1S project changing filament by height (3 colours) → ${model}, one nozzle: two colour changes`,
@@ -1244,7 +1264,7 @@ async function runCase(c) {
   const input = join(dir, `${c.name}.3mf`);
   writeFileSync(input, built.bytes);
 
-  const sliced = c.slicer === "orca" ? sliceOrca(input, dir, c.plate) : c.slicer === "bambu" ? sliceBambu(input, dir, c.plate) : c.slicer === "upstream" ? sliceUpstreamOrca(input, dir) : slicePrusa(input, dir);
+  const sliced = c.slicer === "orca" ? sliceOrca(input, dir, c.plate) : c.slicer === "bambu" ? sliceBambu(input, dir, c.plate) : c.slicer === "upstream" ? sliceUpstreamOrca(input, dir) : slicePrusa(input, dir, c.target);
   writeFileSync(join(dir, "slicer.log"), sliced.log);
   if (sliced.status !== 0) fail(`slicer exited ${sliced.status}`);
   const errLine = sliced.log.split("\n").find((l) => SLICER_ERRORS.test(l));
@@ -1259,6 +1279,8 @@ async function runCase(c) {
     if (c.slicer === "bambu") used = used.filter((t) => t < 255);
     if (used.length !== built.expectTools) fail(`tools used: ${used.map((t) => `T${t}`).join(" ") || "none"} (${used.length}), expected ${built.expectTools}`);
     if (c.pla) checkPla(sliced.gcode, used, fail);
+    // The file must not override the profile the person chose: it did until 0.6.22, with the bed at 0 °C.
+    if (c.slicer === "prusa" && !bedTemps(sliced.gcode).includes(CHOSEN_BED)) fail(`bed ${[...new Set(bedTemps(sliced.gcode))].join("/") || "never set"}: the file overrode the chosen profile's ${CHOSEN_BED} °C`);
     c.check?.(sliced.gcode, fail, built);
   }
 

@@ -146,7 +146,7 @@ const tooManyColours = (n: number) => new Error(`This .3mf declares ${n} filamen
 // exceed it, so their result is unchanged.
 const EXHAUSTIVE_DROP_MAX = 8;
 import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
-import { toPrusaProject, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
+import { toPrusaProject, prusaToPrusa, prusaPrinterModel, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
 import { insertSwapPauses, buildBandSwapPlan, singleNozzleColourChanges, type SwapInstruction } from "./swap-pauses";
 import { mixRgb } from "./filament-mixer";
@@ -2505,6 +2505,7 @@ export type Analysis = {
   bandPlan?: BandPlan; // painted files only: vertical colour-banding analysis (manual filament-swap candidacy)
   fullSpectrumFile?: boolean; // a PrusaSlicer ColorMix file: first 4 palette entries are the physical bases
   flavour?: Flavour; // source slicer 3MF dialect (bambu/orca/prusa/generic) — drives retarget grouping
+  prusaModel?: string; // the printer_model a PrusaSlicer project was made for
 };
 
 /** Count how often each slot index (1-based) is referenced by object extruder metadata. */
@@ -2752,6 +2753,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
     bandPlan,
     fullSpectrumFile,
     flavour: detectFlavour(entries),
+    prusaModel: prusaPrinterModel(entries) ?? undefined,
   };
 }
 
@@ -2790,6 +2792,8 @@ export function warningTextEn(w: ConvertWarning): string {
   switch (w.key) {
     case "warnMixedFilaments":
       return `This file mixes ${p.families} filaments. On the U1's prime/wipe tower these can fail to bond to each other (e.g. PLA won't stick to PETG → "spaghetti"). In Orca, set the prime tower's filament to your main material instead of "Default".`;
+    case "warnPrusaPickFirst":
+      return `Choose your ${p.printer} and filament in PrusaSlicer first, then open this file as a project. It uses the profiles you chose: spool colors and print settings aren't in the file.`;
     case "warnPaintedEdits":
       return `Colors are painted onto the mesh. After converting, don't use "Split to objects/parts" or the Cut tool in Orca — those drop painted colors.`;
     case "warnOverFourByLayer":
@@ -3069,6 +3073,9 @@ export type CleanResult = {
   preserved: boolean; // true = kept the creator's settings (identity-swap); false = stamped U1 profile
   swaps: SwapInstruction[]; // M600 spool-swap plan, when swap-pauses were inserted (else empty)
   diff: DiffReport | null; // what the conversion changed (U1 target only; null for import/STL)
+  /** Saved for PrusaSlicer without printer, filament or print settings: the person has to choose their
+   *  printer and filament there before opening it, or it slices with whatever was selected. */
+  prusaPickFirst?: boolean;
   /** Bambu/Orca → PrusaSlicer project only: what the source carried that the project could not. */
   untranslated?: PrusaUntranslated[];
 };
@@ -3198,9 +3205,11 @@ function stripToGeneric(entries: Record<string, Uint8Array>): CleanResult {
  *     count when the source has more colours (or the UI supplied a slot assignment).
  *   • DIFFERENT families (e.g. Bambu → Prusa) → fall back to a clean Generic 3MF (the same output the
  *     "generic" target produces) so cross-ecosystem still yields an openable file with colours intact.
+ * `entries` have PrusaSlicer's per-part colours painted onto the faces (applyPrusaVolumePaint), which is
+ * what counting colours needs; `raw` is the file as it came, which Prusa → Prusa keeps.
  * The U1's Full Spectrum / M600 / band-swap features are NOT applied here — those are U1 hardware-only.
  */
-function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, opts?: CleanOpts): CleanResult {
+function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string, Uint8Array>, machine: Machine, opts?: CleanOpts): CleanResult {
   const srcFlavour = detectFlavour(entries);
   const srcFamily = configFamily(srcFlavour);
   const tgtFamily = configFamily(machine.flavour);
@@ -3297,7 +3306,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
         projectMap = srcColours.map((_, i) => (plan.map[i] >= slots ? plan.map[i] : map ? map[i] : Math.min(i, slots - 1)));
       }
     }
-    const project = toPrusaProject(entries, machine, { map: projectMap, blends, colours, types: map ? useTypes : srcTypes });
+    const project = toPrusaProject(entries, machine, { map: projectMap, blends, colours });
     const zippedProject = zipSync(project.out, { level: 6 });
     return {
       blob: new Blob([zippedProject.buffer as ArrayBuffer], { type: "model/3mf" }),
@@ -3320,6 +3329,39 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
         : [],
       diff: null,
       untranslated: project.untranslated,
+      prusaPickFirst: true,
+    };
+  }
+
+  if (srcFamily === "prusa") {
+    // The same printer with no filament moved: nothing in its settings is wrong, so they all stay, with
+    // any colour edited on the page. Another printer, or filaments moved to other tools: see prusaToPrusa.
+    const same = !!machine.printerModel && prusaPrinterModel(raw) === machine.printerModel && !reduced;
+    let kept: Record<string, Uint8Array> = raw;
+    let dropped: string[] = [];
+    if (same && recoloured) {
+      const list = srcColours.map((c, i) => useColours[i] ?? normalizeHex(c)).join(";");
+      kept = Object.fromEntries(Object.entries(raw).map(([p, d]) => [p, p.toLowerCase().endsWith("slic3r_pe.config")
+        ? strToU8(strFromU8(d).replace(/^(;?\s*(?:extruder|filament)_colour\s*=).*$/gim, `$1 ${list}`))
+        : d]));
+    } else if (!same) {
+      ({ out: kept, removed: dropped } = prusaToPrusa(raw, machine, reduced ? map : null));
+    }
+    const zippedPrusa = zipSync(kept, { level: 6 });
+    return {
+      blob: new Blob([zippedPrusa.buffer as ArrayBuffer], { type: "model/3mf" }),
+      removed: dropped,
+      kept: Object.keys(kept).length,
+      colorsKept: Math.min(colorsTotal, slots),
+      colorsTotal,
+      over4: colorsTotal > 4,
+      reduced,
+      painted: Object.entries(raw).some(([p, d]) => p.toLowerCase().endsWith(".model") && /slic3rpe:mmu_segmentation|paint_color/.test(strFromU8(d))),
+      manual,
+      preserved: same,
+      swaps: [],
+      diff: null,
+      ...(same ? {} : { prusaPickFirst: true }),
     };
   }
 
@@ -3417,31 +3459,6 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
       continue;
     }
 
-    // PrusaSlicer text config: rewrite printer identity + bed (same-family Prusa → Prusa retarget).
-    if (base === "slic3r_pe.config") {
-      let text = strFromU8(data);
-      if (machine.printerModel) text = text.replace(/^(;?\s*printer_model\s*=).*$/im, `$1 ${machine.printerModel}`);
-      // One value per extruder, as the source had them: an MMU3 project lists five, and a single value
-      // turned it into a one-extruder printer. The count is the source's: its other per-extruder lists
-      // and filament list are that long.
-      text = text.replace(/^(;?\s*nozzle_diameter\s*=)(.*)$/im, (_m, k: string, v: string) => `${k} ${v.split(",").map(() => nozzleStr).join(",")}`);
-      // The preset the project names. Prusa entries in targets.ts carry the exact name and variant from
-      // Prusa's bundle; without one the line goes rather than keep naming the source's printer.
-      for (const [key, val] of [["printer_settings_id", machine.printerSettingsId], ["printer_variant", machine.printerVariant]] as const) {
-        const line = new RegExp(`^(;?\\s*${key}\\s*=).*$`, "im");
-        text = val ? text.replace(line, `$1 ${val}`) : text.replace(new RegExp(`^;?\\s*${key}\\s*=.*(\\r?\\n|$)`, "im"), "");
-      }
-      const { x, y, z } = machine.bed;
-      text = text.replace(/^(;?\s*bed_shape\s*=).*$/im, `$1 0x0,${x}x0,${x}x${y},0x${y}`);
-      text = text.replace(/^(;?\s*max_print_height\s*=).*$/im, `$1 ${z}`);
-      if (recoloured) {
-        const list = srcColours.map((c, i) => useColours[i] ?? normalizeHex(c)).join(";");
-        text = text.replace(/^(;?\s*(?:extruder|filament)_colour\s*=).*$/gim, `$1 ${list}`);
-      }
-      out[path] = strToU8(text);
-      continue;
-    }
-
     // Drop sliced/cache junk (gcode, plate artifacts, slice_info) — regenerated on re-slice.
     if (isStrippable(path)) {
       removed.push(path);
@@ -3523,7 +3540,8 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, machine: Machine, 
 
 export async function cleanThreeMF(file: File, target: CleanTarget, opts?: CleanOpts): Promise<CleanResult> {
   const buf = new Uint8Array(await file.arrayBuffer());
-  const entries = applyPrusaVolumePaint(readThreeMF(buf)); // Prusa multi-volume → paint, then process
+  const raw = readThreeMF(buf);
+  const entries = applyPrusaVolumePaint(raw); // Prusa multi-volume → paint, then process
 
   // Generic "strip vendor lock": produce a clean core-spec 3MF — keep geometry (.model + rels),
   // [Content_Types].xml and thumbnails/images; drop every vendor slicer config (Metadata/*.config,
@@ -3535,7 +3553,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // config for that printer; cross family → clean Generic 3MF. The U1 branch below is untouched (the U1
   // stays the default and only it gets Full Spectrum / M600 / band-swap — U1 hardware features).
   const targetMachine = target !== "u1" && target !== "current" ? MACHINES[target] : undefined;
-  if (targetMachine && targetMachine.id !== "u1") return retargetThreeMF(entries, targetMachine, opts);
+  if (targetMachine && targetMachine.id !== "u1") return retargetThreeMF(entries, raw, targetMachine, opts);
 
   // PrusaSlicer stores paint under slic3rpe:* attrs (byte-identical values, just a different name).
   // Rename to Orca's paint_* up front so the entire painted pipeline below — detection, usage tally,

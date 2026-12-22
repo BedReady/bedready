@@ -622,7 +622,7 @@ test("retarget Bambu → another Bambu (X1C): printer identity rewritten, colour
   assert.equal(r.reduced, false);
 });
 
-test("retarget Bambu → Prusa MK4 + MMU3: a PrusaSlicer project naming the MMU3 preset", async () => {
+test("retarget Bambu → Prusa MK4 + MMU3: a PrusaSlicer project without a settings file", async () => {
   const f = file3mf({
     "[Content_Types].xml": `<?xml version="1.0"?><Types/>`,
     "_rels/.rels": `<?xml version="1.0"?><Relationships/>`,
@@ -632,10 +632,7 @@ test("retarget Bambu → Prusa MK4 + MMU3: a PrusaSlicer project naming the MMU3
   });
   const r = await cleanThreeMF(f, "prusa-mk4-mmu3");
   const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
-  const cfg = strFromU8(e["Metadata/Slic3r_PE.config"]);
-  // MK4ISMMU3, not "MK4IS": that is the single-extruder MK4, which a 5-colour project is not.
-  assert.match(cfg, /^; printer_model = MK4ISMMU3$/m);
-  assert.match(cfg, /^; printer_settings_id = Original Prusa MK4 MMU3 0\.4 nozzle$/m);
+  assert.equal(e["Metadata/Slic3r_PE.config"], undefined);
   assert.ok(!Object.keys(e).some((p) => /project_settings|slice_info/i.test(p)), "Bambu configs dropped");
   assert.equal(r.diff, null);
 });

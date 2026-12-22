@@ -1,12 +1,12 @@
 // Bambu/Orca → PrusaSlicer project for the CORE One INDX. Run: `npm test`.
 //
 // The expectations here were first checked against PrusaSlicer 2.9.6 itself (2026-10-01): it read
-// these projects' Slic3r_PE.config identity, sliced the remapped paint onto the expected tools, and
+// these projects, sliced the remapped paint onto the expected tools, and
 // printed the base layer with the part's own filament — where the unconverted Bambu file used T0.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
-import { toPrusaProject, prusaProjectConfig, planColorMix, fullSpectrumJson, FULL_SPECTRUM_FILE } from "./prusa-project.ts";
+import { toPrusaProject, planColorMix, fullSpectrumJson, FULL_SPECTRUM_FILE } from "./prusa-project.ts";
 import { MACHINES } from "./targets.ts";
 import { cleanThreeMF } from "./convert.ts";
 
@@ -41,7 +41,7 @@ const paints = (out: Record<string, Uint8Array>) =>
   [...strFromU8(out["3D/Objects/object_1.model"]).matchAll(/slic3rpe:mmu_segmentation="([^"]+)"/g)].map((m) => m[1]);
 
 test("every face is painted explicitly, unpainted ones with their PART's filament", () => {
-  const { out } = toPrusaProject(fixture(), INDX8, { map: null, colours: [], types: [] });
+  const { out } = toPrusaProject(fixture(), INDX8, { map: null, colours: [] });
   // Sides keep states 1..4; the two base faces become state 2 (code "8"), the part's filament —
   // PrusaSlicer would otherwise print them with tool 1, since it never reads model_settings.config.
   assert.deepEqual(paints(out), ["4", "8", "0C", "1C", "8", "8"]);
@@ -50,56 +50,37 @@ test("every face is painted explicitly, unpainted ones with their PART's filamen
 });
 
 test("the slot map moves painted states and the base together", () => {
-  const { out } = toPrusaProject(fixture(), INDX8, { map: [3, 2, 1, 0], colours: [], types: [] });
+  const { out } = toPrusaProject(fixture(), INDX8, { map: [3, 2, 1, 0], colours: [] });
   // 1↔4 and 2↔3: sides read 4,3,2,1, and the base (filament 2) follows to tool 3.
   assert.deepEqual(paints(out), ["1C", "0C", "8", "4", "0C", "0C"]);
 });
 
 test("a state past the machine's tools is clamped onto it rather than written out of range", () => {
-  const { out } = toPrusaProject(fixture(), INDX4, { map: [0, 1, 2, 7], colours: [], types: [] });
+  const { out } = toPrusaProject(fixture(), INDX4, { map: [0, 1, 2, 7], colours: [] });
   assert.equal(paints(out)[3], "1C"); // filament 4 → slot 8 requested → tool 4, the last one there is
 });
 
 test("build items move from the source bed's centre to the INDX's", () => {
-  const { out } = toPrusaProject(fixture(), INDX8, { map: null, colours: [], types: [] });
+  const { out } = toPrusaProject(fixture(), INDX8, { map: null, colours: [] });
   const tr = /transform="([^"]+)"/.exec(strFromU8(out["3D/3dmodel.model"]))![1].split(" ").map(Number);
   // 256×256 plate centred at 128,128 → 248×205 bed centred at 124,102.5.
   assert.deepEqual(tr.slice(9), [124, 102.5, 0]);
-  const unmoved = toPrusaProject(fixture({ area: false }), INDX8, { map: null, colours: [], types: [] }).out;
+  const unmoved = toPrusaProject(fixture({ area: false }), INDX8, { map: null, colours: [] }).out;
   assert.match(strFromU8(unmoved["3D/3dmodel.model"]), /transform="1 0 0 0 1 0 0 0 1 128 128 0"/);
 });
 
-test("Bambu metadata goes; a minimal Slic3r_PE.config naming the preset comes in", () => {
-  const { out, removed } = toPrusaProject(fixture(), INDX8, { map: null, colours: ["#ff0000", "#00FF00"], types: ["PLA", "PETG"] });
+test("Bambu metadata goes, and no settings file comes in", () => {
+  const { out, removed } = toPrusaProject(fixture(), INDX8, { map: null, colours: ["#ff0000", "#00FF00"] });
   assert.deepEqual(removed.sort(), ["Metadata/model_settings.config", "Metadata/project_settings.config"]);
-  const cfg = strFromU8(out["Metadata/Slic3r_PE.config"]);
-  assert.match(cfg, /^; printer_settings_id = Prusa CORE One INDX 8T HF0\.4 nozzle$/m);
-  assert.match(cfg, /^; printer_model = COREONE_INDX8T$/m);
-  assert.match(cfg, /^; printer_variant = HF0\.4$/m);
-  assert.match(cfg, /^; bed_shape = 0x0,248x0,248x205,0x205$/m);
-  assert.match(cfg, /^; nozzle_diameter = 0\.4(,0\.4){7}$/m);
-  // One colour per tool: the given ones, then white, so all eight tools are defined.
-  assert.match(cfg, /^; extruder_colour = #FF0000;#00FF00(;#FFFFFF){6}$/m);
-  assert.match(cfg, /^; filament_type = PLA;PETG(;PLA){6}$/m);
-});
-
-test("the config carries identity and colour only — no Prusa profile content", () => {
-  // BedReady is MIT; Prusa's profiles are AGPL. PrusaSlicer resolves everything else from its own
-  // system preset of this name, so nothing like start G-code may ever be written here.
-  const keys = prusaProjectConfig(INDX4, [], [])
-    .split("\n")
-    .filter((l) => /^; \w+ =/.test(l))
-    .map((l) => l.slice(2).split(" =")[0]);
-  assert.deepEqual(keys, [
-    "printer_settings_id", "printer_model", "printer_variant", "bed_shape", "max_print_height",
-    "nozzle_diameter", "extruder_colour", "filament_colour", "filament_type",
-  ]);
+  // PrusaSlicer fills what a Slic3r_PE.config leaves out with bare defaults (bed 0 °C, "G28, G1 Z5"), not
+  // with the preset it names, so a partial one must never be written (0.6.21 and before did).
+  assert.deepEqual(Object.keys(out).filter((p) => /\.(config|ini)$/i.test(p)), []);
 });
 
 test("cleanThreeMF routes a Bambu file to a Prusa project for the INDX, and nowhere else changes", async () => {
   const file = new File([zipSync(fixture())], "m.3mf");
   const indx = unzipSync(new Uint8Array(await (await cleanThreeMF(file, "prusa-core-one-indx-8t")).blob.arrayBuffer()));
-  assert.ok(indx["Metadata/Slic3r_PE.config"], "an INDX target gets a PrusaSlicer project");
+  assert.equal(indx["Metadata/Slic3r_PE.config"], undefined, "the person's own profiles stay in charge");
   assert.equal(paints(indx).length, 6);
   // A Bambu → Creality (Orca family) retarget is unchanged: same-family reprofile, no Prusa config.
   const k2 = unzipSync(new Uint8Array(await (await cleanThreeMF(file, "creality-k2")).blob.arrayBuffer()));
@@ -209,16 +190,24 @@ test("a PrusaSlicer project with a Bambu text part keeps it editable and says it
   assert.match(strFromU8(e["3D/3dmodel.model"]), /<metadata name="slic3rpe:Version3mf">1<\/metadata>/);
 });
 
-test("Prusa XL 5T and 2T: Prusa's own Input Shaper identities and the 360 mm bed", () => {
-  for (const [id, model, preset, tools] of [
-    ["prusa-xl-5t", "XL5IS", "Original Prusa XL - 5T Input Shaper 0.4 nozzle", 5],
-    ["prusa-xl-2t", "XL2IS", "Original Prusa XL - 2T Input Shaper 0.4 nozzle", 2],
-  ] as const) {
-    const m = MACHINES[id];
-    assert.equal(m.toolheads, tools);
-    const ini = prusaProjectConfig(m, ["#FF0000", "#00FF00"], ["PLA", "PLA"]);
-    assert.match(ini, new RegExp(`^; printer_model = ${model}$`, "m"));
-    assert.match(ini, new RegExp(`^; printer_settings_id = ${preset.replace(/[()]/g, "\\\\$&")}$`, "m"));
-    assert.match(ini, /^; bed_shape = 0x0,360x0,360x360,0x360$/m);
+test("height ranges: only the filament and the layer height cross, and leaving others out is said", async () => {
+  const lcr = (extra: string) => strToU8(`<objects><object id="1"><range min_z="0" max_z="2"><option opt_key="extruder">3</option><option opt_key="layer_height">0.12</option>${extra}</range></object></objects>`);
+  const run = (extra: string) => toPrusaProject({ ...fixture(), "Metadata/layer_config_ranges.xml": lcr(extra) }, INDX8, { map: [3, 2, 1, 0], colours: [] });
+  const plain = run("");
+  assert.match(strFromU8(plain.out["Metadata/Prusa_Slicer_layer_config_ranges.xml"]), /"extruder">2<.*"layer_height">0\.12</);
+  assert.deepEqual(plain.untranslated, []);
+  const orca = run(`<option opt_key="seam_position">back</option>`);
+  assert.doesNotMatch(strFromU8(orca.out["Metadata/Prusa_Slicer_layer_config_ranges.xml"]), /seam_position/);
+  assert.deepEqual(orca.untranslated, ["height_ranges"]);
+});
+
+test("every Prusa target: a Bambu file comes out with no settings file and says to choose the printer first", async () => {
+  const prusas = Object.values(MACHINES).filter((m) => m.flavour === "prusa");
+  assert.ok(prusas.length >= 7);
+  for (const m of prusas) {
+    const r = await cleanThreeMF(new File([zipSync(fixture())], "m.3mf"), m.id as "prusa-xl-5t");
+    const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
+    assert.equal(r.prusaPickFirst, true, m.id);
+    for (const [p, d] of Object.entries(e)) if (!/\.png$/.test(p)) assert.doesNotMatch(strFromU8(d), /printer_settings_id|printer_model|_gcode\s*=/, `${m.id}: ${p}`);
   }
 });

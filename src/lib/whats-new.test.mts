@@ -43,8 +43,9 @@ test("what's new: an action the reader must take is translated in every language
     const { changes } = JSON.parse(readFileSync(new URL(f, dir), "utf8")) as { changes: { actions: Record<string, string> } };
     for (const e of WHATS_NEW) if (e.action) assert.ok(changes.actions[e.action]?.trim(), `${f}: ${e.action}`);
     seen.add(changes.actions.reconvertMixed);
+    seen.add(changes.actions.reconvertPrusa);
   }
-  assert.equal(seen.size, 9);
+  assert.equal(seen.size, 18); // two actions, nine languages
 });
 
 test("whatsNewByDay groups consecutive entries of one day, keeping their order", () => {

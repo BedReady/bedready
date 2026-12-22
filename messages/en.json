@@ -148,7 +148,9 @@
     "targetKeepGroup": "Same ecosystem — keeps printer settings",
     "targetGenericGroup": "Other ecosystems — saved as Generic 3MF",
     "targetPrusaProjectGroup": "PrusaSlicer project — colors on its tools",
-    "targetPrusaProjectNote": "Saved as a PrusaSlicer project for {name}: every painted color goes to the tool the slots below assign it, and PrusaSlicer fills in the {name} profile. Open it with File → Open, as a project — imported as geometry, the slot colors are dropped.",
+    "targetPrusaProjectNote": "Saved as a PrusaSlicer project for {name}: every painted color goes to the tool the slots below assign it.",
+    "warnPrusaPickFirst": "Choose your {printer} and filament in PrusaSlicer first, then open this file as a project. It uses the profiles you chose: spool colors and print settings aren't in the file.",
+    "donePrusaProject": "Done — saved as a PrusaSlicer project for {name}.",
     "colorMixLabel": "Mix colors no spool matches (ColorMix)",
     "colorMixHint": "A color with no close spool is printed as a blend of two or three loaded spools, alternated layer by layer, in PrusaSlicer's own FullSpectrum format. More tool changes, so compare the preview first.",
     "colorMixCount": "{count, plural, =0 {Every color has a close spool, so nothing needs mixing.} one {# color will be mixed from the loaded spools.} other {# colors will be mixed from the loaded spools.}}",
@@ -1209,6 +1211,7 @@
     "doneGeneric": "✓ Done — a clean generic 3MF: geometry and colors kept, no printer settings.",
     "doneRewritten": "✓ Done — printer profile rewritten for the {printer}.",
     "doneOtherSlicer": "✓ Done — saved as a clean 3MF for the {printer}'s slicer (the source was made for a different slicer, so its print settings were dropped).",
+    "donePrusa": "✓ Done — saved as a PrusaSlicer project for the {printer}.",
     "alreadySetUp": "This file was already set up for the {printer} — re-converting it changed little.",
     "bedShift": "Nudged onto the U1 bed (+{dx}, +{dy} mm).",
     "clamped": "Capped {count, plural, one {# speed setting} other {# speed settings}} to U1 limits.",
@@ -1379,6 +1382,7 @@
     "whiteFrontOn": "0.2 mm",
     "download": "Download lithophane for U1 (.3mf)",
     "printOn": "Print on",
+    "prusaPickFirst": "Choose your {printer} and filament in PrusaSlicer first, then open this file as a project. It uses the profiles you chose: spool colors and print settings aren't in the file.",
     "purgeNote": "The {printer} purges filament at every color change, and a color lithophane changes many times a layer: expect a long print and a lot of purge. It prints best on a toolchanger (Snapmaker U1, Prusa XL, CORE One INDX).",
     "downloadFor": "Download for {printer} (.3mf)",
     "estimateOn": "About {hours} h at 0.1 mm layers on a toolchanger; longer on the {printer}. A test print is the real check.",
@@ -1406,7 +1410,8 @@
     "title": "What's new",
     "intro": "Changes to the converter, the image tools and the browser extension, newest first. Each line says what changed for you.",
     "actions": {
-      "reconvertMixed": "If you converted a project that mixes materials from a newer Bambu Studio, convert it again before you print it."
+      "reconvertMixed": "If you converted a project that mixes materials from a newer Bambu Studio, convert it again before you print it.",
+      "reconvertPrusa": "If you converted a file for a Prusa printer, convert it again before you print it. The earlier file could print with a cold bed and the wrong start G-code."
     },
     "areas": {
       "converter": "Converter",
