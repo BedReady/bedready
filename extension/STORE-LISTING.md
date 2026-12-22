@@ -4,6 +4,10 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.19** (in this repo, served by the site, not submitted): the in-page toast and the popup no longer build
+  anything from an HTML string, which Mozilla's validator warned about in 0.6.18 (#211). Looks the same.
+  From here on every merge that changes the zips takes the next number (scripts/check-extension-version.mjs);
+  a store may skip some. **No permission changes.**
 - **0.6.18** (prepared Dec 19 for Chrome + Firefox; Chrome zip for Turki to upload): everything since
   0.6.16, the last store version. New: the extension speaks Portuguese (Brazil) and Turkish, like the
   site (bedready #196); a PrusaSlicer project with a mirrored part keeps that part's faces pointing
