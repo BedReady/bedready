@@ -71,9 +71,10 @@ export function t(key: string, values?: Record<string, string | number>, loc: Lo
   }
 }
 
-/** What to know before opening a file saved for a Prusa, one sentence or two per note, in order. */
-export function prusaNotes(r: CleanResult, printer: string): string[] {
-  return (r.prusaNotes ?? []).map((key) => warningText({ level: "info", key, params: { printer } }));
+/** What to know about the saved file: before opening it in PrusaSlicer, and parts it could not hold. */
+export function fileNotes(r: CleanResult, printer: string): string[] {
+  const keys = [...(r.prusaNotes ?? []), ...(r.untranslated?.includes("part_kinds") ? ["warnPartKinds"] : [])];
+  return keys.map((key) => warningText({ level: "info", key, params: { printer } }));
 }
 
 /** A converter advisory, worded as /convert words it in this language. */

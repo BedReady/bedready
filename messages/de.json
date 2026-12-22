@@ -150,6 +150,7 @@
     "targetPrusaProjectGroup": "PrusaSlicer-Projekt — Farben auf seinen Werkzeugen",
     "targetPrusaProjectNote": "Als PrusaSlicer-Projekt für {name} gespeichert: Jede bemalte Farbe kommt auf das Werkzeug, das die Slots unten zuweisen.",
     "warnPrusaPickFirst": "Wähle in PrusaSlicer zuerst deinen {printer} und dein Filament und öffne dann diese Datei als Projekt. Es gelten die von dir gewählten Profile: Spulenfarben und Druckeinstellungen stehen nicht in der Datei.",
+    "warnPartKinds": "Dieser Dateityp kann negative Volumen, Modifikatoren, Stützblocker und Stützverstärker aus PrusaSlicer nicht speichern. Sie wurden weggelassen. Löcher aus einem negativen Volumen werden massiv gedruckt. Füge sie in deinem Slicer neu hinzu.",
     "warnPrusaArrange": "Diese Modelle stammen von mehr als einer Platte oder einem größeren Druckbett, und PrusaSlicer öffnet sie als einen Block. Klicke dort vor dem Slicen auf „Anordnen“ (Arrange).",
     "warnPrusaStale": "Die Druckereinstellungen in dieser Datei sind unvollständig oder gehören zu einem anderen Drucker, wie bei Dateien, die BedReady vor 0.6.22 für einen Prusa gespeichert hat. Sie werden deshalb weggelassen. Konvertiere die Originaldatei noch einmal, falls du sie hast.",
     "warnPrusaTower": "Neben diesen Modellen ist kein freier Platz für den Reinigungsturm. Schiebe ihn in PrusaSlicer vor dem Slicen von ihnen weg.",

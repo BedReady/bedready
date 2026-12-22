@@ -145,7 +145,7 @@ const tooManyColours = (n: number) => new Error(`This .3mf declares ${n} filamen
 // first (O(N²) a round) and leave the expensive mix test for the last few. Real palettes rarely
 // exceed it, so their result is unchanged.
 const EXHAUSTIVE_DROP_MAX = 8;
-import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
+import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, hasPrusaPartKinds, generateOrcaModelSettings, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
 import { toPrusaProject, prusaToPrusa, prusaSettings, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
 import { insertSwapPauses, buildBandSwapPlan, singleNozzleColourChanges, type SwapInstruction } from "./swap-pauses";
@@ -771,6 +771,24 @@ const PLATE_TEMP_KEY: Record<string, string> = {
   "Textured PEI Plate": "textured_plate_temp", "Cool Plate": "cool_plate_temp", "Engineering Plate": "eng_plate_temp",
   "High Temp Plate": "hot_plate_temp", "Smooth PEI Plate": "hot_plate_temp", "Graphic Effect Plate": "textured_plate_temp",
 };
+
+/** A PrusaSlicer part's or modifier's own settings, in Orca's names. Settings Orca keeps per object
+ *  (layer height, skirts, supports) are not a part's to set. Feature filaments: 0 means the default. */
+export function orcaPartSettings(meta: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of ["perimeters", "top_solid_layers", "bottom_solid_layers", "fill_density"]) {
+    const v = meta[k], to = PRUSA_PROCESS_KEYS.find(([p]) => p === k)![1];
+    if (v && (k === "fill_density" ? /^\d+(\.\d+)?%$/ : /^\d+$/).test(v)) out[to] = v;
+  }
+  const named: [string, string, Record<string, string>][] = [
+    ["fill_pattern", "sparse_infill_pattern", PRUSA_INFILL], ["top_fill_pattern", "top_surface_pattern", PRUSA_SURFACE],
+    ["bottom_fill_pattern", "bottom_surface_pattern", PRUSA_SURFACE], ["seam_position", "seam_position", PRUSA_SEAM],
+  ];
+  for (const [k, to, map] of named) if (map[meta[k] ?? ""]) out[to] = map[meta[k]];
+  for (const [k, to] of [["perimeter_extruder", "wall_filament"], ["infill_extruder", "sparse_infill_filament"], ["solid_infill_extruder", "solid_infill_filament"]])
+    if (/^[1-9]\d*$/.test(meta[k] ?? "")) out[to] = meta[k];
+  return out;
+}
 
 export type SourceProcess = { ini: string; slotSrc: number[] };
 
@@ -1574,20 +1592,6 @@ export function addOrcaEditableText(settingsXml: string, entries: Record<string,
     i = tEnd + 1;
   }
   return { xml: out + settingsXml.slice(i), count };
-}
-
-/** Orca/Bambu projects require a model_settings.config (plate + object assignments). Prusa files have
- *  none, so synthesize a minimal valid one from the .model's build items, or Orca falls back to
- *  geometry-only on load. */
-function generateOrcaModelSettings(mainModelXml: string): string {
-  const items = [...mainModelXml.matchAll(/<item\b([^>]*?)\/>/g)]
-    .map((m) => ({ id: /objectid="(\d+)"/.exec(m[1])?.[1], tr: /transform="([^"]*)"/.exec(m[1])?.[1] ?? "1 0 0 0 1 0 0 0 1 0 0 0" }))
-    .filter((it): it is { id: string; tr: string } => !!it.id);
-  if (!items.length) return "";
-  const objs = items.map((it) => `  <object id="${it.id}">\n    <metadata key="name" value="object ${it.id}"/>\n    <metadata key="extruder" value="1"/>\n  </object>`).join("\n");
-  const insts = items.map((it) => `    <model_instance>\n      <metadata key="object_id" value="${it.id}"/>\n      <metadata key="instance_id" value="0"/>\n    </model_instance>`).join("\n");
-  const asm = items.map((it) => `  <assemble_item object_id="${it.id}" instance_id="0" transform="${it.tr}" offset="0 0 0"/>`).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${objs}\n  <plate>\n    <metadata key="plater_id" value="1"/>\n    <metadata key="plater_name" value=""/>\n    <metadata key="locked" value="false"/>\n${insts}\n  </plate>\n  <assemble>\n${asm}\n  </assemble>\n</config>\n`;
 }
 
 /** Parse the filament palette from a PrusaSlicer Slic3r_PE.config (INI; keys are `; key = a;b;c`).
@@ -2895,6 +2899,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return "Some models reach below the bed. PrusaSlicer lifts them onto it, so the hidden part prints too. Lower them again there before you slice.";
     case "warnPrusaHeights":
       return "If PrusaSlicer asks about objects at multiple heights, answer No.";
+    case "warnPartKinds":
+      return "This file type can't hold PrusaSlicer's negative volumes, modifiers, support blockers or enforcers, so they're left out. Holes cut by a negative volume print solid. Add them again in your slicer.";
     case "warnPaintedEdits":
       return `Colors are painted onto the mesh. After converting, don't use "Split to objects/parts" or the Cut tool in Orca — those drop painted colors.`;
     case "warnOverFourByLayer":
@@ -3276,7 +3282,7 @@ export function retargetPrinterIdentity(o: Record<string, unknown>, machine: Mac
 /** "Generic / strip vendor lock" export: keep geometry + rels + content-types + thumbnails, drop every
  *  vendor slicer config. Colours/painting live in the .model, so they survive. Shared by the "generic"
  *  target and by a cross-family retarget (where rewriting metadata can't produce a coherent file). */
-function stripToGeneric(entries: Record<string, Uint8Array>): CleanResult {
+function stripToGeneric(entries: Record<string, Uint8Array>, raw: Record<string, Uint8Array>): CleanResult {
   const out: Record<string, Uint8Array> = {};
   const removed: string[] = [];
   for (const [path, data] of Object.entries(entries)) {
@@ -3297,6 +3303,7 @@ function stripToGeneric(entries: Record<string, Uint8Array>): CleanResult {
     preserved: false,
     swaps: [],
     diff: null,
+    ...(hasPrusaPartKinds(raw) ? { untranslated: ["part_kinds" as const] } : {}),
   };
 }
 
@@ -3323,7 +3330,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   // Only for a machine whose exact PrusaSlicer preset name is known: the project names that preset,
   // and a guessed name resolves to nothing. Every Prusa entry in targets.ts now carries one.
   const toPrusa = srcFamily === "bbl" && tgtFamily === "prusa" && !!machine.printerSettingsId;
-  if (!reprofile && !toPrusa) return stripToGeneric(entries);
+  if (!reprofile && !toPrusa) return stripToGeneric(entries, raw);
 
   // Read the source palette (Bambu/Orca JSON project settings, else a Prusa Slic3r_PE.config).
   let srcColours: string[] = [];
@@ -3651,13 +3658,14 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
 export async function cleanThreeMF(file: File, target: CleanTarget, opts?: CleanOpts): Promise<CleanResult> {
   const buf = new Uint8Array(await file.arrayBuffer());
   const raw = readThreeMF(buf);
-  const entries = applyPrusaVolumePaint(raw); // Prusa multi-volume → paint, then process
+  // Prusa multi-volume → paint, then process. Only a U1 project has a place for holes and modifiers.
+  const entries = applyPrusaVolumePaint(raw, target === "u1" ? orcaPartSettings : undefined);
 
   // Generic "strip vendor lock": produce a clean core-spec 3MF — keep geometry (.model + rels),
   // [Content_Types].xml and thumbnails/images; drop every vendor slicer config (Metadata/*.config,
   // slice_info, .gcode, .ini…). Colours/painting live in the .model, so they're preserved; only the
   // vendor *config* is removed. No U1 profile is stamped or preserved. Mirrors the app's normalize mode.
-  if (target === "generic") return stripToGeneric(entries);
+  if (target === "generic") return stripToGeneric(entries, raw);
 
   // RETARGET: a specific non-U1 target printer from the registry. Same slicer family → rewrite the vendor
   // config for that printer; cross family → clean Generic 3MF. The U1 branch below is untouched (the U1
@@ -4350,6 +4358,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     preserved: target === "u1" && canPreserve,
     swaps,
     diff,
+    ...(target !== "u1" && hasPrusaPartKinds(raw) ? { untranslated: ["part_kinds" as const] } : {}),
   };
 }
 

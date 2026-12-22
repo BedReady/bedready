@@ -150,6 +150,7 @@
     "targetPrusaProjectGroup": "Projeto do PrusaSlicer — cores nas suas ferramentas",
     "targetPrusaProjectNote": "Salvo como projeto do PrusaSlicer para {name}: cada cor pintada vai para a ferramenta que os slots abaixo atribuem a ela.",
     "warnPrusaPickFirst": "Primeiro escolha sua {printer} e seu filamento no PrusaSlicer e depois abra este arquivo como projeto. Ele usa os perfis que você escolheu: as cores dos carretéis e as configurações de impressão não estão no arquivo.",
+    "warnPartKinds": "Este tipo de arquivo não guarda volumes negativos, modificadores, bloqueadores nem reforçadores de suporte do PrusaSlicer, por isso eles ficam de fora. Furos feitos com um volume negativo são impressos maciços. Adicione-os de novo no seu fatiador.",
     "warnPrusaArrange": "Estes modelos vêm de mais de uma placa ou de uma mesa maior, e o PrusaSlicer os abre como um único bloco. Clique em Organizar (Arrange) nele antes de fatiar.",
     "warnPrusaStale": "As configurações de impressora deste arquivo estão incompletas ou são de outra impressora, como nos arquivos que o BedReady salvou para uma Prusa antes da versão 0.6.22, por isso ficam de fora. Converta o arquivo original de novo, se você o tiver.",
     "warnPrusaTower": "Não há espaço livre para a torre de purga ao lado destes modelos. No PrusaSlicer, afaste-a deles antes de fatiar.",

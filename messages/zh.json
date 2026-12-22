@@ -150,6 +150,7 @@
     "targetPrusaProjectGroup": "PrusaSlicer 项目 — 颜色对应到各工具头",
     "targetPrusaProjectNote": "保存为 {name} 的 PrusaSlicer 项目：每种涂色都会进入下方槽位所分配的工具头。",
     "warnPrusaPickFirst": "请先在 PrusaSlicer 中选择你的 {printer} 和耗材，再以项目方式打开此文件。它会使用你选择的配置：文件中不包含料盘颜色和打印设置。",
+    "warnPartKinds": "此文件类型无法保存 PrusaSlicer 的负体积、修改器、支撑屏蔽和支撑强制部件，因此已将其移除。由负体积形成的孔会被打印成实心。请在切片软件中重新添加。",
     "warnPrusaArrange": "这些模型来自多个打印板或更大的热床，PrusaSlicer 会把它们作为一个整体打开。切片前请在其中点击“排列”(Arrange)。",
     "warnPrusaStale": "此文件中的打印机设置不完整，或属于另一台打印机（例如 BedReady 0.6.22 之前为 Prusa 保存的文件），因此不会保留。如果你有原始文件，请重新转换原始文件。",
     "warnPrusaTower": "这些模型旁边没有足够的空位放置擦料塔。切片前请在 PrusaSlicer 中把它移开。",

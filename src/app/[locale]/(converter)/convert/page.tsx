@@ -1080,7 +1080,7 @@ export default function ConvertPage() {
       bumpConvertCount();
       setStatus("done");
       // A PrusaSlicer project cannot carry everything a Bambu/Orca file holds: say what was left out.
-      const UNTRANSLATED = { per_height_colors: "untranslatedPerHeightColors", height_ranges: "untranslatedHeightRanges", part_settings: "untranslatedPartSettings" } as const;
+      const UNTRANSLATED = { per_height_colors: "untranslatedPerHeightColors", height_ranges: "untranslatedHeightRanges", part_settings: "untranslatedPartSettings", part_kinds: "warnPartKinds" } as const;
       setWarn((res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])).join(" "));
       setPrusaNotes(res.prusaNotes ?? []);
       setMessage(
@@ -1222,6 +1222,7 @@ export default function ConvertPage() {
     track("batch_convert_start", { files: list.length });
     const out: { name: string; bytes: Uint8Array }[] = [];
     const prusaSeen = new Set<PrusaNote>(); // each note once, however many files it applies to
+    const partsLost: string[] = []; // files whose holes, modifiers or support blockers were left out
     const failed: string[] = [];
     const unclear: string[] = []; // of the failed: files whose fix the person can make themselves
     for (let i = 0; i < list.length; i++) {
@@ -1232,6 +1233,7 @@ export default function ConvertPage() {
         const r = await cleanThreeMFAsync(list[i], targetId, targetId === "u1" ? fileIndependentOpts() : {});
         out.push({ name: list[i].name.replace(/\.3mf$/i, "") + `.${batchSlug}.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
         for (const n of r.prusaNotes ?? []) prusaSeen.add(n);
+        if (r.untranslated?.includes("part_kinds")) partsLost.push(list[i].name);
         bumpConvertCount();
       } catch (e) {
         console.error("[batch]", list[i].name, e);
@@ -1253,6 +1255,7 @@ export default function ConvertPage() {
       [
         failed.length ? t("batchDonePartial", { done: out.length, failed: failed.length, names: failed.join(", ") }) : t("batchDone", { count: out.length }),
         why,
+        partsLost.length ? `${partsLost.join(", ")}: ${t("warnPartKinds")}` : "",
         ...[...prusaSeen].map((n) => t(n, { printer: MACHINES[targetId]?.name ?? "" })),
       ].filter(Boolean).join(" "),
     );
@@ -1264,6 +1267,8 @@ export default function ConvertPage() {
   // Vercel refuses a request body over 4.5 MB before the route runs, so a bigger upload can only
   // fail — after the user agreed to send a model that may be paid or no-redistribution. Offer the
   // server only when it can actually take the file.
+  // The server only makes U1 files, whatever printer is chosen here (MakerRun, 2026-12-22).
+  const serverMakesThis = targetId === "u1";
   const serverCanTake = !!file && file.size <= SERVER_UPLOAD_MAX_BYTES;
 
   async function serverConvert() {
@@ -2982,7 +2987,7 @@ export default function ConvertPage() {
         </details>
       )}
 
-      {usable && bigFile && status !== "working" && (
+      {usable && bigFile && serverMakesThis && status !== "working" && (
         <div className="mt-3 rounded-lg border border-line bg-surface-2 px-5 py-3 text-sm">
           <p className="text-fg-muted">
             {t("bigFileNote")}
@@ -3202,7 +3207,7 @@ export default function ConvertPage() {
       {status === "error" && analysis && (
         <div className="mt-4">
           <p role="alert" className="text-sm text-red-300">{message}</p>
-          {file && serverCanTake && (
+          {file && serverMakesThis && serverCanTake && (
             <button
               onClick={serverConvert}
               className="btn-secondary btn-sm mt-3"
@@ -3210,7 +3215,7 @@ export default function ConvertPage() {
               {t("tryServerInstead")}
             </button>
           )}
-          {file && !serverCanTake && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
+          {file && serverMakesThis && !serverCanTake && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
           <p className="mt-2 text-xs text-fg-subtle">
             {t("serverFallbackNote")}
           </p>

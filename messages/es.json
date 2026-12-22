@@ -150,6 +150,7 @@
     "targetPrusaProjectGroup": "Proyecto de PrusaSlicer — colores en sus herramientas",
     "targetPrusaProjectNote": "Guardado como proyecto de PrusaSlicer para {name}: cada color pintado va a la herramienta que le asignan las ranuras de abajo.",
     "warnPrusaPickFirst": "Elige primero tu {printer} y tu filamento en PrusaSlicer y luego abre este archivo como proyecto. Usa los perfiles que hayas elegido: los colores de las bobinas y los ajustes de impresión no están en el archivo.",
+    "warnPartKinds": "Este tipo de archivo no puede guardar los volúmenes negativos, modificadores, bloqueadores ni forzadores de soportes de PrusaSlicer, así que se omiten. Los huecos hechos con un volumen negativo se imprimen macizos. Vuelve a añadirlos en tu laminador.",
     "warnPrusaArrange": "Estos modelos vienen de más de una placa o de una cama más grande, y PrusaSlicer los abre como un solo bloque. Pulsa allí Organizar (Arrange) antes de laminar.",
     "warnPrusaStale": "Los ajustes de impresora de este archivo están incompletos o son de otra impresora, como en los archivos que BedReady guardó para una Prusa antes de la versión 0.6.22, así que se omiten. Convierte de nuevo el archivo original si lo tienes.",
     "warnPrusaTower": "No hay espacio libre para la torre de purga junto a estos modelos. En PrusaSlicer, apártala de ellos antes de laminar.",
