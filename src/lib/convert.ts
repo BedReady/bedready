@@ -1,5 +1,6 @@
 // Conversion core — intentionally free of `three` so it bundles small for the browser extension.
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
+import { heightsForKept, keptPlaces, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
 import { U1, MACHINES, configFamily, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
@@ -4497,6 +4498,11 @@ export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?
     for (const c of fileObjs.get(p)?.get(parseInt(idStr, 10))?.comps ?? []) stack.push(`${c.path}#${c.id}`);
   }
 
+  // Colour changes, height ranges, layer heights and brim ears go by place, so they follow the kept objects.
+  const byName = (want: string) => Object.entries(entries).find(([p]) => normPath(p) === want || (p.split("/").pop() ?? "").toLowerCase() === want)?.[1];
+  const main = byName(mainPath), settings = byName("model_settings.config");
+  const kept = keptPlaces(main ? strFromU8(main) : "", settings ? strFromU8(settings) : null, keep);
+
   // 3) Rebuild: prune geometry to the closure, trim build, prune model_settings, drop empty models.
   const out: Record<string, Uint8Array> = {};
   const droppedModels = new Set<string>();
@@ -4521,6 +4527,9 @@ export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?
       out[path] = strToU8(xml);
     } else if (base === "model_settings.config") {
       out[path] = strToU8(pruneModelSettings(strFromU8(data), keep));
+    } else if (PLATE_HEIGHT_FILE.test(path)) {
+      const text = heightsForKept(path, strFromU8(data), kept);
+      if (text !== null) out[path] = strToU8(text);
     } else if (base === "slice_info.config") {
       out[path] = strToU8(strFromU8(data).replace(/<plate>[\s\S]*?<\/plate>/g, "")); // stale slice info
     } else {

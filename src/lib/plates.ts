@@ -18,6 +18,7 @@
 //                               ROOT object id (N), NOT the object_M.model filename. Conflating
 //                               those two silently mismaps plates — it made half of them measure 0 MB
 //                               on my first pass at this.
+import { heightsForKept, keptPlaces, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "fflate";
 import { boundedUnzipOrThrow } from "./convert";
 
@@ -283,7 +284,7 @@ export function extractPlate(bytes: Uint8Array, plateIndex: number): Uint8Array 
   if (!plate.paths.length) throw new Error(`plate ${plateIndex} has no geometry`);
 
   const wanted = new Set(plate.paths);
-  const entries = boundedUnzipOrThrow(bytes, (name) => META_ENTRY.test(name) || wanted.has(name));
+  const entries = boundedUnzipOrThrow(bytes, (name) => META_ENTRY.test(name) || PLATE_HEIGHT_FILE.test(name) || wanted.has(name));
 
   const keepIds = new Set(plate.objectIds);
   const out: Record<string, Uint8Array> = {};
@@ -292,9 +293,9 @@ export function extractPlate(bytes: Uint8Array, plateIndex: number): Uint8Array 
   // the bed — see reseatOnBed. Without that the plate keeps its position in the multi-plate layout
   // and lands off the printable area, in a file that is otherwise perfectly valid.
   const rootXml = strFromU8(entries[ROOT]);
-  const kept = filterBlocks(filterBlocks(rootXml, "object", "id", keepIds), "item", "objectid", keepIds);
+  const keptXml = filterBlocks(filterBlocks(rootXml, "object", "id", keepIds), "item", "objectid", keepIds);
   out[ROOT] = strToU8(
-    reseatOnBed(kept, keepIds, objectParts(rootXml), entries, bedCentre(entries[PROJECT_SETTINGS])),
+    reseatOnBed(keptXml, keepIds, objectParts(rootXml), entries, bedCentre(entries[PROJECT_SETTINGS])),
   );
 
   // Relationships are pruned LAST, against the finished package — see pruneRels.
@@ -307,6 +308,7 @@ export function extractPlate(bytes: Uint8Array, plateIndex: number): Uint8Array 
   // metadata still named Metadata/plate_6.png and friends, none of which are in the package. Those
   // are plain metadata values rather than OPC relationships, so pruneRels never saw them.
   const ms = strFromU8(entries[MODEL_SETTINGS]);
+  const kept = { ...keptPlaces(rootXml, ms, keepIds), plates: new Map([[plateIndex, 1]]) };
   out[MODEL_SETTINGS] = strToU8(
     filterBlocks(ms, "object", "id", keepIds)
       .replace(/<plate>[\s\S]*?<\/plate>/g, (m) =>
@@ -328,6 +330,11 @@ export function extractPlate(bytes: Uint8Array, plateIndex: number): Uint8Array 
 
   for (const [name, data] of Object.entries(entries)) {
     if (name === ROOT || name === MODEL_SETTINGS) continue;
+    if (PLATE_HEIGHT_FILE.test(name)) {
+      const text = heightsForKept(name, strFromU8(data), kept);
+      if (text !== null) out[name] = strToU8(text);
+      continue;
+    }
     out[name] = data; // content types, .rels, project_settings, slice_info, and the plate's parts
   }
 
