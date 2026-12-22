@@ -12,7 +12,7 @@ import { loadSettings, machineOf, quickOpts, shortName, suffixOf, isOurOutput, i
 import { checkFit } from "../../src/lib/fit-check";
 import { stash, take, grant, sweep, keptSource, SWEEP_ALARM, editorUrl, bytesToBase64 } from "./handoff";
 import { sourcePage } from "../../src/lib/source-page";
-import { t, isUnclear, fileNotes } from "./i18n";
+import { t, stopReason, fileNotes } from "./i18n";
 
 // Cross-browser API handle: Firefox exposes `browser` (promise-based); Chrome MV3's `chrome` is also
 // promise-based. `browser ?? chrome` yields a promise-returning API in both, so `await`/`.catch()` work.
@@ -214,7 +214,8 @@ async function convertRemote(url: string, base: string, settings: Settings, befo
     // The original was never cancelled, so the user still has their real .3mf — point to the popup.
     console.error("[BedReady] conversion failed (original left intact):", e);
     setBadge("!", "#dc2626", 8000);
-    const why = isUnclear(e) ? `${base}: ${t("errorFilaments")}` : t("toastFailed", { file: base });
+    const stopped = stopReason(e);
+    const why = stopped ? `${base}: ${stopped}` : t("toastFailed", { file: base });
     toast("error", why);
     notify(t("notifyFailedTitle"), why);
   }

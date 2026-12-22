@@ -20,7 +20,7 @@ const MAX_ZIP_INFLATED = 800 * 1024 * 1024; // 800 MB decompressed (sum of entri
  * discarded, so a legitimate 228 MB multi-plate model just produced "Couldn't read that 3MF." The
  * numbers travel with the error now so the page can say what actually happened and what to do.
  */
-export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments";
+export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments" | "lost_parts";
 
 export class ThreeMFError extends Error {
   constructor(
@@ -29,7 +29,7 @@ export class ThreeMFError extends Error {
     readonly sizeMB: number,
     readonly capMB: number,
   ) {
-    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : code === "unclear_filaments" ? "unclear_filaments: cannot tell which temperature belongs to which filament" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
+    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : code === "unclear_filaments" ? "unclear_filaments: cannot tell which temperature belongs to which filament" : code === "lost_parts" ? "lost_parts: the converted file would hold fewer objects than the original" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
     this.name = "ThreeMFError";
   }
 }
@@ -145,7 +145,7 @@ const tooManyColours = (n: number) => new Error(`This .3mf declares ${n} filamen
 // first (O(N²) a round) and leave the expensive mix test for the last few. Real palettes rarely
 // exceed it, so their result is unchanged.
 const EXHAUSTIVE_DROP_MAX = 8;
-import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, hasPrusaPartKinds, generateOrcaModelSettings, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
+import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, hasPrusaPartKinds, losesPrusaSettings, generateOrcaModelSettings, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
 import { toPrusaProject, prusaToPrusa, prusaSettings, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
 import { insertSwapPauses, buildBandSwapPlan, singleNozzleColourChanges, type SwapInstruction } from "./swap-pauses";
@@ -2901,6 +2901,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return "If PrusaSlicer asks about objects at multiple heights, answer No.";
     case "warnPartKinds":
       return "This file type can't hold PrusaSlicer's negative volumes, modifiers, support blockers or enforcers, so they're left out. Holes cut by a negative volume print solid. Add them again in your slicer.";
+    case "warnPartSettings":
+      return "Some settings on modifiers, parts or objects weren't carried over. Check them in your slicer.";
     case "warnPaintedEdits":
       return `Colors are painted onto the mesh. After converting, don't use "Split to objects/parts" or the Cut tool in Orca — those drop painted colors.`;
     case "warnOverFourByLayer":
@@ -3279,6 +3281,42 @@ export function retargetPrinterIdentity(o: Record<string, unknown>, machine: Mac
   }
 }
 
+/** How many build items place an object that has a mesh, its own or a component's. */
+export function countPlacedObjects(entries: Record<string, Uint8Array>): number {
+  const norm = (p: string) => p.replace(/^\//, "").toLowerCase();
+  const solid = new Map<string, true | string[]>(); // "file#id" → has triangles, or the "file#id"s it is made of
+  const items: string[] = [];
+  for (const [path, data] of Object.entries(entries)) {
+    if (!path.toLowerCase().endsWith(".model")) continue;
+    const xml = strFromU8(data), file = norm(path);
+    let end = 0;
+    for (let a = xml.indexOf("<object "); a >= 0; a = xml.indexOf("<object ", end)) {
+      end = xml.indexOf("</object>", a);
+      if (end < 0) end = xml.length;
+      const key = `${file}#${tagAttrs(xml.slice(a, xml.indexOf(">", a) + 1)).id}`;
+      let t = xml.indexOf("<triangle", a);
+      if (t >= 0 && xml[t + 9] === "s") t = xml.indexOf("<triangle", t + 9); // past <triangles>
+      if (t >= 0 && t < end) { solid.set(key, true); continue; }
+      const refs = [...xml.slice(a, end).matchAll(/<component\b[^>]*>/g)].map((m) => tagAttrs(m[0]));
+      solid.set(key, refs.map((r) => `${norm(r["p:path"] ?? r.path ?? file)}#${r.objectid}`));
+    }
+    const build = xml.indexOf("<build", end);
+    if (build >= 0) for (const m of xml.slice(build).matchAll(/<item\b[^>]*>/g)) items.push(`${file}#${tagAttrs(m[0]).objectid}`);
+  }
+  const has = (key: string, depth = 0): boolean => {
+    const s = solid.get(key);
+    return s === true || (!!s && depth < 8 && s.some((k) => has(k, depth + 1)));
+  };
+  return items.filter((k) => has(k)).length;
+}
+
+/** Zip a converted project, unless an object of the original is missing from it: a model must never lose
+ *  a part without a word (#215 review). */
+function packThreeMF(out: Record<string, Uint8Array>, raw: Record<string, Uint8Array>): Uint8Array {
+  if (countPlacedObjects(out) < countPlacedObjects(raw)) throw new ThreeMFError("lost_parts", 0, 0);
+  return zipSync(out, { level: 6 });
+}
+
 /** "Generic / strip vendor lock" export: keep geometry + rels + content-types + thumbnails, drop every
  *  vendor slicer config. Colours/painting live in the .model, so they survive. Shared by the "generic"
  *  target and by a cross-family retarget (where rewriting metadata can't produce a coherent file). */
@@ -3289,7 +3327,7 @@ function stripToGeneric(entries: Record<string, Uint8Array>, raw: Record<string,
     if (isGenericKeep(path)) out[path] = data;
     else removed.push(path);
   }
-  const zipped = zipSync(out, { level: 6 });
+  const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),
     removed,
@@ -3420,7 +3458,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
     const ms = Object.entries(entries).find(([p]) => p.toLowerCase().endsWith("model_settings.config"));
     const plates = ms ? parsePlates(strFromU8(ms[1])).filter((p) => p.inst.length).length : 1;
     const notes = placeForPrusa(project.out, machine, plates, Math.min(colorsTotal, slots));
-    const zippedProject = zipSync(project.out, { level: 6 });
+    const zippedProject = packThreeMF(project.out, raw);
     return {
       blob: new Blob([zippedProject.buffer as ArrayBuffer], { type: "model/3mf" }),
       removed: project.removed,
@@ -3464,7 +3502,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       ({ out: kept, removed: dropped } = prusaToPrusa(raw, machine, reduced ? map : null));
       notes = ["warnPrusaPickFirst", ...(settings && !settings.own ? ["warnPrusaStale" as const] : []), ...placeForPrusa(kept, machine, 1, Math.min(colorsTotal, slots))];
     }
-    const zippedPrusa = zipSync(kept, { level: 6 });
+    const zippedPrusa = packThreeMF(kept, raw);
     return {
       blob: new Blob([zippedPrusa.buffer as ArrayBuffer], { type: "model/3mf" }),
       removed: dropped,
@@ -3638,7 +3676,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
     out[path] = data;
   }
 
-  const zipped = zipSync(out, { level: 6 });
+  const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),
     removed,
@@ -4343,7 +4381,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     }
   }
 
-  const zipped = zipSync(out, { level: 6 });
+  const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),
     removed,
@@ -4358,7 +4396,9 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     preserved: target === "u1" && canPreserve,
     swaps,
     diff,
-    ...(target !== "u1" && hasPrusaPartKinds(raw) ? { untranslated: ["part_kinds" as const] } : {}),
+    ...(target !== "u1"
+      ? hasPrusaPartKinds(raw) ? { untranslated: ["part_kinds" as const] } : {}
+      : losesPrusaSettings(raw, orcaPartSettings) ? { untranslated: ["prusa_part_settings" as const] } : {}),
   };
 }
 

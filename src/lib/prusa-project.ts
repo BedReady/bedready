@@ -265,7 +265,7 @@ const PRUSA_VOLUME_TYPE: Record<string, string> = {
 };
 
 /** What the PrusaSlicer project could not carry over, for the user to be told. */
-export type PrusaUntranslated = "per_height_colors" | "height_ranges" | "part_settings" | "part_kinds";
+export type PrusaUntranslated = "per_height_colors" | "height_ranges" | "part_settings" | "part_kinds" | "prusa_part_settings";
 
 type PartInfo = { subtype: string; name: string; extruder?: number; settings: boolean; text?: Record<string, string> };
 

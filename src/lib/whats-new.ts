@@ -42,7 +42,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-22",
     area: "converter",
-    text: "PrusaSlicer projects with holes made by a negative volume, modifiers, or support blockers and enforcers now convert to the U1 with those parts intact. Before, each one printed as solid plastic: holes were filled, and modifiers and blockers became part of the model. File types that can't hold them leave them out and say so. If you converted such a file, convert the original again. The page also no longer offers server conversion for printers other than the U1. The browser extension too (0.6.23).",
+    text: "PrusaSlicer projects with holes made by a negative volume, modifiers, or support blockers and enforcers now convert to the U1 with those parts intact. Before, each one printed as solid plastic: holes were filled, and modifiers and blockers became part of the model. File types that can't hold them leave them out and say so, and so does a U1 file when a modifier's setting doesn't carry over. A conversion that would lose an object now stops instead. If you converted such a file, convert the original again. The page also no longer offers server conversion for printers other than the U1. The browser extension too (0.6.23).",
   },
   {
     date: "2026-12-22",

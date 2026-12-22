@@ -183,7 +183,7 @@ const ORCA_SUBTYPE: Record<string, string> = {
   SupportBlocker: "support_blocker", SupportEnforcer: "support_enforcer",
 };
 type PrusaVolume = { first: number; last: number; subtype: string; extruder: number; meta: Record<string, string> };
-type PrusaObject = { extruder: number; name: string; vols: PrusaVolume[] };
+type PrusaObject = { extruder: number; name: string; meta: Record<string, string>; vols: PrusaVolume[] };
 
 function prusaObjects(entries: Record<string, Uint8Array>): Map<number, PrusaObject> {
   const objects = new Map<number, PrusaObject>();
@@ -199,7 +199,7 @@ function prusaObjects(entries: Record<string, Uint8Array>): Map<number, PrusaObj
       const kind = meta.volume_type ?? (meta.modifier === "1" ? "ParameterModifier" : "ModelPart"); // before 2.0: modifier="1"
       return { first: +vm[1], last: +vm[2], subtype: ORCA_SUBTYPE[kind] ?? "normal_part", extruder: num(meta.extruder), meta };
     });
-    objects.set(+om[1], { extruder: num(own.extruder) || 1, name: own.name ?? "", vols }); // 0 = the default, 1
+    objects.set(+om[1], { extruder: num(own.extruder) || 1, name: own.name ?? "", meta: own, vols }); // 0 = the default, 1
   }
   return objects;
 }
@@ -207,6 +207,18 @@ function prusaObjects(entries: Record<string, Uint8Array>): Map<number, PrusaObj
 /** Does a PrusaSlicer project hold parts that are not printed (holes, modifiers, support blockers or enforcers)? */
 export function hasPrusaPartKinds(entries: Record<string, Uint8Array>): boolean {
   return [...prusaObjects(entries).values()].some((o) => o.vols.some((v) => v.subtype !== "normal_part"));
+}
+
+/** Is a setting made on an object, a part or a modifier not carried by `settingsOf`? Only objects that
+ *  are split into parts keep any (see applyPrusaVolumePaint). */
+export function losesPrusaSettings(entries: Record<string, Uint8Array>, settingsOf: (meta: Record<string, string>) => Record<string, string>): boolean {
+  const NOT_A_SETTING = /^(name|extruder|matrix|volume_type|modifier|source_.*)$/;
+  const lost = (meta: Record<string, string>, kept: boolean) => Object.entries(meta).some(([k, v]) =>
+    !NOT_A_SETTING.test(k) && !(/_extruder$/.test(k) && v === "0") && !(kept && Object.keys(settingsOf({ [k]: v })).length));
+  return [...prusaObjects(entries).values()].some((o) => {
+    const split = o.vols.some((v) => v.subtype !== "normal_part");
+    return lost(o.meta, false) || o.vols.some((v) => /^(normal|modifier)_part$/.test(v.subtype) && lost(v.meta, split));
+  });
 }
 
 /**
@@ -222,7 +234,12 @@ export function applyPrusaVolumePaint(
 ): Record<string, Uint8Array> {
   const objects = prusaObjects(entries);
   if (![...objects.values()].some((o) => o.vols.length)) return entries;
-  const onlyObj = objects.size === 1 ? [...objects.values()][0] : null;
+  // A lone entry whose id matches nothing describes the lone mesh, and only then: applied to every object
+  // of a file with more, it cut or removed the others (#215 review; a file we saved for a Prusa lists
+  // only its flattened objects).
+  let meshes = 0;
+  for (const [p, d] of Object.entries(entries)) if (p.toLowerCase().endsWith(".model")) meshes += strFromU8(d).split(/<mesh\b/).length - 1;
+  const onlyObj = objects.size === 1 && meshes === 1 ? [...objects.values()][0] : null;
   const xmlAttr = (v: string) => v.replace(/&(?!\w+;|#)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   const partLists = new Map<string, string>(); // object id → its <object> in model_settings.config
 
@@ -235,7 +252,7 @@ export function applyPrusaVolumePaint(
     for (const m of source.matchAll(/<object\b[^>]*?\bid="(\d+)"/g)) nextId = Math.max(nextId, +m[1] + 1);
     const xml = source.replace(/<object id="(\d+)"([^>]*)>([\s\S]*?)<\/object>/g, (block, oidStr: string, attrs: string, body: string) => {
       const info = objects.get(parseInt(oidStr, 10)) ?? onlyObj;
-      if (!info || !info.vols.length) return block;
+      if (!info || !info.vols.length || !/<triangle\b/.test(body)) return block;
       const volOf = (t: number) => info.vols.find((v) => t >= v.first && t <= v.last);
       const special = info.vols.some((v) => v.subtype !== "normal_part") && info.vols.some((v) => v.subtype === "normal_part");
       // A face painted by us would print over a modifier's filament, so there the parts name theirs instead.
