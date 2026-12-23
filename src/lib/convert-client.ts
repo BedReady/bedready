@@ -5,14 +5,14 @@
 import {
   analyzeThreeMF,
   cleanThreeMF,
-  subsetThreeMF,
+  subsetWithTower,
   ThreeMFError,
   type Analysis,
   type CleanResult,
   type CleanTarget,
   type CleanOpts,
 } from "./convert";
-import { extractPlate } from "./plates";
+import { extractPlateWithTower } from "./plates";
 
 type Reply = {
   ok: boolean;
@@ -21,7 +21,12 @@ type Reply = {
   bytes?: ArrayBuffer;
   rest?: Omit<CleanResult, "blob">;
   analysis?: Analysis;
+  towerUnclear?: boolean;
 };
+
+/** Part of a project. `towerUnclear`: its prime tower may stand on the model (plate-seat.ts). */
+type Part = { bytes: Uint8Array; towerUnclear: boolean };
+const part = (d: Reply): Part => ({ bytes: new Uint8Array(d.bytes!), towerUnclear: !!d.towerUnclear });
 
 /** Run one job in a fresh worker; the input buffer is transferred, not copied. */
 function run(job: Record<string, unknown> & { buf: ArrayBuffer }): Promise<Reply> {
@@ -57,15 +62,15 @@ export async function analyzeThreeMFAsync(file: File): Promise<Analysis> {
   return (await run({ kind: "analyze", buf: await file.arrayBuffer(), name: file.name })).analysis!;
 }
 
-/** subsetThreeMF, off the main thread. `bytes` is transferred: the caller must not reuse it. */
-export async function subsetThreeMFAsync(bytes: Uint8Array, keep: Set<number>, translateXY?: [number, number]): Promise<Uint8Array> {
-  if (!hasWorker()) return subsetThreeMF(bytes, keep, translateXY);
+/** subsetWithTower, off the main thread. `bytes` is transferred: the caller must not reuse it. */
+export async function subsetThreeMFAsync(bytes: Uint8Array, keep: Set<number>, translateXY?: [number, number]): Promise<Part> {
+  if (!hasWorker()) return subsetWithTower(bytes, keep, translateXY);
   const buf = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength ? (bytes.buffer as ArrayBuffer) : (bytes.slice().buffer as ArrayBuffer);
-  return new Uint8Array((await run({ kind: "subset", buf, keep: [...keep], translateXY })).bytes!);
+  return part(await run({ kind: "subset", buf, keep: [...keep], translateXY }));
 }
 
-/** extractPlate, off the main thread. */
-export async function extractPlateAsync(file: File, plateIndex: number): Promise<Uint8Array> {
-  if (!hasWorker()) return extractPlate(new Uint8Array(await file.arrayBuffer()), plateIndex);
-  return new Uint8Array((await run({ kind: "extractPlate", buf: await file.arrayBuffer(), plateIndex })).bytes!);
+/** extractPlateWithTower, off the main thread. */
+export async function extractPlateAsync(file: File, plateIndex: number): Promise<Part> {
+  if (!hasWorker()) return extractPlateWithTower(new Uint8Array(await file.arrayBuffer()), plateIndex);
+  return part(await run({ kind: "extractPlate", buf: await file.arrayBuffer(), plateIndex }));
 }
