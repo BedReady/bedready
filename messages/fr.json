@@ -162,6 +162,8 @@
     "warnFilamentCode": "Votre propre G-code de filament ou de traitement était écrit pour une autre imprimante : il a été retiré. Ajoutez-le à nouveau dans votre slicer si votre {printer} le comprend.",
     "warnPickFilament": "Choisissez à nouveau votre filament dans le slicer, pour que les réglages de ventilateur et de filtre conviennent à cette imprimante.",
     "warnHeightCode": "Des commandes d’imprimante (G-code) à {heights} mm étaient écrites pour une autre imprimante : elles ont été retirées. Un test de calibration, comme un motif de Pressure Advance, ne fonctionne pas sans elles. Recréez-le dans votre slicer pour votre {printer}.",
+    "warnHeightCodeCurrent": "Les commandes d’imprimante (G-code) à {heights} mm ont été retirées, car elles ne fonctionnent que sur l’imprimante pour laquelle elles ont été écrites. Un test de calibration, comme un motif de Pressure Advance, ne fonctionne pas sans elles. Recréez-le dans votre slicer pour votre imprimante.",
+    "warnStopsMayGo": "Certains slicers ignorent les pauses et les changements de couleur de ce fichier. Vérifiez le curseur des couches avant d’imprimer.",
     "warnOwnStopsKept": "Les pauses et les changements de couleur de ce fichier sont conservés, en plus des pauses pour changer de filament.",
     "warnStopJoined": "Une pause de ce fichier tombe sur la couche d’un changement de filament ou juste à côté ; l’imprimante s’arrête donc une seule fois pour les deux. Hauteur : {heights} mm.",
     "warnStopLost": "Un changement de couleur ou du G-code de ce fichier tombe sur la couche d’un changement de filament ou juste à côté. Une couche ne peut en contenir qu’un ; il a donc été retiré. Hauteur : {heights} mm.",

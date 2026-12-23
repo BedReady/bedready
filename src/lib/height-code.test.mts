@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
-import { cleanThreeMF, type CleanTarget } from "./convert.ts";
+import { analyzeThreeMF, cleanThreeMF, type CleanTarget } from "./convert.ts";
 import { heightList, withoutHeightCode } from "./height-code.ts";
 import { MACHINES } from "./targets.ts";
 
@@ -37,6 +37,36 @@ test("the same printer model keeps every line of it", async () => {
     assert.ok((await texts(r.blob)).includes("G1 X45.461 Y64.507 F42000"));
     assert.equal(r.heightCode, undefined);
   }
+});
+
+test("\"current printer\": nobody knows which one that is, so raw G-code always goes, from a U1 file too", async () => {
+  for (const model of ["Bambu Lab P1S", "Snapmaker U1"]) {
+    const r = await cleanThreeMF(project(model), "current");
+    const all = await texts(r.blob);
+    assert.doesNotMatch(all, /G1 X45|M900|M400 U1/);
+    assert.deepEqual(r.heightCode, [0.25, 0.45]);
+    assert.match(all, /="1" type="1"[^>]*extra="Insert magnets"/);
+    assert.deepEqual(r.retargetNotes, ["warnStopsMayGo"]); // Bambu Studio and OrcaSlicer leave the pause out
+  }
+});
+
+test("\"current printer\": no word about stops when there are none, and the maker's embedded presets stay behind", async () => {
+  const e = unzipSync(new Uint8Array(await project("Bambu Lab P1S").arrayBuffer()));
+  e["Metadata/custom_gcode_per_layer.xml"] = strToU8(`<custom_gcodes_per_layer><plate><plate_info id="1"/>${layer(0.25, "4", RAW, RAW)}</plate></custom_gcodes_per_layer>`);
+  const presets = ["process_settings_1", "filament_settings_1", "machine_settings_1", "print_setting_1"].map((n) => `Metadata/${n}.config`);
+  for (const p of presets) e[p] = strToU8(JSON.stringify({ name: "mine", machine_start_gcode: "G28 ; OLD" }));
+  const file = new File([zipSync(e) as BlobPart], "t.3mf");
+  const r = await cleanThreeMF(file, "current");
+  assert.equal(r.retargetNotes, undefined);
+  assert.deepEqual(r.heightCode, [0.25]);
+  const names = Object.keys(unzipSync(new Uint8Array(await r.blob.arrayBuffer())));
+  for (const p of presets) assert.ok(!names.includes(p), p);
+  assert.equal((await analyzeThreeMF(file)).stops, undefined);
+  assert.equal((await analyzeThreeMF(project("Bambu Lab P1S"))).stops, true);
+});
+
+test("a type is a number to the slicers, however it is spelled", () => {
+  for (const type of ["04", "+4", " 4"]) assert.deepEqual(withoutHeightCode(layer(0.45, type, "G1 X300", "")), { xml: "", heights: [0.45] });
 });
 
 test("PrusaSlicer's own file, and files from before types were written", () => {

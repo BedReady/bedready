@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-23",
     area: "converter",
+    text: "“Import to current printer” no longer passes on printer commands (G-code) that a project runs at a certain height, such as in a pressure advance test: they only work on the printer they were written for. You are told at which heights they were. Pauses and color changes stay in the file, but some slicers drop them when they open it: check the layer slider, the page reminds you. The maker’s own saved presets no longer come along. Variable layer heights saved by Snapmaker Orca now stay with the right object in this output too.",
+  },
+  {
+    date: "2026-12-23",
+    area: "converter",
     text: "Splitting a project into one file per plate, or taking one plate out of a big project, now keeps each plate as its maker laid it out, prime tower included. Before, every plate got the tower position of plate 1, which could put the tower on the model. “Use tested U1 profile” now keeps the maker’s tower position too, in whole projects as well; before, it used one fixed corner, even with a part standing there. When the tower may be in the way, or its position is unknown, you are told to check it. If you split a project with more than one filament before today, split it again.",
   },
   {

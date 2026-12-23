@@ -1110,7 +1110,7 @@ export default function ConvertPage() {
         ...(res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])),
         ...(res.retargetNotes ?? []).map((n) => t(n, { printer: (targetMachine ?? MACHINES.u1).name })),
         ...ownStopLines(res.ownStops),
-        ...(res.heightCode ? [t("warnHeightCode", { heights: heightList(res.heightCode), printer: (targetMachine ?? MACHINES.u1).name })] : []),
+        ...(res.heightCode ? [t(target === "current" ? "warnHeightCodeCurrent" : "warnHeightCode", { heights: heightList(res.heightCode), printer: (targetMachine ?? MACHINES.u1).name })] : []),
       ].join(" "));
       setPrusaNotes(res.prusaNotes ?? []);
       setMessage(
@@ -1298,7 +1298,7 @@ export default function ConvertPage() {
         out.push({ name: list[i].name.replace(/\.3mf$/i, "") + `.${batchSlug}.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
         for (const n of r.prusaNotes ?? []) prusaSeen.add(n);
         for (const n of r.retargetNotes ?? []) retargetSeen.set(n, [...(retargetSeen.get(n) ?? []), list[i].name]);
-        if (r.heightCode) heightCode.push(`${list[i].name}: ${t("warnHeightCode", { heights: heightList(r.heightCode), printer: MACHINES[targetId]?.name ?? "" })}`);
+        if (r.heightCode) heightCode.push(`${list[i].name}: ${t(targetId === "current" ? "warnHeightCodeCurrent" : "warnHeightCode", { heights: heightList(r.heightCode), printer: MACHINES[targetId]?.name ?? "" })}`);
         if (r.untranslated?.includes("part_kinds")) partsLost.push(list[i].name);
         if (r.untranslated?.includes("prusa_part_settings")) settingsLost.push(list[i].name);
         bumpConvertCount();
@@ -3034,6 +3034,9 @@ export default function ConvertPage() {
               <span className="text-xs font-normal leading-snug text-fg-subtle">{t("geometryStlDesc")}</span>
             </button>
           </div>
+          {analysis?.stops && (
+            <p className="mt-2 text-sm text-fg-muted">{t("importCurrent")}: {t("warnStopsMayGo")}</p>
+          )}
         </div>
       )}
 

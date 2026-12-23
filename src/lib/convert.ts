@@ -1,6 +1,6 @@
 // Conversion core — intentionally free of `three` so it bundles small for the browser extension.
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
-import { dropHeightCode, withoutHeightCode } from "./height-code";
+import { dropHeightCode, hasStops, withoutHeightCode } from "./height-code";
 import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
 import { heightsForKept, ownLayerHeights, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
@@ -2688,6 +2688,7 @@ export type Analysis = {
   fullSpectrumFile?: boolean; // a PrusaSlicer ColorMix file: first 4 palette entries are the physical bases
   flavour?: Flavour; // source slicer 3MF dialect (bambu/orca/prusa/generic) — drives retarget grouping
   prusaModel?: string; // the printer_model a PrusaSlicer project was made for, when its settings are that printer's
+  stops?: true; // the project pauses, or changes color or filament, at a height
   ownStops?: OwnStopsSource; // painted files: pauses and colour changes by height the project has itself
   prusaStale?: boolean; // a PrusaSlicer project whose settings are not the printer's it names (prusaSettings)
 };
@@ -2960,7 +2961,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
     bandPlan,
     fullSpectrumFile,
     flavour: detectFlavour(entries),
-    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}), ...(painted && ownStops ? { ownStops } : {}) };
+    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}), ...(painted && ownStops ? { ownStops } : {}), ...(hasStops(entries, strFromU8) ? { stops: true as const } : {}) };
 }
 
 /** Coarse material family — used to flag prime/wipe-tower adhesion risk between mixed filaments. */
@@ -2983,7 +2984,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -3026,6 +3027,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return "Choose your filament again in the slicer, so its fan and filter settings are right for this printer.";
     case "warnTowerCheck":
       return "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.";
+    case "warnStopsMayGo":
+      return "Some slicers drop pauses and color changes from this file. Check the layer slider before you print.";
     case "warnHeightCode":
       return `Printer commands (G-code) at ${p.heights} mm were written for another printer, so they were removed. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer for your ${p.printer}.`;
     case "warnPartKinds":
@@ -3955,21 +3958,20 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // Raw G-code at a height was written for one printer. First of all, so that no path below carries it.
   const chosen = target === "generic" || target === "current" ? undefined : MACHINES[target];
   const from = chosen && (projectPrinterModel(raw) ?? prusaPrinterModel(raw));
-  const heightCode = chosen && from !== chosen.printerModel ? dropHeightCode(raw, strFromU8, strToU8) : [];
+  // "Current" is whatever printer the slicer has open: nobody here knows it, so it never counts as the same one.
+  const heightCode = target === "current" || (chosen && from !== chosen.printerModel) ? dropHeightCode(raw, strFromU8, strToU8) : [];
   const told = heightCode.length ? { heightCode } : {};
   // Snapmaker Orca writes layer heights by object id since 2.4.1. Its own 2.4.0 and older, Bambu Studio and
   // OrcaSlicer count positions, and 2.4.1 still reads a file without the version line that way.
-  if (target !== "current") {
-    const root = Object.entries(raw).find(([p]) => /^\/?3D\/3dmodel\.model$/i.test(p))?.[1];
-    for (const path of Object.keys(raw)) {
-      if (!root || !/(^|\/)layer_heights_profile\.txt$/i.test(path)) continue;
-      const text = strFromU8(raw[path]);
-      if (!text.startsWith("layer_heights_profile_format_version=")) continue;
-      const placed = layerHeightsByPlace(text, strFromU8(root));
-      if (placed === null) throw new ThreeMFError("unclear_heights", 0, 0);
-      if (placed.trim()) raw[path] = strToU8(placed);
-      else delete raw[path]; // an empty one is an error to the slicers
-    }
+  const root = Object.entries(raw).find(([p]) => /^\/?3D\/3dmodel\.model$/i.test(p))?.[1];
+  for (const path of Object.keys(raw)) {
+    if (!root || !/(^|\/)layer_heights_profile\.txt$/i.test(path)) continue;
+    const text = strFromU8(raw[path]);
+    if (!text.startsWith("layer_heights_profile_format_version=")) continue;
+    const placed = layerHeightsByPlace(text, strFromU8(root));
+    if (placed === null) throw new ThreeMFError("unclear_heights", 0, 0);
+    if (placed.trim()) raw[path] = strToU8(placed);
+    else delete raw[path]; // an empty one is an error to the slicers
   }
   // Prusa multi-volume → paint, then process. Only a U1 project has a place for holes and modifiers.
   const entries = applyPrusaVolumePaint(raw, target === "u1" ? orcaPartSettings : undefined);
@@ -4649,6 +4651,8 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       const t = addOrcaEditableText(xml, entries); // Bambu text → editable in Snapmaker Orca
       if (diff && t.count) diff.editableText = t.count;
       out[path] = t.count || (reduced && slotRemap) ? strToU8(t.xml) : data;
+    } else if (target === "current" && (EMBEDDED_PRESET.test(base) || /^print_settings?_\d+\.config$/.test(base))) {
+      removed.push(path); // the maker's own presets hold printer G-code, and Snapmaker Orca lists them
     } else if (newModel && EMBEDDED_PRESET.test(base)) {
       const preset = embeddedPresetForTarget(base, data);
       if (preset) out[path] = preset;
@@ -4704,7 +4708,10 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     }
   }
 
-  const u1Notes: RetargetNote[] = [...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
+  // Bambu Studio and OrcaSlicer take a file without settings as bare geometry and leave its stops out (Plater.cpp,
+  // 2.9.2 and 2.5.4); a PrusaSlicer project's are read by PrusaSlicer only.
+  const stopsMayGo = target === "current" && hasStops(raw, strFromU8);
+  const notes: RetargetNote[] = [...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
   const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),
@@ -4722,7 +4729,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     diff,
     ...told,
     ...(ownStops ? { ownStops } : {}),
-    ...(u1Notes.length ? { retargetNotes: u1Notes } : {}),
+    ...(notes.length ? { retargetNotes: notes } : {}),
     ...(target !== "u1"
       ? hasPrusaPartKinds(raw) ? { untranslated: ["part_kinds" as const] } : {}
       : losesPrusaSettings(raw, orcaPartSettings) ? { untranslated: ["prusa_part_settings" as const] } : {}),

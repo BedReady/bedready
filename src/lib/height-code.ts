@@ -17,9 +17,9 @@ const typeOf = (tag: string) =>
 export function withoutHeightCode(xml: string): { xml: string; heights: number[] } {
   const heights: number[] = [];
   const out = xml.replace(/[ \t]*<(layer|code)\b(?:[^>"]|"[^"]*")*?(?:\/>|>\s*<\/\1>)[ \t]*\r?\n?/g, (tag) => {
-    const type = typeOf(tag);
-    if (type === "1") return attr(tag, "type") ? tag.replace(/(\bgcode\s*=\s*")[^"]*/, "$1") : tag;
-    if (type !== "4") return tag;
+    const type = parseInt(typeOf(tag), 10); // the slicers read a number: "04" is raw code too
+    if (type === 1) return attr(tag, "type") ? tag.replace(/(\bgcode\s*=\s*")[^"]*/, "$1") : tag;
+    if (type !== 4) return tag;
     const z = parseFloat(attr(tag, "top_z") ?? attr(tag, "print_z") ?? "");
     const code = attr(tag, "extra") || (attr(tag, "type") ? "" : (attr(tag, "gcode") ?? ""));
     if (Number.isFinite(z) && code.trim()) heights.push(+z.toFixed(2));
@@ -39,6 +39,10 @@ export function dropHeightCode(entries: Record<string, Uint8Array>, dec: (b: Uin
   }
   return [...at].sort((a, b) => a - b);
 }
+
+/** Whether the project pauses, or changes color or filament, at a height (raw G-code is not counted). */
+export const hasStops = (entries: Record<string, Uint8Array>, dec: (b: Uint8Array) => string) =>
+  Object.keys(entries).some((path) => FILE.test(path) && /<(layer|code)\b/.test(withoutHeightCode(dec(entries[path])).xml));
 
 /** Those heights for a sentence: "0.25, 0.45, 0.65", and "…" after the sixth. */
 export const heightList = (heights: number[]) => heights.slice(0, 6).join(", ") + (heights.length > 6 ? ", …" : "");

@@ -17,3 +17,18 @@ test("moved to another printer: the heights are named, the pause stays, and the 
   expect(xml).toContain("Add the magnet");
   expect(xml).not.toContain("M400 U1");
 });
+
+test("import to current printer: the same, in words that name no printer", async ({ page }) => {
+  const buffer = Buffer.from(zipSync({ ...unzipSync(new Uint8Array(paintedThreeMF())), "Metadata/custom_gcode_per_layer.xml": strToU8(XML) }));
+  await page.goto("/convert");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "pa.3mf", mimeType: "model/3mf", buffer });
+  // Said before converting, under the outputs, and again with the result.
+  const slider = page.getByText(/Some slicers drop pauses and color changes from this file/);
+  await expect(slider).toHaveCount(1);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Import to current printer/ }).click()]);
+  await expect(page.getByText(/at 0\.25 mm were removed, because they only work on the printer they were written for/)).toBeVisible();
+  await expect(slider).toHaveCount(2);
+  const xml = text(await openDownload(dl), "Metadata/custom_gcode_per_layer.xml");
+  expect(xml).not.toContain("X45.461");
+  expect(xml).toContain("Add the magnet");
+});
