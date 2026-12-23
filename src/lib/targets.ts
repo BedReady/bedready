@@ -154,6 +154,28 @@ export function u1NozzleVariant(nozzle: number): Machine {
   return m;
 }
 
+/** A layer height (mm) made for one nozzle on another: scaled, within 20%-80% of the new one's diameter. */
+export function fitLayerHeight(height: number, from: number, to: number): number {
+  return Math.min(+(to * 0.8).toFixed(2), Math.max(+(to * 0.2).toFixed(2), Math.round(height * (to / from) * 100) / 100));
+}
+
+/** The two heights (mm) that say where a print's layer tops are. */
+export type Layers = { layerHeight?: number; firstLayer?: number };
+/** The two in a project's settings; undefined where it names none. */
+export function layersOf(cfg: Record<string, unknown> | undefined): Layers {
+  const mm = (key: string) => parseFloat(String(cfg?.[key])) || undefined;
+  return { layerHeight: mm("layer_height"), firstLayer: mm("initial_layer_print_height") };
+}
+
+/** What a project prints with on `machine`: the U1's own (`stamp`, or no settings to keep), or its own fitted to the nozzle. */
+export function printedLayers(own: Layers & { nozzle?: number; noSettings?: boolean }, machine: Machine, stamp: boolean): Layers {
+  const u1 = layersOf(machine.profile as Record<string, unknown> | undefined);
+  if (stamp || own.noSettings) return u1;
+  const { nozzle } = own, to = machine.nozzle;
+  const fit = (h?: number) => (h && nozzle && to && Math.abs(to - nozzle) >= 0.001 ? fitLayerHeight(h, nozzle, to) : h);
+  return { layerHeight: fit(own.layerHeight ?? u1.layerHeight), firstLayer: fit(own.firstLayer ?? u1.firstLayer) }; // one it doesn't name is filled in
+}
+
 // Retarget targets — a few popular printers ported from the app registry. No reference profile: the
 // converter rewrites the SOURCE file's vendor config in place (same family) or emits a Generic 3MF
 // (cross family). buildMM/buildZMM mirror bed.x/bed.z for the shared fit-warning helpers.

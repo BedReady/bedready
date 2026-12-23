@@ -1,9 +1,9 @@
 // Conversion core — intentionally free of `three` so it bundles small for the browser extension.
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
 import { dropHeightCode, withoutHeightCode } from "./height-code";
-import { heightsForKept, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
+import { heightsForKept, ownLayerHeights, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
-import { U1, MACHINES, canTarget, configFamily, type Machine, type Flavour } from "./targets";
+import { U1, MACHINES, canTarget, configFamily, fitLayerHeight, layersOf, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
 import { applyHighFlow, type HighFlowSlot } from "./u1-high-flow";
 
@@ -150,7 +150,7 @@ const EXHAUSTIVE_DROP_MAX = 8;
 import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, hasPrusaPartKinds, losesPrusaSettings, generateOrcaModelSettings, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
 import { toPrusaProject, prusaToPrusa, prusaSettings, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
-import { insertSwapPauses, buildBandSwapPlan, mergeOwnStops, singleNozzleColourChanges, type OwnStops, type OwnStopsSource, type SwapInstruction } from "./swap-pauses";
+import { insertSwapPauses, buildBandSwapPlan, mergeOwnStops, singleNozzleColourChanges, layerReach, type OwnStops, type OwnStopsSource, type SwapInstruction } from "./swap-pauses";
 import { mixRgb } from "./filament-mixer";
 import { serializeMixedDefs, MIXED_DITHERING_DEFAULTS, type MixedDef } from "./mixed-filament";
 
@@ -1340,7 +1340,6 @@ const NOZZLE_FIT_KEYS = new Set([
 // Machine limits, not preferences: they describe what the installed nozzle can extrude, so they come
 // from the target reference rather than the source, whatever the source believed.
 const NOZZLE_LIMIT_KEYS = ["max_layer_height", "min_layer_height"];
-const LAYER_MIN_RATIO = 0.2, LAYER_MAX_RATIO = 0.8;
 
 /** Nozzle diameter declared by a config, or NaN. Per-extruder arrays are uniform on the U1. */
 function nozzleOf(cfg: Record<string, unknown> | undefined): number {
@@ -1364,7 +1363,6 @@ function applyNozzleFit(
   if (Math.abs(tgt - from) < 0.001) return;
 
   const ratio = tgt / from;
-  const lo = +(tgt * LAYER_MIN_RATIO).toFixed(2), hi = +(tgt * LAYER_MAX_RATIO).toFixed(2);
   for (const k of NOZZLE_FIT_KEYS) {
     const v = out[k];
     if (v === undefined || Array.isArray(v)) continue;
@@ -1375,7 +1373,7 @@ function applyNozzleFit(
     let next = Math.round(n * ratio * 100) / 100;
     // Layer height has a floor and a ceiling the extrusion widths don't: too thin won't bond, too thick
     // won't fit under the nozzle. Both bounds are the reference profile's own declared ratios.
-    if (k === "layer_height" || k === "initial_layer_print_height") next = Math.min(hi, Math.max(lo, next));
+    if (k === "layer_height" || k === "initial_layer_print_height") next = fitLayerHeight(n, from, tgt);
     if (next === n) continue;
     out[k] = typeof v === "string" ? String(next) : next;
     diff?.nozzleFit.push({ key: k, from: s, to: String(next) });
@@ -2659,21 +2657,22 @@ export type Analysis = {
 /** The plate numbers a model_settings.config names, in its order. */
 const plateNumbers = (modelSettings: string) => [...modelSettings.matchAll(/key="plater_id"\s+value="(\d+)"/g)].map((m) => Number(m[1]));
 
-/** A project's own stops by height, less the raw G-code a move to the U1 removes; undefined when it has none. */
-function ownStopsOf(entries: Record<string, Uint8Array>): OwnStopsSource | undefined {
+/** A project's own stops by height, less the raw G-code a move to the U1 removes, and the layers it was made with. */
+function ownStopsOf(entries: Record<string, Uint8Array>): OwnStopsSource {
   const find = (re: RegExp) => Object.entries(entries).find(([p]) => re.test(p))?.[1];
   const file = find(/(^|\/)custom_gcode_per_layer\.xml$/i);
-  if (!file) return undefined;
-  const xml = projectPrinterModel(entries) === MACHINES.u1.printerModel ? strFromU8(file) : withoutHeightCode(strFromU8(file)).xml;
-  if (!/<layer\b/.test(xml)) return undefined;
+  let xml = !file ? "" : projectPrinterModel(entries) === MACHINES.u1.printerModel ? strFromU8(file) : withoutHeightCode(strFromU8(file)).xml;
+  if (!/<layer\b/.test(xml)) xml = "";
   const settings = find(/model_settings\.config$/i);
-  let layerHeight = NaN;
+  let nozzle = NaN, cfg: Record<string, unknown> | undefined;
   try {
-    layerHeight = parseFloat(String(parseProjectConfig(find(/project_settings\.config$/i)!).layer_height));
+    cfg = parseProjectConfig(find(/project_settings\.config$/i)!);
+    nozzle = nozzleOf(cfg);
   } catch {
     /* no readable settings: the converter falls back the same way */
   }
-  return { xml, plates: settings ? plateNumbers(strFromU8(settings)) : [], ...(Number.isFinite(layerHeight) ? { layerHeight } : {}) };
+  const asIs = ownLayerHeights(entries), flat = ownLayerHeights(entries, true);
+  return { xml, plates: settings ? plateNumbers(strFromU8(settings)) : [], ...(cfg ? layersOf(cfg) : { noSettings: true }), ...(Number.isFinite(nozzle) ? { nozzle } : {}), ...(asIs !== undefined || flat !== undefined ? { uneven: { asIs, flat } } : {}) };
 }
 
 /** Count how often each slot index (1-based) is referenced by object extruder metadata. */
@@ -4059,7 +4058,6 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   let fsKeptOld: number[] | null = null; // Full Spectrum: new filament index → source index
   let customFS = false; // custom-palette Full Spectrum → stamp the U1 profile with the user's 4 colours
   let keptAll = false; // pass-through: every source filament written out, nothing merged or mixed
-  let bandLayerHeight: number | undefined;
   let bandSwapXml: string | null = null; // painted band-swap: the synthesized custom_gcode_per_layer.xml (M600 pauses)
   const manual = Boolean(opts?.slots && opts.slots.length > 0);
 
@@ -4115,7 +4113,6 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     useTypes = [0, 1, 2, 3].map((h) => srcTypes[firstOnHead(h) - 1] ?? srcTypes[0] ?? "PLA");
     swaps = instructions;
     bandSwapXml = customGcodeXml;
-    bandLayerHeight = Number.isFinite(lh) ? lh : undefined;
     reduced = true;
   } else if (target === "u1" && (painted || objectAssigned) && colorsTotal > 0 && opts?.fullSpectrum && opts?.customPhysical?.length === 4) {
     // CUSTOM-PALETTE Full Spectrum: reproduce EVERY painted colour as a mix of the user's own 4 base
@@ -4618,10 +4615,16 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     const own = Object.keys(out).filter((p) => /(^|\/)custom_gcode_per_layer\.xml$/i.test(p));
     const ms = Object.entries(out).find(([p]) => /model_settings\.config$/i.test(p))?.[1];
     const plates = ms ? plateNumbers(strFromU8(ms)) : [];
-    const { xml, ...rest } = mergeOwnStops(bandSwapXml, own.length ? strFromU8(out[own[0]]) : null, plates, bandLayerHeight);
+    const ownXml = own.length ? strFromU8(out[own[0]]) : null;
+    // The layers it prints with: the U1's own settings and another nozzle both change them.
+    const cfg = Object.entries(out).find(([p]) => /(^|\/)project_settings\.config$/i.test(p))?.[1];
+    const printed = layersOf(cfg && parseProjectConfig(cfg)), made = ownStopsOf(entries);
+    const span = ownLayerHeights(entries, dropVlh);
+    if (span === null && ((ownXml && /<layer\b/.test(ownXml)) || swaps.length > 1)) throw new ThreeMFError("unclear_heights", 0, 0);
+    const { xml, ...rest } = mergeOwnStops(bandSwapXml, ownXml, plates, printed.layerHeight, layerReach(made, printed, span));
     for (const p of own) delete out[p];
     out["Metadata/custom_gcode_per_layer.xml"] = strToU8(xml);
-    if ((rest.kept && swaps.length) || rest.joined.length || rest.lost.length) ownStops = rest;
+    if ((rest.kept && swaps.length) || rest.joined.length || rest.lost.length || rest.close) ownStops = rest;
   }
 
   // PrusaSlicer files have no model_settings.config; without it Orca refuses to load

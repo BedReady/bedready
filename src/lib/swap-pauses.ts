@@ -12,6 +12,9 @@
 //   3. Greedily batch swaps that don't overlap in Z into one pause.
 //   4. Insert a pause layer one layer-height before each batch's first needed colour.
 
+import type { LayerSpan } from "./plate-heights";
+import type { Layers } from "./targets";
+
 const N_PHYSICAL = 4;
 
 export type SwapInstruction = {
@@ -227,12 +230,20 @@ function stopType(a: Record<string, string>): number {
 }
 
 /** What became of the file's own stops next to the swap pauses: how many stay as they were, and heights in mm. */
-export type OwnStops = { kept: number; joined: string[]; lost: string[] };
+export type OwnStops = {
+  kept: number;
+  joined: string[];
+  lost: string[];
+  /** With a maxLayerHeight only: swap pauses so close together that the printer may stop once for them. */
+  close?: string[];
+};
 
 /**
  * The file's own custom_gcode_per_layer.xml with the swap plan's pauses added, plate by plate, in height
- * order. Bambu Studio and OrcaSlicer keep one stop per layer, the last in the file
- * (ToolOrdering::assign_custom_gcodes), so on a layer that gets a swap pause:
+ * order. The slicers put a stop on the layer whose top is nearest to its height, the lower one from exactly
+ * halfway, and keep one stop per layer: Snapmaker Orca and OrcaSlicer the last in the file, Bambu Studio
+ * 2.9.2 the first (sliced 2026-12-23; ToolOrdering::assign_custom_gcodes). So on a layer that gets a swap
+ * pause:
  *  - the maker's own pause and the swap are one stop, with the maker's message;
  *  - a colour change or typed G-code can't stay: the swap has to happen there.
  * A filament change at a height (type 2) is not a stop and never takes a layer's place.
@@ -242,8 +253,12 @@ export type OwnStops = { kept: number; joined: string[]; lost: string[] };
  *
  * `planXml`: buildBandSwapPlan's file, whose pauses go on every plate. `ownXml`: the project's own, its
  * filament numbers already the target's. `plates`: the project's plate numbers ([] = one plate).
+ * `maxLayerHeight` (mm): only when a stop of the file's own need not sit on a layer top (layerReach): uneven
+ * layers, or another layer height or first layer than the file was made with. Where the tops are is then the
+ * slicer's to work out, so a stop within one such layer of a swap, either side, counts as sharing its layer.
+ * That can name a stop that would have fitted, but never loses a swap unseen.
  */
-export function mergeOwnStops(planXml: string, ownXml: string | null, plates: number[], layerHeight?: number): OwnStops & { xml: string } {
+export function mergeOwnStops(planXml: string, ownXml: string | null, plates: number[], layerHeight?: number, maxLayerHeight?: number): OwnStops & { xml: string } {
   type Stop = { tag: string; z: number; type: number; message: string };
   type Block = { stops: Stop[]; mode: string };
   const blocksOf = (xml: string): Map<number, Block> => {
@@ -268,18 +283,28 @@ export function mergeOwnStops(planXml: string, ownXml: string | null, plates: nu
   const own = ownXml ? blocksOf(ownXml) : new Map<number, Block>();
   const pauses = [...blocksOf(planXml).values()][0]?.stops ?? [];
   const ids = plates.length ? plates : [1];
-  if (![...own.values()].some((b) => b.stops.length) && ids.length === 1 && ids[0] === 1) return { xml: planXml, kept: 0, joined: [], lost: [] };
   const half = (layerHeight && layerHeight > 0 ? layerHeight : 0.2) / 2 + 1e-6;
+  const reach = maxLayerHeight && maxLayerHeight > 0 ? maxLayerHeight + 1e-6 : 0;
   const mm = (z: number) => String(Math.round(z * 100) / 100);
+  const heights = pauses.map((p) => p.z).sort((a, b) => a - b);
+  const close = [...new Set(heights.filter((z, i) => z - heights[i - 1] <= reach || heights[i + 1] - z <= reach).map(mm))];
+  const near = reach && close.length ? { close } : {};
+  if (![...own.values()].some((b) => b.stops.length) && ids.length === 1 && ids[0] === 1) return { xml: planXml, kept: 0, joined: [], lost: [], ...near };
   const joined = new Set<string>();
   const lost = new Set<string>();
   let kept = 0;
   const text = [...new Set([...ids, ...own.keys()])].sort((a, b) => a - b).map((id) => {
     const mine = own.get(id) ?? { stops: [], mode: "" };
-    const swaps = ids.includes(id) ? pauses.map((p) => ({ ...p })) : [];
-    const stay = mine.stops.filter((s) => {
-      // The swap lands on the layer nearest to its height, and on the lower one from halfway.
-      const swap = s.type === 2 ? undefined : swaps.find((p) => p.z - s.z <= half && s.z - p.z < half - 2e-6);
+    const swaps = ids.includes(id) ? pauses.map((p) => ({ ...p, says: [] as string[] })) : [];
+    // The swap whose layer a stop is on: the nearest one, on the lower layer from halfway.
+    const shares = (z: number) => {
+      const far = (p: { z: number }) => Math.abs(p.z - z);
+      return reach
+        ? swaps.filter((p) => far(p) <= reach).sort((a, b) => far(a) - far(b) || a.z - b.z)[0]
+        : swaps.find((p) => p.z - z <= half && z - p.z < half - 2e-6);
+    };
+    const stay = [...mine.stops].sort((a, b) => a.z - b.z).filter((s) => {
+      const swap = s.type === 2 ? undefined : shares(s.z);
       if (!swap) {
         kept++;
         return true;
@@ -289,7 +314,12 @@ export function mergeOwnStops(planXml: string, ownXml: string | null, plates: nu
         return false;
       }
       joined.add(mm(s.z));
-      if (s.message) swap.tag = swap.tag.replace(/\bextra="[^"]*"/, () => `extra="${s.message}"`);
+      // Another swap that may be on that swap's layer says it too: only one of them is left there.
+      for (const p of swaps) {
+        if (!s.message || (p !== swap && Math.abs(p.z - swap.z) > reach) || p.says.includes(s.message)) continue;
+        p.says.push(s.message);
+        p.tag = p.tag.replace(/\bextra="[^"]*"/, () => `extra="${p.says.join(" / ")}"`);
+      }
       return false;
     });
     const lines = [...stay, ...swaps].sort((a, b) => a.z - b.z).map((s) => s.tag);
@@ -301,17 +331,40 @@ export function mergeOwnStops(planXml: string, ownXml: string | null, plates: nu
     kept,
     joined: up(joined),
     lost: up(lost),
+    ...near,
   };
 }
 
 /** The pauses and colour changes a project has itself, as the converter will find them for the U1. */
-export type OwnStopsSource = { xml: string; plates: number[]; layerHeight?: number };
+export type OwnStopsSource = Layers & {
+  xml: string; // "" when it has none
+  plates: number[];
+  nozzle?: number; // mm, the one it was made for
+  noSettings?: boolean; // none that can be read: it prints with the U1's
+  /** ownLayerHeights of the project as it is, and with its variable heights taken out (`flat`). */
+  uneven?: { asIs?: LayerSpan | null; flat?: LayerSpan | null };
+};
 
-/** What a band swap will do to them, before converting: the same plan and merge as the conversion. */
-export function bandStopsPreview(bands: { state: number; z0: number; z1: number }[], colours: string[], baseState: number, own: OwnStopsSource): OwnStops {
+/**
+ * mergeOwnStops' maxLayerHeight: the tallest layer that prints (mm, the first one too), or undefined when the
+ * layers are all alike and the ones the file was made with, so that its stops sit on their tops. `span`: ownLayerHeights.
+ */
+export function layerReach(made: Layers, printed: Layers, span: LayerSpan | null | undefined): number | undefined {
+  const differs = (a?: number, b?: number) => a !== b && !(a && b && Math.abs(a - b) < 1e-6);
+  const each = printed.layerHeight ?? 0.2;
+  if (!differs(made.layerHeight, printed.layerHeight) && !differs(made.firstLayer, printed.firstLayer) && !span?.some((h) => differs(h, each))) return undefined;
+  return Math.max(each, printed.firstLayer ?? 0, span?.[1] ?? 0);
+}
+
+/**
+ * What a band swap will do to them, before converting: the same plan and merge as the conversion.
+ * `printed`: the layers it will print with, when they aren't the project's own (printedLayers).
+ */
+export function bandStopsPreview(bands: { state: number; z0: number; z1: number }[], colours: string[], baseState: number, own: OwnStopsSource, flat = false, printed: Layers = own): OwnStops {
   const plan = buildBandSwapPlan(bands, colours, "M600", own.layerHeight, baseState);
-  const { kept, joined, lost } = mergeOwnStops(plan.customGcodeXml, own.xml, own.plates, own.layerHeight);
-  return { kept: plan.instructions.length ? kept : 0, joined, lost };
+  // Heights nobody can read (null): the conversion stops there and says so.
+  const { kept, joined, lost, close } = mergeOwnStops(plan.customGcodeXml, own.xml || null, own.plates, printed.layerHeight, layerReach(own, printed, flat ? own.uneven?.flat : own.uneven?.asIs));
+  return { kept: plan.instructions.length ? kept : 0, joined, lost, ...(close ? { close } : {}) };
 }
 
 // ── One nozzle ────────────────────────────────────────────────────────────────────────────────────

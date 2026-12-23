@@ -6,6 +6,8 @@
 // its own, and object 1's layer heights landed on whatever object came first (2026-12-22).
 // The numbering is Bambu Studio's and OrcaSlicer's: Format/bbs_3mf.cpp, `object.second + 1`.
 
+import { strFromU8 } from "fflate";
+
 export const PLATE_HEIGHT_FILE = /(^|\/)(custom_gcode_per_layer\.xml|[\w]*layer_config_ranges\.xml|[\w]*layer_heights_profile\.txt|brim_ear_points\.txt)$/i;
 
 export type Kept = {
@@ -105,4 +107,33 @@ export function layerHeightsByPlace(text: string, rootXml: string): string | nul
     const place = order.indexOf(m[1]) + 1;
     return place ? [`object_id=${place}${m[2]}`] : [];
   }).join("\n");
+}
+
+export type LayerSpan = [lowest: number, highest: number];
+
+/**
+ * The lowest and highest layer height (mm) a project gives apart from the print's own: in a layer-height
+ * profile, height ranges or an object's settings. Undefined: none. Null: it has some and they can't be read.
+ * `flat`: with the profile and the ranges' heights taken out, as the converter does to keep a prime tower.
+ */
+export function ownLayerHeights(entries: Record<string, Uint8Array>, flat = false): LayerSpan | null | undefined {
+  const found: number[] = [];
+  for (const [path, data] of Object.entries(entries)) {
+    const base = (path.split("/").pop() ?? "").toLowerCase();
+    if (base === "model_settings.config")
+      for (const [tag] of strFromU8(data).matchAll(/<metadata\b[^>]*\bkey="layer_height"[^>]*>/g)) found.push(Number(/\bvalue="([^"]+)"/.exec(tag)?.[1] ?? NaN));
+    else if (flat) continue;
+    else if (base === "layer_config_ranges.xml")
+      for (const m of strFromU8(data).matchAll(/<option\b[^>]*\bopt_key="layer_height"[^>]*>([^<]*)/g)) found.push(m[1].trim() ? Number(m[1]) : NaN);
+    else if (base === "layer_heights_profile.txt")
+      for (const line of strFromU8(data).split(/\r?\n/)) {
+        if (!line.trim() || /^layer_heights_profile_format_version=/.test(line)) continue;
+        // height above the bed ; layer height there ; …
+        const v = (/^object_id=\d+\|(.*)$/.exec(line)?.[1] ?? "").replace(/;\s*$/, "").split(";").map((x) => (x.trim() ? Number(x) : NaN));
+        if (v.length % 2 || v.some(Number.isNaN)) return null;
+        for (let i = 1; i < v.length; i += 2) found.push(v[i]);
+      }
+  }
+  if (!found.every((h) => h > 0 && Number.isFinite(h))) return null;
+  return found.length ? found.reduce<LayerSpan>(([lo, hi], h) => [Math.min(lo, h), Math.max(hi, h)], [Infinity, 0]) : undefined;
 }

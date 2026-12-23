@@ -4,7 +4,7 @@ import { strToU8, unzipSync, zipSync } from "fflate";
 import { openDownload, paintedThreeMF, text } from "./lib/threemf";
 
 /** A tower of five 10 mm stretches, each one colour: walls only between them, so no layer holds two. */
-function banded(): Buffer {
+function banded(extra: Record<string, string> = {}): Buffer {
   const verts: string[] = [];
   const tris: string[] = [];
   ["4", "8", "0C", "1C", "2C"].forEach((code, i) => {
@@ -16,13 +16,14 @@ function banded(): Buffer {
   const files = unzipSync(new Uint8Array(paintedThreeMF(["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#FF00FF"], { filament_type: Array(5).fill("PLA") })));
   files["3D/3dmodel.model"] = strToU8(`<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><object id="1" type="model"><mesh><vertices>${verts.join("")}</vertices><triangles>${tris.join("")}</triangles></mesh></object></resources><build><item objectid="1"/></build></model>`);
   files["Metadata/custom_gcode_per_layer.xml"] = strToU8(`<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="5" type="1" extruder="1" color="" extra="Magnet" gcode="M400 U1"/><layer top_z="39.8" type="0" extruder="1" color="" extra="" gcode=""/></plate></custom_gcodes_per_layer>`);
+  for (const [path, body] of Object.entries(extra)) files[path] = strToU8(body);
   return Buffer.from(zipSync(files));
 }
 
 test("a clash on a swap layer is named by the option before converting, and again with the result", async ({ page }) => {
   await page.goto("/convert");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "bands.3mf", mimeType: "model/3mf", buffer: banded() });
-  const lost = page.getByText(/falls on the same layer as a filament change\. A layer can hold only one, so it is left out\. Height: 39\.8 mm/);
+  const lost = page.getByText(/falls on or right next to the layer of a filament change\. A layer can hold only one, so it is left out\. Height: 39\.8 mm/);
   const option = page.getByLabel(/Print all 5 colors exactly/);
   await expect(option).toBeVisible();
   await expect(lost).toHaveCount(0);
@@ -33,4 +34,18 @@ test("a clash on a swap layer is named by the option before converting, and agai
   const xml = text(await openDownload(dl), "Metadata/custom_gcode_per_layer.xml");
   expect([...xml.matchAll(/top_z="([\d.]+)" type="(\d)"/g)].map((m) => `${+(+m[1]).toFixed(2)}:${m[2]}`)).toEqual(["5:1", "39.8:1"]);
   expect(xml).toContain('extra="Magnet"');
+});
+
+test("uneven layers: a stop close to a swap is named before converting, and the swap stays", async ({ page }) => {
+  const own = `<custom_gcodes_per_layer><plate><plate_info id="1"/><layer top_z="39.92" type="0" extruder="1" color="" extra="" gcode=""/></plate></custom_gcodes_per_layer>`;
+  const heights = "object_id=1|0.000000;0.200000;4.000000;0.200000;4.000000;0.280000;50.000000;0.280000\n";
+  await page.goto("/convert");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "uneven.3mf", mimeType: "model/3mf", buffer: banded({ "Metadata/custom_gcode_per_layer.xml": own, "Metadata/layer_heights_profile.txt": heights }) });
+  await page.getByLabel(/Print all 5 colors exactly/).check();
+  const lost = page.getByText(/right next to the layer of a filament change\. A layer can hold only one, so it is left out\. Height: 39\.92 mm/);
+  await expect(lost).toBeVisible();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Clean for U1" }).first().click()]);
+  await expect(lost).toHaveCount(2);
+  const xml = text(await openDownload(dl), "Metadata/custom_gcode_per_layer.xml");
+  expect([...xml.matchAll(/top_z="([\d.]+)" type="(\d)"/g)].map((m) => `${+(+m[1]).toFixed(2)}:${m[2]}`)).toEqual(["39.8:1"]);
 });
