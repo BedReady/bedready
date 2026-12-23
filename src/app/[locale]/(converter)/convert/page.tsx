@@ -260,6 +260,7 @@ export default function ConvertPage() {
   const [filamentBrand, setFilamentBrand] = useState<FilamentBrand>("source");
   const [highFlow, setHighFlow] = useState(false);
   const [swapPlan, setSwapPlan] = useState<{ label: string }[]>([]);
+  const [respool, setRespool] = useState(false); // several plates: the first spools go back on before each
   // Painted, vertically colour-banded files: keep all colours EXACTLY via a few manual filament swaps
   // (auto-inserted M600 pauses) instead of Full Spectrum mixing. Mutually exclusive with Full Spectrum.
   const [bandSwap, setBandSwap] = useState(false);
@@ -1083,6 +1084,7 @@ export default function ConvertPage() {
       const opts = { ...(useManual ? { slots, assign } : {}), mode: profileMode, swapPauses, bandSwap, fullSpectrum: fullSpectrum || customFS, physical, physicalHex: physicalColors, mixes: mixOverrides, mixedLayerHeight, subdivide, vlhGuard: keepVlhTower ? ("keep-prime-tower" as const) : ("keep-layers" as const), ...(customFS ? { customPhysical: customBases } : {}), ...(target === "u1" && nozzle !== U1_TESTED_NOZZLE ? { machine: u1NozzleVariant(nozzle) } : {}), keepAllColours, filamentBrand, highFlow: highFlow && target === "u1" && nozzle === U1_TESTED_NOZZLE, colorMix: colorMix && !!targetMachine?.prusaColorMix, loadedSlots };
       const res = await cleanThreeMFAsync(file, target, opts);
       if (run !== pickRun.current) return; // another file was picked while this one converted
+      setRespool(!!res.retargetNotes?.includes("warnRespool"));
       setSwapPlan((res.swaps ?? []).map((s) => (s.plate ? { label: `${t("plateN", { index: s.plate })} · ${s.label}` } : s)));
       setDiff(res.diff);
       setRemovedCount(res.removed.length);
@@ -1239,6 +1241,7 @@ export default function ConvertPage() {
         const r = await cleanThreeMFAsync(new File([subBytes as BlobPart], `${groups[i].name}.3mf`), "u1", fileIndependentOpts());
         settingsLost ||= !!r.untranslated?.includes("prusa_part_settings");
         for (const n of r.retargetNotes ?? []) if (n !== "warnTowerCheck") notes.add(n);
+        if (r.swaps.length && i < groups.length - 1) notes.add("warnRespool"); // one plate a file, printed one after another
         // Said once, with the file's name, whether splitting or converting raised it.
         if (towerUnclear || r.retargetNotes?.includes("warnTowerCheck")) towers.push(`${base}_${groups[i].name}.u1.3mf`);
         for (const z of r.heightCode ?? []) heightCode.add(z);
@@ -2337,6 +2340,7 @@ export default function ConvertPage() {
               {bandSwap && ownStopLines(bandStops).length > 0 && (
                 <p role="status" className="notice notice-warn mt-3"><NoticeIcon level="warn" /><span>{ownStopLines(bandStops).join(" ")}</span></p>
               )}
+              {bandSwap && bandPlan.manualSwaps > 0 && mesh.plates.length > 1 && <p className="mt-3 text-xs font-medium text-emerald-100">{t("warnRespool")}</p>}
               <ol className="mt-3 space-y-1 text-xs text-fg-muted">
                 {bandPlan.bands.map((b, i) => (
                   <li key={i} className="flex items-center gap-2">
@@ -3178,6 +3182,7 @@ export default function ConvertPage() {
             fileName={result.name}
             printerName={MACHINES[targetId]?.name ?? "Snapmaker U1"}
             swaps={swapPlan.map((s) => s.label)}
+            swapNote={respool ? t("warnRespool") : undefined}
           />
           {/* Khayt for Mac: a new job from this file (khayt://job/new, Mac beta.30+). Mac only. */}
           <SendToKhaytButton blob={result.blob} fileName={result.name} />
@@ -3282,6 +3287,7 @@ export default function ConvertPage() {
               <li key={i} className="text-amber-50">{s.label}</li>
             ))}
           </ol>
+          {respool && <p className="mt-2 font-medium">{t("warnRespool")}</p>}
         </div>
       )}
       {/* The extension first among the asks: it is the one that brings a person back on their next

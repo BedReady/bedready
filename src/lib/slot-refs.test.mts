@@ -80,6 +80,13 @@ test("U1 with pauses: the file's own pauses stay, and one on a swap's layer is s
   assert.equal([...out.matchAll(/type="2"/g)].length, 10);
   assert.deepEqual(r.swaps.map((s) => [s.plate, s.toolhead, s.label.split("@ ")[1]]), [[1, 1, "10mm"], [1, 2, "10mm"], [2, 1, "10mm"], [2, 2, "10mm"]]);
   assert.deepEqual(r.ownStops, { kept: 1, joined: ["10"], lost: [] });
+  // Plate 2 starts with the first spools again: said when a plate with swaps has one after it, and only then.
+  const noted = async (...plates: string[]) => {
+    const f = unzipSync(new Uint8Array(await source(6, { "Metadata/custom_gcode_per_layer.xml": `<custom_gcodes_per_layer>${plates.join("")}</custom_gcodes_per_layer>` }).arrayBuffer()));
+    f["Metadata/model_settings.config"] = strToU8(strFromU8(f["Metadata/model_settings.config"]).replace(/<plate>[\s\S]*<\/plate>/, "").replace("</config>", `${[1, 2].map((n) => `<plate><metadata key="plater_id" value="${n}"/></plate>`).join("")}</config>`));
+    return !!(await cleanThreeMF(new File([zipSync(f) as BlobPart], "a.3mf"), "u1", { swapPauses: true })).retargetNotes?.includes("warnRespool");
+  };
+  assert.deepEqual([await noted(plate(1, ""), plate(2, "")), await noted(plate(1, "")), await noted(plate(2, ""))], [true, true, false]);
 });
 
 test("colors named by height count: the page offers the pauses exactly when the converter makes them", async () => {

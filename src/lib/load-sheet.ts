@@ -54,7 +54,7 @@ export type LoadSheetCopy = {
 };
 
 /** A complete, self-contained HTML document for printing. Everything interpolated is escaped. */
-export function loadSheetHtml(o: { fileName: string; printerName: string; rows: LoadSheetRow[]; swaps: string[]; copy: LoadSheetCopy; date: string }): string {
+export function loadSheetHtml(o: { fileName: string; printerName: string; rows: LoadSheetRow[]; swaps: string[]; swapNote?: string; copy: LoadSheetCopy; date: string }): string {
   const { copy } = o;
   const rows = o.rows
     .map(
@@ -63,7 +63,7 @@ export function loadSheetHtml(o: { fileName: string; printerName: string; rows: 
     )
     .join("");
   const swaps = o.swaps.length
-    ? `<h2>${esc(copy.swapsTitle)}</h2><ol>${o.swaps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>`
+    ? `<h2>${esc(copy.swapsTitle)}</h2><ol>${o.swaps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>${o.swapNote ? `<p><strong>${esc(o.swapNote)}</strong></p>` : ""}`
     : "";
   return `<!doctype html><html lang="${esc(copy.lang)}" dir="${copy.dir}"><head><meta charset="utf-8"><title>${esc(copy.title)} — ${esc(o.fileName)}</title>
 <style>

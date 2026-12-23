@@ -3008,7 +3008,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -3053,6 +3053,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.";
     case "warnStopsMayGo":
       return "Some slicers drop pauses and color changes from this file. Check the layer slider before you print.";
+    case "warnRespool":
+      return "Before you print each plate, put the first four spools back on their heads.";
     case "warnHeightCode":
       return `Printer commands (G-code) at ${p.heights} mm were written for another printer, so they were removed. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer for your ${p.printer}.`;
     case "warnPartKinds":
@@ -4699,6 +4701,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // Painted band-swap: the M600 pauses, next to the pauses and colour changes the file has itself (the loop
   // above already gave those the target's filament numbers). Replacing them lost a maker's own (2026-12-22).
   let ownStops: OwnStops | undefined;
+  let respool = false; // a plate with swaps leaves other spools on the heads than the next plate starts with
   const byLayer = useSwap && swaps.length > 0; // the same for a file that changes color by layer: its pauses are in already, marked
   if (target === "u1" && (bandSwapXml || byLayer)) {
     const own = Object.keys(out).filter((p) => /(^|\/)custom_gcode_per_layer\.xml$/i.test(p));
@@ -4714,6 +4717,8 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     if (span === null && (stops || swaps.length > 1)) throw new ThreeMFError("unclear_heights", 0, 0);
     const reach = layerReach(made, printed, span);
     const { xml, ...rest } = bandSwapXml ? mergeOwnStops(bandSwapXml, ownXml, plates, printed.layerHeight, reach) : mergeInsertedPauses(ownXml ?? "", SWAP_MARK, "M600", printed.layerHeight, reach);
+    const swapping = bandSwapXml ? (swaps.length ? plates : []) : [...(ownXml ?? "").matchAll(/<plate>[\s\S]*?<\/plate>/g)].filter(([b]) => b.includes(SWAP_MARK)).map(([b]) => Number(/<plate_info\b[^>]*\bid="(\d+)"/.exec(b)?.[1]));
+    respool = swapping.some((id) => plates.some((next) => next > id));
     for (const p of own) delete out[p];
     out["Metadata/custom_gcode_per_layer.xml"] = strToU8(xml);
     if ((rest.kept && swaps.length) || rest.joined.length || rest.lost.length || rest.close) ownStops = rest;
@@ -4734,7 +4739,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // Bambu Studio and OrcaSlicer take a file without settings as bare geometry and leave its stops out (Plater.cpp,
   // 2.9.2 and 2.5.4); a PrusaSlicer project's are read by PrusaSlicer only.
   const stopsMayGo = target === "current" && hasStops(raw, strFromU8);
-  const notes: RetargetNote[] = [...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
+  const notes: RetargetNote[] = [...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
   const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),

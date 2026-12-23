@@ -10,7 +10,7 @@ import { loadSheetHtml, loadSheetRows, type LoadSheetRow } from "@/lib/load-shee
  * of the click, so the click can open the print window synchronously (a window opened after an
  * await loses the user's gesture and is blocked as a popup).
  */
-export default function LoadSheetButton({ blob, fileName, printerName, swaps }: { blob: Blob; fileName: string; printerName: string; swaps: string[] }) {
+export default function LoadSheetButton({ blob, fileName, printerName, swaps, swapNote }: { blob: Blob; fileName: string; printerName: string; swaps: string[]; swapNote?: string }) {
   const t = useTranslations("convert");
   const locale = useLocale();
   const [rows, setRows] = useState<LoadSheetRow[] | null>(null);
@@ -33,6 +33,7 @@ export default function LoadSheetButton({ blob, fileName, printerName, swaps }: 
       printerName,
       rows,
       swaps,
+      swapNote,
       date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date()),
       copy: {
         lang: locale,
