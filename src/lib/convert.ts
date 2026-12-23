@@ -151,7 +151,7 @@ const EXHAUSTIVE_DROP_MAX = 8;
 import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, hasPrusaPartKinds, losesPrusaSettings, generateOrcaModelSettings, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
 import { toPrusaProject, prusaToPrusa, prusaSettings, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
-import { insertSwapPauses, buildBandSwapPlan, mergeOwnStops, singleNozzleColourChanges, layerReach, type OwnStops, type OwnStopsSource, type SwapInstruction } from "./swap-pauses";
+import { insertSwapPausesPerPlate, followsChanges, buildBandSwapPlan, mergeOwnStops, mergeInsertedPauses, singleNozzleColourChanges, layerReach, type OwnStops, type OwnStopsSource, type SwapInstruction } from "./swap-pauses";
 import { mixRgb } from "./filament-mixer";
 import { serializeMixedDefs, MIXED_DITHERING_DEFAULTS, type MixedDef } from "./mixed-filament";
 
@@ -2688,6 +2688,7 @@ export type Analysis = {
   fullSpectrumFile?: boolean; // a PrusaSlicer ColorMix file: first 4 palette entries are the physical bases
   flavour?: Flavour; // source slicer 3MF dialect (bambu/orca/prusa/generic) — drives retarget grouping
   prusaModel?: string; // the printer_model a PrusaSlicer project was made for, when its settings are that printer's
+  swapPauses?: true; // more than four colors, changed by height: pauses can keep them all (U1)
   stops?: true; // the project pauses, or changes color or filament, at a height
   ownStops?: OwnStopsSource; // painted files: pauses and colour changes by height the project has itself
   prusaStale?: boolean; // a PrusaSlicer project whose settings are not the printer's it names (prusaSettings)
@@ -2876,6 +2877,49 @@ function tallyUsage(entries: Record<string, Uint8Array>, n: number): number[] {
   return tallyUsageByVolume(entries, n) ?? tallyUsageByCount(entries, n);
 }
 
+/** The filaments a project names by height: `changes` by color changes, `followed` those in blocks the slicers follow, `ranges` by height ranges. */
+function heightSlots(entries: Record<string, Uint8Array>): { changes: Set<number>; followed: Set<number>; ranges: Set<number> } {
+  const changes = new Set<number>(), followed = new Set<number>(), ranges = new Set<number>();
+  for (const [path, data] of Object.entries(entries)) {
+    const base = path.toLowerCase().split("/").pop();
+    if (base === "custom_gcode_per_layer.xml") {
+      const xml = strFromU8(data), blocks = xml.match(/<plate>[\s\S]*?<\/plate>/g) ?? [xml];
+      for (const block of blocks)
+        for (const m of block.matchAll(/type="2"[^>]*extruder="(\d+)"|extruder="(\d+)"[^>]*type="2"/g)) {
+          const slot = parseInt(m[1] ?? m[2], 10);
+          changes.add(slot);
+          if (followsChanges(block)) followed.add(slot);
+        }
+    }
+    if (base === "layer_config_ranges.xml")
+      for (const m of strFromU8(data).matchAll(RANGE_SLOT_REF)) ranges.add(parseInt(m[3], 10));
+  }
+  return { changes, followed, ranges };
+}
+
+/** The filaments the parts print with from the bed: a part's own, else its object's, else 1. */
+function baseSlots(entries: Record<string, Uint8Array>): Set<number> {
+  const slots = new Set<number>();
+  const own = (xml: string) => Number(/key="extruder"\s+value="(\d+)"/.exec(xml)?.[1]) || 0;
+  for (const [path, data] of Object.entries(entries)) {
+    if (path.toLowerCase().split("/").pop() !== "model_settings.config") continue;
+    for (const [object] of strFromU8(data).matchAll(/<object\b[\s\S]*?<\/object>/g)) {
+      const parts = object.match(/<part\b[\s\S]*?<\/part>/g) ?? [], all = own(object.split(/<part\b/)[0]) || 1;
+      for (const slot of parts.length ? parts.map((p) => own(p) || all) : [all]) slots.add(slot);
+    }
+  }
+  return slots.size ? slots : slots.add(1);
+}
+
+/** The color changes the slicers make: none unless everything prints with one filament (they look plate by plate, this at the
+ *  whole project). With a second one on the plate they ignore the changes but not a pause (sliced 2026-12-23). */
+const madeChanges = ({ followed, ranges }: ReturnType<typeof heightSlots>, base: Set<number>) =>
+  new Set([...base, ...ranges].filter((s) => s > 0)).size > 1 ? new Set<number>() : followed;
+
+/** Whether filament-swap pauses can keep every color: more than four in use, those past the fourth by height only
+ *  (a whole part on filament 5 would print from the spool filament 1 is on). */
+const swapsByLayer = (changes: Set<number>, parts: Set<number>, base: Set<number>) => changes.size > 0 && Math.max(0, ...parts) <= 4 && new Set([...changes, ...base]).size > 4;
+
 export async function analyzeThreeMF(file: File): Promise<Analysis> {
   const buf = new Uint8Array(await file.arrayBuffer());
   const entries = applyPrusaVolumePaint(readThreeMF(buf));
@@ -2884,6 +2928,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
   let painted = false;
   let maxSlot = 0;
   let variableLayers = false;
+  const partSlots = new Set<number>();
   for (const [path, data] of Object.entries(entries)) {
     const lower = path.toLowerCase();
     const base = lower.split("/").pop() ?? "";
@@ -2902,6 +2947,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
     if (lower.endsWith(".config")) {
       for (const m of strFromU8(data).matchAll(/key="extruder"\s+value="(\d+)"/g)) {
         const v = parseInt(m[1], 10);
+        partSlots.add(v);
         if (v > maxSlot) maxSlot = v;
       }
     }
@@ -2923,9 +2969,13 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
   // sometimes a repeated colour), which inflates the colour count and can wrongly push a file past the
   // U1's 4 slots. For non-painted files the geometry references slots 1..maxSlot, so drop any trailing
   // palette entries beyond that. (Painted files count used colours from the mesh; FS palettes stay intact.)
-  if (!painted && !fullSpectrumFile && maxSlot >= 1 && maxSlot < colors.length) {
-    colors = colors.slice(0, maxSlot);
-    types = types.slice(0, maxSlot);
+  // Heights name filaments too: a part on filament 1 whose other colors come by height is not a one-color file.
+  const byHeight = heightSlots(entries);
+  const base = baseSlots(entries), changes = madeChanges(byHeight, base);
+  const lastSlot = Math.max(maxSlot, ...byHeight.ranges, ...changes);
+  if (!painted && !fullSpectrumFile && maxSlot >= 1 && lastSlot < colors.length) {
+    colors = colors.slice(0, lastSlot);
+    types = types.slice(0, lastSlot);
   }
   if (colors.length > MAX_COLORS) throw tooManyColours(colors.length);
   let encoding: Encoding = "simple";
@@ -2961,7 +3011,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
     bandPlan,
     fullSpectrumFile,
     flavour: detectFlavour(entries),
-    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}), ...(painted && ownStops ? { ownStops } : {}), ...(hasStops(entries, strFromU8) ? { stops: true as const } : {}) };
+    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}), ...(painted && ownStops ? { ownStops } : {}), ...(!painted && swapsByLayer(changes, partSlots, base) ? { swapPauses: true as const } : {}), ...(hasStops(entries, strFromU8) ? { stops: true as const } : {}) };
 }
 
 /** Coarse material family — used to flag prime/wipe-tower adhesion risk between mixed filaments. */
@@ -2984,7 +3034,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -3029,6 +3079,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.";
     case "warnStopsMayGo":
       return "Some slicers drop pauses and color changes from this file. Check the layer slider before you print.";
+    case "warnRespool":
+      return "Before you print each plate, put the first four spools back on their heads.";
     case "warnHeightCode":
       return `Printer commands (G-code) at ${p.heights} mm were written for another printer, so they were removed. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer for your ${p.printer}.`;
     case "warnPartKinds":
@@ -3074,7 +3126,7 @@ export function convertWarnings(a: Analysis, usedColors?: number): ConvertWarnin
     out.push({
       level: "info",
       // by-layer files can keep every colour via M600 pauses, so they get a different sentence.
-      key: a.encoding === "by-layer" ? "warnOverFourByLayer" : "warnOverFourMerge",
+      key: a.swapPauses ? "warnOverFourByLayer" : "warnOverFourMerge",
       params: { count: colorCount },
     });
   return out;
@@ -3951,6 +4003,9 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   };
 }
 
+/** The code our by-layer pauses carry until they are told apart from the file's own. */
+const SWAP_MARK = "@bedready-swap";
+
 export async function cleanThreeMF(file: File, target: CleanTarget, opts?: CleanOpts): Promise<CleanResult> {
   if (MACHINES[target] && !canTarget(MACHINES[target]) && !opts?.notOnOffer) throw new ThreeMFError("no_target", 0, 0);
   const buf = new Uint8Array(await file.arrayBuffer());
@@ -4011,8 +4066,8 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   let hasGeometry = false; // a .model with real mesh data
   let hasPlateGcode = false; // an already-sliced plate_N.gcode
   let hasVLH = false; // variable layer height (breaks prime tower + tree supports in Orca)
-  let rangeMaxSlot = 0; // highest filament a height range names
-  const gcodeLayerExt = new Set<number>(); // distinct extruders used in the by-layer colour sequence
+  const partSlots = new Set<number>();
+  const byHeight = heightSlots(entries);
   for (const [path, data] of Object.entries(entries)) {
     const lower = path.toLowerCase();
     const base = lower.split("/").pop() ?? "";
@@ -4036,17 +4091,9 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     if (lower.endsWith(".config")) {
       for (const m of strFromU8(data).matchAll(/key="extruder"\s+value="(\d+)"/g)) {
         const v = parseInt(m[1], 10);
+        partSlots.add(v);
         if (v > maxSlot) maxSlot = v;
       }
-    }
-    // By-layer colour sequence (height-based colour changes) lives here — the swap-pause target.
-    if (base === "custom_gcode_per_layer.xml") {
-      for (const m of strFromU8(data).matchAll(/type="2"[^>]*extruder="(\d+)"|extruder="(\d+)"[^>]*type="2"/g)) {
-        gcodeLayerExt.add(parseInt(m[1] ?? m[2], 10));
-      }
-    }
-    if (base === "layer_config_ranges.xml") {
-      for (const m of strFromU8(data).matchAll(RANGE_SLOT_REF)) rangeMaxSlot = Math.max(rangeMaxSlot, parseInt(m[3], 10));
     }
   }
 
@@ -4083,10 +4130,11 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   if (colorsTotal > MAX_COLORS) throw tooManyColours(colorsTotal);
   const over4 = colorsTotal > 4;
   const objectAssigned = !painted && maxSlot > 4;
+  const base = baseSlots(entries);
   // A by-layer (height) multicolour file with >4 colours can keep them all via M600 spool swaps.
-  const byLayerOver4 = gcodeLayerExt.size > 4;
+  const byLayerOver4 = !painted && swapsByLayer(madeChanges(byHeight, base), partSlots, base);
   // Heights name filaments too: past slot 4 they need the merge a part would.
-  const heightAssigned = !painted && Math.max(0, rangeMaxSlot, ...gcodeLayerExt) > 4;
+  const heightAssigned = !painted && Math.max(0, ...byHeight.ranges, ...byHeight.changes) > 4;
   const useSwap = Boolean(opts?.swapPauses) && target === "u1" && byLayerOver4;
 
   let reduced = false;
@@ -4587,7 +4635,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       );
       if (useSwap && swapRemap) {
         const lh = srcCfg && srcCfg.layer_height != null ? parseFloat(String(srcCfg.layer_height)) : undefined;
-        const r = insertSwapPauses(xml, swapRemap, srcColours, "M600", Number.isFinite(lh) ? lh : undefined);
+        const r = insertSwapPausesPerPlate(xml, swapRemap, srcColours, SWAP_MARK, Number.isFinite(lh) ? lh : undefined);
         xml = r.xml;
         swaps = r.instructions;
       }
@@ -4680,7 +4728,9 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // Painted band-swap: the M600 pauses, next to the pauses and colour changes the file has itself (the loop
   // above already gave those the target's filament numbers). Replacing them lost a maker's own (2026-12-22).
   let ownStops: OwnStops | undefined;
-  if (target === "u1" && bandSwapXml) {
+  let respool = false; // a plate with swaps leaves other spools on the heads than the next plate starts with
+  const byLayer = useSwap && swaps.length > 0; // the same for a file that changes color by layer: its pauses are in already, marked
+  if (target === "u1" && (bandSwapXml || byLayer)) {
     const own = Object.keys(out).filter((p) => /(^|\/)custom_gcode_per_layer\.xml$/i.test(p));
     const ms = Object.entries(out).find(([p]) => /model_settings\.config$/i.test(p))?.[1];
     const plates = ms ? plateNumbers(strFromU8(ms)) : [];
@@ -4689,8 +4739,13 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     const cfg = Object.entries(out).find(([p]) => /(^|\/)project_settings\.config$/i.test(p))?.[1];
     const printed = layersOf(cfg && parseProjectConfig(cfg)), made = ownStopsOf(entries);
     const span = ownLayerHeights(entries, dropVlh);
-    if (span === null && ((ownXml && /<layer\b/.test(ownXml)) || swaps.length > 1)) throw new ThreeMFError("unclear_heights", 0, 0);
-    const { xml, ...rest } = mergeOwnStops(bandSwapXml, ownXml, plates, printed.layerHeight, layerReach(made, printed, span));
+    // By layer, the color changes are in the file's own list too, and they are no stops.
+    const stops = [...(ownXml ?? "").matchAll(/<layer\b(?:"[^"]*"|[^">])*>/g)].some(([tag]) => !byLayer || !(/\btype="2"/.test(tag) || tag.includes(SWAP_MARK)));
+    if (span === null && (stops || swaps.length > 1)) throw new ThreeMFError("unclear_heights", 0, 0);
+    const reach = layerReach(made, printed, span);
+    const { xml, ...rest } = bandSwapXml ? mergeOwnStops(bandSwapXml, ownXml, plates, printed.layerHeight, reach) : mergeInsertedPauses(ownXml ?? "", SWAP_MARK, "M600", printed.layerHeight, reach);
+    const swapping = bandSwapXml ? (swaps.length ? plates : []) : [...(ownXml ?? "").matchAll(/<plate>[\s\S]*?<\/plate>/g)].filter(([b]) => b.includes(SWAP_MARK)).map(([b]) => Number(/<plate_info\b[^>]*\bid="(\d+)"/.exec(b)?.[1]));
+    respool = swapping.some((id) => plates.some((next) => next > id));
     for (const p of own) delete out[p];
     out["Metadata/custom_gcode_per_layer.xml"] = strToU8(xml);
     if ((rest.kept && swaps.length) || rest.joined.length || rest.lost.length || rest.close) ownStops = rest;
@@ -4711,7 +4766,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // Bambu Studio and OrcaSlicer take a file without settings as bare geometry and leave its stops out (Plater.cpp,
   // 2.9.2 and 2.5.4); a PrusaSlicer project's are read by PrusaSlicer only.
   const stopsMayGo = target === "current" && hasStops(raw, strFromU8);
-  const notes: RetargetNote[] = [...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
+  const notes: RetargetNote[] = [...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
   const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),

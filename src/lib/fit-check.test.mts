@@ -91,7 +91,8 @@ test("few colours per plate, many overall: split per plate (U1 only, as on /conv
 });
 
 test("by-layer colours over the slots keep every colour with spool swaps on the U1", () => {
-  assert.equal(u1(analysis(5, { encoding: "by-layer" }), mesh([part([50, 50, 50])])).key, "fitSwaps");
+  assert.equal(u1(analysis(5, { encoding: "by-layer", swapPauses: true }), mesh([part([50, 50, 50])])).key, "fitSwaps");
+  assert.equal(u1(analysis(5, { encoding: "by-layer" }), mesh([part([50, 50, 50])])).key, "fitMerge"); // /convert has no pauses to offer
   assert.equal(u1(analysis(5, { encoding: "object" }), mesh([part([50, 50, 50])])).key, "fitMerge");
 });
 

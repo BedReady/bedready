@@ -260,6 +260,7 @@ export default function ConvertPage() {
   const [filamentBrand, setFilamentBrand] = useState<FilamentBrand>("source");
   const [highFlow, setHighFlow] = useState(false);
   const [swapPlan, setSwapPlan] = useState<{ label: string }[]>([]);
+  const [respool, setRespool] = useState(false); // several plates: the first spools go back on before each
   // Painted, vertically colour-banded files: keep all colours EXACTLY via a few manual filament swaps
   // (auto-inserted M600 pauses) instead of Full Spectrum mixing. Mutually exclusive with Full Spectrum.
   const [bandSwap, setBandSwap] = useState(false);
@@ -443,6 +444,11 @@ export default function ConvertPage() {
     ...(o?.lost.length ? [t("warnStopLost", { heights: o.lost.join(", ") })] : []),
     ...(o?.close ? [t("warnSwapsClose", { heights: o.close.join(", ") })] : []),
   ];
+  /** The same for one of many files, by name; that its other stops were kept goes without saying. */
+  const gaveWay = (name: string, o: OwnStops | undefined) => {
+    const lines = ownStopLines(o && { ...o, kept: 0 });
+    return lines.length ? [`${name}: ${lines.join(" ")}`] : [];
+  };
   function deliver(blob: Blob, name: string) {
     setResult({ blob, name });
     download(blob, name);
@@ -1078,7 +1084,8 @@ export default function ConvertPage() {
       const opts = { ...(useManual ? { slots, assign } : {}), mode: profileMode, swapPauses, bandSwap, fullSpectrum: fullSpectrum || customFS, physical, physicalHex: physicalColors, mixes: mixOverrides, mixedLayerHeight, subdivide, vlhGuard: keepVlhTower ? ("keep-prime-tower" as const) : ("keep-layers" as const), ...(customFS ? { customPhysical: customBases } : {}), ...(target === "u1" && nozzle !== U1_TESTED_NOZZLE ? { machine: u1NozzleVariant(nozzle) } : {}), keepAllColours, filamentBrand, highFlow: highFlow && target === "u1" && nozzle === U1_TESTED_NOZZLE, colorMix: colorMix && !!targetMachine?.prusaColorMix, loadedSlots };
       const res = await cleanThreeMFAsync(file, target, opts);
       if (run !== pickRun.current) return; // another file was picked while this one converted
-      setSwapPlan(res.swaps ?? []);
+      setRespool(!!res.retargetNotes?.includes("warnRespool"));
+      setSwapPlan((res.swaps ?? []).map((s) => (s.plate ? { label: `${t("plateN", { index: s.plate })} · ${s.label}` } : s)));
       setDiff(res.diff);
       setRemovedCount(res.removed.length);
       const suffix = target === "u1" ? ".u1.3mf" : target === "generic" ? ".generic.3mf" : isRetarget ? `.${target}.3mf` : ".import.3mf";
@@ -1217,6 +1224,7 @@ export default function ConvertPage() {
       const out: { name: string; bytes: Uint8Array }[] = [];
       const notes = new Set<RetargetNote>();
       const heightCode = new Set<number>();
+      const stopLines: string[] = []; // a file's own stops that gave way to a filament swap
       const towers: string[] = []; // files whose prime tower may stand on the model
       let settingsLost = false; // settings on a part, modifier or object that did not carry over
       for (let i = 0; i < groups.length; i++) {
@@ -1233,9 +1241,11 @@ export default function ConvertPage() {
         const r = await cleanThreeMFAsync(new File([subBytes as BlobPart], `${groups[i].name}.3mf`), "u1", fileIndependentOpts());
         settingsLost ||= !!r.untranslated?.includes("prusa_part_settings");
         for (const n of r.retargetNotes ?? []) if (n !== "warnTowerCheck") notes.add(n);
+        if (r.swaps.length && i < groups.length - 1) notes.add("warnRespool"); // one plate a file, printed one after another
         // Said once, with the file's name, whether splitting or converting raised it.
         if (towerUnclear || r.retargetNotes?.includes("warnTowerCheck")) towers.push(`${base}_${groups[i].name}.u1.3mf`);
         for (const z of r.heightCode ?? []) heightCode.add(z);
+        stopLines.push(...gaveWay(`${base}_${groups[i].name}.u1.3mf`, r.ownStops));
         out.push({ name: `${base}_${groups[i].name}.u1.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
       }
       if (run !== pickRun.current) return;
@@ -1245,6 +1255,7 @@ export default function ConvertPage() {
         settingsLost ? t("warnPartSettings") : "",
         ...[...notes].map((n) => t(n, { printer: MACHINES.u1.name })),
         heightCode.size ? t("warnHeightCode", { heights: heightList([...heightCode].sort((a, b) => a - b)), printer: MACHINES.u1.name }) : "",
+        ...stopLines,
       ].filter(Boolean).join(" "));
       setMessage(t("splitDone", { count: out.length }));
       track("convert_success", { ...acquisitionProps(), mode: "u1", profile: `split-${scope}`, colors: mesh.palette.length, reduced: true });
@@ -1299,6 +1310,7 @@ export default function ConvertPage() {
         for (const n of r.prusaNotes ?? []) prusaSeen.add(n);
         for (const n of r.retargetNotes ?? []) retargetSeen.set(n, [...(retargetSeen.get(n) ?? []), list[i].name]);
         if (r.heightCode) heightCode.push(`${list[i].name}: ${t(targetId === "current" ? "warnHeightCodeCurrent" : "warnHeightCode", { heights: heightList(r.heightCode), printer: MACHINES[targetId]?.name ?? "" })}`);
+        heightCode.push(...gaveWay(list[i].name, r.ownStops));
         if (r.untranslated?.includes("part_kinds")) partsLost.push(list[i].name);
         if (r.untranslated?.includes("prusa_part_settings")) settingsLost.push(list[i].name);
         bumpConvertCount();
@@ -2328,6 +2340,7 @@ export default function ConvertPage() {
               {bandSwap && ownStopLines(bandStops).length > 0 && (
                 <p role="status" className="notice notice-warn mt-3"><NoticeIcon level="warn" /><span>{ownStopLines(bandStops).join(" ")}</span></p>
               )}
+              {bandSwap && bandPlan.manualSwaps > 0 && mesh.plates.length > 1 && <p className="mt-3 text-xs font-medium text-emerald-100">{t("warnRespool")}</p>}
               <ol className="mt-3 space-y-1 text-xs text-fg-muted">
                 {bandPlan.bands.map((b, i) => (
                   <li key={i} className="flex items-center gap-2">
@@ -2890,7 +2903,7 @@ export default function ConvertPage() {
             </div>
           )}
 
-          {analysis?.encoding === "by-layer" && analysis.colors.length > 4 && (
+          {analysis?.swapPauses && (
             <label className="mt-4 flex cursor-pointer items-start gap-2 border-t border-line pt-4 text-sm text-fg-muted">
               <input
                 type="checkbox"
@@ -3169,6 +3182,7 @@ export default function ConvertPage() {
             fileName={result.name}
             printerName={MACHINES[targetId]?.name ?? "Snapmaker U1"}
             swaps={swapPlan.map((s) => s.label)}
+            swapNote={respool ? t("warnRespool") : undefined}
           />
           {/* Khayt for Mac: a new job from this file (khayt://job/new, Mac beta.30+). Mac only. */}
           <SendToKhaytButton blob={result.blob} fileName={result.name} />
@@ -3273,6 +3287,7 @@ export default function ConvertPage() {
               <li key={i} className="text-amber-50">{s.label}</li>
             ))}
           </ol>
+          {respool && <p className="mt-2 font-medium">{t("warnRespool")}</p>}
         </div>
       )}
       {/* The extension first among the asks: it is the one that brings a person back on their next

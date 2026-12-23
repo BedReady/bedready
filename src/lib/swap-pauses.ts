@@ -25,6 +25,7 @@ export type SwapInstruction = {
   fromColour: string;
   toColour: string;
   label: string;
+  plate?: number; // only when several plates change color: each is printed, and loaded, by itself
 };
 
 type LayerTag = { attrs: Record<string, string>; raw: string };
@@ -90,7 +91,8 @@ export function insertSwapPauses(
     if (!loadedInit.has(h)) loadedInit.set(h, src);
   }
 
-  const layers = parseLayers(xml);
+  // The slicers go by height, whatever the order in the file.
+  const layers = parseLayers(xml).sort((a, b) => parseFloat(a.attrs.top_z) - parseFloat(b.attrs.top_z) || 0);
   if (layers.length === 0) return { xml, instructions: [] };
 
   const zs = [...new Set(layers.map((l) => parseFloat(l.attrs.top_z)).filter((z) => !isNaN(z)))].sort(
@@ -161,14 +163,35 @@ export function insertSwapPauses(
         toSlot: s.toSlot,
         fromColour: s.fromColour,
         toColour: s.toColour,
-        label: `T${s.phys + 1}: ${s.fromColour || "?"} → ${s.toColour || "?"} @ ${pauseZ}mm`,
+        label: `T${s.phys + 1}: ${s.fromColour || "?"} → ${s.toColour || "?"} @ ${Math.round(parseFloat(pauseZ) * 100) / 100}mm`,
       });
   }
 
   // Insert each pause immediately BEFORE its target layer tag in the XML.
   let outXml = xml;
-  for (const ins of inserts) outXml = outXml.replace(ins.afterRaw, ins.pause + ins.afterRaw);
+  for (const ins of inserts) outXml = outXml.replace(ins.afterRaw, () => ins.pause + ins.afterRaw);
   return { xml: outXml, instructions };
+}
+
+/** Whether the slicers follow a plate's color changes, by its block's mode: "MultiAsSingle" or none given (sliced 2026-12-23). */
+export const followsChanges = (block: string) => (/<mode\b[^>]*\bvalue\s*=\s*["']([^"']*)/.exec(block)?.[1] ?? "MultiAsSingle") === "MultiAsSingle";
+
+/**
+ * insertSwapPauses for a whole project: every plate is a print of its own and starts with the first spools on
+ * the heads. Planned as one list, plate 2 got no pauses, and plate 1 those of both.
+ */
+export function insertSwapPausesPerPlate(xml: string, remap: Map<number, number>, colours: string[], pauseGcode: string, layerHeight?: number): { xml: string; instructions: SwapInstruction[] } {
+  const several = [...xml.matchAll(/<plate>[\s\S]*?<\/plate>/g)].filter(([b]) => /\btype="2"/.test(b) && followsChanges(b)).length > 1;
+  if (!/<plate>/.test(xml)) return !followsChanges(xml) ? { xml, instructions: [] } : insertSwapPauses(xml, remap, colours, pauseGcode, layerHeight);
+  const instructions: SwapInstruction[] = [];
+  const out = xml.replace(/<plate>[\s\S]*?<\/plate>/g, (block) => {
+    if (!followsChanges(block)) return block;
+    const r = insertSwapPauses(block, remap, colours, pauseGcode, layerHeight);
+    const plate = Number(/<plate_info\b[^>]*\bid="(\d+)"/.exec(block)?.[1]);
+    instructions.push(...r.instructions.map((s) => (several && plate ? { ...s, plate } : s)));
+    return r.xml;
+  });
+  return { xml: out, instructions };
 }
 
 /**
@@ -236,12 +259,14 @@ export type OwnStops = {
   lost: string[];
   /** With a maxLayerHeight only: swap pauses so close together that the printer may stop once for them. */
   close?: string[];
+  /** Stops in a block that names no plate, which no slicer reads: left out. */
+  unplaced?: true;
 };
 
 /**
  * The file's own custom_gcode_per_layer.xml with the swap plan's pauses added, plate by plate, in height
- * order. The slicers put a stop on the layer whose top is nearest to its height, the lower one from exactly
- * halfway, and keep one stop per layer: Snapmaker Orca and OrcaSlicer the last in the file, Bambu Studio
+ * order. The slicers put a stop on the layer whose top is nearest to its height, by rounding when it is
+ * exactly halfway, and keep one stop per layer: Snapmaker Orca and OrcaSlicer the last in the file, Bambu Studio
  * 2.9.2 the first (sliced 2026-12-23; ToolOrdering::assign_custom_gcodes). So on a layer that gets a swap
  * pause:
  *  - the maker's own pause and the swap are one stop, with the maker's message;
@@ -261,17 +286,21 @@ export type OwnStops = {
 export function mergeOwnStops(planXml: string, ownXml: string | null, plates: number[], layerHeight?: number, maxLayerHeight?: number): OwnStops & { xml: string } {
   type Stop = { tag: string; z: number; type: number; message: string };
   type Block = { stops: Stop[]; mode: string };
+  let unplaced = false;
   const blocksOf = (xml: string): Map<number, Block> => {
     const found = [...xml.matchAll(/<plate>([\s\S]*?)<\/plate>/g)].map((m) => m[1]);
     const out = new Map<number, Block>();
     // Without <plate> blocks it is all plate 1's; the slicer skips a block that names no plate.
     for (const b of found.length ? found : [xml]) {
-      const id = found.length ? Number(/<plate_info\b[^>]*\bid="(\d+)"/.exec(b)?.[1]) : 1;
-      if (!id) continue;
+      const id = found.length ? Number(/<plate_info\b[^>]*\bid=["'](\d+)["']/.exec(b)?.[1]) : 1;
+      if (!id) {
+        unplaced ||= /<layer\b/.test(b);
+        continue;
+      }
       const was = out.get(id) ?? { stops: [], mode: "" };
-      for (const [tag] of b.matchAll(/<layer\b(?:"[^"]*"|[^">])*>/g)) {
+      for (const [tag] of b.matchAll(/<layer\b(?:"[^"]*"|'[^']*'|[^"'>])*>/g)) {
         const a: Record<string, string> = {};
-        for (const m of tag.matchAll(/(\w+)\s*=\s*"([^"]*)"/g)) a[m[1]] = m[2];
+        for (const m of tag.matchAll(/(\w+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) a[m[1]] = m[2] ?? m[3].replace(/"/g, "&quot;");
         // Files from before types were written keep the message in `color`.
         was.stops.push({ tag: tag.replace(/\s*\/?>$/, "/>"), z: Number(a.top_z), type: stopType(a), message: (a.type == null ? a.color : a.extra) || "" });
       }
@@ -283,12 +312,12 @@ export function mergeOwnStops(planXml: string, ownXml: string | null, plates: nu
   const own = ownXml ? blocksOf(ownXml) : new Map<number, Block>();
   const pauses = [...blocksOf(planXml).values()][0]?.stops ?? [];
   const ids = plates.length ? plates : [1];
-  const half = (layerHeight && layerHeight > 0 ? layerHeight : 0.2) / 2 + 1e-6;
+  const half = (layerHeight && layerHeight > 0 ? layerHeight : 0.2) / 2 + 1e-4;
   const reach = maxLayerHeight && maxLayerHeight > 0 ? maxLayerHeight + 1e-6 : 0;
   const mm = (z: number) => String(Math.round(z * 100) / 100);
   const heights = pauses.map((p) => p.z).sort((a, b) => a - b);
-  const close = [...new Set(heights.filter((z, i) => z - heights[i - 1] <= reach || heights[i + 1] - z <= reach).map(mm))];
-  const near = reach && close.length ? { close } : {};
+  const close = !Number.isFinite(reach) ? [] : [...new Set(heights.filter((z, i) => z - heights[i - 1] <= reach || heights[i + 1] - z <= reach).map(mm))];
+  const near = { ...(reach && close.length ? { close } : {}), ...(unplaced ? { unplaced: true as const } : {}) };
   if (![...own.values()].some((b) => b.stops.length) && ids.length === 1 && ids[0] === 1) return { xml: planXml, kept: 0, joined: [], lost: [], ...near };
   const joined = new Set<string>();
   const lost = new Set<string>();
@@ -296,12 +325,11 @@ export function mergeOwnStops(planXml: string, ownXml: string | null, plates: nu
   const text = [...new Set([...ids, ...own.keys()])].sort((a, b) => a - b).map((id) => {
     const mine = own.get(id) ?? { stops: [], mode: "" };
     const swaps = ids.includes(id) ? pauses.map((p) => ({ ...p, says: [] as string[] })) : [];
-    // The swap whose layer a stop is on: the nearest one, on the lower layer from halfway.
+    // The swap whose layer a stop is on: the nearest one, the lower of two. Halfway counts on both sides: the
+    // slicer's rounding decides there (first layer 0.3 over 0.2: 6 of 15 swaps lost to a stop above, 2026-12-23).
     const shares = (z: number) => {
       const far = (p: { z: number }) => Math.abs(p.z - z);
-      return reach
-        ? swaps.filter((p) => far(p) <= reach).sort((a, b) => far(a) - far(b) || a.z - b.z)[0]
-        : swaps.find((p) => p.z - z <= half && z - p.z < half - 2e-6);
+      return swaps.filter((p) => far(p) <= (reach || half)).sort((a, b) => (Math.abs(far(a) - far(b)) < 1e-6 ? a.z - b.z : far(a) - far(b)))[0];
     };
     const stay = [...mine.stops].sort((a, b) => a.z - b.z).filter((s) => {
       const swap = s.type === 2 ? undefined : shares(s.z);
@@ -344,6 +372,42 @@ export type OwnStopsSource = Layers & {
   /** ownLayerHeights of the project as it is, and with its variable heights taken out (`flat`). */
   uneven?: { asIs?: LayerSpan | null; flat?: LayerSpan | null };
 };
+
+/**
+ * insertSwapPauses' file (by-layer color changes, more than four), whose inserted pauses carry `mark` as their code:
+ * each plate's own stops beside its own swaps, by mergeOwnStops' rules, and `code` on the swaps.
+ */
+export function mergeInsertedPauses(xml: string, mark: string, code: string, layerHeight?: number, maxLayerHeight?: number): OwnStops & { xml: string } {
+  const found = [...xml.matchAll(/<plate>[\s\S]*?<\/plate>/g)].map((m) => m[0]);
+  const plates = new Map<number, { swaps: string; own: string }>();
+  for (const block of found.length ? found : [`<plate><plate_info id="1"/>${xml.replace(/<\?xml[^>]*>|<\/?custom_gcodes_per_layer>/g, "")}</plate>`]) {
+    const id = Number(/<plate_info\b[^>]*\bid="(\d+)"/.exec(block)?.[1]);
+    if (!id) continue; // the slicer skips a block that names no plate
+    const was = plates.get(id) ?? { swaps: "", own: "" };
+    was.own += block.replace(/<layer\b(?:"[^"]*"|[^">])*>/g, (tag) => {
+      if (!tag.includes(`gcode="${mark}"`)) return tag;
+      was.swaps += tag.replace(mark, code);
+      return "";
+    });
+    plates.set(id, was);
+  }
+  const all: OwnStops = { kept: 0, joined: [], lost: [] };
+  const close: string[] = [];
+  const blocks = [...plates].sort(([a], [b]) => a - b).map(([id, { swaps, own }]) => {
+    const m = mergeOwnStops(`<plate><plate_info id="1"/>${swaps}</plate>`, own, [id], layerHeight, maxLayerHeight);
+    // The color changes this file is about are no stops of the maker's.
+    all.kept += m.kept - [...own.matchAll(/<layer\b(?:"[^"]*"|[^">])*>/g)].filter(([tag]) => /\btype="2"/.test(tag) || (!/\btype="/.test(tag) && /\bgcode="tool_change"/.test(tag))).length;
+    all.joined.push(...m.joined);
+    all.lost.push(...m.lost);
+    close.push(...(m.close ?? []));
+    return /<plate>[\s\S]*<\/plate>/.exec(m.xml)?.[0] ?? "";
+  });
+  const each = (z: string[]) => [...new Set(z)].sort((a, b) => Number(a) - Number(b));
+  return {
+    xml: `<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n  ${blocks.join("\n  ")}\n</custom_gcodes_per_layer>\n`,
+    kept: all.kept, joined: each(all.joined), lost: each(all.lost), ...(close.length ? { close: each(close) } : {}),
+  };
+}
 
 /**
  * mergeOwnStops' maxLayerHeight: the tallest layer that prints (mm, the first one too), or undefined when the

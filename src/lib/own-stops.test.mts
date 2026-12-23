@@ -9,10 +9,10 @@ import { layerHeightsByPlace, ownLayerHeights } from "./plate-heights";
 import { bandStopsPreview, layerReach, mergeOwnStops } from "./swap-pauses";
 import { printedLayers, u1NozzleVariant } from "./targets";
 
-type Vector = { name: string; plan: string; own: string | null; plates: number[]; layerHeight: number; maxLayerHeight?: number; expect: object };
+type Vector = { name: string; plan: string; own: string | null; plates: number[]; layerHeight: number; maxLayerHeight?: number | "Infinity"; expect: object };
 const vectors = JSON.parse(readFileSync(new URL("./own-stops-vectors.json", import.meta.url), "utf8")) as Vector[];
-test("the vectors shared with Khayt are all here", () => assert.equal(vectors.length, 32));
-for (const v of vectors) test(`own stops: ${v.name}`, () => assert.deepEqual(mergeOwnStops(v.plan, v.own, v.plates, v.layerHeight, v.maxLayerHeight), v.expect));
+test("the vectors shared with Khayt are all here", () => assert.equal(vectors.length, 38));
+for (const v of vectors) test(`own stops: ${v.name}`, () => assert.deepEqual(mergeOwnStops(v.plan, v.own, v.plates, v.layerHeight, v.maxLayerHeight === undefined ? undefined : Number(v.maxLayerHeight)), v.expect));
 
 const OWN = "Metadata/custom_gcode_per_layer.xml";
 /** Five colours stacked 10 mm each: one manual swap on four heads, one layer below 40 mm. */
@@ -37,6 +37,12 @@ const swapped = async (own: string, extra?: Record<string, string>) => {
   const xml = strFromU8(unzipSync(new Uint8Array(await r.blob.arrayBuffer()))[OWN]);
   return { r, xml, stops: [...xml.matchAll(/<layer\b[^>]*>/g)].map((m) => m[0]) };
 };
+
+test("a first layer of 1.5 layers: the maker's stop half a layer above the swap gives way, and is named", async () => {
+  const project = { "Metadata/project_settings.config": JSON.stringify({ printer_model: "Snapmaker U1", layer_height: 0.2, initial_layer_print_height: 0.3, filament_colour: ["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#FF00FF"] }) };
+  const s = await swapped(`<layer top_z="39.9" type="4" extruder="1" color="" extra="M117 HI" gcode=""/>`, project);
+  assert.deepEqual([s.stops.length, s.r.ownStops], [1, { kept: 0, joined: [], lost: ["39.9"] }]);
+});
 
 test("a band swap keeps the maker's pause and colour change, in height order", async () => {
   const plain = await swapped("");
