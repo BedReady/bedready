@@ -72,14 +72,14 @@ test("U1 with pauses: the file's own pauses stay, and one on a swap's layer is s
   const ch = (z: number, e: number) => `<layer top_z="${z}" type="2" extruder="${e}" color="${SIX[e - 1]}" extra="" gcode="tool_change"/>`;
   const own = (z: number, says: string) => `<layer top_z="${z}" type="1" extruder="1" color="" extra="${says}" gcode="M400 U1"/>`;
   const plate = (id: number, more: string) => `<plate><plate_info id="${id}"/>${[2, 3, 4, 5, 6].map((e) => ch(e * 2 + 0.2, e)).join("")}${more}<mode value="MultiAsSingle"/></plate>`;
-  const xml = `<custom_gcodes_per_layer>${plate(1, own(5, "Look") + own(10, "Insert magnets"))}${plate(2, "")}</custom_gcodes_per_layer>`;
+  const xml = `<custom_gcodes_per_layer>${plate(1, own(5, "Look") + own(10.2, "Insert magnets"))}${plate(2, "")}</custom_gcodes_per_layer>`;
   const r = await cleanThreeMF(source(6, { "Metadata/custom_gcode_per_layer.xml": xml }), "u1", { swapPauses: true });
   const out = strFromU8(unzipSync(new Uint8Array(await r.blob.arrayBuffer()))["Metadata/custom_gcode_per_layer.xml"]);
   const plates = [...out.matchAll(/<plate>[\s\S]*?<\/plate>/g)].map(([b]) => [...b.matchAll(/<layer top_z="([^"]*)" type="1"[^>]*extra="([^"]*)" gcode="([^"]*)"/g)].map((m) => [Math.round(Number(m[1]) * 100) / 100, m[2], m[3]]));
-  assert.deepEqual(plates, [[[5, "Look", "M600"], [10, "Insert magnets", "M600"]], [[10, "", "M600"]]]);
+  assert.deepEqual(plates, [[[5, "Look", "M600"], [10.25, "Insert magnets", "M600"]], [[10.25, "", "M600"]]]); // the U1 profile's first layer is 0.25
   assert.equal([...out.matchAll(/type="2"/g)].length, 10);
-  assert.deepEqual(r.swaps.map((s) => [s.plate, s.toolhead, s.label.split("@ ")[1]]), [[1, 1, "10mm"], [1, 2, "10mm"], [2, 1, "10mm"], [2, 2, "10mm"]]);
-  assert.deepEqual(r.ownStops, { kept: 1, joined: ["10"], lost: [] });
+  assert.deepEqual(r.swaps.map((s) => [s.plate, s.toolhead, s.label.split("@ ")[1]]), [[1, 1, "10.25mm"], [1, 2, "10.25mm"], [2, 1, "10.25mm"], [2, 2, "10.25mm"]]);
+  assert.deepEqual(r.ownStops, { kept: 1, joined: ["10.2"], lost: [] });
   // Plate 2 starts with the first spools again: said when a plate with swaps has one after it, and only then.
   const noted = async (...plates: string[]) => {
     const f = unzipSync(new Uint8Array(await source(6, { "Metadata/custom_gcode_per_layer.xml": `<custom_gcodes_per_layer>${plates.join("")}</custom_gcodes_per_layer>` }).arrayBuffer()));
@@ -112,6 +112,13 @@ test("color changes the slicers ignore get no pauses and count as no colors", as
     ["a part on another filament", source(6, { ...changes(6), ...parts(on(1) + part() + part(3)) }), false, 3],
     ["every part on 2, whatever the object says", source(6, { ...changes(6), ...parts(on(1) + part(2) + part(2)) }), true, 6],
     ["a height range on another filament", source(6, { ...changes(6), ...ranges(2) }), false, 2],
+    ["walls in another filament", source(6, changes(6), { wall_filament: "2" }), false, 6],
+    ["OrcaSlicer 2.5's names for them", source(6, changes(6), { outer_wall_filament_id: "2" }), false, 6],
+    ["infill of one object in another filament", source(6, { ...changes(6), ...parts(on(1) + `<metadata key="sparse_infill_filament" value="2"/>`) }), false, 1],
+    ["1 in the project is the part's own", source(6, changes(6), { wall_filament: "1", sparse_infill_filament: "1" }), true, 6],
+    ["supports on a head that gets another spool", source(6, changes(6), { enable_support: "1", support_filament: "2" }), false, 6],
+    ["supports on a head that keeps its spool", source(6, changes(6), { enable_support: "1", support_interface_filament: "4" }), true, 6],
+    ["a support filament, but no supports", source(6, changes(6), { enable_support: "0", support_filament: "2" }), true, 6],
     ["the slicer's own mode", source(6, mode("MultiAsSingle")), true, 6],
     ["a list kept from another mode", source(6, mode("MultiExtruder")), false, 1],
     ["a list kept from one extruder", source(6, mode("SingleExtruder")), false, 1],
@@ -119,10 +126,25 @@ test("color changes the slicers ignore get no pauses and count as no colors", as
   for (const [name, file, offered, colors] of cases) {
     const a = await analyzeThreeMF(file), o = await out(file, "u1", { swapPauses: true });
     assert.equal(!!a.swapPauses, offered, name);
+    assert.equal(!!a.swapsWithheld, /^(walls|OrcaSlicer|infill|supports on a head that gets)/.test(name), name);
     assert.equal(a.colors.length, colors, name);
     assert.equal(o.r.swaps.length > 0, offered, name);
     assert.equal(o.pauses.length, offered ? 2 : 1, name); // the file's own, and ours for 5 and 6
   }
+});
+
+test("a painted file names the filaments its swaps must leave on: supports and an object's own, not the project's", async () => {
+  const f = unzipSync(new Uint8Array(await source(6, parts(on(1) + `<metadata key="sparse_infill_filament" value="3"/>`), { wall_filament: "2", enable_support: "1", support_filament: "4" }).arrayBuffer()));
+  f["3D/3dmodel.model"] = strToU8(MODEL.replace("<triangle ", '<triangle paint_color="8" '));
+  const a = await analyzeThreeMF(new File([zipSync(f) as BlobPart], "a.3mf"));
+  assert.deepEqual([a.painted, a.features, a.swapPauses, a.swapsWithheld], [true, [3, 4], undefined, undefined]);
+});
+
+test("no pauses when nothing uses head 1: Snapmaker Orca ignores the changes then", async () => {
+  const f = (...slots: number[]) => ({ ...parts(on(2)), "Metadata/custom_gcode_per_layer.xml": `<custom_gcodes_per_layer><plate><plate_info id="1"/>${slots.map((s, i) => `<layer top_z="${i * 2 + 2.2}" type="2" extruder="${s}" color="#123456" extra="" gcode="tool_change"/>`).join("")}</plate></custom_gcodes_per_layer>` });
+  const seven = [...SIX, "#112233"];
+  const offered = async (...slots: number[]) => !!(await analyzeThreeMF(source(6, f(...slots), { filament_colour: seven, filament_type: seven.map(() => "PLA") }))).swapPauses;
+  assert.deepEqual([await offered(3, 4, 6, 7), await offered(3, 4, 5, 6)], [false, true]);
 });
 
 test("color changes written out of height order are planned by height", async () => {

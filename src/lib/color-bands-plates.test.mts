@@ -63,6 +63,20 @@ test("two cleanly banded plates are no longer blamed for sharing layers", () => 
   assert.doesNotMatch(r.reason, /share layers/);
 });
 
+test("more colors than heads: another order on plate 2 needs other swaps, and its stray color counts", () => {
+  const stack = (colors: number[], stray = 0) => {
+    const parts = colors.map((s) => part(0, 4, s, s)).map((p, i) => ({ positions: p.positions.map((v, k) => (k % 3 === 2 ? v + i * 4 : v)), faceState: p.faceState }));
+    if (stray) parts[4].faceState[Math.floor(parts[4].faceState.length / 2)] = stray;
+    return { positions: Float32Array.from(parts.flatMap((p) => Array.from(p.positions))), faceState: Uint8Array.from(parts.flatMap((p) => Array.from(p.faceState))) };
+  };
+  const plan = (...colors: number[]) => detectColorBandsForMesh(plated(stack([1, 2, 3, 4, 5]), stack(colors)), 1);
+  assert.equal(plan(1, 2, 3, 4, 5).banded, true);
+  assert.equal(plan(1, 5, 3, 4, 2).banded, false);
+  assert.equal(plan(1, 2, 3, 4, 5).strays, undefined);
+  const r = detectColorBandsForMesh(plated(stack([1, 2, 3, 4, 5]), stack([1, 2, 3, 4, 5], 2)), 1);
+  assert.deepEqual([r.banded, r.strays?.map((s) => s.state)], [true, [2]]);
+});
+
 test("plates needing different swap heights are refused, not averaged", () => {
   const big = part(10, 20, 1, 2, 120);  // swaps at 10, and carries the purity vote
   const small = part(4, 20, 1, 2, 4);   // swaps at 4

@@ -1204,7 +1204,7 @@ test("band-swap convert: adds one M600 pause + flattens paint onto 4 heads", asy
   const cg = Object.entries(e).find(([p]) => p.toLowerCase().endsWith("custom_gcode_per_layer.xml"));
   assert.ok(cg, "custom_gcode_per_layer.xml was added");
   assert.match(strFromU8(cg![1]), /type="1"[^>]*gcode="M600"/);
-  assert.match(strFromU8(cg![1]), /top_z="15\.8"/); // band 5 starts at z=16, pause one layer below
+  assert.match(strFromU8(cg![1]), /top_z="16\.25"/); // band 5 starts at 16: the U1's layers end at 16.05 and 16.25
   // Every painted face now maps to a head ≤ 4 (colour 5 folded onto head 1).
   const model = Object.entries(e).find(([p]) => p.toLowerCase().endsWith(".model"))!;
   const states = [...strFromU8(model[1]).matchAll(/paint_color="([0-9A-Fa-f]+)"/g)].map((m) => dominantState(m[1]));

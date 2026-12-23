@@ -29,6 +29,7 @@ export type BandPlan = {
   colorCount: number; // distinct colours across the bands
   manualSwaps: number; // U1 toolchanger: first 4 bands load on the 4 heads for free; the rest each need a
   // manual spool swap → max(0, bands − 4)
+  strays?: ColorBand[]; // color outside its own bands (up to a tenth is allowed): the swaps must not leave it without its spool
   purity: number; // 0..1 — area fraction that sits in its own slice's dominant colour (higher = cleaner)
   reason: string; // short human explanation (esp. when not banded)
 };
@@ -142,6 +143,35 @@ export function detectColorBands(
     else bands.push({ state, z0: bBot, z1: bTop });
   }
 
+  // A slice is about a layer high: put each boundary where the new color's faces really begin.
+  const lowest = bands.map((b) => b.z0);
+  for (let f = 0; f < faceCount; f++) {
+    const o = f * 9, lo = Math.min(positions[o + 2], positions[o + 5], positions[o + 8]);
+    const state = faceState[f] === 0 ? baseState : faceState[f];
+    bands.forEach((b, i) => {
+      if (!i || b.state !== state || Math.abs(lo - b.z0) > binH) return;
+      lowest[i] = lowest[i] === b.z0 ? lo : Math.min(lowest[i], lo);
+    });
+  }
+  bands.forEach((b, i) => {
+    if (i) bands[i - 1].z1 = b.z0 = lowest[i];
+  });
+  const strays: ColorBand[] = [];
+  for (let f = 0; f < faceCount; f++) {
+    const o = f * 9, z = [positions[o + 2], positions[o + 5], positions[o + 8]];
+    const state = faceState[f] === 0 ? baseState : faceState[f];
+    const lo = Math.min(...z), hi = Math.max(...z);
+    for (const b of bands) {
+      if (b.state === state) continue;
+      const from = Math.max(lo, b.z0), to = Math.min(hi, b.z1);
+      // Half a slice over the edge is the same layer.
+      if (from > to || (to - from <= binH / 2 && (from - b.z0 <= binH / 2 || b.z1 - to <= binH / 2))) continue;
+      const near = strays.find((s) => s.state === state && from <= s.z1 + binH && to >= s.z0 - binH);
+      if (near) [near.z0, near.z1] = [Math.min(near.z0, from), Math.max(near.z1, to)];
+      else strays.push({ state, z0: from, z1: to });
+    }
+  }
+
   const changeHeights = bands.slice(1).map((b) => b.z0);
   const colorCount = new Set(bands.map((b) => b.state)).size;
   const manualSwaps = Math.max(0, bands.length - HEADS);
@@ -151,6 +181,7 @@ export function detectColorBands(
     changeHeights,
     colorCount,
     manualSwaps,
+    ...(strays.length ? { strays } : {}),
     purity,
     reason:
       bands.length <= 1
@@ -175,9 +206,9 @@ export function detectColorBands(
 // EVERY plate is banded and they agree on the swaps. Plates that disagree have no single valid plan
 // — the honest result is "not a band-swap candidate", which just falls through to the normal path.
 
-/** Two plans agree when their swap heights match to within half a bin — the same physical pauses. */
-function sameSwaps(a: number[], b: number[], tol: number): boolean {
-  return a.length === b.length && a.every((h, i) => Math.abs(h - b[i]) <= tol);
+/** Two plans agree when their swap heights match to within half a bin and, unless every color has a head, their colors do. */
+function samePlan(a: BandPlan, b: BandPlan, tol: number, swaps: boolean): boolean {
+  return a.bands.length === b.bands.length && a.bands.every((x, i) => (!swaps || x.state === b.bands[i].state) && (!i || Math.abs(x.z0 - b.bands[i].z0) <= tol));
 }
 
 /** Band analysis over a parsed mesh, asked per plate. Use this instead of calling detectColorBands
@@ -214,7 +245,8 @@ export function detectColorBandsForMesh(
 
   const tol = (opts.binHeight && opts.binHeight > 0 ? opts.binHeight : 0.2) / 2;
   const first = plans[0].plan;
-  const differing = plans.findIndex((p) => !sameSwaps(p.plan.changeHeights, first.changeHeights, tol));
+  const swaps = new Set(plans.flatMap((p) => p.plan.bands.map((b) => b.state))).size > HEADS;
+  const differing = plans.findIndex((p) => !samePlan(p.plan, first, tol, swaps));
   if (differing > 0) {
     return {
       banded: false,
@@ -224,11 +256,12 @@ export function detectColorBandsForMesh(
       manualSwaps: 0,
       purity: Math.min(...plans.map((p) => p.plan.purity)),
       reason:
-        `each plate is banded, but they need different swap heights ` +
+        `each plate is banded, but they need different swap heights or colors ` +
         `(${named(plans[0].name, 0)} at ${first.changeHeights.map((h) => h.toFixed(1)).join("/")} mm, ` +
         `${named(plans[differing].name, differing)} at ${plans[differing].plan.changeHeights.map((h) => h.toFixed(1)).join("/")} mm) — ` +
         `convert one plate at a time to use swaps`,
     };
   }
-  return first;
+  const strays = plans.flatMap((p) => p.plan.strays ?? []);
+  return strays.length ? { ...first, strays } : first;
 }

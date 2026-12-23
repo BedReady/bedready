@@ -30,7 +30,7 @@ import {
 } from "@/lib/convert";
 import type { PrusaNote, RetargetNote } from "@/lib/convert";
 import { heightList } from "@/lib/height-code";
-import { bandStopsPreview, type OwnStops } from "@/lib/swap-pauses";
+import { bandSpoolsStay, bandStopsPreview, type OwnStops } from "@/lib/swap-pauses";
 import { cleanThreeMFAsync, analyzeThreeMFAsync, subsetThreeMFAsync, extractPlateAsync } from "@/lib/convert-client";
 import { receiveFromExtension } from "@/lib/extension-handoff";
 import { canTarget, MACHINES, RETARGET_MACHINES, configFamily, printedLayers, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
@@ -443,6 +443,8 @@ export default function ConvertPage() {
     ...(o?.joined.length ? [t("warnStopJoined", { heights: o.joined.join(", ") })] : []),
     ...(o?.lost.length ? [t("warnStopLost", { heights: o.lost.join(", ") })] : []),
     ...(o?.close ? [t("warnSwapsClose", { heights: o.close.join(", ") })] : []),
+    ...(o?.wrong ? [t("warnSwapsWrong", { heights: heightList(o.wrong.map(Number)) })] : []),
+    ...(o?.rough ? [t("warnSwapsRough")] : []),
   ];
   /** The same for one of many files, by name; that its other stops were kept goes without saying. */
   const gaveWay = (name: string, o: OwnStops | undefined) => {
@@ -1498,10 +1500,11 @@ export default function ConvertPage() {
   // Converting downloads the file at once, so what the swaps do to its own pauses is said by the option.
   const bandStops = useMemo(
     () => (mesh && bandPlan && analysis?.ownStops ? bandStopsPreview(bandPlan.bands, mesh.palette, mesh.baseState, analysis.ownStops, keepVlhTower,
-      printedLayers(analysis.ownStops, u1NozzleVariant(nozzle), profileMode === "stamp")) : undefined),
+      printedLayers(analysis.ownStops, u1NozzleVariant(nozzle), profileMode === "stamp"), bandPlan.strays) : undefined),
     [mesh, bandPlan, analysis, keepVlhTower, nozzle, profileMode],
   );
-  const showBands = !!bandPlan?.banded && bandPlan.colorCount > 4 && bandPlan.manualSwaps >= 1 && bandPlan.manualSwaps <= 5;
+  const bandable = !!bandPlan?.banded && bandPlan.colorCount > 4 && bandPlan.manualSwaps >= 1 && bandPlan.manualSwaps <= 5;
+  const showBands = bandable && !!mesh && bandSpoolsStay(bandPlan!, mesh.baseState, analysis?.features ?? []);
   if (overhang) {
     warnings.push(
       overhang.needsSupport
@@ -2901,6 +2904,10 @@ export default function ConvertPage() {
                 {t(filamentBrand === "source" ? "brandSourceDesc" : filamentBrand === "generic" ? "brandGenericDesc" : "brandSnapmakerDesc")}
               </p>
             </div>
+          )}
+
+          {(analysis?.swapsWithheld || (bandable && !showBands)) && targetId === "u1" && (
+            <p className="mt-4 border-t border-line pt-4 text-sm text-fg-muted">{t("swapsWithheld")}</p>
           )}
 
           {analysis?.swapPauses && (
