@@ -206,9 +206,9 @@ export function detectColorBands(
 // EVERY plate is banded and they agree on the swaps. Plates that disagree have no single valid plan
 // — the honest result is "not a band-swap candidate", which just falls through to the normal path.
 
-/** Two plans agree when their swap heights match to within half a bin — the same physical pauses. */
-function sameSwaps(a: number[], b: number[], tol: number): boolean {
-  return a.length === b.length && a.every((h, i) => Math.abs(h - b[i]) <= tol);
+/** Two plans agree when their swap heights match to within half a bin and, unless every color has a head, their colors do. */
+function samePlan(a: BandPlan, b: BandPlan, tol: number, swaps: boolean): boolean {
+  return a.bands.length === b.bands.length && a.bands.every((x, i) => (!swaps || x.state === b.bands[i].state) && (!i || Math.abs(x.z0 - b.bands[i].z0) <= tol));
 }
 
 /** Band analysis over a parsed mesh, asked per plate. Use this instead of calling detectColorBands
@@ -245,7 +245,8 @@ export function detectColorBandsForMesh(
 
   const tol = (opts.binHeight && opts.binHeight > 0 ? opts.binHeight : 0.2) / 2;
   const first = plans[0].plan;
-  const differing = plans.findIndex((p) => !sameSwaps(p.plan.changeHeights, first.changeHeights, tol));
+  const swaps = new Set(plans.flatMap((p) => p.plan.bands.map((b) => b.state))).size > HEADS;
+  const differing = plans.findIndex((p) => !samePlan(p.plan, first, tol, swaps));
   if (differing > 0) {
     return {
       banded: false,
@@ -255,11 +256,12 @@ export function detectColorBandsForMesh(
       manualSwaps: 0,
       purity: Math.min(...plans.map((p) => p.plan.purity)),
       reason:
-        `each plate is banded, but they need different swap heights ` +
+        `each plate is banded, but they need different swap heights or colors ` +
         `(${named(plans[0].name, 0)} at ${first.changeHeights.map((h) => h.toFixed(1)).join("/")} mm, ` +
         `${named(plans[differing].name, differing)} at ${plans[differing].plan.changeHeights.map((h) => h.toFixed(1)).join("/")} mm) — ` +
         `convert one plate at a time to use swaps`,
     };
   }
-  return first;
+  const strays = plans.flatMap((p) => p.plan.strays ?? []);
+  return strays.length ? { ...first, strays } : first;
 }

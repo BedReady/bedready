@@ -88,8 +88,11 @@ export function insertSwapPauses(
 
   // The slicers go by height, whatever the order in the file.
   const layers = parseLayers(xml).sort((a, b) => parseFloat(a.attrs.top_z) - parseFloat(b.attrs.top_z) || 0);
+  // Of several changes at one height only the last one's color prints: no spool is asked for the others.
+  const lastAt = new Map(layers.filter((l) => l.attrs.type === "2").map((l) => [parseFloat(l.attrs.top_z), l]));
+  const prints = (l: (typeof layers)[number]) => l.attrs.type === "2" && lastAt.get(parseFloat(l.attrs.top_z)) === l;
   const loadedInit = new Map<number, number>();
-  for (const src of [...startSlots, ...layers.filter((l) => l.attrs.type === "2").map((l) => parseInt(l.attrs.extruder ?? "0", 10))]) {
+  for (const src of [...startSlots, ...layers.filter(prints).map((l) => parseInt(l.attrs.extruder ?? "0", 10))]) {
     const h = extToPhys.get(src);
     if (h !== undefined && !loadedInit.has(h)) loadedInit.set(h, src);
   }
@@ -101,7 +104,7 @@ export function insertSwapPauses(
   const headLast = new Map<number, number>();
 
   layers.forEach((layer, i) => {
-    if (layer.attrs.type !== "2") return; // only colour-change layers
+    if (!prints(layer)) return; // only colour-change layers
     const ext = parseInt(layer.attrs.extruder ?? "0", 10);
     const phys = extToPhys.get(ext);
     if (phys === undefined) return;
@@ -192,8 +195,8 @@ export function insertSwapPausesPerPlate(xml: string, remap: Map<number, number>
  *
  * `bands`: bottom→top, `state` = 1-based palette index. `colours`: palette (0-based, colour of state s
  * is `colours[s-1]`). `layerHeight`, `more.firstLayer` (mm): the layers it prints with, so that each pause stands on the
- * top of the first layer in the new color. `more.span`: the lowest and highest layer when they are uneven; then that top is
- * a guess, a layer off at most when the highest is under three times the lowest. `more.strays`: color outside its bands.
+ * top of the first layer in the new color. `more.span`: the lowest and highest layer when they are uneven; then half the
+ * lowest above the band's bottom, which no such top is below: never late, a layer early at most. `more.strays`: color outside its bands.
  * (Before: one layer below the band's bottom, two layers early.) Returns the swap instructions (EMPTY when ≤4 distinct colours: the 4 toolheads cover
  * it with no manual swap) and `headOf` (state → 0-based physical head) so the caller can flatten the
  * paint onto the assigned heads.
@@ -225,7 +228,7 @@ export function buildBandSwapPlan(
   const low = Math.min(each, more.span?.[0] ?? each), high = Math.max(each, more.span?.[1] ?? each);
   // The first layer whose middle is in the band: the slicers cut there.
   const topOf = (z: number) => (high - low > 1e-6
-    ? z + (high < 3 * low ? (high / 2 + 1.5 * low) / 2 : high / 2)
+    ? z + low / 2
     : z <= first / 2 + 1e-4 ? first : first + Math.max(1, Math.ceil((z - first + each / 2) / each - 1e-4)) * each);
   const tags = bands
     .map((b) => `<layer top_z="${mm6(topOf(b.z0))}" type="2" extruder="${b.state}" color="${colours[b.state - 1] ?? ""}"/>`)
@@ -271,7 +274,7 @@ export type OwnStops = {
   close?: string[];
   /** Band swaps: heights where a part needs a color whose spool is off its head. */
   wrong?: string[];
-  /** Band swaps on uneven layers: a pause can be a layer off. */
+  /** Swaps on uneven layers: a pause can come a layer early. */
   rough?: true;
   /** Stops in a block that names no plate, which no slicer reads: left out. */
   unplaced?: true;
@@ -451,7 +454,22 @@ type Band = { state: number; z0: number; z1: number };
 /** Whether a band plan leaves these filaments' spools on: walls, infill or supports set to one print with it from the bed to the top. */
 export function bandSpoolsStay({ bands, strays }: { bands: Band[]; strays?: Band[] }, baseState: number, slots: number[]): boolean {
   const { instructions, headOf } = buildBandSwapPlan(bands, [], "M600", undefined, baseState, N_PHYSICAL, { strays });
-  return !instructions.length || slots.every((s) => headOf.has(s) && !instructions.some((i) => i.toolhead === headOf.get(s)! + 1));
+  // The spool a head starts with is the first filament listed for it: one nothing prints with is listed last.
+  const starts = (s: number) => [...headOf].find(([, head]) => head === headOf.get(s))?.[0] === s;
+  return !instructions.length || slots.every((s) => starts(s) && !instructions.some((i) => i.toolhead === headOf.get(s)! + 1));
+}
+
+/**
+ * Pauses marked `mark` in a list of color changes by height, moved to the layer their change starts on: the slicers start a
+ * change on the first layer whose top is at or above it, but stop at the nearest (Snapmaker Orca 2.4.3 and OrcaSlicer 2.5.4,
+ * sliced 2026-12-24). The two differ when it prints with other layers than the list was made with. Even layers only.
+ */
+export function pausesOnChanges(xml: string, swaps: SwapInstruction[], mark: string, { layerHeight = 0.2, firstLayer = layerHeight }: Layers): { xml: string; swaps: SwapInstruction[] } {
+  const top = (z: number) => mm6(z <= firstLayer + 1e-4 ? firstLayer : firstLayer + Math.ceil((z - firstLayer) / layerHeight - 1e-3) * layerHeight);
+  return {
+    xml: xml.replace(/<layer\b(?:"[^"]*"|[^">])*>/g, (tag) => (tag.includes(mark) ? tag.replace(/\btop_z="([^"]*)"/, (_m, z) => `top_z="${top(parseFloat(z))}"`) : tag)),
+    swaps: swaps.map((s) => ({ ...s, z: top(s.z), label: s.label.replace(/@ [\d.]+mm$/, `@ ${Math.round(top(s.z) * 100) / 100}mm`) })),
+  };
 }
 
 /** What a band plan itself has to say. */

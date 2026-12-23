@@ -171,7 +171,7 @@
     "warnStopLost": "Uma troca de cor ou G-code deste arquivo cai na camada de uma troca de filamento ou logo ao lado. Uma camada só comporta um deles, por isso foi retirado. Altura: {heights} mm.",
     "warnSwapsClose": "Algumas trocas de filamento estão tão próximas que a impressora pode parar uma só vez para todas. Troque todos esses filamentos nessa parada. Alturas: {heights} mm.",
     "warnSwapsWrong": "Algumas partes do modelo precisam de um filamento que não está no cabeçote nessa altura, então são impressas em outra cor. Altura: {heights} mm.",
-    "warnSwapsRough": "Este modelo tem alturas de camada desiguais, então uma troca de filamento pode vir uma camada antes ou depois. Confira o controle deslizante de camadas antes de imprimir.",
+    "warnSwapsRough": "Este modelo tem alturas de camada desiguais, então uma troca de filamento pode vir uma camada antes. Confira o controle deslizante de camadas antes de imprimir.",
     "warnTowerPlace": "Em {files}, a torre de purga pode estar sobre o modelo. Confira onde ela está no seu fatiador antes de imprimir.",
     "warnTowerCheck": "A torre de purga pode estar sobre o modelo ou fora da placa. Confira onde ela está no seu fatiador antes de imprimir.",
     "donePrusaProject": "Pronto — salvo como projeto do PrusaSlicer para {name}.",

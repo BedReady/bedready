@@ -42,7 +42,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
-    text: "Filament-swap pauses now come exactly where the new color starts. Before, the printer could stop one or two layers early, and those layers then printed in the new color. This goes for files that change color by height, painted models printed with swaps, and color reliefs with more filaments than heads. If you still plan to print such a file, convert it again. The page also names the height when a painted detail needs a filament that is not loaded then. When a file’s own wall, infill or support filament would print from the wrong spool after a swap, the option is not offered, and the page says so.",
+    text: "Filament-swap pauses now come exactly where the new color starts. Before, the printer could stop one or two layers early, and those layers then printed in the new color. This goes for files that change color by height, painted models printed with swaps, and color reliefs with more filaments than heads. With uneven layer heights a swap may still come one layer early, and the page says so. If you still plan to print such a file, convert it again. The page also names the height when a painted detail needs a filament that is not loaded then. When a file’s own wall, infill or support filament would print from the wrong spool after a swap, the option is not offered, and the page says so.",
   },
   {
     date: "2026-12-23",

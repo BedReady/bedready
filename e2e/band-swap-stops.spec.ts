@@ -47,8 +47,8 @@ test("uneven layers: a stop close to a swap is named before converting, and the 
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Clean for U1" }).first().click()]);
   await expect(lost).toHaveCount(2);
   const xml = text(await openDownload(dl), "Metadata/custom_gcode_per_layer.xml");
-  expect([...xml.matchAll(/top_z="([\d.]+)" type="(\d)"/g)].map((m) => `${+(+m[1]).toFixed(2)}:${m[2]}`)).toEqual(["40.22:1"]);
-  await expect(page.getByText(/uneven layer heights, so a filament change can come one layer early or late/)).toHaveCount(2);
+  expect([...xml.matchAll(/top_z="([\d.]+)" type="(\d)"/g)].map((m) => `${+(+m[1]).toFixed(2)}:${m[2]}`)).toEqual(["40.1:1"]);
+  await expect(page.getByText(/uneven layer heights, so a filament change may come one layer early/)).toHaveCount(2);
 });
 
 test("supports in a filament of their own: no swap on their head, and the page says why the option is missing", async ({ page }) => {

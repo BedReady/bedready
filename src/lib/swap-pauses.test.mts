@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { detectColorBands } from "./color-bands.ts";
-import { bandSpoolsStay, buildBandSwapPlan, insertSwapPauses } from "./swap-pauses.ts";
+import { pausesOnChanges, bandSpoolsStay, buildBandSwapPlan, insertSwapPauses } from "./swap-pauses.ts";
 
 const PALETTE = ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff", "#00ffff"]; // states 1..6
 const band = (state: number, z0: number, z1: number) => ({ state, z0, z1 });
@@ -65,7 +65,7 @@ test("baseState seeds head 0 so unpainted faces stay correct", () => {
 
 // Shared with Khayt: where the pauses stand and which spools they name. `heads`: slot → head (from 1).
 type Lines = { heads: Record<string, number>; startSlots?: number[]; lines: [z: number, slot: number][]; expect: unknown };
-type Bands = { bands: [state: number, z0: number, z1: number][]; base?: number; strays?: [state: number, z0: number, z1: number][]; layerHeight: number; firstLayer?: number; own?: unknown; expect: unknown };
+type Bands = { bands: [state: number, z0: number, z1: number][]; base?: number; span?: [number, number]; strays?: [state: number, z0: number, z1: number][]; layerHeight: number; firstLayer?: number; own?: unknown; expect: unknown };
 const shared = JSON.parse(readFileSync(new URL("./swap-plan-vectors.json", import.meta.url), "utf8")) as { byHeight: (Lines & { name: string })[]; bands: (Bands & { name: string })[] };
 const said = (s: { z: number; toolhead: number; fromSlot: number; toSlot: number }[]) => s.map((x) => [x.z, x.toolhead, x.fromSlot, x.toSlot]);
 for (const v of shared.byHeight) test(`swap plan: ${v.name}`, () => {
@@ -77,7 +77,7 @@ for (const v of shared.byHeight) test(`swap plan: ${v.name}`, () => {
 });
 for (const v of shared.bands) test(`band plan: ${v.name}`, () => {
   const at = ([state, z0, z1]: [number, number, number]) => ({ state, z0, z1 });
-  const r = buildBandSwapPlan(v.bands.map(at), PALETTE, "M600", v.layerHeight, v.base, undefined, { firstLayer: v.firstLayer, strays: v.strays?.map(at) });
+  const r = buildBandSwapPlan(v.bands.map(at), PALETTE, "M600", v.layerHeight, v.base, undefined, { firstLayer: v.firstLayer, span: v.span, strays: v.strays?.map(at) });
   assert.deepEqual(said(r.instructions), v.expect);
 });
 
@@ -85,6 +85,17 @@ test("walls, infill or supports in a filament of their own: no band swap on thei
   const five = [1, 2, 3, 4, 5].map((s, i) => band(s, i * 4, i * 4 + 4)); // 5 takes head 1
   assert.deepEqual([[], [2], [4], [1], [5], [6], [2, 1]].map((slots) => bandSpoolsStay({ bands: five }, 1, slots)), [true, true, true, false, false, false, false]);
   assert.equal(bandSpoolsStay({ bands: five.slice(0, 4) }, 1, [6]), true, "no swap at all");
+  const from2 = [2, 3, 4, 5, 6].map((s, i) => band(s, i * 4, i * 4 + 4));
+  assert.deepEqual([1, 3].map((slot) => bandSpoolsStay({ bands: from2 }, 1, [slot])), [false, true], "filament 1 prints nothing: its head holds 3");
+});
+
+test("printed with other layers, a pause goes to the layer its change starts on", () => {
+  const xml = `<layer top_z="9.9" type="1" gcode="MARK"/><layer top_z="9.9" type="2" extruder="5"/>`;
+  const swaps = [{ z: 9.9, toolhead: 1, fromSlot: 1, toSlot: 5, fromColour: "", toColour: "", label: "T1: ? → ? @ 9.9mm" }];
+  const at = (firstLayer: number, layerHeight: number) => { const r = pausesOnChanges(xml, swaps, "MARK", { firstLayer, layerHeight }); return [...[...r.xml.matchAll(/top_z="([^"]*)"/g)].map((m) => Number(m[1])), r.swaps[0].z, r.swaps[0].label.split("@ ")[1]]; };
+  assert.deepEqual(at(0.3, 0.2), [9.9, 9.9, 9.9, "9.9mm"], "the layers it was made with");
+  assert.deepEqual(at(0.25, 0.2), [10.05, 9.9, 10.05, "10.05mm"]); // 9.85 is nearer, the change is made at 10.05
+  assert.deepEqual(at(0.2, 0.28), [10, 9.9, 10, "10mm"]);
 });
 
 /** Upright faces: [state, bottom, top]. */

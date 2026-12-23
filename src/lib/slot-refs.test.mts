@@ -76,9 +76,9 @@ test("U1 with pauses: the file's own pauses stay, and one on a swap's layer is s
   const r = await cleanThreeMF(source(6, { "Metadata/custom_gcode_per_layer.xml": xml }), "u1", { swapPauses: true });
   const out = strFromU8(unzipSync(new Uint8Array(await r.blob.arrayBuffer()))["Metadata/custom_gcode_per_layer.xml"]);
   const plates = [...out.matchAll(/<plate>[\s\S]*?<\/plate>/g)].map(([b]) => [...b.matchAll(/<layer top_z="([^"]*)" type="1"[^>]*extra="([^"]*)" gcode="([^"]*)"/g)].map((m) => [Math.round(Number(m[1]) * 100) / 100, m[2], m[3]]));
-  assert.deepEqual(plates, [[[5, "Look", "M600"], [10.2, "Insert magnets", "M600"]], [[10.2, "", "M600"]]]);
+  assert.deepEqual(plates, [[[5, "Look", "M600"], [10.25, "Insert magnets", "M600"]], [[10.25, "", "M600"]]]); // the U1 profile's first layer is 0.25
   assert.equal([...out.matchAll(/type="2"/g)].length, 10);
-  assert.deepEqual(r.swaps.map((s) => [s.plate, s.toolhead, s.label.split("@ ")[1]]), [[1, 1, "10.2mm"], [1, 2, "10.2mm"], [2, 1, "10.2mm"], [2, 2, "10.2mm"]]);
+  assert.deepEqual(r.swaps.map((s) => [s.plate, s.toolhead, s.label.split("@ ")[1]]), [[1, 1, "10.25mm"], [1, 2, "10.25mm"], [2, 1, "10.25mm"], [2, 2, "10.25mm"]]);
   assert.deepEqual(r.ownStops, { kept: 1, joined: ["10.2"], lost: [] });
   // Plate 2 starts with the first spools again: said when a plate with swaps has one after it, and only then.
   const noted = async (...plates: string[]) => {

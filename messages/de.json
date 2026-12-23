@@ -171,7 +171,7 @@
     "warnStopLost": "Ein Farbwechsel oder G-Code dieser Datei liegt auf oder direkt neben der Schicht eines Filamentwechsels. Eine Schicht kann nur eines davon enthalten, deshalb wurde er weggelassen. Höhe: {heights} mm.",
     "warnSwapsClose": "Einige Filamentwechsel liegen so dicht beieinander, dass der Drucker dafür möglicherweise nur einmal anhält. Wechsle bei diesem Halt alle betroffenen Filamente. Höhen: {heights} mm.",
     "warnSwapsWrong": "Einige Teile des Modells brauchen ein Filament, das auf dieser Höhe nicht auf seinem Kopf ist. Sie werden in einer anderen Farbe gedruckt. Höhe: {heights} mm.",
-    "warnSwapsRough": "Dieses Modell hat ungleiche Schichthöhen, deshalb kann ein Filamentwechsel eine Schicht zu früh oder zu spät kommen. Prüfe vor dem Drucken den Schichtregler.",
+    "warnSwapsRough": "Dieses Modell hat ungleiche Schichthöhen, deshalb kann ein Filamentwechsel eine Schicht zu früh kommen. Prüfe vor dem Drucken den Schichtregler.",
     "warnTowerPlace": "In {files} steht der Reinigungsturm möglicherweise auf dem Modell. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
     "warnTowerCheck": "Der Reinigungsturm steht möglicherweise auf dem Modell oder neben der Platte. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
     "donePrusaProject": "Fertig – als PrusaSlicer-Projekt für {name} gespeichert.",

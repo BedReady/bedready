@@ -151,7 +151,7 @@ const EXHAUSTIVE_DROP_MAX = 8;
 import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, hasPrusaPartKinds, losesPrusaSettings, generateOrcaModelSettings, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
 import { toPrusaProject, prusaToPrusa, prusaSettings, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
-import { insertSwapPausesPerPlate, followsChanges, buildBandSwapPlan, bandSpoolsStay, mergeOwnStops, mergeInsertedPauses, bandNotes, N_PHYSICAL, singleNozzleColourChanges, layerReach, type OwnStops, type OwnStopsSource, type SwapInstruction } from "./swap-pauses";
+import { insertSwapPausesPerPlate, followsChanges, buildBandSwapPlan, bandSpoolsStay, mergeOwnStops, mergeInsertedPauses, pausesOnChanges, bandNotes, N_PHYSICAL, singleNozzleColourChanges, layerReach, type OwnStops, type OwnStopsSource, type SwapInstruction } from "./swap-pauses";
 import { mixRgb } from "./filament-mixer";
 import { serializeMixedDefs, MIXED_DITHERING_DEFAULTS, type MixedDef } from "./mixed-filament";
 
@@ -4784,16 +4784,20 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     const span = ownLayerHeights(entries, dropVlh);
     // By layer, the color changes are in the file's own list too, and they are no stops.
     const stops = [...(ownXml ?? "").matchAll(/<layer\b(?:"[^"]*"|[^">])*>/g)].some(([tag]) => !byLayer || !(/\btype="2"/.test(tag) || tag.includes(SWAP_MARK)));
-    if (span === null && (stops || swaps.length > 1)) throw new ThreeMFError("unclear_heights", 0, 0);
+    if (span === null && (stops || swaps.length)) throw new ThreeMFError("unclear_heights", 0, 0);
     const reach = layerReach(made, printed, span);
     const band = bandSwapXml && bandDetect ? buildBandSwapPlan(bandDetect.bands, srcColours, "M600", printed.layerHeight, bandDetect.baseState, N_PHYSICAL, { firstLayer: printed.firstLayer, span, strays: bandDetect.strays }) : undefined;
     if (band) [bandSwapXml, swaps] = [band.customGcodeXml, band.instructions];
-    const { xml, ...rest } = bandSwapXml ? mergeOwnStops(bandSwapXml, ownXml, plates, printed.layerHeight, reach) : mergeInsertedPauses(ownXml ?? "", SWAP_MARK, "M600", printed.layerHeight, reach);
+    const uneven = span?.some((h) => Math.abs(h - (printed.layerHeight ?? 0.2)) > 1e-6);
+    const placed = byLayer && ownXml && !uneven ? pausesOnChanges(ownXml, swaps, SWAP_MARK, printed) : undefined;
+    if (placed) swaps = placed.swaps;
+    const { xml, ...rest } = bandSwapXml ? mergeOwnStops(bandSwapXml, ownXml, plates, printed.layerHeight, reach) : mergeInsertedPauses(placed?.xml ?? ownXml ?? "", SWAP_MARK, "M600", printed.layerHeight, reach);
     const swapping = bandSwapXml ? (swaps.length ? plates : []) : [...(ownXml ?? "").matchAll(/<plate>[\s\S]*?<\/plate>/g)].filter(([b]) => b.includes(SWAP_MARK)).map(([b]) => Number(/<plate_info\b[^>]*\bid="(\d+)"/.exec(b)?.[1]));
     respool = swapping.some((id) => plates.some((next) => next > id));
     for (const p of own) delete out[p];
     out["Metadata/custom_gcode_per_layer.xml"] = strToU8(xml);
-    const said = band ? bandNotes(band, span, printed.layerHeight) : {};
+    const other = made?.layerHeight !== printed.layerHeight || made?.firstLayer !== printed.firstLayer;
+    const said: ReturnType<typeof bandNotes> = band ? bandNotes(band, span, printed.layerHeight) : byLayer && uneven && other ? { rough: true } : {};
     if ((rest.kept && swaps.length) || rest.joined.length || rest.lost.length || rest.close || said.wrong || said.rough) ownStops = { ...rest, ...said };
   }
 

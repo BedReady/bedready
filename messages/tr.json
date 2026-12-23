@@ -171,7 +171,7 @@
     "warnStopLost": "Bu dosyadaki bir renk değişimi veya G-code, filament değişiminin katmanına veya hemen yanına denk geliyor. Bir katmanda yalnızca biri olabilir, bu yüzden çıkarıldı. Yükseklik: {heights} mm.",
     "warnSwapsClose": "Bazı filament değişimleri birbirine o kadar yakın ki yazıcı bunlar için yalnızca bir kez durabilir. O duruşta bu filamentlerin hepsini değiştirin. Yükseklikler: {heights} mm.",
     "warnSwapsWrong": "Modelin bazı bölümleri, o yükseklikte kafasında takılı olmayan bir filament gerektirir; bu yüzden başka bir renkte yazdırılır. Yükseklik: {heights} mm.",
-    "warnSwapsRough": "Bu modelin katman yükseklikleri eşit değil; bu yüzden bir filament değişimi bir katman erken veya geç gelebilir. Yazdırmadan önce katman kaydırıcısını kontrol edin.",
+    "warnSwapsRough": "Bu modelin katman yükseklikleri eşit değil; bu yüzden bir filament değişimi bir katman erken gelebilir. Yazdırmadan önce katman kaydırıcısını kontrol edin.",
     "warnTowerPlace": "{files} dosyasında temizleme kulesi modelin üzerinde duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
     "warnTowerCheck": "Temizleme kulesi modelin üzerinde veya tablanın dışında duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
     "donePrusaProject": "Tamam — {name} için PrusaSlicer projesi olarak kaydedildi.",

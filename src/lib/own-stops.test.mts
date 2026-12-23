@@ -131,11 +131,11 @@ test("uneven layers: a stop that may share a swap's layer never costs the swap",
   assert.deepEqual(other.r.ownStops, { kept: 1, joined: [], lost: [] }, "another setting of the object");
 });
 
-test("heights that can't be read stop a band swap next to a stop, and nothing else", async () => {
+test("heights that can't be read stop a band swap, with a stop of its own or without", async () => {
   for (const bad of ["object_id=1|0;0.2;4\n", "object_id=1|0;x\n", "object_id=1|0;0\n", "something else\n"]) {
     assert.equal(ownLayerHeights({ [HEIGHTS]: strToU8(bad) }), null, bad);
     await assert.rejects(swapped(CODE, { [HEIGHTS]: bad }), (e) => e instanceof ThreeMFError && e.code === "unclear_heights");
-    await swapped("", { [HEIGHTS]: bad });
+    await assert.rejects(swapped("", { [HEIGHTS]: bad }), (e) => e instanceof ThreeMFError && e.code === "unclear_heights");
   }
 });
 

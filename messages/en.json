@@ -171,7 +171,7 @@
     "warnStopLost": "A color change or G-code in this file falls on or right next to the layer of a filament change. A layer can hold only one, so it is left out. Height: {heights} mm.",
     "warnSwapsClose": "Some filament changes are so close together that the printer may stop only once for them. Change all of those filaments at that stop. Heights: {heights} mm.",
     "warnSwapsWrong": "Some parts of the model need a filament that is not on its head at that height, so they print in another color. Height: {heights} mm.",
-    "warnSwapsRough": "This model has uneven layer heights, so a filament change can come one layer early or late. Check the layer slider before you print.",
+    "warnSwapsRough": "This model has uneven layer heights, so a filament change may come one layer early. Check the layer slider before you print.",
     "warnTowerPlace": "In {files}, the prime tower may stand on the model. Check where it stands in your slicer before you print.",
     "warnTowerCheck": "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.",
     "donePrusaProject": "Done — saved as a PrusaSlicer project for {name}.",
