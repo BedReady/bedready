@@ -35,3 +35,14 @@ for (const towers of [2, 1]) {
     expect([settings.wipe_tower_x, settings.wipe_tower_y].flat().map(Number)).toEqual([150, 30]);
   });
 }
+
+// The U1's own settings name one corner for the tower. A plate's part can stand there: the maker's place has to win.
+test("with the tested U1 profile, whole project: every plate's tower stays where its maker put it", async ({ page }) => {
+  await page.goto("/convert");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "two.3mf", mimeType: "model/3mf", buffer: twoPlates(2) });
+  await page.getByRole("button", { name: /Use tested U1 profile/ }).click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Clean for U1" }).click()]);
+  const settings = json<Record<string, unknown>>(await openDownload(dl), "Metadata/project_settings.config");
+  expect([settings.wipe_tower_x, settings.wipe_tower_y].map((v) => [v].flat().map(Number))).toEqual([[15, 150], [200, 30]]);
+  await expect(page.getByText(/prime tower may stand/)).toHaveCount(0);
+});

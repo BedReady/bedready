@@ -3022,6 +3022,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return `Your own filament or process G-code was written for another printer, so it was removed. Add it again in your slicer if your ${p.printer} understands it.`;
     case "warnPickFilament":
       return "Choose your filament again in the slicer, so its fan and filter settings are right for this printer.";
+    case "warnTowerCheck":
+      return "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.";
     case "warnHeightCode":
       return `Printer commands (G-code) at ${p.heights} mm were written for another printer, so they were removed. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer for your ${p.printer}.`;
     case "warnPartKinds":
@@ -4444,7 +4446,8 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     const out: (Box | null)[] = [];
     for (const p of plates) {
       const k = p.id - 1, org = [(k % cols) * 1.2 * bed[0], 0 - Math.floor(k / cols) * 1.2 * bed[1]];
-      out[k] = unionBox(p.inst.filter((key) => boxes.has(key)).map((key): Box => {
+      // An empty plate has nothing to stand clear of.
+      out[k] = !p.inst.length ? [Infinity, Infinity, -Infinity, -Infinity] : unionBox(p.inst.filter((key) => boxes.has(key)).map((key): Box => {
         const b = boxes.get(key)!, d = plateShifts.get(key) ?? [0, 0];
         return [b[0] + d[0] - org[0], b[1] + d[1] - org[1], b[2] + d[0] - org[0], b[3] + d[1] - org[1]];
       }));

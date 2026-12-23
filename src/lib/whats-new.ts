@@ -42,7 +42,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-23",
     area: "converter",
-    text: "Splitting a project into one file per plate, or taking one plate out of a big project, now keeps each plate as its maker laid it out, prime tower included. Before, every plate got the tower position of plate 1, which could put the tower on the model. When a file does not say where the tower stands, the page tells you to check it. If you split a project with more than one filament before today, split it again.",
+    text: "Splitting a project into one file per plate, or taking one plate out of a big project, now keeps each plate as its maker laid it out, prime tower included. Before, every plate got the tower position of plate 1, which could put the tower on the model. “Use tested U1 profile” now keeps the maker’s tower position too, in whole projects as well; before, it used one fixed corner, even with a part standing there. When the tower may be in the way, or its position is unknown, you are told to check it. If you split a project with more than one filament before today, split it again.",
   },
   {
     date: "2026-12-23",
