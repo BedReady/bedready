@@ -40,6 +40,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-23",
+    area: "converter",
+    text: "Keeping more than four colors with filament swaps: in a file with uneven layer heights, a pause, color change or G-code of its own close to a swap could make the slicer skip that swap, so the next color printed with the wrong filament. The swap now always stays, and the page names what had to give way before you convert.",
+  },
+  {
     date: "2026-12-22",
     area: "converter",
     text: "Keeping every color with filament swaps no longer removes the pauses and color changes a file already had. When one falls on the same layer as a swap, you are told at which height. If a pause went missing, for a magnet for example, convert the original again.",
