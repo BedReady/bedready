@@ -22,7 +22,7 @@ export type FitLineKey =
   | "fitOk" // colours fit the slots, bed checked
   | "fitOkSlotsOnly" // colours fit the slots, bed not measurable (preview too big to sample)
   | "fitFullSpectrum" // more colours than slots, kept by mixing (painted / ColorMix, mixing printer)
-  | "fitSwaps" // more colours than slots, by layer: kept with spool-swap pauses (U1)
+  | "fitSwaps" // more colours than slots, by layer: kept with spool-swap pauses, where /convert offers them (U1)
   | "fitSplit" // more colours than slots overall, few enough per plate: one file per plate (U1)
   | "fitMerge" // more colours than slots, the extras merge
   | "fitTooBig" // one part is bigger than the bed
@@ -67,7 +67,7 @@ export function parseFitLine(raw: unknown): FitLine | null {
 export type FitLineMesh = Pick<MeshData, "positions" | "parts" | "plates" | "palette" | "baseState" | "statesPresent" | "skipped">;
 
 export type FitLineInput = {
-  analysis: Pick<Analysis, "colors" | "painted" | "encoding" | "fullSpectrumFile">;
+  analysis: Pick<Analysis, "colors" | "painted" | "swapPauses" | "fullSpectrumFile">;
   mesh: FitLineMesh | null;
   /** The chosen printer, or undefined for a generic 3MF (no bed, no slot count). */
   machine: Machine | undefined;
@@ -108,7 +108,7 @@ export function fitLine({ analysis, mesh, machine, isU1, printer }: FitLineInput
   if (machine.supportsMixedFilament && (analysis.painted || analysis.fullSpectrumFile)) {
     return { key: "fitFullSpectrum", params: { count, printer } };
   }
-  if (isU1 && analysis.encoding === "by-layer") return { key: "fitSwaps", params: { count, printer } };
+  if (isU1 && analysis.swapPauses) return { key: "fitSwaps", params: { count, printer } };
   return { key: "fitMerge", params: { count, printer, heads: slots } };
 }
 

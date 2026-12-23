@@ -91,7 +91,8 @@ export function insertSwapPauses(
     if (!loadedInit.has(h)) loadedInit.set(h, src);
   }
 
-  const layers = parseLayers(xml);
+  // The slicers go by height, whatever the order in the file.
+  const layers = parseLayers(xml).sort((a, b) => parseFloat(a.attrs.top_z) - parseFloat(b.attrs.top_z) || 0);
   if (layers.length === 0) return { xml, instructions: [] };
 
   const zs = [...new Set(layers.map((l) => parseFloat(l.attrs.top_z)).filter((z) => !isNaN(z)))].sort(
@@ -172,15 +173,19 @@ export function insertSwapPauses(
   return { xml: outXml, instructions };
 }
 
+/** Whether the slicers follow a plate's color changes, by its block's mode: "MultiAsSingle" or none given (sliced 2026-12-23). */
+export const followsChanges = (block: string) => (/<mode\b[^>]*\bvalue\s*=\s*["']([^"']*)/.exec(block)?.[1] ?? "MultiAsSingle") === "MultiAsSingle";
+
 /**
  * insertSwapPauses for a whole project: every plate is a print of its own and starts with the first spools on
  * the heads. Planned as one list, plate 2 got no pauses, and plate 1 those of both.
  */
 export function insertSwapPausesPerPlate(xml: string, remap: Map<number, number>, colours: string[], pauseGcode: string, layerHeight?: number): { xml: string; instructions: SwapInstruction[] } {
-  const several = [...xml.matchAll(/<plate>[\s\S]*?<\/plate>/g)].filter(([b]) => /\btype="2"/.test(b)).length > 1;
-  if (!/<plate>/.test(xml)) return insertSwapPauses(xml, remap, colours, pauseGcode, layerHeight);
+  const several = [...xml.matchAll(/<plate>[\s\S]*?<\/plate>/g)].filter(([b]) => /\btype="2"/.test(b) && followsChanges(b)).length > 1;
+  if (!/<plate>/.test(xml)) return !followsChanges(xml) ? { xml, instructions: [] } : insertSwapPauses(xml, remap, colours, pauseGcode, layerHeight);
   const instructions: SwapInstruction[] = [];
   const out = xml.replace(/<plate>[\s\S]*?<\/plate>/g, (block) => {
+    if (!followsChanges(block)) return block;
     const r = insertSwapPauses(block, remap, colours, pauseGcode, layerHeight);
     const plate = Number(/<plate_info\b[^>]*\bid="(\d+)"/.exec(block)?.[1]);
     instructions.push(...r.instructions.map((s) => (several && plate ? { ...s, plate } : s)));

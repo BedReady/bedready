@@ -4,8 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
-- **0.6.34** (in this repo, not submitted): shared converter code for filament-swap pauses, an option the extension does not offer; nothing
-  changes in the extension itself. **No permission changes.**
+- **0.6.34** (in this repo, not submitted): shared converter code for filament-swap pauses, an option the extension does not offer. "Check fit" counts
+  the colors a file changes by height, and says "with spool swaps" only when /convert offers them. **No permission changes.**
 - **0.6.33** (in this repo, not submitted): shared converter code for an output the extension does not offer ("Import to current printer"); nothing
   changes in the extension itself. **No permission changes.**
 - **0.6.32** (in this repo, not submitted): the prime tower keeps the position the project gives it, for every plate; a note when it may

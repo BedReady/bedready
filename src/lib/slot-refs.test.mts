@@ -99,6 +99,42 @@ test("colors named by height count: the page offers the pauses exactly when the 
   }
 });
 
+const parts = (...objects: string[]) => ({ "Metadata/model_settings.config": `<config>${objects.map((o, i) => `<object id="${i + 1}">${o}</object>`).join("")}</config>` });
+const on = (slot: number) => `<metadata key="extruder" value="${slot}"/>`;
+const part = (slot?: number) => `<part id="1" subtype="normal_part">${slot === undefined ? "" : on(slot)}</part>`;
+const mode = (value: string) => ({ "Metadata/custom_gcode_per_layer.xml": changes(6)["Metadata/custom_gcode_per_layer.xml"].replace("</plate>", `<mode value="${value}"/></plate>`) });
+
+test("color changes the slicers ignore get no pauses and count as no colors", async () => {
+  const cases: [string, File, boolean, number][] = [
+    ["one filament", source(6, { ...changes(6), ...parts(on(1), on(1)) }), true, 6],
+    ["two objects, two filaments", source(6, { ...changes(6), ...parts(on(1), on(2)) }), false, 2],
+    ["an object that names none prints with 1", source(6, { ...changes(6), ...parts("", on(2)) }), false, 2],
+    ["a part on another filament", source(6, { ...changes(6), ...parts(on(1) + part() + part(3)) }), false, 3],
+    ["every part on 2, whatever the object says", source(6, { ...changes(6), ...parts(on(1) + part(2) + part(2)) }), true, 6],
+    ["a height range on another filament", source(6, { ...changes(6), ...ranges(2) }), false, 2],
+    ["the slicer's own mode", source(6, mode("MultiAsSingle")), true, 6],
+    ["a list kept from another mode", source(6, mode("MultiExtruder")), false, 1],
+    ["a list kept from one extruder", source(6, mode("SingleExtruder")), false, 1],
+  ];
+  for (const [name, file, offered, colors] of cases) {
+    const a = await analyzeThreeMF(file), o = await out(file, "u1", { swapPauses: true });
+    assert.equal(!!a.swapPauses, offered, name);
+    assert.equal(a.colors.length, colors, name);
+    assert.equal(o.r.swaps.length > 0, offered, name);
+    assert.equal(o.pauses.length, offered ? 2 : 1, name); // the file's own, and ours for 5 and 6
+  }
+});
+
+test("color changes written out of height order are planned by height", async () => {
+  const line = (z: number, slot: number) => `<layer top_z="${z}" type="2" extruder="${slot}" color="${SIX[slot - 1]}" extra="" gcode="tool_change"/>`;
+  const file = (list: string) => source(5, { "Metadata/custom_gcode_per_layer.xml": `<custom_gcodes_per_layer><plate><plate_info id="1"/>${list}</plate></custom_gcodes_per_layer>` });
+  const lines = [line(2, 2), line(4, 3), line(6, 4), line(8, 5), line(12, 1)];
+  const swaps = async (list: string[]) => (await out(file(list.join("")), "u1", { swapPauses: true })).r.swaps.map((s) => [s.z, s.toSlot]);
+  const sorted = await swaps(lines);
+  assert.deepEqual(sorted.map(([, slot]) => slot), [5, 1]);
+  assert.deepEqual(await swaps([lines[4], lines[1], lines[3], lines[0], lines[2]]), sorted);
+});
+
 test("nothing moved: colour changes and height ranges are byte-identical, but for the pause's old command", async () => {
   const files = { ...changes(4), ...ranges(1, 2) };
   const e = unzipSync(new Uint8Array(await (await cleanThreeMF(source(4, files), "bambu-a1")).blob.arrayBuffer()));
