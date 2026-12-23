@@ -167,6 +167,7 @@
     "warnStopLost": "A color change or G-code in this file falls on or right next to the layer of a filament change. A layer can hold only one, so it is left out. Height: {heights} mm.",
     "warnSwapsClose": "Some filament changes are so close together that the printer may stop only once for them. Change all of those filaments at that stop. Heights: {heights} mm.",
     "warnTowerPlace": "In {files}, the prime tower may stand on the model. Check where it stands in your slicer before you print.",
+    "warnTowerCheck": "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.",
     "donePrusaProject": "Done — saved as a PrusaSlicer project for {name}.",
     "colorMixLabel": "Mix colors no spool matches (ColorMix)",
     "colorMixHint": "A color with no close spool is printed as a blend of two or three loaded spools, alternated layer by layer, in PrusaSlicer's own FullSpectrum format. More tool changes, so compare the preview first.",

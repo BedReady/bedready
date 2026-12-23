@@ -30,15 +30,16 @@ export function standsOnGrid(items: string[], area: unknown, start: Move): boole
 
 /**
  * project_settings.config with only plate `index`'s own prime tower place, byte for byte otherwise. A list too
- * short, or no number there, leaves the first place, as the slicers read it, and is `unclear`.
+ * short, or no number there, leaves the first place, as the slicers read it, and is `unclear`. Anything but a list
+ * (one text, a bare number) stays as it is: it is one place, unclear for any plate but the first.
  */
 export function towerOfPlate(text: string, index: number): { text: string; unclear: boolean } {
   let unclear = false;
-  const isPlace = (v: string | undefined): v is string => /^"?-?\d+(\.\d+)?(e-?\d+)?"?$/i.test(v ?? "");
+  const isPlace = (v: string | undefined): v is string => /^("?)-?\d+(\.\d+)?(e[+-]?\d+)?\1$/i.test(v ?? "");
   const next = text.replace(/("wipe_tower_[xy]"\s*:\s*)(\[[^\][]*\]|"[^"]*"|-?[\d.]+)/g, (whole, key: string, value: string) => {
-    const all = value.replace(/^\[|\]$/g, "").split(",").map((v) => v.trim());
+    const all = value.startsWith("[") ? value.slice(1, -1).split(",").map((v) => v.trim()) : [value];
     const own = all[index - 1];
-    if (index > 1 && !isPlace(own)) unclear = true;
+    if (!isPlace(own)) unclear = true;
     if (all.length < 2) return whole;
     return `${key}[${isPlace(own) ? own : (all.find(isPlace) ?? all[0])}]`;
   });

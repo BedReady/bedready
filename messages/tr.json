@@ -167,6 +167,7 @@
     "warnStopLost": "Bu dosyadaki bir renk değişimi veya G-code, filament değişiminin katmanına veya hemen yanına denk geliyor. Bir katmanda yalnızca biri olabilir, bu yüzden çıkarıldı. Yükseklik: {heights} mm.",
     "warnSwapsClose": "Bazı filament değişimleri birbirine o kadar yakın ki yazıcı bunlar için yalnızca bir kez durabilir. O duruşta bu filamentlerin hepsini değiştirin. Yükseklikler: {heights} mm.",
     "warnTowerPlace": "{files} dosyasında temizleme kulesi modelin üzerinde duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
+    "warnTowerCheck": "Temizleme kulesi modelin üzerinde veya tablanın dışında duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
     "donePrusaProject": "Tamam — {name} için PrusaSlicer projesi olarak kaydedildi.",
     "colorMixLabel": "Hiçbir makaranın eşleşmediği renkleri karıştır (ColorMix)",
     "colorMixHint": "Yakın bir makarası olmayan renk, PrusaSlicer’ın kendi FullSpectrum biçiminde, katman katman dönüşümlü olarak iki veya üç yüklü makaranın karışımı şeklinde basılır. Daha fazla takım değişimi olur, bu yüzden önce önizlemeyi karşılaştırın.",

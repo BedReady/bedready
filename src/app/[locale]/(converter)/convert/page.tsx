@@ -1232,9 +1232,10 @@ export default function ConvertPage() {
           [(bed - cx) / mesh.mmPerUnit, (bed - cy) / mesh.mmPerUnit]);
         const r = await cleanThreeMFAsync(new File([subBytes as BlobPart], `${groups[i].name}.3mf`), "u1", fileIndependentOpts());
         settingsLost ||= !!r.untranslated?.includes("prusa_part_settings");
-        for (const n of r.retargetNotes ?? []) notes.add(n);
+        for (const n of r.retargetNotes ?? []) if (n !== "warnTowerCheck") notes.add(n);
+        // Said once, with the file's name, whether splitting or converting raised it.
+        if (towerUnclear || r.retargetNotes?.includes("warnTowerCheck")) towers.push(`${base}_${groups[i].name}.u1.3mf`);
         for (const z of r.heightCode ?? []) heightCode.add(z);
-        if (towerUnclear) towers.push(`${base}_${groups[i].name}.u1.3mf`);
         out.push({ name: `${base}_${groups[i].name}.u1.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
       }
       if (run !== pickRun.current) return;

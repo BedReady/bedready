@@ -167,6 +167,7 @@
     "warnStopLost": "Un cambio de color o G-code de este archivo cae en la capa de un cambio de filamento o justo al lado. Una capa solo admite uno, así que se ha quitado. Altura: {heights} mm.",
     "warnSwapsClose": "Algunos cambios de filamento están tan juntos que la impresora puede detenerse una sola vez para todos. Cambia todos esos filamentos en esa parada. Alturas: {heights} mm.",
     "warnTowerPlace": "En {files}, la torre de purga puede estar sobre el modelo. Comprueba dónde está en tu laminador antes de imprimir.",
+    "warnTowerCheck": "La torre de purga puede estar sobre el modelo o fuera de la placa. Comprueba dónde está en tu laminador antes de imprimir.",
     "donePrusaProject": "Listo: guardado como proyecto de PrusaSlicer para {name}.",
     "colorMixLabel": "Mezclar colores sin bobina parecida (ColorMix)",
     "colorMixHint": "Un color sin bobina parecida se imprime como mezcla de dos o tres bobinas cargadas, alternadas capa a capa, en el formato FullSpectrum de PrusaSlicer. Más cambios de herramienta: compara antes la vista previa.",

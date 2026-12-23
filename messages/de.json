@@ -167,6 +167,7 @@
     "warnStopLost": "Ein Farbwechsel oder G-Code dieser Datei liegt auf oder direkt neben der Schicht eines Filamentwechsels. Eine Schicht kann nur eines davon enthalten, deshalb wurde er weggelassen. Höhe: {heights} mm.",
     "warnSwapsClose": "Einige Filamentwechsel liegen so dicht beieinander, dass der Drucker dafür möglicherweise nur einmal anhält. Wechsle bei diesem Halt alle betroffenen Filamente. Höhen: {heights} mm.",
     "warnTowerPlace": "In {files} steht der Reinigungsturm möglicherweise auf dem Modell. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
+    "warnTowerCheck": "Der Reinigungsturm steht möglicherweise auf dem Modell oder neben der Platte. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
     "donePrusaProject": "Fertig – als PrusaSlicer-Projekt für {name} gespeichert.",
     "colorMixLabel": "Farben ohne passende Spule mischen (ColorMix)",
     "colorMixHint": "Eine Farbe ohne ähnliche Spule wird als Mischung aus zwei oder drei geladenen Spulen gedruckt, Schicht für Schicht abwechselnd, im FullSpectrum-Format von PrusaSlicer. Mehr Werkzeugwechsel – vergleiche vorher die Vorschau.",

@@ -167,6 +167,7 @@
     "warnStopLost": "Un changement de couleur ou du G-code de ce fichier tombe sur la couche d’un changement de filament ou juste à côté. Une couche ne peut en contenir qu’un ; il a donc été retiré. Hauteur : {heights} mm.",
     "warnSwapsClose": "Certains changements de filament sont si proches que l’imprimante peut ne s’arrêter qu’une fois pour eux. Changez tous ces filaments lors de cet arrêt. Hauteurs : {heights} mm.",
     "warnTowerPlace": "Dans {files}, la tour de purge se trouve peut-être sur le modèle. Vérifiez sa position dans votre slicer avant d’imprimer.",
+    "warnTowerCheck": "La tour de purge se trouve peut-être sur le modèle ou en dehors du plateau. Vérifiez sa position dans votre slicer avant d’imprimer.",
     "donePrusaProject": "Terminé — enregistré comme projet PrusaSlicer pour {name}.",
     "colorMixLabel": "Mélanger les couleurs sans bobine proche (ColorMix)",
     "colorMixHint": "Une couleur sans bobine proche est imprimée comme un mélange de deux ou trois bobines chargées, alternées couche par couche, au format FullSpectrum de PrusaSlicer. Plus de changements d'outil : comparez d'abord l'aperçu.",

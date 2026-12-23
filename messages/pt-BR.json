@@ -167,6 +167,7 @@
     "warnStopLost": "Uma troca de cor ou G-code deste arquivo cai na camada de uma troca de filamento ou logo ao lado. Uma camada só comporta um deles, por isso foi retirado. Altura: {heights} mm.",
     "warnSwapsClose": "Algumas trocas de filamento estão tão próximas que a impressora pode parar uma só vez para todas. Troque todos esses filamentos nessa parada. Alturas: {heights} mm.",
     "warnTowerPlace": "Em {files}, a torre de purga pode estar sobre o modelo. Confira onde ela está no seu fatiador antes de imprimir.",
+    "warnTowerCheck": "A torre de purga pode estar sobre o modelo ou fora da placa. Confira onde ela está no seu fatiador antes de imprimir.",
     "donePrusaProject": "Pronto — salvo como projeto do PrusaSlicer para {name}.",
     "colorMixLabel": "Misturar cores sem carretel parecido (ColorMix)",
     "colorMixHint": "Uma cor sem carretel parecido é impressa como mistura de dois ou três carretéis carregados, alternados camada a camada, no formato FullSpectrum do próprio PrusaSlicer. Mais trocas de ferramenta, então compare a prévia antes.",
