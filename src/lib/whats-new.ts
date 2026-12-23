@@ -42,7 +42,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-23",
     area: "converter",
-    text: "Files that change color by height, converted with filament-swap pauses: the page now offers this for every such file with more than four colors. Before, most were shown with too few colors and the option was missing, and exactly five colors were merged to four even with it on. A project with several plates now gets the right pauses on every plate. Before, only the first plate got them, so the others printed the fifth color and up with the wrong filament. A pause of the file’s own on the same layer as a swap no longer goes missing without a word: its message moves to the swap, and you are told at which height. If you converted such a project with several plates, convert the original again.",
+    text: "Files that change color by height, converted with filament-swap pauses: the page now offers this for every such file with more than four colors. Before, most were shown with too few colors and the option was missing, and exactly five colors were merged to four even with it on. A project with several plates now gets the right pauses on every plate. Before, only the first plate got them, so the others printed the fifth color and up with the wrong filament. A pause of the file’s own on the same layer as a swap no longer goes missing without a word: its message moves to the swap, and you are told at which height. The same goes for a file whose first layer is one and a half layers high, such as 0.3 mm under 0.2 mm layers: there a swap itself could go missing, so the next color printed with the wrong filament. If you converted such a project with several plates, convert the original again.",
   },
   {
     date: "2026-12-23",
