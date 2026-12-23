@@ -94,6 +94,26 @@ test("a project whose own tower is off: the U1's settings put theirs clear of th
   assert.notDeepEqual([x[0], y[0]], [13, 214.5]);
 });
 
+test("the brim counted for the tower is the U1 profile's own", () => {
+  const u1 = JSON.parse(readFileSync(new URL("./u1-profile.json", import.meta.url), "utf8"));
+  assert.equal(u1.prime_tower_brim_width, "5");
+});
+
+// A one-plate file from a 350 mm bed, its tower at x 300: off the U1's bed, so it goes to a corner, clear of the parts or not.
+for (const mode of ["preserve", "stamp"] as const)
+  test(`${mode}: a tower moved without its parts is said when no corner is clear of them`, async () => {
+    const convert = async (size: number) => {
+      const e = unzipSync(project({ printable_area: ["0x0", "350x0", "350x320", "0x320"], wipe_tower_x: ["300"], wipe_tower_y: ["150"] }));
+      const main = strFromU8(e["3D/3dmodel.model"]);
+      e["3D/3dmodel.model"] = strToU8(main.replace(/<build>.*<\/build>/s, `<build><item objectid="10" transform="${size} 0 0 0 ${size} 0 0 0 1 135 135 0"/></build>`));
+      const ms = strFromU8(e["Metadata/model_settings.config"]);
+      e["Metadata/model_settings.config"] = strToU8(ms.replace(/<plate>.*<\/plate>/s, /<plate>.*?<\/plate>/s.exec(ms)![0]));
+      return (await cleanThreeMF(new File([zipSync(e) as BlobPart], "a.3mf"), "u1", { mode })).retargetNotes ?? [];
+    };
+    assert.deepEqual(await convert(19), ["warnTowerCheck"]); // 40 to 230 both ways
+    assert.deepEqual(await convert(4), []); // the back left corner is free
+  });
+
 test("where the tower stands, and when the person should check it", () => {
   const bed = ["0.5x1", "270.5x1", "270.5x271", "0.5x271"], w30 = { x: [13], y: [214.5], width: 30 };
   const own = (x: number, y: number, width = 30) => ({ x: [x], y: [y], width });
@@ -103,6 +123,7 @@ test("where the tower stands, and when the person should check it", () => {
   assert.equal(placeTower(w30, own(66, 110), [part], bed).check, false);
   // Off the U1's bed, wider than the maker's and now at a part, or parts moved without it: check.
   assert.equal(placeTower(w30, own(245, 60), [part], bed).check, true);
+  assert.deepEqual([235, 236].map((x) => placeTower(w30, own(x, 60), [part], bed).check), [false, true]); // its 5 mm brim counts
   assert.equal(placeTower({ ...w30, width: 60 }, own(40, 110), [part], bed).check, true);
   assert.equal(placeTower(w30, own(110, 110), [part], bed, () => true).check, true);
   // One place for two plates: said, unless the second is empty.

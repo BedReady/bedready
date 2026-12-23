@@ -2050,7 +2050,7 @@ export function primeTowerOf(o: Record<string, unknown>): PrimeTower | null {
 // the edge put the skirt at x = -3.4, and Bambu Studio's G-code check refused the plate (error_code
 // 4: an extrusion more than 2 mm off the bed; A1 mini golden case, 2026-12-01).
 const PAD = 8;
-const BRIM = 3;
+const BRIM = 5; // the U1 profile's prime_tower_brim_width, which every U1 file gets (U1_TOWER_SAFETY_KEYS)
 
 /**
  * Where a prime tower goes when its own spot is off the bed: the first corner, PAD in from the edges,
@@ -4435,6 +4435,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     if (srcTower && srcTower.x.length) {
       const tb: [number, number, number, number] = [srcTower.x[0] - PAD, srcTower.y[0] - PAD, srcTower.x[0] + srcTower.width + 1 + PAD, srcTower.y[0] + srcTower.width + 1 + PAD];
       if (!onBed(tb, u1Area)) {
+        apart.add(1);
         const c = towerCorner(onePlate, u1Area, srcTower.width);
         u1Tower = { x: srcTower.x.map((v, i) => (i === 0 ? c[0] : v)), y: srcTower.y.map((v, i) => (i === 0 ? c[1] : v)) };
       }
