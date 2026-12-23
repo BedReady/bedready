@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-23",
     area: "converter",
+    text: "Files that change color by height, converted with filament-swap pauses: the page now offers this for every such file with more than four colors. Before, most were shown with too few colors and the option was missing, and exactly five colors were merged to four even with it on. A project with several plates now gets the right pauses on every plate. Before, only the first plate got them, so the others printed the fifth color and up with the wrong filament. A pause of the file’s own on the same layer as a swap no longer goes missing without a word: its message moves to the swap, and you are told at which height. If you converted such a project with several plates, convert the original again.",
+  },
+  {
+    date: "2026-12-23",
+    area: "converter",
     text: "“Import to current printer” no longer passes on printer commands (G-code) that a project runs at a certain height, such as in a pressure advance test: they only work on the printer they were written for. You are told at which heights they were. Pauses and color changes stay in the file, but some slicers drop them when they open it: check the layer slider, the page reminds you. The maker’s own saved presets no longer come along. Variable layer heights saved by Snapmaker Orca now stay with the right object in this output too.",
   },
   {

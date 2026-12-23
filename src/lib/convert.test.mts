@@ -97,7 +97,7 @@ test("convertWarnings: mixed materials -> tower adhesion warn", () => {
 test("convertWarnings: painted -> edit-fragility info; >4 -> reduce/M600 info", () => {
   const painted = convertWarnings(analysis({ types: ["PLA"], painted: true, colors: ["#000"] }));
   assert.ok(painted.some((x) => x.key === "warnPaintedEdits"));
-  const over4 = convertWarnings(analysis({ types: ["PLA"], colors: ["a", "b", "c", "d", "e"], encoding: "by-layer" }));
+  const over4 = convertWarnings(analysis({ types: ["PLA"], colors: ["a", "b", "c", "d", "e"], encoding: "by-layer", swapPauses: true }));
   const o = over4.find((x) => x.key === "warnOverFourByLayer");
   assert.ok(o, "by-layer >4 should offer the M600 route");
   assert.equal(o!.params?.count, 5);

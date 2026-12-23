@@ -25,6 +25,7 @@ export type SwapInstruction = {
   fromColour: string;
   toColour: string;
   label: string;
+  plate?: number; // only when several plates change color: each is printed, and loaded, by itself
 };
 
 type LayerTag = { attrs: Record<string, string>; raw: string };
@@ -161,14 +162,31 @@ export function insertSwapPauses(
         toSlot: s.toSlot,
         fromColour: s.fromColour,
         toColour: s.toColour,
-        label: `T${s.phys + 1}: ${s.fromColour || "?"} → ${s.toColour || "?"} @ ${pauseZ}mm`,
+        label: `T${s.phys + 1}: ${s.fromColour || "?"} → ${s.toColour || "?"} @ ${Math.round(parseFloat(pauseZ) * 100) / 100}mm`,
       });
   }
 
   // Insert each pause immediately BEFORE its target layer tag in the XML.
   let outXml = xml;
-  for (const ins of inserts) outXml = outXml.replace(ins.afterRaw, ins.pause + ins.afterRaw);
+  for (const ins of inserts) outXml = outXml.replace(ins.afterRaw, () => ins.pause + ins.afterRaw);
   return { xml: outXml, instructions };
+}
+
+/**
+ * insertSwapPauses for a whole project: every plate is a print of its own and starts with the first spools on
+ * the heads. Planned as one list, plate 2 got no pauses, and plate 1 those of both.
+ */
+export function insertSwapPausesPerPlate(xml: string, remap: Map<number, number>, colours: string[], pauseGcode: string, layerHeight?: number): { xml: string; instructions: SwapInstruction[] } {
+  const several = [...xml.matchAll(/<plate>[\s\S]*?<\/plate>/g)].filter(([b]) => /\btype="2"/.test(b)).length > 1;
+  if (!/<plate>/.test(xml)) return insertSwapPauses(xml, remap, colours, pauseGcode, layerHeight);
+  const instructions: SwapInstruction[] = [];
+  const out = xml.replace(/<plate>[\s\S]*?<\/plate>/g, (block) => {
+    const r = insertSwapPauses(block, remap, colours, pauseGcode, layerHeight);
+    const plate = Number(/<plate_info\b[^>]*\bid="(\d+)"/.exec(block)?.[1]);
+    instructions.push(...r.instructions.map((s) => (several && plate ? { ...s, plate } : s)));
+    return r.xml;
+  });
+  return { xml: out, instructions };
 }
 
 /**
@@ -344,6 +362,42 @@ export type OwnStopsSource = Layers & {
   /** ownLayerHeights of the project as it is, and with its variable heights taken out (`flat`). */
   uneven?: { asIs?: LayerSpan | null; flat?: LayerSpan | null };
 };
+
+/**
+ * insertSwapPauses' file (by-layer color changes, more than four), whose inserted pauses carry `mark` as their code:
+ * each plate's own stops beside its own swaps, by mergeOwnStops' rules, and `code` on the swaps.
+ */
+export function mergeInsertedPauses(xml: string, mark: string, code: string, layerHeight?: number, maxLayerHeight?: number): OwnStops & { xml: string } {
+  const found = [...xml.matchAll(/<plate>[\s\S]*?<\/plate>/g)].map((m) => m[0]);
+  const plates = new Map<number, { swaps: string; own: string }>();
+  for (const block of found.length ? found : [`<plate><plate_info id="1"/>${xml.replace(/<\?xml[^>]*>|<\/?custom_gcodes_per_layer>/g, "")}</plate>`]) {
+    const id = Number(/<plate_info\b[^>]*\bid="(\d+)"/.exec(block)?.[1]);
+    if (!id) continue; // the slicer skips a block that names no plate
+    const was = plates.get(id) ?? { swaps: "", own: "" };
+    was.own += block.replace(/<layer\b(?:"[^"]*"|[^">])*>/g, (tag) => {
+      if (!tag.includes(`gcode="${mark}"`)) return tag;
+      was.swaps += tag.replace(mark, code);
+      return "";
+    });
+    plates.set(id, was);
+  }
+  const all: OwnStops = { kept: 0, joined: [], lost: [] };
+  const close: string[] = [];
+  const blocks = [...plates].sort(([a], [b]) => a - b).map(([id, { swaps, own }]) => {
+    const m = mergeOwnStops(`<plate><plate_info id="1"/>${swaps}</plate>`, own, [id], layerHeight, maxLayerHeight);
+    // The color changes this file is about are no stops of the maker's.
+    all.kept += m.kept - [...own.matchAll(/<layer\b(?:"[^"]*"|[^">])*>/g)].filter(([tag]) => /\btype="2"/.test(tag) || (!/\btype="/.test(tag) && /\bgcode="tool_change"/.test(tag))).length;
+    all.joined.push(...m.joined);
+    all.lost.push(...m.lost);
+    close.push(...(m.close ?? []));
+    return /<plate>[\s\S]*<\/plate>/.exec(m.xml)?.[0] ?? "";
+  });
+  const each = (z: string[]) => [...new Set(z)].sort((a, b) => Number(a) - Number(b));
+  return {
+    xml: `<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n  ${blocks.join("\n  ")}\n</custom_gcodes_per_layer>\n`,
+    kept: all.kept, joined: each(all.joined), lost: each(all.lost), ...(close.length ? { close: each(close) } : {}),
+  };
+}
 
 /**
  * mergeOwnStops' maxLayerHeight: the tallest layer that prints (mm, the first one too), or undefined when the
