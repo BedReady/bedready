@@ -163,6 +163,7 @@
     "warnPickFilament": "Choose your filament again in the slicer, so its fan and filter settings are right for this printer.",
     "warnHeightCode": "Printer commands (G-code) at {heights} mm were written for another printer, so they were removed. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer for your {printer}.",
     "warnHeightCodeCurrent": "Printer commands (G-code) at {heights} mm were removed, because they only work on the printer they were written for. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer for your printer.",
+    "warnStopsMayGo": "Some slicers drop pauses and color changes from this file. Check the layer slider before you print.",
     "warnOwnStopsKept": "This file's own pauses and color changes are kept, next to the pauses for changing filament.",
     "warnStopJoined": "A pause in this file falls on or right next to the layer of a filament change, so the printer stops once for both. Height: {heights} mm.",
     "warnStopLost": "A color change or G-code in this file falls on or right next to the layer of a filament change. A layer can hold only one, so it is left out. Height: {heights} mm.",

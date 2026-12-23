@@ -163,6 +163,7 @@
     "warnPickFilament": "Wähle dein Filament im Slicer erneut aus, damit Lüfter- und Filtereinstellungen zu diesem Drucker passen.",
     "warnHeightCode": "Druckerbefehle (G-Code) bei {heights} mm waren für einen anderen Drucker geschrieben und wurden entfernt. Ein Kalibriertest, etwa ein Pressure-Advance-Muster, funktioniert ohne sie nicht. Erstelle ihn im Slicer neu für deinen {printer}.",
     "warnHeightCodeCurrent": "Druckerbefehle (G-Code) bei {heights} mm wurden entfernt, weil sie nur auf dem Drucker funktionieren, für den sie geschrieben wurden. Ein Kalibriertest, etwa ein Pressure-Advance-Muster, funktioniert ohne sie nicht. Erstelle ihn im Slicer neu für deinen Drucker.",
+    "warnStopsMayGo": "Manche Slicer lassen Pausen und Farbwechsel aus dieser Datei weg. Prüfe vor dem Drucken den Schichtregler.",
     "warnOwnStopsKept": "Die Pausen und Farbwechsel dieser Datei bleiben erhalten, zusätzlich zu den Pausen für den Filamentwechsel.",
     "warnStopJoined": "Eine Pause dieser Datei liegt auf oder direkt neben der Schicht eines Filamentwechsels, deshalb hält der Drucker einmal für beides an. Höhe: {heights} mm.",
     "warnStopLost": "Ein Farbwechsel oder G-Code dieser Datei liegt auf oder direkt neben der Schicht eines Filamentwechsels. Eine Schicht kann nur eines davon enthalten, deshalb wurde er weggelassen. Höhe: {heights} mm.",

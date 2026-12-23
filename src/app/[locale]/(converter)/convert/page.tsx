@@ -3034,6 +3034,9 @@ export default function ConvertPage() {
               <span className="text-xs font-normal leading-snug text-fg-subtle">{t("geometryStlDesc")}</span>
             </button>
           </div>
+          {analysis?.stops && (
+            <p className="mt-2 text-sm text-fg-muted">{t("importCurrent")}: {t("warnStopsMayGo")}</p>
+          )}
         </div>
       )}
 

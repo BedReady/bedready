@@ -42,7 +42,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-23",
     area: "converter",
-    text: "“Import to current printer” no longer passes on printer commands (G-code) that a project runs at a certain height, such as in a pressure advance test: they only work on the printer they were written for. You are told at which heights they were. Pauses and color changes stay. Variable layer heights saved by Snapmaker Orca now stay with the right object in this output too.",
+    text: "“Import to current printer” no longer passes on printer commands (G-code) that a project runs at a certain height, such as in a pressure advance test: they only work on the printer they were written for. You are told at which heights they were. Pauses and color changes stay in the file, but some slicers drop them when they open it: check the layer slider, the page reminds you. The maker’s own saved presets no longer come along. Variable layer heights saved by Snapmaker Orca now stay with the right object in this output too.",
   },
   {
     date: "2026-12-23",
