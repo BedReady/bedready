@@ -2080,6 +2080,8 @@ const towerIsClear = (c: [number, number], parts: Box | null, width: number) =>
 export function placeTower(prints: PrimeTower, made: PrimeTower | null, parts: (Box | null)[], area: unknown, apart: (plate: number) => boolean = () => false): { x: number[]; y: number[]; check: boolean } {
   let check = false;
   if (made) {
+    // Fewer places than plates with parts: where the others' towers stood, nobody can say.
+    if (parts.some((box, i) => i >= made.x.length && (!box || Number.isFinite(box[0])))) check = true;
     made.x.forEach((x, i) => {
       const at: [number, number] = [x, made.y[i]], box = parts[i] ?? null, w = prints.width;
       if (!onBed([x - BRIM, at[1] - BRIM, x + w + BRIM, at[1] + w + BRIM], area)) check = true;

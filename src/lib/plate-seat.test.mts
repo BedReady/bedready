@@ -80,6 +80,7 @@ for (const mode of ["preserve", "stamp"] as const)
       return { tower: at(new Uint8Array(await r.blob.arrayBuffer())).tower, notes: r.retargetNotes ?? [] };
     };
     assert.deepEqual(await convert(project()), { tower: [[15, 20, 150], [200, 150, 30]], notes: [] });
+    assert.deepEqual((await convert(project({ wipe_tower_x: ["15"], wipe_tower_y: ["200"] }))).notes, ["warnTowerCheck"]);
     assert.deepEqual(await convert(subsetWithTower(project(), new Set([30])).bytes), { tower: [[150], [30]], notes: [] });
     assert.deepEqual(await convert(extractPlateWithTower(project(), 2).bytes), { tower: [[20], [150]], notes: [] });
   });
@@ -104,6 +105,9 @@ test("where the tower stands, and when the person should check it", () => {
   assert.equal(placeTower(w30, own(245, 60), [part], bed).check, true);
   assert.equal(placeTower({ ...w30, width: 60 }, own(40, 110), [part], bed).check, true);
   assert.equal(placeTower(w30, own(110, 110), [part], bed, () => true).check, true);
+  // One place for two plates: said, unless the second is empty.
+  assert.equal(placeTower(w30, own(180, 60), [part, part], bed).check, true);
+  assert.equal(placeTower(w30, own(180, 60), [part, [Infinity, Infinity, -Infinity, -Infinity]], bed).check, false);
   // No place of its own: the U1's corner, or a free one; parts nobody can place, or a full bed: check.
   assert.deepEqual(placeTower(w30, null, [part], bed), { x: [13], y: [214.5], check: false });
   const moved = placeTower(w30, null, [[10, 200, 60, 260]], bed);
