@@ -1,6 +1,7 @@
 // Conversion core — intentionally free of `three` so it bundles small for the browser extension.
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
 import { dropHeightCode, withoutHeightCode } from "./height-code";
+import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
 import { heightsForKept, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
 import { U1, MACHINES, canTarget, configFamily, type Machine, type Flavour } from "./targets";
@@ -1681,7 +1682,7 @@ function hasPrusaPaint(entries: Record<string, Uint8Array>): boolean {
 }
 
 /** First corner of a printable_area list, e.g. "0.5x1" → [0.5, 1]; defaults to [0,0]. */
-function bedOrigin(area: unknown): [number, number] {
+export function bedOrigin(area: unknown): [number, number] {
   const c = String((Array.isArray(area) ? area[0] : "") ?? "").split("x").map(Number);
   return [Number.isFinite(c[0]) ? c[0] : 0, Number.isFinite(c[1]) ? c[1] : 0];
 }
@@ -4716,9 +4717,13 @@ function shiftItemXY(tag: string, dx: number, dy: number): string {
  *  geometry (so a later re-convert sees only this part's colours → an independent ≤4 palette),
  *  trims <build>, prunes model_settings (plates/assemble/orphan objects), drops empty .model files +
  *  their relationships, and drops cut_information (the isolated part has no cut-group left).
- *  `translateXY` shifts the kept items so the part lands on the bed — multi-plate files store parts
- *  on a global grid (plate 2+ sit off the single bed), which the slicer rejects when isolated. */
+ *  The parts go back to their own place on their plate, and so does the prime tower (plate-seat.ts).
+ *  `translateXY` is for a file that doesn't say where its plates are: it shifts the kept items so the
+ *  part lands on the bed. `towerUnclear`: the tower may then stand on the parts, or its place is unreadable. */
 export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?: [number, number]): Uint8Array {
+  return subsetWithTower(bytes, keep, translateXY).bytes;
+}
+export function subsetWithTower(bytes: Uint8Array, keep: Set<number>, translateXY?: [number, number]): { bytes: Uint8Array; towerUnclear: boolean } {
   const entries = safeUnzip(bytes);
 
   // 1) Parse the object graph across all .model files (each file has its own id namespace).
@@ -4760,6 +4765,20 @@ export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?
   const main = byName(mainPath), settings = byName("model_settings.config");
   const kept = keptPlaces(main ? strFromU8(main) : "", settings ? strFromU8(settings) : null, keep);
 
+  // The plate the kept objects are on, by its place among the plates, and how far they move.
+  const settingsXml = settings ? strFromU8(settings) : "";
+  const plateList = parsePlates(settingsXml);
+  const at = plateList.findIndex((p) => p.inst.some((k) => keep.has(parseInt(k, 10))));
+  const index = Math.max(at, 0) + 1;
+  const project = byName("project_settings.config");
+  let area: unknown;
+  try { area = project && (JSON.parse(strFromU8(project)) as { printable_area?: unknown }).printable_area; } catch { /* no bed */ }
+  const start = plateStart(area, index, plateList.length);
+  const keptItems = [...(main ? strFromU8(main) : "").matchAll(/<item\b[^>]*\/>/g)].map((m) => m[0]).filter((tag) => keep.has(parseInt(/objectid="(\d+)"/.exec(tag)?.[1] ?? "-1", 10)));
+  const seated = !!start && at >= 0 && standsOnGrid(keptItems, area, start);
+  const move: [number, number] | undefined = seated ? [0 - start[0], 0 - start[1]] : translateXY;
+  let towerUnclear = false;
+
   // 3) Rebuild: prune geometry to the closure, trim build, prune model_settings, drop empty models.
   const out: Record<string, Uint8Array> = {};
   const droppedModels = new Set<string>();
@@ -4776,7 +4795,7 @@ export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?
           const kept = [...inner.matchAll(/<item\b[^>]*\/>/g)]
             .map((m) => m[0])
             .filter((tag) => keep.has(parseInt(/objectid="(\d+)"/.exec(tag)?.[1] ?? "-1", 10)))
-            .map((tag) => (translateXY ? shiftItemXY(tag, translateXY[0], translateXY[1]) : tag));
+            .map((tag) => (move && (move[0] || move[1]) ? shiftItemXY(tag, move[0], move[1]) : tag));
           return `${open}\n    ${kept.join("\n    ")}\n  ${close}`;
         });
       }
@@ -4787,6 +4806,10 @@ export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?
     } else if (PLATE_HEIGHT_FILE.test(path)) {
       const text = heightsForKept(path, strFromU8(data), kept);
       if (text !== null) out[path] = strToU8(text);
+    } else if (base === "project_settings.config") {
+      const tower = towerOfPlate(strFromU8(data), index);
+      towerUnclear = tower.unclear || (!seated && hasTower(tower.text));
+      out[path] = strToU8(tower.text);
     } else if (base === "slice_info.config") {
       out[path] = strToU8(strFromU8(data).replace(/<plate>[\s\S]*?<\/plate>/g, "")); // stale slice info
     } else {
@@ -4805,7 +4828,7 @@ export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?
       );
     }
   }
-  return zipSync(out);
+  return { bytes: zipSync(out), towerUnclear };
 }
 
 /** Rewrite model_settings so each group of object ids becomes its own plate (one multi-plate file).
