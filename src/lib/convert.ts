@@ -2914,19 +2914,22 @@ function baseSlots(entries: Record<string, Uint8Array>): Set<number> {
 }
 
 /** The filaments named for walls, infill and surfaces (by the project, where 0 and 1 mean the part's own, or by objects), and for supports
- *  that print: an object's own switch and filaments replace the project's. Height ranges name none: both slicers ignore filaments and
+ *  that print: an object's own settings replace the project's. With the switch off, enforced layers still print supports and a raft
+ *  prints in their filament; painted enforcers alone print none. Height ranges name none: both slicers ignore filaments and
  *  the support switch there, though not the infill density (Snapmaker Orca 2.4.3 and OrcaSlicer 2.5.4, painted, sliced 2026-12-24). */
 function featureSlots(entries: Record<string, Uint8Array>): { project: Set<number>; objects: Set<number>; support: Set<number> } {
   const project = new Set<number>(), objects = new Set<number>(), support = new Set<number>(), key = /^(?:\w+_)?(wall|infill|surface|support|support_interface)_filament(?:_id)?$/;
   const on = (v: unknown) => /^(1|true)$/i.test(String(v)), named = new Map<string, number>(), listed: string[] = [];
-  let supports = false;
+  const above0 = (v: unknown) => Number(Array.isArray(v) ? v[0] : v) > 0;
+  const prints = (get: (k: string) => unknown) => on(get("enable_support")) || above0(get("enforce_support_layers")) || above0(get("raft_layers"));
+  let settings: Record<string, unknown> = {};
   for (const [path, data] of Object.entries(entries)) {
     const base = path.toLowerCase().split("/").pop();
     if (base === "model_settings.config") listed.push(...(strFromU8(data).match(/<object\b[\s\S]*?<\/object>/g) ?? []));
     if (base !== "project_settings.config") continue;
     try {
       const cfg = parseProjectConfig(data);
-      supports = on(cfg.enable_support);
+      settings = cfg;
       for (const [k, v] of Object.entries(cfg)) {
         const of = key.exec(k)?.[1], slot = Number(v);
         if (!of) continue;
@@ -2937,17 +2940,16 @@ function featureSlots(entries: Record<string, Uint8Array>): { project: Set<numbe
       /* unreadable settings: said elsewhere */
     }
   }
-  if (supports) for (const slot of named.values()) support.add(slot);
+  if (prints((k) => settings[k])) for (const slot of named.values()) support.add(slot);
   for (const xml of listed) {
-    const own = [...xml.matchAll(/key="(\w+)"\s+value="([^"]*)"/g)].map((m) => [m[1], m[2]] as const), flag = own.find(([k]) => k === "enable_support");
-    const prints = flag ? on(flag[1]) : supports, kept = new Map(named);
+    const own = [...xml.matchAll(/key="(\w+)"\s+value="([^"]*)"/g)].map((m) => [m[1], m[2]] as const), kept = new Map(named);
     for (const [k, v] of own) {
       const of = key.exec(k)?.[1], slot = Number(v);
       if (!of) continue;
       if (of.startsWith("support")) kept.set(k, slot);
       else if (slot > 0) objects.add(slot);
     }
-    if (prints) for (const slot of kept.values()) if (slot > 0) support.add(slot);
+    if (prints((k) => own.find(([key]) => key === k)?.[1] ?? settings[k])) for (const slot of kept.values()) if (slot > 0) support.add(slot);
   }
   return { project, objects, support };
 }
