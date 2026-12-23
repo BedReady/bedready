@@ -39,6 +39,16 @@ test("the same printer model keeps every line of it", async () => {
   }
 });
 
+test("\"current printer\": nobody knows which one that is, so raw G-code always goes, from a U1 file too", async () => {
+  for (const model of ["Bambu Lab P1S", "Snapmaker U1"]) {
+    const r = await cleanThreeMF(project(model), "current");
+    const all = await texts(r.blob);
+    assert.doesNotMatch(all, /G1 X45|M900|M400 U1/);
+    assert.deepEqual(r.heightCode, [0.25, 0.45]);
+    assert.match(all, /="1" type="1"[^>]*extra="Insert magnets"/);
+  }
+});
+
 test("PrusaSlicer's own file, and files from before types were written", () => {
   const r = withoutHeightCode(`<code print_z="0.6" type="4" extruder="1" color="" extra="M900 K1" gcode="M900 K1"/>\n<code print_z="1" type="1" extruder="1" color="" extra="Hi" gcode="M601"/>\n<layer top_z="2" extruder="1" color="" gcode="M601"/>\n<layer top_z="3" extruder="1" color="" gcode="G4 S5"/>`);
   assert.deepEqual(r.heights, [0.6, 3]);

@@ -3955,21 +3955,20 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // Raw G-code at a height was written for one printer. First of all, so that no path below carries it.
   const chosen = target === "generic" || target === "current" ? undefined : MACHINES[target];
   const from = chosen && (projectPrinterModel(raw) ?? prusaPrinterModel(raw));
-  const heightCode = chosen && from !== chosen.printerModel ? dropHeightCode(raw, strFromU8, strToU8) : [];
+  // "Current" is whatever printer the slicer has open: nobody here knows it, so it never counts as the same one.
+  const heightCode = target === "current" || (chosen && from !== chosen.printerModel) ? dropHeightCode(raw, strFromU8, strToU8) : [];
   const told = heightCode.length ? { heightCode } : {};
   // Snapmaker Orca writes layer heights by object id since 2.4.1. Its own 2.4.0 and older, Bambu Studio and
   // OrcaSlicer count positions, and 2.4.1 still reads a file without the version line that way.
-  if (target !== "current") {
-    const root = Object.entries(raw).find(([p]) => /^\/?3D\/3dmodel\.model$/i.test(p))?.[1];
-    for (const path of Object.keys(raw)) {
-      if (!root || !/(^|\/)layer_heights_profile\.txt$/i.test(path)) continue;
-      const text = strFromU8(raw[path]);
-      if (!text.startsWith("layer_heights_profile_format_version=")) continue;
-      const placed = layerHeightsByPlace(text, strFromU8(root));
-      if (placed === null) throw new ThreeMFError("unclear_heights", 0, 0);
-      if (placed.trim()) raw[path] = strToU8(placed);
-      else delete raw[path]; // an empty one is an error to the slicers
-    }
+  const root = Object.entries(raw).find(([p]) => /^\/?3D\/3dmodel\.model$/i.test(p))?.[1];
+  for (const path of Object.keys(raw)) {
+    if (!root || !/(^|\/)layer_heights_profile\.txt$/i.test(path)) continue;
+    const text = strFromU8(raw[path]);
+    if (!text.startsWith("layer_heights_profile_format_version=")) continue;
+    const placed = layerHeightsByPlace(text, strFromU8(root));
+    if (placed === null) throw new ThreeMFError("unclear_heights", 0, 0);
+    if (placed.trim()) raw[path] = strToU8(placed);
+    else delete raw[path]; // an empty one is an error to the slicers
   }
   // Prusa multi-volume → paint, then process. Only a U1 project has a place for holes and modifiers.
   const entries = applyPrusaVolumePaint(raw, target === "u1" ? orcaPartSettings : undefined);

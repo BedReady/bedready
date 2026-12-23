@@ -74,6 +74,15 @@ for (const [how, take] of [
   });
 }
 
+test("\"current printer\": layer heights that name the object's own id come out by position too", async () => {
+  const by = async (text: string) => {
+    const r = await cleanThreeMF(new File([project({ "Metadata/layer_heights_profile.txt": text }) as BlobPart], "p.3mf"), "current");
+    return strFromU8(unzipSync(new Uint8Array(await r.blob.arrayBuffer()))["Metadata/layer_heights_profile.txt"]);
+  };
+  const ids = `layer_heights_profile_format_version=2\n${ORDER.map((id, i) => `object_id=${id}|0.0;0.2;${i + 1}.0;0.2;9.0;0.1\n`).join("")}`;
+  assert.equal(await by(ids), ORDER.map((_, i) => `object_id=${i + 1}|0.0;0.2;${i + 1}.0;0.2;9.0;0.1\n`).join(""));
+});
+
 test("one object on its own keeps its plate's colour changes and its own ranges", () => {
   assert.deepEqual(read(subsetThreeMF(project(), new Set([20]))), only(["1:2"], "1:1"));
 });

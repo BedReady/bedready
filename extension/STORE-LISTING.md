@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.33** (in this repo, not submitted): shared converter code for an output the extension does not offer ("Import to current printer"); nothing
+  changes in the extension itself. **No permission changes.**
 - **0.6.32** (in this repo, not submitted): the prime tower keeps the position the project gives it, for every plate; a note when it may
   stand on the model or off the plate. **No permission changes.**
 - **0.6.31** (in this repo, not submitted): the shared converter code for filament swaps on uneven layers; nothing changes in the
