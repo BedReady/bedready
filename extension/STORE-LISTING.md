@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.36** (in this repo, not submitted): "Check fit" no longer says "with spool swaps" when one object turns on supports in a filament
+  that rules them out; a note when OrcaSlicer may drop a file's uneven layer heights. **No permission changes.**
 - **0.6.35** (in this repo, not submitted): shared converter code for filament-swap pauses, an option the extension does not offer. "Check fit"
   no longer says "with spool swaps" for a file whose own wall, infill or support filament rules them out. **No permission changes.**
 - **0.6.34** (in this repo, not submitted): shared converter code for filament-swap pauses, an option the extension does not offer. "Check fit" counts

@@ -166,6 +166,7 @@
     "warnHeightCodeCurrent": "{heights} mm 高度处的打印机指令（G-code）已移除，因为它们只能在原本针对的打印机上使用。没有这些指令，压力提前图案等校准测试将无法起作用。请在切片软件中为你的打印机重新生成该测试。",
     "warnStopsMayGo": "有些切片软件会丢掉此文件中的暂停和换色。打印前请查看层滑块。",
     "warnRespool": "打印每个盘面之前，请将前四卷耗材装回各自的打印头。",
+    "warnLayersMayGo": "OrcaSlicer 可能会忽略此文件中不均匀的层高。如需保留，请用 Snapmaker Orca 打开。",
     "warnOwnStopsKept": "此文件自带的暂停和换色均已保留，与更换耗材的暂停一起生效。",
     "warnStopJoined": "此文件中的一次暂停位于更换耗材的那一层或紧邻的位置，因此打印机只停一次，两件事一起处理。高度：{heights} 毫米。",
     "warnStopLost": "此文件中的换色或 G-code 位于更换耗材的那一层或紧邻的位置。一层只能保留一个，因此已将其删除。高度：{heights} 毫米。",

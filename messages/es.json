@@ -166,6 +166,7 @@
     "warnHeightCodeCurrent": "Se han quitado los comandos de impresora (G-code) a {heights} mm, porque solo funcionan en la impresora para la que se escribieron. Una prueba de calibración, como un patrón de Pressure Advance, no funciona sin ellos. Vuelve a crearla en tu laminador para tu impresora.",
     "warnStopsMayGo": "Algunos laminadores omiten las pausas y los cambios de color de este archivo. Comprueba el control deslizante de capas antes de imprimir.",
     "warnRespool": "Antes de imprimir cada placa, vuelve a poner las cuatro primeras bobinas en sus cabezales.",
+    "warnLayersMayGo": "Es posible que OrcaSlicer descarte las alturas de capa desiguales de este archivo. Ábrelo en Snapmaker Orca para conservarlas.",
     "warnOwnStopsKept": "Las pausas y los cambios de color de este archivo se conservan, junto con las pausas para cambiar el filamento.",
     "warnStopJoined": "Una pausa de este archivo cae en la capa de un cambio de filamento o justo al lado, así que la impresora se detiene una sola vez para ambos. Altura: {heights} mm.",
     "warnStopLost": "Un cambio de color o G-code de este archivo cae en la capa de un cambio de filamento o justo al lado. Una capa solo admite uno, así que se ha quitado. Altura: {heights} mm.",

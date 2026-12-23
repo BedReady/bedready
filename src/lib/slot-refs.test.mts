@@ -104,6 +104,8 @@ const on = (slot: number) => `<metadata key="extruder" value="${slot}"/>`;
 const part = (slot?: number) => `<part id="1" subtype="normal_part">${slot === undefined ? "" : on(slot)}</part>`;
 const mode = (value: string) => ({ "Metadata/custom_gcode_per_layer.xml": changes(6)["Metadata/custom_gcode_per_layer.xml"].replace("</plate>", `<mode value="${value}"/></plate>`) });
 
+const sup = (v: number) => `<metadata key="enable_support" value="${v}"/>`, own = (s: number) => `<metadata key="support_filament" value="${s}"/>`;
+
 test("color changes the slicers ignore get no pauses and count as no colors", async () => {
   const cases: [string, File, boolean, number][] = [
     ["one filament", source(6, { ...changes(6), ...parts(on(1), on(1)) }), true, 6],
@@ -119,6 +121,10 @@ test("color changes the slicers ignore get no pauses and count as no colors", as
     ["supports on a head that gets another spool", source(6, changes(6), { enable_support: "1", support_filament: "2" }), false, 6],
     ["supports on a head that keeps its spool", source(6, changes(6), { enable_support: "1", support_interface_filament: "4" }), true, 6],
     ["a support filament, but no supports", source(6, changes(6), { enable_support: "0", support_filament: "2" }), true, 6],
+    ["supports turned on by one object", source(6, { ...changes(6), ...parts(on(1) + sup(1)) }, { enable_support: "0", support_filament: "2" }), false, 6],
+    ["an object's own support filament instead of the project's", source(6, { ...changes(6), ...parts(on(1) + sup(1) + own(3)) }, { enable_support: "0", support_filament: "2" }), true, 6],
+    ["an object's own support filament on a swapped head", source(6, { ...changes(6), ...parts(on(1) + own(5)) }, { enable_support: "1" }), false, 6],
+    ["an object's support filament, its supports off", source(6, { ...changes(6), ...parts(on(1) + sup(0) + own(5)) }, { enable_support: "1" }), true, 6],
     ["the slicer's own mode", source(6, mode("MultiAsSingle")), true, 6],
     ["a list kept from another mode", source(6, mode("MultiExtruder")), false, 1],
     ["a list kept from one extruder", source(6, mode("SingleExtruder")), false, 1],
@@ -126,7 +132,7 @@ test("color changes the slicers ignore get no pauses and count as no colors", as
   for (const [name, file, offered, colors] of cases) {
     const a = await analyzeThreeMF(file), o = await out(file, "u1", { swapPauses: true });
     assert.equal(!!a.swapPauses, offered, name);
-    assert.equal(!!a.swapsWithheld, /^(walls|OrcaSlicer|infill|supports on a head that gets)/.test(name), name);
+    assert.equal(!!a.swapsWithheld, /^(walls|OrcaSlicer|infill|supports on a head that gets|supports turned on|an object's own support filament on)/.test(name), name);
     assert.equal(a.colors.length, colors, name);
     assert.equal(o.r.swaps.length > 0, offered, name);
     assert.equal(o.pauses.length, offered ? 2 : 1, name); // the file's own, and ours for 5 and 6
