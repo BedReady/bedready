@@ -5,13 +5,14 @@ import { test } from "node:test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { analyzeThreeMF, cleanThreeMF, ThreeMFError } from "./convert";
 import { encodeSolidPaint } from "./paint";
-import { layerHeightsByPlace } from "./plate-heights";
-import { bandStopsPreview, mergeOwnStops } from "./swap-pauses";
+import { layerHeightsByPlace, ownLayerHeights } from "./plate-heights";
+import { bandStopsPreview, mergeOwnStops, tallestLayer } from "./swap-pauses";
+import { printedLayerHeight, u1NozzleVariant } from "./targets";
 
-type Vector = { name: string; plan: string; own: string | null; plates: number[]; layerHeight: number; expect: object };
+type Vector = { name: string; plan: string; own: string | null; plates: number[]; layerHeight: number; maxLayerHeight?: number; expect: object };
 const vectors = JSON.parse(readFileSync(new URL("./own-stops-vectors.json", import.meta.url), "utf8")) as Vector[];
-test("the vectors shared with Khayt are all here", () => assert.equal(vectors.length, 13));
-for (const v of vectors) test(`own stops: ${v.name}`, () => assert.deepEqual(mergeOwnStops(v.plan, v.own, v.plates, v.layerHeight), v.expect));
+test("the vectors shared with Khayt are all here", () => assert.equal(vectors.length, 28));
+for (const v of vectors) test(`own stops: ${v.name}`, () => assert.deepEqual(mergeOwnStops(v.plan, v.own, v.plates, v.layerHeight, v.maxLayerHeight), v.expect));
 
 const OWN = "Metadata/custom_gcode_per_layer.xml";
 /** Five colours stacked 10 mm each: one manual swap on four heads, one layer below 40 mm. */
@@ -99,4 +100,56 @@ test("heights already by position are left as they are; an object that isn't pla
   const old = `object_id=1|${curve(12)}\n`;
   assert.equal(layerHeightsByPlace(old, root(BUILD)), old);
   assert.equal(layerHeightsByPlace(`${V2}object_id=9|${curve(12)}\nobject_id=6|${curve(28)}\n`, root(BUILD)), `object_id=1|${curve(28)}\n`);
+});
+
+// Uneven layers. Sliced 2026-12-23: with 0.28 mm layers from 4 mm up, a swap at 39.8 and a stop 0.12 mm above it can
+// be one layer, where Snapmaker Orca 2.4.3 and OrcaSlicer 2.5.4 kept the file's own stop and the swap was gone.
+const TALL = `object_id=1|0.000000;0.200000;4.000000;0.200000;4.000000;0.280000;50.000000;0.280000\n`;
+const CODE = `<layer top_z="39.92" type="4" extruder="1" color="" extra="M117 OWN" gcode="M117 OWN"/>`;
+const set = (key: string) => `<config><object id="1"><metadata key="${key}" value="0.28"/></object></config>`;
+const range = `<objects><object id="1"><range min_z="4" max_z="50"><option opt_key="layer_height">0.28</option></range></object></objects>`;
+
+test("uneven layers: a stop that may share a swap's layer never costs the swap", async () => {
+  assert.deepEqual((await swapped(CODE)).r.ownStops, { kept: 1, joined: [], lost: [] }, "even layers: two layers");
+  for (const [what, extra] of Object.entries({
+    profile: { [HEIGHTS]: TALL },
+    ranges: { "Metadata/layer_config_ranges.xml": range },
+    object: { "Metadata/model_settings.config": set("layer_height") },
+  })) {
+    const s = await swapped(CODE, extra as Record<string, string>);
+    assert.deepEqual(s.stops.map((t) => /type="(\d)"/.exec(t)![1]), ["1"], what);
+    assert.deepEqual(s.r.ownStops, { kept: 0, joined: [], lost: ["39.92"] }, what);
+  }
+  const other = await swapped(CODE, { "Metadata/model_settings.config": set("wall_loops") });
+  assert.deepEqual(other.r.ownStops, { kept: 1, joined: [], lost: [] }, "another setting of the object");
+});
+
+test("heights that can't be read stop a band swap next to a stop, and nothing else", async () => {
+  for (const bad of ["object_id=1|0;0.2;4\n", "object_id=1|0;x\n", "object_id=1|0;0\n", "something else\n"]) {
+    assert.equal(ownLayerHeights({ [HEIGHTS]: strToU8(bad) }), null, bad);
+    await assert.rejects(swapped(CODE, { [HEIGHTS]: bad }), (e) => e instanceof ThreeMFError && e.code === "unclear_heights");
+    await swapped("", { [HEIGHTS]: bad });
+  }
+});
+
+test("the preview says what the conversion does, for either way with uneven layers, either settings and any nozzle", async () => {
+  const bands = [1, 2, 3, 4, 5].map((state, i) => ({ state, z0: i * 10, z1: i * 10 + 10 }));
+  const at = (z: number) => CODE.replace("39.92", String(z));
+  const settings = (o: object) => ({ "Metadata/project_settings.config": JSON.stringify({ printer_model: "Snapmaker U1", filament_colour: ["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#FF00FF"], ...o }) });
+  let lost = 0, kept = 0;
+  for (const extra of [{}, { [HEIGHTS]: TALL }, settings({ layer_height: "0.12", nozzle_diameter: ["0.4"] }), settings({ layer_height: "0.28", nozzle_diameter: ["0.6"] })])
+    for (const z of [39.9, 39.92, 40.05]) for (const mode of ["preserve", "stamp"] as const) for (const vlhGuard of ["keep-layers", "keep-prime-tower"] as const) for (const nozzle of [0.4, 0.6]) {
+      const file = banded(at(z), extra as Record<string, string>);
+      const a = await analyzeThreeMF(file), machine = u1NozzleVariant(nozzle);
+      const r = await cleanThreeMF(file, "u1", { bandSwap: true, mode, vlhGuard, machine });
+      assert.deepEqual(bandStopsPreview(bands, a.colors, 1, a.ownStops!, vlhGuard === "keep-prime-tower", printedLayerHeight(a.ownStops!, machine, mode === "stamp")), r.ownStops, JSON.stringify({ extra, z, mode, vlhGuard, nozzle }));
+      if (r.ownStops!.lost.length) lost++; else kept++;
+    }
+  assert.ok(lost > 5 && kept > 5, `both answers seen: ${lost} left out, ${kept} kept`);
+});
+
+test("layers all as high as the print's own are even", () => {
+  assert.equal(tallestLayer([0.2, 0.2], 0.2), undefined);
+  assert.equal(tallestLayer([0.08, 0.12], 0.2), 0.2);
+  assert.equal(tallestLayer(undefined, 0.2), undefined);
 });

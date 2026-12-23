@@ -154,6 +154,18 @@ export function u1NozzleVariant(nozzle: number): Machine {
   return m;
 }
 
+/** A layer height (mm) made for one nozzle on another: scaled, within 20%-80% of the new one's diameter. */
+export function fitLayerHeight(height: number, from: number, to: number): number {
+  return Math.min(+(to * 0.8).toFixed(2), Math.max(+(to * 0.2).toFixed(2), Math.round(height * (to / from) * 100) / 100));
+}
+
+/** The layer height a project prints with on `machine`: the U1's own (`stamp`), or its own fitted to the nozzle. */
+export function printedLayerHeight(own: { layerHeight?: number; nozzle?: number }, machine: Machine, stamp: boolean): number | undefined {
+  if (stamp) return parseFloat(String((machine.profile as Record<string, unknown> | undefined)?.layer_height)) || own.layerHeight;
+  const { layerHeight, nozzle } = own, to = machine.nozzle;
+  return layerHeight && nozzle && to && Math.abs(to - nozzle) >= 0.001 ? fitLayerHeight(layerHeight, nozzle, to) : layerHeight;
+}
+
 // Retarget targets — a few popular printers ported from the app registry. No reference profile: the
 // converter rewrites the SOURCE file's vendor config in place (same family) or emits a Generic 3MF
 // (cross family). buildMM/buildZMM mirror bed.x/bed.z for the shared fit-warning helpers.
