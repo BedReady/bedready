@@ -534,7 +534,7 @@
           },
           {
             "q": "¿Qué es Dividir en archivos separados?",
-            "a": "Para archivos de varias partes, descarga un .zip con cada parte como su propio archivo de una sola placa — recentrado en la cama y convertido de forma independiente, así las 4 ranuras de cada archivo contienen solo los colores de esa parte. Imprímelas de una en una, cambiando el filamento entre partes."
+            "a": "Para archivos de varias partes, descarga un .zip con cada parte como su propio archivo de una sola placa, convertido de forma independiente, así las 4 ranuras de cada archivo contienen solo los colores de esa parte. Imprímelas de una en una, cambiando el filamento entre partes."
           }
         ]
       },

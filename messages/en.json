@@ -534,7 +534,7 @@
           },
           {
             "q": "What is Split into separate files?",
-            "a": "For multi-part files, it downloads a .zip with each part as its own single-plate file — re-centered on the bed and converted independently, so each file's 4 slots hold only that part's colors. Print them one at a time, swapping filament between parts."
+            "a": "For multi-part files, it downloads a .zip with each part as its own single-plate file, converted independently, so each file's 4 slots hold only that part's colors. Print them one at a time, swapping filament between parts."
           }
         ]
       },

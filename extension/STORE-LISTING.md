@@ -4,7 +4,7 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
-- **0.6.31** (in this repo, not submitted): the shared converter code for filament swaps on uneven layers; nothing changes in the
+- **0.6.31** (in this repo, not submitted): the shared converter code for filament swaps on uneven layers and for splitting plates; nothing changes in the
   extension itself. **No permission changes.**
 - **0.6.30** (in this repo, not submitted): raw G-code at a height is removed for another printer model, and the heights are named; a reminder to choose the
   filament again on printers other than the U1 and Prusa. Variable layer heights saved by Snapmaker Orca stay with

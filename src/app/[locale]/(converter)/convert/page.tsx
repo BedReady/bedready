@@ -33,7 +33,7 @@ import { heightList } from "@/lib/height-code";
 import { bandStopsPreview, type OwnStops } from "@/lib/swap-pauses";
 import { cleanThreeMFAsync, analyzeThreeMFAsync, subsetThreeMFAsync, extractPlateAsync } from "@/lib/convert-client";
 import { receiveFromExtension } from "@/lib/extension-handoff";
-import { canTarget, MACHINES, RETARGET_MACHINES, configFamily, printedLayerHeight, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
+import { canTarget, MACHINES, RETARGET_MACHINES, configFamily, printedLayers, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
 import { stlTo3MF } from "@/lib/stl";
 import ConvertPresets, { type ConvertSettings } from "@/components/ConvertPresets";
 import { SOURCE_REPO_URL } from "@/lib/links";
@@ -1485,7 +1485,7 @@ export default function ConvertPage() {
   // Converting downloads the file at once, so what the swaps do to its own pauses is said by the option.
   const bandStops = useMemo(
     () => (mesh && bandPlan && analysis?.ownStops ? bandStopsPreview(bandPlan.bands, mesh.palette, mesh.baseState, analysis.ownStops, keepVlhTower,
-      printedLayerHeight(analysis.ownStops, u1NozzleVariant(nozzle), profileMode === "stamp")) : undefined),
+      printedLayers(analysis.ownStops, u1NozzleVariant(nozzle), profileMode === "stamp")) : undefined),
     [mesh, bandPlan, analysis, keepVlhTower, nozzle, profileMode],
   );
   const showBands = !!bandPlan?.banded && bandPlan.colorCount > 4 && bandPlan.manualSwaps >= 1 && bandPlan.manualSwaps <= 5;

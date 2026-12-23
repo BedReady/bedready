@@ -4,7 +4,7 @@ import { dropHeightCode, withoutHeightCode } from "./height-code";
 import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
 import { heightsForKept, ownLayerHeights, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
-import { U1, MACHINES, canTarget, configFamily, fitLayerHeight, type Machine, type Flavour } from "./targets";
+import { U1, MACHINES, canTarget, configFamily, fitLayerHeight, layersOf, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
 import { applyHighFlow, type HighFlowSlot } from "./u1-high-flow";
 
@@ -151,7 +151,7 @@ const EXHAUSTIVE_DROP_MAX = 8;
 import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusaVolumePaint, hasPrusaPartKinds, losesPrusaSettings, generateOrcaModelSettings, extractMeshFromBuffer, paletteFromFullSpectrum, recipesFromFullSpectrum } from "./paint";
 import { toPrusaProject, prusaToPrusa, prusaSettings, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
-import { insertSwapPauses, buildBandSwapPlan, mergeOwnStops, singleNozzleColourChanges, tallestLayer, type OwnStops, type OwnStopsSource, type SwapInstruction } from "./swap-pauses";
+import { insertSwapPauses, buildBandSwapPlan, mergeOwnStops, singleNozzleColourChanges, layerReach, type OwnStops, type OwnStopsSource, type SwapInstruction } from "./swap-pauses";
 import { mixRgb } from "./filament-mixer";
 import { serializeMixedDefs, MIXED_DITHERING_DEFAULTS, type MixedDef } from "./mixed-filament";
 
@@ -2658,25 +2658,22 @@ export type Analysis = {
 /** The plate numbers a model_settings.config names, in its order. */
 const plateNumbers = (modelSettings: string) => [...modelSettings.matchAll(/key="plater_id"\s+value="(\d+)"/g)].map((m) => Number(m[1]));
 
-/** A project's own stops by height, less the raw G-code a move to the U1 removes; undefined when it has none
- *  and its layers are even. */
-function ownStopsOf(entries: Record<string, Uint8Array>): OwnStopsSource | undefined {
+/** A project's own stops by height, less the raw G-code a move to the U1 removes, and the layers it was made with. */
+function ownStopsOf(entries: Record<string, Uint8Array>): OwnStopsSource {
   const find = (re: RegExp) => Object.entries(entries).find(([p]) => re.test(p))?.[1];
   const file = find(/(^|\/)custom_gcode_per_layer\.xml$/i);
   let xml = !file ? "" : projectPrinterModel(entries) === MACHINES.u1.printerModel ? strFromU8(file) : withoutHeightCode(strFromU8(file)).xml;
   if (!/<layer\b/.test(xml)) xml = "";
   const settings = find(/model_settings\.config$/i);
-  let layerHeight = NaN, nozzle = NaN;
+  let nozzle = NaN, cfg: Record<string, unknown> | undefined;
   try {
-    const cfg = parseProjectConfig(find(/project_settings\.config$/i)!);
-    layerHeight = parseFloat(String(cfg.layer_height));
+    cfg = parseProjectConfig(find(/project_settings\.config$/i)!);
     nozzle = nozzleOf(cfg);
   } catch {
     /* no readable settings: the converter falls back the same way */
   }
   const asIs = ownLayerHeights(entries), flat = ownLayerHeights(entries, true);
-  if (!xml && asIs === undefined && flat === undefined) return undefined;
-  return { xml, plates: settings ? plateNumbers(strFromU8(settings)) : [], ...(Number.isFinite(layerHeight) ? { layerHeight } : {}), ...(Number.isFinite(nozzle) ? { nozzle } : {}), ...(asIs !== undefined || flat !== undefined ? { uneven: { asIs, flat } } : {}) };
+  return { xml, plates: settings ? plateNumbers(strFromU8(settings)) : [], ...(cfg ? layersOf(cfg) : { noSettings: true }), ...(Number.isFinite(nozzle) ? { nozzle } : {}), ...(asIs !== undefined || flat !== undefined ? { uneven: { asIs, flat } } : {}) };
 }
 
 /** Count how often each slot index (1-based) is referenced by object extruder metadata. */
@@ -4062,7 +4059,6 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   let fsKeptOld: number[] | null = null; // Full Spectrum: new filament index → source index
   let customFS = false; // custom-palette Full Spectrum → stamp the U1 profile with the user's 4 colours
   let keptAll = false; // pass-through: every source filament written out, nothing merged or mixed
-  let bandLayerHeight: number | undefined;
   let bandSwapXml: string | null = null; // painted band-swap: the synthesized custom_gcode_per_layer.xml (M600 pauses)
   const manual = Boolean(opts?.slots && opts.slots.length > 0);
 
@@ -4118,7 +4114,6 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     useTypes = [0, 1, 2, 3].map((h) => srcTypes[firstOnHead(h) - 1] ?? srcTypes[0] ?? "PLA");
     swaps = instructions;
     bandSwapXml = customGcodeXml;
-    bandLayerHeight = Number.isFinite(lh) ? lh : undefined;
     reduced = true;
   } else if (target === "u1" && (painted || objectAssigned) && colorsTotal > 0 && opts?.fullSpectrum && opts?.customPhysical?.length === 4) {
     // CUSTOM-PALETTE Full Spectrum: reproduce EVERY painted colour as a mix of the user's own 4 base
@@ -4622,13 +4617,12 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     const ms = Object.entries(out).find(([p]) => /model_settings\.config$/i.test(p))?.[1];
     const plates = ms ? plateNumbers(strFromU8(ms)) : [];
     const ownXml = own.length ? strFromU8(out[own[0]]) : null;
-    // The layer height it prints with: the U1's own settings and another nozzle both change it.
+    // The layers it prints with: the U1's own settings and another nozzle both change them.
     const cfg = Object.entries(out).find(([p]) => /(^|\/)project_settings\.config$/i.test(p))?.[1];
-    const lh = parseFloat(String(cfg && parseProjectConfig(cfg).layer_height));
-    const printed = Number.isFinite(lh) ? lh : bandLayerHeight;
+    const printed = layersOf(cfg && parseProjectConfig(cfg)), made = ownStopsOf(entries);
     const span = ownLayerHeights(entries, dropVlh);
     if (span === null && ((ownXml && /<layer\b/.test(ownXml)) || swaps.length > 1)) throw new ThreeMFError("unclear_heights", 0, 0);
-    const { xml, ...rest } = mergeOwnStops(bandSwapXml, ownXml, plates, printed, tallestLayer(span, printed));
+    const { xml, ...rest } = mergeOwnStops(bandSwapXml, ownXml, plates, printed.layerHeight, layerReach(made, printed, span));
     for (const p of own) delete out[p];
     out["Metadata/custom_gcode_per_layer.xml"] = strToU8(xml);
     if ((rest.kept && swaps.length) || rest.joined.length || rest.lost.length || rest.close) ownStops = rest;

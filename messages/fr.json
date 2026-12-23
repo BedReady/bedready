@@ -534,7 +534,7 @@
           },
           {
             "q": "Qu'est-ce que Diviser en fichiers séparés ?",
-            "a": "Pour les fichiers multi-parties, cela télécharge un .zip où chaque partie est son propre fichier mono-plateau — recentré sur le plateau et converti indépendamment, de sorte que les 4 emplacements de chaque fichier ne contiennent que les couleurs de cette partie. Imprimez-les une à une en changeant le filament entre les parties."
+            "a": "Pour les fichiers multi-parties, cela télécharge un .zip où chaque partie est son propre fichier mono-plateau, converti indépendamment, de sorte que les 4 emplacements de chaque fichier ne contiennent que les couleurs de cette partie. Imprimez-les une à une en changeant le filament entre les parties."
           }
         ]
       },

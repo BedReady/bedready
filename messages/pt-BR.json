@@ -272,7 +272,7 @@
     "platesFitNote": "{count} cores no total, mas nenhuma das {plates} placas usa mais de {slots}, então nada precisa ser mesclado. Converta um arquivo por placa e cada um mantém as próprias cores: imprima um de cada vez, carregando os filamentos de cada placa.",
     "platesFitButton": "Converter um arquivo por placa",
     "splitSub": "— cada peça com as próprias cores",
-    "splitDesc": "Baixa um .zip em que cada peça é um .3mf próprio de placa única, centralizado na mesa e convertido separadamente — assim os 4 slots de cada arquivo têm só as cores daquela peça. Imprima um de cada vez, trocando o filamento entre as peças. Abra cada um no Snapmaker Orca.",
+    "splitDesc": "Baixa um .zip em que cada peça é um .3mf próprio de placa única, convertido separadamente — assim os 4 slots de cada arquivo têm só as cores daquela peça. Imprima um de cada vez, trocando o filamento entre as peças. Abra cada um no Snapmaker Orca.",
     "splitScopeLabel": "O que cada arquivo contém",
     "plate": "Placa",
     "part": "Peça",
@@ -534,7 +534,7 @@
           },
           {
             "q": "O que é Dividir em arquivos separados?",
-            "a": "Para arquivos com várias peças, baixa um .zip com cada peça como um arquivo próprio de placa única — recentralizado na mesa e convertido de forma independente, assim os 4 slots de cada arquivo têm só as cores daquela peça. Imprima um de cada vez, trocando o filamento entre as peças."
+            "a": "Para arquivos com várias peças, baixa um .zip com cada peça como um arquivo próprio de placa única, convertido de forma independente, assim os 4 slots de cada arquivo têm só as cores daquela peça. Imprima um de cada vez, trocando o filamento entre as peças."
           }
         ]
       },

@@ -534,7 +534,7 @@
           },
           {
             "q": "Was ist In separate Dateien aufteilen?",
-            "a": "Bei mehrteiligen Dateien lädt es eine .zip herunter, in der jedes Teil eine eigene Einzelplatten-Datei ist — neu auf dem Bett zentriert und unabhängig umgewandelt, sodass die 4 Slots jeder Datei nur die Farben dieses Teils enthalten. Drucke sie einzeln und wechsle das Filament zwischen den Teilen."
+            "a": "Bei mehrteiligen Dateien lädt es eine .zip herunter, in der jedes Teil eine eigene Einzelplatten-Datei ist, unabhängig umgewandelt, sodass die 4 Slots jeder Datei nur die Farben dieses Teils enthalten. Drucke sie einzeln und wechsle das Filament zwischen den Teilen."
           }
         ]
       },

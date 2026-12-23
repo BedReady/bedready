@@ -42,7 +42,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-23",
     area: "converter",
-    text: "Keeping more than four colors with filament swaps: in a file with uneven layer heights, a pause, color change or G-code of its own close to a swap could make the slicer skip that swap, so the next color printed with the wrong filament. The swap now always stays, and the page names what had to give way before you convert.",
+    text: "Splitting a project into one file per plate, or taking one plate out of a big project, now keeps each plate as its maker laid it out, prime tower included. Before, every plate got the tower position of plate 1, which could put the tower on the model. When a file does not say where the tower stands, the page tells you to check it. If you split a project with more than one filament before today, split it again.",
+  },
+  {
+    date: "2026-12-23",
+    area: "converter",
+    text: "Keeping more than four colors with filament swaps: in a file with uneven layer heights, or one converted with the U1’s own settings or for another nozzle size, a pause, color change or G-code of its own close to a swap could make the slicer skip that swap, so the next color printed with the wrong filament. The swap now always stays, and the page names what had to give way before you convert.",
   },
   {
     date: "2026-12-22",

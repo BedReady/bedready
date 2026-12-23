@@ -145,6 +145,9 @@ ${plates.map((p, i) => `  <plate><metadata key="plater_id" value="${i + 1}"/><me
         printable_area: ["0.5x1", "270.5x1", "270.5x271", "0.5x271"],
         filament_colour: ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"],
         filament_type: ["PLA", "PLA", "PLA", "PLA"],
+        // One place for all these plates: where their towers stood, nobody can say.
+        wipe_tower_x: ["15"],
+        wipe_tower_y: ["220"],
       }),
     ),
     // Thumbnails: dropped by extractPlate. _rels/.rels must not be left advertising them — that is
