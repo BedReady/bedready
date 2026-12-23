@@ -8,8 +8,8 @@
 //
 // Errors keep their type: a ThreeMFError (too large, expands too large, not a 3MF…) crosses as its
 // fields and convert-client rebuilds it, because the page words its message from `code`.
-import { analyzeThreeMF, cleanThreeMF, subsetThreeMF, ThreeMFError, type CleanTarget, type CleanOpts } from "./convert";
-import { extractPlate } from "./plates";
+import { analyzeThreeMF, cleanThreeMF, subsetWithTower, ThreeMFError, type CleanTarget, type CleanOpts } from "./convert";
+import { extractPlateWithTower } from "./plates";
 
 export type WorkerJob =
   | { kind?: "clean"; buf: ArrayBuffer; name: string; target: CleanTarget; opts?: CleanOpts }
@@ -27,11 +27,13 @@ self.onmessage = async (e: MessageEvent<WorkerJob>) => {
     if (job.kind === "analyze") {
       post({ ok: true, analysis: await analyzeThreeMF(new File([job.buf], job.name)) });
     } else if (job.kind === "subset") {
-      const bytes = copyOut(subsetThreeMF(new Uint8Array(job.buf), new Set(job.keep), job.translateXY));
-      post({ ok: true, bytes }, [bytes]);
+      const r = subsetWithTower(new Uint8Array(job.buf), new Set(job.keep), job.translateXY);
+      const bytes = copyOut(r.bytes);
+      post({ ok: true, bytes, towerUnclear: r.towerUnclear }, [bytes]);
     } else if (job.kind === "extractPlate") {
-      const bytes = copyOut(extractPlate(new Uint8Array(job.buf), job.plateIndex));
-      post({ ok: true, bytes }, [bytes]);
+      const r = extractPlateWithTower(new Uint8Array(job.buf), job.plateIndex);
+      const bytes = copyOut(r.bytes);
+      post({ ok: true, bytes, towerUnclear: r.towerUnclear }, [bytes]);
     } else {
       const r = await cleanThreeMF(new File([job.buf], job.name), job.target, job.opts);
       const bytes = await r.blob.arrayBuffer();

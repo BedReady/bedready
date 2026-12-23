@@ -166,6 +166,8 @@
     "warnStopJoined": "A pause in this file falls on or right next to the layer of a filament change, so the printer stops once for both. Height: {heights} mm.",
     "warnStopLost": "A color change or G-code in this file falls on or right next to the layer of a filament change. A layer can hold only one, so it is left out. Height: {heights} mm.",
     "warnSwapsClose": "Some filament changes are so close together that the printer may stop only once for them. Change all of those filaments at that stop. Heights: {heights} mm.",
+    "warnTowerPlace": "In {files}, the prime tower may stand on the model. Check where it stands in your slicer before you print.",
+    "warnTowerCheck": "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.",
     "donePrusaProject": "Done — saved as a PrusaSlicer project for {name}.",
     "colorMixLabel": "Mix colors no spool matches (ColorMix)",
     "colorMixHint": "A color with no close spool is printed as a blend of two or three loaded spools, alternated layer by layer, in PrusaSlicer's own FullSpectrum format. More tool changes, so compare the preview first.",
@@ -210,7 +212,7 @@
     "doneStamp": "Done — applied your tested U1 profile with your colors. Opens as your U1.",
     "doneCurrent": "Done — profile stripped. Opens on your current printer.",
     "splitProgress": "Converting part {i} of {n}…",
-    "splitDone": "Done — {count, plural, one {# file} other {# files}}, each centered on its own plate with just its own colors. Unzip and open each in Snapmaker Orca.",
+    "splitDone": "Done — {count, plural, one {# file} other {# files}}, each on its own plate with just its own colors. Unzip and open each in Snapmaker Orca.",
     "splitFail": "Couldn't split that file — try the normal convert, or report the file.",
     "serverUploading": "Uploading to the server converter…",
     "serverDone": "Done — converted on the server (nothing was stored). Re-slice in Snapmaker Orca.",
@@ -271,7 +273,7 @@
     "platesFitNote": "{count} colors in all, but none of the {plates} plates uses more than {slots}, so nothing needs to merge. Convert one file per plate and each keeps its own colors: print them one at a time, loading each plate's filaments.",
     "platesFitButton": "Convert one file per plate",
     "splitSub": "— each part with its own colors",
-    "splitDesc": "Downloads a .zip where each part is its own single-plate .3mf, centered on the bed and converted on its own — so each file's 4 slots hold only that part's colors. Print them one at a time, swapping filament between parts. Open each in Snapmaker Orca.",
+    "splitDesc": "Downloads a .zip where each part is its own single-plate .3mf, converted on its own — so each file's 4 slots hold only that part's colors. Print them one at a time, swapping filament between parts. Open each in Snapmaker Orca.",
     "splitScopeLabel": "What each file holds",
     "plate": "Plate",
     "part": "Part",
@@ -533,7 +535,7 @@
           },
           {
             "q": "What is Split into separate files?",
-            "a": "For multi-part files, it downloads a .zip with each part as its own single-plate file — re-centered on the bed and converted independently, so each file's 4 slots hold only that part's colors. Print them one at a time, swapping filament between parts."
+            "a": "For multi-part files, it downloads a .zip with each part as its own single-plate file, converted independently, so each file's 4 slots hold only that part's colors. Print them one at a time, swapping filament between parts."
           }
         ]
       },

@@ -149,6 +149,8 @@ test("the picker lists every plate the project declares", async ({ page }) => {
 // the tests above passed while the product shipped a file that could not print.
 test("the extracted plate lands on the bed, not where it sat in the layout", async ({ page }) => {
   const archive = await extractAndConvertPlate1(page);
+  // It was moved to the middle, so its prime tower may be on it: said before converting, and still there after.
+  await expect(page.getByText(/-plate1\.3mf, the prime tower may stand on the model\. Check where it stands/)).toBeVisible();
   const root = text(archive, "3D/3dmodel.model");
   const t = root.match(/<item\b[^>]*transform="([^"]+)"/)?.[1]?.split(/\s+/).map(Number);
   expect(t, "the build item should carry a transform").toBeTruthy();

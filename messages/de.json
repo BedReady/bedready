@@ -166,6 +166,8 @@
     "warnStopJoined": "Eine Pause dieser Datei liegt auf oder direkt neben der Schicht eines Filamentwechsels, deshalb hält der Drucker einmal für beides an. Höhe: {heights} mm.",
     "warnStopLost": "Ein Farbwechsel oder G-Code dieser Datei liegt auf oder direkt neben der Schicht eines Filamentwechsels. Eine Schicht kann nur eines davon enthalten, deshalb wurde er weggelassen. Höhe: {heights} mm.",
     "warnSwapsClose": "Einige Filamentwechsel liegen so dicht beieinander, dass der Drucker dafür möglicherweise nur einmal anhält. Wechsle bei diesem Halt alle betroffenen Filamente. Höhen: {heights} mm.",
+    "warnTowerPlace": "In {files} steht der Reinigungsturm möglicherweise auf dem Modell. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
+    "warnTowerCheck": "Der Reinigungsturm steht möglicherweise auf dem Modell oder neben der Platte. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
     "donePrusaProject": "Fertig – als PrusaSlicer-Projekt für {name} gespeichert.",
     "colorMixLabel": "Farben ohne passende Spule mischen (ColorMix)",
     "colorMixHint": "Eine Farbe ohne ähnliche Spule wird als Mischung aus zwei oder drei geladenen Spulen gedruckt, Schicht für Schicht abwechselnd, im FullSpectrum-Format von PrusaSlicer. Mehr Werkzeugwechsel – vergleiche vorher die Vorschau.",
@@ -210,7 +212,7 @@
     "doneStamp": "Fertig — dein getestetes U1-Profil mit deinen Farben angewendet. Öffnet als dein U1.",
     "doneCurrent": "Fertig — Profil entfernt. Öffnet auf deinem aktuellen Drucker.",
     "splitProgress": "Teil {i} von {n} wird umgewandelt…",
-    "splitDone": "Fertig — {count, plural, one {# Datei} other {# Dateien}}, jede auf ihrer eigenen Platte zentriert und nur mit ihren eigenen Farben. Entpacken und jede in Snapmaker Orca öffnen.",
+    "splitDone": "Fertig — {count, plural, one {# Datei} other {# Dateien}}, jede auf ihrer eigenen Platte und nur mit ihren eigenen Farben. Entpacken und jede in Snapmaker Orca öffnen.",
     "splitFail": "Diese Datei konnte nicht aufgeteilt werden — versuche die normale Umwandlung oder melde die Datei.",
     "serverUploading": "Wird zum Server-Konverter hochgeladen…",
     "serverDone": "Fertig — auf dem Server umgewandelt (nichts wurde gespeichert). In Snapmaker Orca neu slicen.",
@@ -271,7 +273,7 @@
     "platesFitNote": "Insgesamt {count} Farben, aber keine der {plates} Platten braucht mehr als {slots} – es muss also nichts zusammengelegt werden. Erstelle eine Datei pro Platte, dann behält jede ihre eigenen Farben: Druck sie nacheinander und lade jeweils die Filamente der Platte.",
     "platesFitButton": "Eine Datei pro Platte erstellen",
     "splitSub": "— jedes Teil mit eigenen Farben",
-    "splitDesc": "Lädt eine .zip herunter, in der jedes Teil eine eigene Einzelplatten-.3mf ist, auf dem Bett zentriert und einzeln umgewandelt — sodass die 4 Slots jeder Datei nur die Farben dieses Teils enthalten. Drucke sie einzeln und wechsle das Filament zwischen den Teilen. Öffne jede in Snapmaker Orca.",
+    "splitDesc": "Lädt eine .zip herunter, in der jedes Teil eine eigene Einzelplatten-.3mf ist, einzeln umgewandelt — sodass die 4 Slots jeder Datei nur die Farben dieses Teils enthalten. Drucke sie einzeln und wechsle das Filament zwischen den Teilen. Öffne jede in Snapmaker Orca.",
     "splitScopeLabel": "Inhalt jeder Datei",
     "plate": "Platte",
     "part": "Teil",
@@ -533,7 +535,7 @@
           },
           {
             "q": "Was ist In separate Dateien aufteilen?",
-            "a": "Bei mehrteiligen Dateien lädt es eine .zip herunter, in der jedes Teil eine eigene Einzelplatten-Datei ist — neu auf dem Bett zentriert und unabhängig umgewandelt, sodass die 4 Slots jeder Datei nur die Farben dieses Teils enthalten. Drucke sie einzeln und wechsle das Filament zwischen den Teilen."
+            "a": "Bei mehrteiligen Dateien lädt es eine .zip herunter, in der jedes Teil eine eigene Einzelplatten-Datei ist, unabhängig umgewandelt, sodass die 4 Slots jeder Datei nur die Farben dieses Teils enthalten. Drucke sie einzeln und wechsle das Filament zwischen den Teilen."
           }
         ]
       },

@@ -165,7 +165,9 @@
     "warnOwnStopsKept": "Bu dosyanın kendi duraklatmaları ve renk değişimleri, filament değiştirme duraklatmalarıyla birlikte korundu.",
     "warnStopJoined": "Bu dosyadaki bir duraklatma, filament değişiminin katmanına veya hemen yanına denk geliyor, bu yüzden yazıcı ikisi için bir kez durur. Yükseklik: {heights} mm.",
     "warnStopLost": "Bu dosyadaki bir renk değişimi veya G-code, filament değişiminin katmanına veya hemen yanına denk geliyor. Bir katmanda yalnızca biri olabilir, bu yüzden çıkarıldı. Yükseklik: {heights} mm.",
-    "warnSwapsClose": "Bazı filament değişimleri birbirine o kadar yakın ki yazıcı bunlar için yalnızca bir kez durabilir. O duruşta bu filamentlerin hepsini değiştir. Yükseklikler: {heights} mm.",
+    "warnSwapsClose": "Bazı filament değişimleri birbirine o kadar yakın ki yazıcı bunlar için yalnızca bir kez durabilir. O duruşta bu filamentlerin hepsini değiştirin. Yükseklikler: {heights} mm.",
+    "warnTowerPlace": "{files} dosyasında temizleme kulesi modelin üzerinde duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
+    "warnTowerCheck": "Temizleme kulesi modelin üzerinde veya tablanın dışında duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
     "donePrusaProject": "Tamam — {name} için PrusaSlicer projesi olarak kaydedildi.",
     "colorMixLabel": "Hiçbir makaranın eşleşmediği renkleri karıştır (ColorMix)",
     "colorMixHint": "Yakın bir makarası olmayan renk, PrusaSlicer’ın kendi FullSpectrum biçiminde, katman katman dönüşümlü olarak iki veya üç yüklü makaranın karışımı şeklinde basılır. Daha fazla takım değişimi olur, bu yüzden önce önizlemeyi karşılaştırın.",
@@ -210,7 +212,7 @@
     "doneStamp": "Bitti — test edilmiş U1 profiliniz renklerinizle uygulandı. U1’iniz olarak açılır.",
     "doneCurrent": "Bitti — profil kaldırıldı. Mevcut yazıcınızda açılır.",
     "splitProgress": "{n} parçadan {i}. dönüştürülüyor…",
-    "splitDone": "Bitti — {count, plural, one {# dosya} other {# dosya}}; her biri yalnızca kendi renkleriyle, kendi tablasında ortalandı. Arşivi açın ve her birini Snapmaker Orca’da açın.",
+    "splitDone": "Bitti — {count, plural, one {# dosya} other {# dosya}}; her biri yalnızca kendi renkleriyle, kendi tablasında. Arşivi açın ve her birini Snapmaker Orca’da açın.",
     "splitFail": "Bu dosya bölünemedi — normal dönüştürmeyi deneyin veya dosyayı bildirin.",
     "serverUploading": "Sunucu dönüştürücüsüne yükleniyor…",
     "serverDone": "Bitti — sunucuda dönüştürüldü (hiçbir şey saklanmadı). Snapmaker Orca’da yeniden dilimleyin.",
@@ -271,7 +273,7 @@
     "platesFitNote": "Toplamda {count} renk var, ancak {plates} tablanın hiçbiri {slots} renkten fazlasını kullanmıyor, bu yüzden hiçbir şeyin birleşmesi gerekmiyor. Her tabla için bir dosya dönüştürün, her biri kendi renklerini korur: her tablanın filamentlerini yükleyerek bunları teker teker basın.",
     "platesFitButton": "Her tabla için bir dosya dönüştür",
     "splitSub": "— her parça kendi renkleriyle",
-    "splitDesc": "Her parçanın tek tablalı ayrı bir .3mf olduğu, baskı tablasında ortalanmış ve ayrı ayrı dönüştürülmüş bir .zip indirir — böylece her dosyanın 4 yuvası yalnızca o parçanın renklerini tutar. Parçalar arasında filament değiştirerek bunları teker teker basın. Her birini Snapmaker Orca’da açın.",
+    "splitDesc": "Her parçanın tek tablalı ayrı bir .3mf olduğu, ayrı ayrı dönüştürülmüş bir .zip indirir — böylece her dosyanın 4 yuvası yalnızca o parçanın renklerini tutar. Parçalar arasında filament değiştirerek bunları teker teker basın. Her birini Snapmaker Orca’da açın.",
     "splitScopeLabel": "Her dosyanın içeriği",
     "plate": "Tabla",
     "part": "Parça",
@@ -533,7 +535,7 @@
           },
           {
             "q": "Ayrı dosyalara böl nedir?",
-            "a": "Çok parçalı dosyalarda, her parçanın tek tablalı ayrı bir dosya olduğu bir .zip indirir — tablada yeniden ortalanmış ve bağımsız olarak dönüştürülmüş, böylece her dosyanın 4 yuvası yalnızca o parçanın renklerini tutar. Parçalar arasında filament değiştirerek bunları teker teker basın."
+            "a": "Çok parçalı dosyalarda, her parçanın tek tablalı ayrı bir dosya olduğu bir .zip indirir; her biri bağımsız olarak dönüştürülür, böylece her dosyanın 4 yuvası yalnızca o parçanın renklerini tutar. Parçalar arasında filament değiştirerek bunları teker teker basın."
           }
         ]
       },

@@ -166,6 +166,8 @@
     "warnStopJoined": "Une pause de ce fichier tombe sur la couche d’un changement de filament ou juste à côté ; l’imprimante s’arrête donc une seule fois pour les deux. Hauteur : {heights} mm.",
     "warnStopLost": "Un changement de couleur ou du G-code de ce fichier tombe sur la couche d’un changement de filament ou juste à côté. Une couche ne peut en contenir qu’un ; il a donc été retiré. Hauteur : {heights} mm.",
     "warnSwapsClose": "Certains changements de filament sont si proches que l’imprimante peut ne s’arrêter qu’une fois pour eux. Changez tous ces filaments lors de cet arrêt. Hauteurs : {heights} mm.",
+    "warnTowerPlace": "Dans {files}, la tour de purge se trouve peut-être sur le modèle. Vérifiez sa position dans votre slicer avant d’imprimer.",
+    "warnTowerCheck": "La tour de purge se trouve peut-être sur le modèle ou en dehors du plateau. Vérifiez sa position dans votre slicer avant d’imprimer.",
     "donePrusaProject": "Terminé — enregistré comme projet PrusaSlicer pour {name}.",
     "colorMixLabel": "Mélanger les couleurs sans bobine proche (ColorMix)",
     "colorMixHint": "Une couleur sans bobine proche est imprimée comme un mélange de deux ou trois bobines chargées, alternées couche par couche, au format FullSpectrum de PrusaSlicer. Plus de changements d'outil : comparez d'abord l'aperçu.",
@@ -210,7 +212,7 @@
     "doneStamp": "Terminé — votre profil U1 testé appliqué avec vos couleurs. S'ouvre comme votre U1.",
     "doneCurrent": "Terminé — profil supprimé. S'ouvre sur votre imprimante actuelle.",
     "splitProgress": "Conversion de la partie {i} sur {n}…",
-    "splitDone": "Terminé — {count, plural, one {# fichier} other {# fichiers}}, chacun centré sur son propre plateau avec seulement ses couleurs. Décompressez et ouvrez chacun dans Snapmaker Orca.",
+    "splitDone": "Terminé — {count, plural, one {# fichier} other {# fichiers}}, chacun sur son propre plateau avec seulement ses couleurs. Décompressez et ouvrez chacun dans Snapmaker Orca.",
     "splitFail": "Impossible de diviser ce fichier — essayez la conversion normale ou signalez le fichier.",
     "serverUploading": "Envoi au convertisseur serveur…",
     "serverDone": "Terminé — converti sur le serveur (rien n'a été stocké). Re-tranchez dans Snapmaker Orca.",
@@ -271,7 +273,7 @@
     "platesFitNote": "{count} couleurs au total, mais aucun des {plates} plateaux n’en utilise plus de {slots} : rien n’a besoin d’être fusionné. Convertissez un fichier par plateau et chacun garde ses couleurs : imprimez-les un par un, en chargeant les filaments de chaque plateau.",
     "platesFitButton": "Convertir un fichier par plateau",
     "splitSub": "— chaque pièce avec ses propres couleurs",
-    "splitDesc": "Télécharge un .zip où chaque pièce est son propre .3mf mono-plateau, centré sur le plateau et converti séparément — de sorte que les 4 emplacements de chaque fichier ne contiennent que les couleurs de cette pièce. Imprimez-les une à une en changeant le filament entre les pièces. Ouvrez chacune dans Snapmaker Orca.",
+    "splitDesc": "Télécharge un .zip où chaque pièce est son propre .3mf mono-plateau, converti séparément — de sorte que les 4 emplacements de chaque fichier ne contiennent que les couleurs de cette pièce. Imprimez-les une à une en changeant le filament entre les pièces. Ouvrez chacune dans Snapmaker Orca.",
     "splitScopeLabel": "Contenu de chaque fichier",
     "plate": "Plateau",
     "part": "Pièce",
@@ -533,7 +535,7 @@
           },
           {
             "q": "Qu'est-ce que Diviser en fichiers séparés ?",
-            "a": "Pour les fichiers multi-parties, cela télécharge un .zip où chaque partie est son propre fichier mono-plateau — recentré sur le plateau et converti indépendamment, de sorte que les 4 emplacements de chaque fichier ne contiennent que les couleurs de cette partie. Imprimez-les une à une en changeant le filament entre les parties."
+            "a": "Pour les fichiers multi-parties, cela télécharge un .zip où chaque partie est son propre fichier mono-plateau, converti indépendamment, de sorte que les 4 emplacements de chaque fichier ne contiennent que les couleurs de cette partie. Imprimez-les une à une en changeant le filament entre les parties."
           }
         ]
       },

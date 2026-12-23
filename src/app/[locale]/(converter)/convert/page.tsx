@@ -219,6 +219,8 @@ export default function ConvertPage() {
   const [message, setMessage] = useState("");
   const [reportSent, setReportSent] = useState<"idle" | "sending" | "done" | "failed">("idle");
   const [warn, setWarn] = useState("");
+  // The one-plate file whose prime tower may stand on the model: true before AND after converting it.
+  const [towerFile, setTowerFile] = useState("");
   const [prusaNotes, setPrusaNotes] = useState<PrusaNote[]>([]); // what to know before opening it in PrusaSlicer
   // A multi-plate project can be far too big to open whole while every individual plate is small.
   // When the whole-file read fails on size, we look at the plate layout (which costs ~80 KB and a few
@@ -379,6 +381,7 @@ export default function ConvertPage() {
   // Clear everything back to the initial drop-a-file state (keeps the profile-mode preference).
   function resetAll() {
     pickRun.current++;
+    setTowerFile("");
     dropRun.current++;
     setReportSent("idle");
     setStlSet(null);
@@ -525,10 +528,12 @@ export default function ConvertPage() {
     try {
       // Re-read rather than retain, in the worker: the archive is transferred there and freed with
       // it, so the page's peak is one plate rather than archive + plate + output all alive at once.
-      const sub = await extractPlateAsync(file, pl.index);
+      const { bytes: sub, towerUnclear } = await extractPlateAsync(file, pl.index);
       const name = file.name.replace(/\.3mf$/i, "") + `-plate${pl.index}.3mf`;
       if (run !== pickRun.current) return;
-      await pick(new File([sub as BlobPart], name, { type: "model/3mf" }));
+      const picking = pick(new File([sub as BlobPart], name, { type: "model/3mf" }));
+      if (towerUnclear) setTowerFile(name); // after pick()'s own reset, which runs before its first await
+      await picking;
     } catch (err) {
       if (run !== pickRun.current) return;
       console.error("[plate]", err);
@@ -569,6 +574,7 @@ export default function ConvertPage() {
         return;
       }
       pickRun.current++;
+      setTowerFile("");
       setMeshLoading(false);
       setFile(null);
       setStlFile(null);
@@ -610,6 +616,7 @@ export default function ConvertPage() {
     if (lower.endsWith(".stl")) {
       // STL branch: geometry only. Reset the 3mf state machine and show the wrap-to-3MF panel instead.
       pickRun.current++;
+      setTowerFile("");
       setMeshLoading(false);
       setStlFile(f);
       setFile(null);
@@ -627,6 +634,7 @@ export default function ConvertPage() {
       return;
     }
     const run = ++pickRun.current;
+    setTowerFile("");
     const replaced = () => run !== pickRun.current; // a newer file is on the page
     setStlFile(null);
     setPlateOptions(null);
@@ -1190,7 +1198,8 @@ export default function ConvertPage() {
         });
       }
 
-      // Subset the ORIGINAL per group, re-center on the bed, then convert each independently.
+      // Subset the ORIGINAL per group, each part back in its own place on its plate (in the middle of the bed
+      // when the file does not say where that is), then convert each independently.
       const bed = U1_BUILD_MM / 2;
       const centerXY = (ids: number[]): [number, number] => {
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -1208,6 +1217,7 @@ export default function ConvertPage() {
       const out: { name: string; bytes: Uint8Array }[] = [];
       const notes = new Set<RetargetNote>();
       const heightCode = new Set<number>();
+      const towers: string[] = []; // files whose prime tower may stand on the model
       let settingsLost = false; // settings on a part, modifier or object that did not carry over
       for (let i = 0; i < groups.length; i++) {
         if (run !== pickRun.current) return; // another file was picked: stop here
@@ -1218,17 +1228,20 @@ export default function ConvertPage() {
         // document, whose coordinates are in its own unit. Equal for the usual millimetre file, and
         // off by 25.4 for an inch one — so convert back rather than assume they are the same space.
         // Off the main thread; `orig` is reused for every plate, so the worker gets a copy.
-        const subBytes = await subsetThreeMFAsync(orig.slice(), new Set(groups[i].ids),
+        const { bytes: subBytes, towerUnclear } = await subsetThreeMFAsync(orig.slice(), new Set(groups[i].ids),
           [(bed - cx) / mesh.mmPerUnit, (bed - cy) / mesh.mmPerUnit]);
         const r = await cleanThreeMFAsync(new File([subBytes as BlobPart], `${groups[i].name}.3mf`), "u1", fileIndependentOpts());
         settingsLost ||= !!r.untranslated?.includes("prusa_part_settings");
-        for (const n of r.retargetNotes ?? []) notes.add(n);
+        for (const n of r.retargetNotes ?? []) if (n !== "warnTowerCheck") notes.add(n);
+        // Said once, with the file's name, whether splitting or converting raised it.
+        if (towerUnclear || r.retargetNotes?.includes("warnTowerCheck")) towers.push(`${base}_${groups[i].name}.u1.3mf`);
         for (const z of r.heightCode ?? []) heightCode.add(z);
         out.push({ name: `${base}_${groups[i].name}.u1.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
       }
       if (run !== pickRun.current) return;
       deliver(new Blob([zipFiles(out) as BlobPart]), `${base}.u1.parts.zip`);
       setWarn([
+        towers.length ? t("warnTowerPlace", { files: towers.join(", ") }) : "",
         settingsLost ? t("warnPartSettings") : "",
         ...[...notes].map((n) => t(n, { printer: MACHINES.u1.name })),
         heightCode.size ? t("warnHeightCode", { heights: heightList([...heightCode].sort((a, b) => a - b)), printer: MACHINES.u1.name }) : "",
@@ -3281,6 +3294,9 @@ export default function ConvertPage() {
         >
           {t("convertAnother")}
         </button>
+      )}
+      {towerFile && (
+        <p role="status" className="notice notice-warn mt-3"><NoticeIcon level="warn" /><span>{t("warnTowerPlace", { files: towerFile })}</span></p>
       )}
       {warn && (
         <p className="notice notice-warn mt-3"><NoticeIcon level="warn" />{warn}</p>

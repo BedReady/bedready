@@ -21,6 +21,7 @@
 import { heightsForKept, keptPlaces, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "fflate";
 import { boundedUnzipOrThrow } from "./convert";
+import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
 
 export type PlateInfo = {
   /** 1-based plater_id from model_settings.config. */
@@ -200,10 +201,8 @@ function worldBox(t: number[], b: Bounds): { minX: number; maxX: number; minY: n
  * and one of the choices is a generic 3MF for some other printer. Re-seating on the bed the file was
  * authored for is the neutral move, and every bed we retarget to is at least that big.
  */
-function bedCentre(settings: Uint8Array | undefined): { x: number; y: number } | null {
-  if (!settings) return null;
+function bedCentre(area: unknown): { x: number; y: number } | null {
   try {
-    const area = (JSON.parse(strFromU8(settings)) as { printable_area?: string[] }).printable_area;
     if (!Array.isArray(area) || !area.length) return null;
     const pts = area
       .map((p) => String(p).split("x").map(Number))
@@ -218,11 +217,13 @@ function bedCentre(settings: Uint8Array | undefined): { x: number; y: number } |
 }
 
 /**
- * Shift every kept build item so the group sits centred on the bed.
+ * Put the kept build items on the bed: back to the plate's own place on the grid, as the maker left it
+ * (`start`), or, when the grid doesn't explain where they are, the group centred on the bed.
  *
  * One shared delta rather than centring each object, so a plate holding several parts keeps the
  * arrangement the author gave it. Returns the root XML unchanged if anything needed is missing —
  * a plate in the wrong place still prints once you move it, whereas a botched transform does not.
+ * `onGrid`: false when the parts were centred, so they no longer stand where they did beside the prime tower.
  */
 function reseatOnBed(
   rootXml: string,
@@ -230,33 +231,43 @@ function reseatOnBed(
   parts: Map<number, string>,
   entries: Record<string, Uint8Array>,
   centre: { x: number; y: number } | null,
-): string {
-  if (!centre) return rootXml;
+  area: unknown,
+  start: [number, number] | null,
+): { xml: string; onGrid: boolean } {
+  const asIs = { xml: rootXml, onGrid: false };
+  if (!centre || !start) return asIs;
 
   const items = [...rootXml.matchAll(/<item\b[^>]*\bobjectid="(\d+)"[^>]*\/>/g)]
     .filter((m) => keepIds.has(Number(m[1])));
-  if (!items.length) return rootXml;
+  if (!items.length) return asIs;
+  if (standsOnGrid(items.map((m) => m[0]), area, start)) return { xml: shiftItems(rootXml, keepIds, 0 - start[0], 0 - start[1]), onGrid: true };
 
   const boundsCache = new Map<string, Bounds | null>();
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (const m of items) {
     const path = parts.get(Number(m[1]));
     const part = path ? entries[path] : undefined;
-    if (!part) return rootXml;
+    if (!part) return asIs;
     if (!boundsCache.has(path!)) boundsCache.set(path!, partBounds(part));
     const b = boundsCache.get(path!);
-    if (!b) return rootXml;
+    if (!b) return asIs;
     const box = worldBox(parseTransform(m[0].match(/\btransform="([^"]+)"/)?.[1]), b);
     minX = Math.min(minX, box.minX); maxX = Math.max(maxX, box.maxX);
     minY = Math.min(minY, box.minY); maxY = Math.max(maxY, box.maxY);
   }
-  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return rootXml;
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return asIs;
 
   const dx = centre.x - (minX + maxX) / 2;
   const dy = centre.y - (minY + maxY) / 2;
   // Sub-millimetre corrections are noise — leave a file that was already seated alone.
-  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return rootXml;
+  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return asIs;
 
+  return { xml: shiftItems(rootXml, keepIds, dx, dy), onGrid: false };
+}
+
+/** The kept build items moved by dx, dy. */
+function shiftItems(rootXml: string, keepIds: Set<number>, dx: number, dy: number): string {
+  if (!dx && !dy) return rootXml;
   return rootXml.replace(/<item\b[^>]*\/>/g, (tag) => {
     const id = Number(tag.match(/\bobjectid="(\d+)"/)?.[1]);
     if (!keepIds.has(id)) return tag;
@@ -278,6 +289,10 @@ function reseatOnBed(
  * preview) works on it unchanged.
  */
 export function extractPlate(bytes: Uint8Array, plateIndex: number): Uint8Array {
+  return extractPlateWithTower(bytes, plateIndex).bytes;
+}
+/** `towerUnclear`: the prime tower may stand on the parts, because its place or theirs couldn't be read. */
+export function extractPlateWithTower(bytes: Uint8Array, plateIndex: number): { bytes: Uint8Array; towerUnclear: boolean } {
   const plates = peekPlates(bytes);
   const plate = plates.find((p) => p.index === plateIndex);
   if (!plate) throw new Error(`plate ${plateIndex} not found`);
@@ -294,9 +309,12 @@ export function extractPlate(bytes: Uint8Array, plateIndex: number): Uint8Array 
   // and lands off the printable area, in a file that is otherwise perfectly valid.
   const rootXml = strFromU8(entries[ROOT]);
   const keptXml = filterBlocks(filterBlocks(rootXml, "object", "id", keepIds), "item", "objectid", keepIds);
-  out[ROOT] = strToU8(
-    reseatOnBed(keptXml, keepIds, objectParts(rootXml), entries, bedCentre(entries[PROJECT_SETTINGS])),
-  );
+  const place = plates.indexOf(plate) + 1; // the grid and the tower list go by the plate's place among them
+  let area: unknown;
+  try { area = entries[PROJECT_SETTINGS] && (JSON.parse(strFromU8(entries[PROJECT_SETTINGS])) as { printable_area?: unknown }).printable_area; } catch { /* no bed */ }
+  const seat = reseatOnBed(keptXml, keepIds, objectParts(rootXml), entries, bedCentre(area), area, plateStart(area, place, plates.length));
+  out[ROOT] = strToU8(seat.xml);
+  let towerUnclear = false;
 
   // Relationships are pruned LAST, against the finished package — see pruneRels.
 
@@ -335,7 +353,13 @@ export function extractPlate(bytes: Uint8Array, plateIndex: number): Uint8Array 
       if (text !== null) out[name] = strToU8(text);
       continue;
     }
-    out[name] = data; // content types, .rels, project_settings, slice_info, and the plate's parts
+    if (name === PROJECT_SETTINGS) {
+      const tower = towerOfPlate(strFromU8(data), place);
+      towerUnclear = tower.unclear || (!seat.onGrid && hasTower(tower.text));
+      out[name] = strToU8(tower.text);
+      continue;
+    }
+    out[name] = data; // content types, .rels, slice_info, and the plate's parts
   }
 
   // Drop every relationship whose target didn't make it into this package.
@@ -359,7 +383,7 @@ export function extractPlate(bytes: Uint8Array, plateIndex: number): Uint8Array 
   // than relationships and so survived every version of the check above. See pruneMissingThumbnails.
   out[ROOT] = strToU8(pruneMissingThumbnails(strFromU8(out[ROOT]), present));
 
-  return zipSync(out, { level: 6 });
+  return { bytes: zipSync(out, { level: 6 }), towerUnclear };
 }
 
 /**

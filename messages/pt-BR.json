@@ -166,6 +166,8 @@
     "warnStopJoined": "Uma pausa deste arquivo cai na camada de uma troca de filamento ou logo ao lado, então a impressora para uma só vez para as duas. Altura: {heights} mm.",
     "warnStopLost": "Uma troca de cor ou G-code deste arquivo cai na camada de uma troca de filamento ou logo ao lado. Uma camada só comporta um deles, por isso foi retirado. Altura: {heights} mm.",
     "warnSwapsClose": "Algumas trocas de filamento estão tão próximas que a impressora pode parar uma só vez para todas. Troque todos esses filamentos nessa parada. Alturas: {heights} mm.",
+    "warnTowerPlace": "Em {files}, a torre de purga pode estar sobre o modelo. Confira onde ela está no seu fatiador antes de imprimir.",
+    "warnTowerCheck": "A torre de purga pode estar sobre o modelo ou fora da placa. Confira onde ela está no seu fatiador antes de imprimir.",
     "donePrusaProject": "Pronto — salvo como projeto do PrusaSlicer para {name}.",
     "colorMixLabel": "Misturar cores sem carretel parecido (ColorMix)",
     "colorMixHint": "Uma cor sem carretel parecido é impressa como mistura de dois ou três carretéis carregados, alternados camada a camada, no formato FullSpectrum do próprio PrusaSlicer. Mais trocas de ferramenta, então compare a prévia antes.",
@@ -210,7 +212,7 @@
     "doneStamp": "Pronto — aplicamos seu perfil testado da U1 com suas cores. Abre como a sua U1.",
     "doneCurrent": "Pronto — perfil removido. Abre na sua impressora atual.",
     "splitProgress": "Convertendo a peça {i} de {n}…",
-    "splitDone": "Pronto — {count, plural, one {# arquivo} other {# arquivos}}, cada um centralizado na própria placa só com as próprias cores. Descompacte e abra cada um no Snapmaker Orca.",
+    "splitDone": "Pronto — {count, plural, one {# arquivo} other {# arquivos}}, cada um na própria placa só com as próprias cores. Descompacte e abra cada um no Snapmaker Orca.",
     "splitFail": "Não foi possível dividir esse arquivo — tente a conversão normal, ou reporte o arquivo.",
     "serverUploading": "Enviando para o conversor no servidor…",
     "serverDone": "Pronto — convertido no servidor (nada foi armazenado). Fatie de novo no Snapmaker Orca.",
@@ -271,7 +273,7 @@
     "platesFitNote": "{count} cores no total, mas nenhuma das {plates} placas usa mais de {slots}, então nada precisa ser mesclado. Converta um arquivo por placa e cada um mantém as próprias cores: imprima um de cada vez, carregando os filamentos de cada placa.",
     "platesFitButton": "Converter um arquivo por placa",
     "splitSub": "— cada peça com as próprias cores",
-    "splitDesc": "Baixa um .zip em que cada peça é um .3mf próprio de placa única, centralizado na mesa e convertido separadamente — assim os 4 slots de cada arquivo têm só as cores daquela peça. Imprima um de cada vez, trocando o filamento entre as peças. Abra cada um no Snapmaker Orca.",
+    "splitDesc": "Baixa um .zip em que cada peça é um .3mf próprio de placa única, convertido separadamente — assim os 4 slots de cada arquivo têm só as cores daquela peça. Imprima um de cada vez, trocando o filamento entre as peças. Abra cada um no Snapmaker Orca.",
     "splitScopeLabel": "O que cada arquivo contém",
     "plate": "Placa",
     "part": "Peça",
@@ -533,7 +535,7 @@
           },
           {
             "q": "O que é Dividir em arquivos separados?",
-            "a": "Para arquivos com várias peças, baixa um .zip com cada peça como um arquivo próprio de placa única — recentralizado na mesa e convertido de forma independente, assim os 4 slots de cada arquivo têm só as cores daquela peça. Imprima um de cada vez, trocando o filamento entre as peças."
+            "a": "Para arquivos com várias peças, baixa um .zip com cada peça como um arquivo próprio de placa única, convertido de forma independente, assim os 4 slots de cada arquivo têm só as cores daquela peça. Imprima um de cada vez, trocando o filamento entre as peças."
           }
         ]
       },

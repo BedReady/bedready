@@ -1,6 +1,7 @@
 // Conversion core — intentionally free of `three` so it bundles small for the browser extension.
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
 import { dropHeightCode, withoutHeightCode } from "./height-code";
+import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
 import { heightsForKept, ownLayerHeights, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
 import { U1, MACHINES, canTarget, configFamily, fitLayerHeight, layersOf, type Machine, type Flavour } from "./targets";
@@ -1679,7 +1680,7 @@ function hasPrusaPaint(entries: Record<string, Uint8Array>): boolean {
 }
 
 /** First corner of a printable_area list, e.g. "0.5x1" → [0.5, 1]; defaults to [0,0]. */
-function bedOrigin(area: unknown): [number, number] {
+export function bedOrigin(area: unknown): [number, number] {
   const c = String((Array.isArray(area) ? area[0] : "") ?? "").split("x").map(Number);
   return [Number.isFinite(c[0]) ? c[0] : 0, Number.isFinite(c[1]) ? c[1] : 0];
 }
@@ -2024,6 +2025,8 @@ export type BedFit = {
   unfit: number[];
   /** New per-plate prime tower corners (plate-local), when any tower moved; null otherwise. */
   tower: { x: number[]; y: number[] } | null;
+  /** Plate numbers whose parts and tower no longer stand to each other as the maker had them. */
+  apart: Set<number>;
 };
 
 /**
@@ -2047,21 +2050,55 @@ export function primeTowerOf(o: Record<string, unknown>): PrimeTower | null {
 // the edge put the skirt at x = -3.4, and Bambu Studio's G-code check refused the plate (error_code
 // 4: an extrusion more than 2 mm off the bed; A1 mini golden case, 2026-12-01).
 const PAD = 8;
+const BRIM = 5; // the U1 profile's prime_tower_brim_width, which every U1 file gets (U1_TOWER_SAFETY_KEYS)
 
 /**
  * Where a prime tower goes when its own spot is off the bed: the first corner, PAD in from the edges,
  * whose footprint (plus PAD) is clear of `parts` (plate-local), Bambu's own default (back-left) first.
  * The back-left corner when none is clear.
  */
-export function towerCorner(parts: [number, number, number, number] | null, area: unknown, width: number): [number, number] {
+export function towerCorner(parts: Box | null, area: unknown, width: number): [number, number] {
   const size = bedSize(area) ?? [0, 0];
   const [ox, oy] = bedOrigin(area), tw = width + 1;
   const left = ox + PAD, right = ox + size[0] - tw - PAD, front = oy + PAD, back = oy + size[1] - tw - PAD;
   const corners: [number, number][] = [[left, back], [right, back], [left, front], [right, front]];
-  const clear = (c: [number, number]) =>
-    !parts || c[0] + tw + PAD <= parts[0] || c[0] - PAD >= parts[2] || c[1] + tw + PAD <= parts[1] || c[1] - PAD >= parts[3];
-  const c = corners.find(clear) ?? corners[0];
+  const c = corners.find((at) => towerIsClear(at, parts, width)) ?? corners[0];
   return [+c[0].toFixed(3), +c[1].toFixed(3)];
+}
+type Box = [number, number, number, number];
+/** Whether a tower with its corner at `c` stays clear of `parts`, brim and skirt included. */
+const towerIsClear = (c: [number, number], parts: Box | null, width: number) =>
+  !parts || c[0] + width + 1 + PAD <= parts[0] || c[0] - PAD >= parts[2] || c[1] + width + 1 + PAD <= parts[1] || c[1] - PAD >= parts[3];
+/**
+ * Where the tower that prints stands on each plate, and whether the person should check it. `made`: the project's
+ * tower, at the places it has on the new bed; null when it has none of its own (switched off, or no place given),
+ * and then the settings' one place is kept on a plate where it is clear of the parts, else a free corner.
+ * `parts`: each plate's parts on the new bed, null when nobody can say. The maker may well have set the tower
+ * between the parts, so it is only checked against them where it prints wider than theirs, or `apart` (the parts
+ * moved without it).
+ */
+export function placeTower(prints: PrimeTower, made: PrimeTower | null, parts: (Box | null)[], area: unknown, apart: (plate: number) => boolean = () => false): { x: number[]; y: number[]; check: boolean } {
+  let check = false;
+  if (made) {
+    // Fewer places than plates with parts: where the others' towers stood, nobody can say.
+    if (parts.some((box, i) => i >= made.x.length && (!box || Number.isFinite(box[0])))) check = true;
+    made.x.forEach((x, i) => {
+      const at: [number, number] = [x, made.y[i]], box = parts[i] ?? null, w = prints.width;
+      if (!onBed([x - BRIM, at[1] - BRIM, x + w + BRIM, at[1] + w + BRIM], area)) check = true;
+      if (!towerIsClear(at, box, w) && (apart(i + 1) || (w > made.width && towerIsClear(at, box, made.width)))) check = true;
+    });
+    return { x: made.x, y: made.y, check };
+  }
+  const spots = (parts.length ? parts : [null]).map((box): [number, number] => {
+    const own: [number, number] = [prints.x[0], prints.y[0]];
+    if (!box) check = true;
+    if (towerIsClear(own, box, prints.width)) return own;
+    const c = towerCorner(box, area, prints.width);
+    if (towerIsClear(c, box, prints.width)) return c;
+    check = true;
+    return own;
+  });
+  return { x: spots.map((s) => s[0]), y: spots.map((s) => s[1]), check };
 }
 
 /** Where each build item goes when a file moves from a bed of `srcArea` to one of `dstArea`. */
@@ -2074,7 +2111,7 @@ export function fitLayoutToBed(
   tower: PrimeTower | null = null,
 ): BedFit {
   const shifts = new Map<string, [number, number]>();
-  const out: BedFit = { shifts, recentred: 0, unfit: [], tower: null };
+  const out: BedFit = { shifts, recentred: 0, unfit: [], tower: null, apart: new Set() };
   const src = bedSize(srcArea), dst = bedSize(dstArea);
   if (!dst) return out;
   const plates = settingsXml ? parsePlates(settingsXml) : [];
@@ -2124,6 +2161,7 @@ export function fitLayoutToBed(
       continue;
     }
     // Not together: the parts alone, then the tower in the first corner clear of them.
+    out.apart.add(g.id);
     let partsBox = u;
     if (u && !onBed(u, dstArea)) {
       const r = recentreShift(u, dstArea, 0, 0);
@@ -2945,7 +2983,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -2986,6 +3024,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return `Your own filament or process G-code was written for another printer, so it was removed. Add it again in your slicer if your ${p.printer} understands it.`;
     case "warnPickFilament":
       return "Choose your filament again in the slicer, so its fan and filter settings are right for this printer.";
+    case "warnTowerCheck":
+      return "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.";
     case "warnHeightCode":
       return `Printer commands (G-code) at ${p.heights} mm were written for another printer, so they were removed. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer for your ${p.printer}.`;
     case "warnPartKinds":
@@ -4366,6 +4406,8 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const plateCount = msEntry ? strFromU8(msEntry[1]).split("<plate>").length - 1 : 0;
   const srcTower = srcCfg ? primeTowerOf(srcCfg as Record<string, unknown>) : null;
   let u1Tower: { x: number[]; y: number[] } | null = null;
+  let apart = new Set<number>();
+  let onePlate: Box | null = null; // where a one-plate file's parts end up on the U1's bed
   let plateShifts = target === "u1" && msEntry
     ? replateShifts(strFromU8(msEntry[1]), bedSize(srcCfg?.printable_area), bedSize(u1Area))
     : new Map<string, [number, number]>();
@@ -4373,6 +4415,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     const fit = fitLayoutToBed(entries, strFromU8(mainEntry[1]), strFromU8(msEntry[1]), srcCfg?.printable_area, u1Area, srcTower);
     plateShifts = fit.shifts;
     u1Tower = fit.tower;
+    apart = fit.apart;
   }
   let dx = target === "u1" ? +(u1Org[0] - srcOrg[0]).toFixed(3) : 0;
   let dy = target === "u1" ? +(u1Org[1] - srcOrg[1]).toFixed(3) : 0;
@@ -4384,18 +4427,37 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       dx = +(dx + r[0]).toFixed(3);
       dy = +(dy + r[1]).toFixed(3);
       if (diff) diff.recentred = { dx: r[0], dy: r[1] };
+      apart.add(1);
     }
+    if (bounds) onePlate = [bounds[0] + dx, bounds[1] + dy, bounds[2] + dx, bounds[3] + dy];
     // Its tower, when the source's spot is off the U1 bed (a 350 mm H2D's at x 300): the first corner
-    // clear of the parts. Preserve mode only: stamp mode writes the U1 reference's own position.
+    // clear of the parts.
     if (srcTower && srcTower.x.length) {
       const tb: [number, number, number, number] = [srcTower.x[0] - PAD, srcTower.y[0] - PAD, srcTower.x[0] + srcTower.width + 1 + PAD, srcTower.y[0] + srcTower.width + 1 + PAD];
       if (!onBed(tb, u1Area)) {
-        const parts = bounds ? ([bounds[0] + dx, bounds[1] + dy, bounds[2] + dx, bounds[3] + dy] as [number, number, number, number]) : null;
-        const c = towerCorner(parts, u1Area, srcTower.width);
+        apart.add(1);
+        const c = towerCorner(onePlate, u1Area, srcTower.width);
         u1Tower = { x: srcTower.x.map((v, i) => (i === 0 ? c[0] : v)), y: srcTower.y.map((v, i) => (i === 0 ? c[1] : v)) };
       }
     }
   }
+  // Each plate's parts on the U1's bed, by plate number.
+  const partsOnPlates = (): (Box | null)[] => {
+    if (plateCount < 2 || !msEntry || !mainEntry) return [onePlate];
+    const boxes = new Map(itemBoxes(entries, strFromU8(mainEntry[1])).map((i) => [i.key, i.box] as const));
+    const plates = parsePlates(strFromU8(msEntry[1])), bed = bedSize(u1Area) ?? [0, 0], cols = plateColumns(plates.length);
+    const out: (Box | null)[] = [];
+    for (const p of plates) {
+      const k = p.id - 1, org = [(k % cols) * 1.2 * bed[0], 0 - Math.floor(k / cols) * 1.2 * bed[1]];
+      // An empty plate has nothing to stand clear of.
+      out[k] = !p.inst.length ? [Infinity, Infinity, -Infinity, -Infinity] : unionBox(p.inst.filter((key) => boxes.has(key)).map((key): Box => {
+        const b = boxes.get(key)!, d = plateShifts.get(key) ?? [0, 0];
+        return [b[0] + d[0] - org[0], b[1] + d[1] - org[1], b[2] + d[0] - org[0], b[3] + d[1] - org[1]];
+      }));
+    }
+    return Array.from(out, (b) => b ?? null);
+  };
+  let checkTower = false;
   // Inject the Full Spectrum mixed-filament definitions + global dithering keys into a built config.
   const withMixes = (cfg: string): string => {
     if (!mixDefs.length) return cfg;
@@ -4469,11 +4531,14 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const newModel = target === "u1" && srcCfg?.printer_model !== machine.printerModel;
   const finishConfig = (cfg: string): string => {
     const o = JSON.parse(withMixes(cfg)) as Record<string, unknown>;
-    // The fitted tower positions, only where the source's own came across (preserve mode).
-    const kept = primeTowerOf(o);
-    if (u1Tower && srcTower && kept && kept.x.join() === srcTower.x.join() && kept.y.join() === srcTower.y.join()) {
-      o.wipe_tower_x = u1Tower.x.map(fmt);
-      o.wipe_tower_y = u1Tower.y.map(fmt);
+    // The tower stands where the project had it, or where it was fitted, with the U1's own settings too: those
+    // name one corner, and the parts keep their places, so a part there ended up under it (2026-12-23).
+    const prints = primeTowerOf(o);
+    if (prints) {
+      const place = placeTower(prints, srcTower && { ...srcTower, ...(u1Tower ?? {}) }, partsOnPlates(), u1Area, (n) => apart.has(n));
+      o.wipe_tower_x = place.x.map(fmt);
+      o.wipe_tower_y = place.y.map(fmt);
+      checkTower = place.check && colorsTotal > 1;
     }
     if (highFlow) {
       const slots = applyHighFlow(o);
@@ -4639,6 +4704,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     }
   }
 
+  const u1Notes: RetargetNote[] = [...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
   const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),
@@ -4656,7 +4722,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     diff,
     ...told,
     ...(ownStops ? { ownStops } : {}),
-    ...(newModel && hasOwnGcode(srcCfg) ? { retargetNotes: ["warnFilamentCode" as const] } : {}),
+    ...(u1Notes.length ? { retargetNotes: u1Notes } : {}),
     ...(target !== "u1"
       ? hasPrusaPartKinds(raw) ? { untranslated: ["part_kinds" as const] } : {}
       : losesPrusaSettings(raw, orcaPartSettings) ? { untranslated: ["prusa_part_settings" as const] } : {}),
@@ -4719,9 +4785,13 @@ function shiftItemXY(tag: string, dx: number, dy: number): string {
  *  geometry (so a later re-convert sees only this part's colours → an independent ≤4 palette),
  *  trims <build>, prunes model_settings (plates/assemble/orphan objects), drops empty .model files +
  *  their relationships, and drops cut_information (the isolated part has no cut-group left).
- *  `translateXY` shifts the kept items so the part lands on the bed — multi-plate files store parts
- *  on a global grid (plate 2+ sit off the single bed), which the slicer rejects when isolated. */
+ *  The parts go back to their own place on their plate, and so does the prime tower (plate-seat.ts).
+ *  `translateXY` is for a file that doesn't say where its plates are: it shifts the kept items so the
+ *  part lands on the bed. `towerUnclear`: the tower may then stand on the parts, or its place is unreadable. */
 export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?: [number, number]): Uint8Array {
+  return subsetWithTower(bytes, keep, translateXY).bytes;
+}
+export function subsetWithTower(bytes: Uint8Array, keep: Set<number>, translateXY?: [number, number]): { bytes: Uint8Array; towerUnclear: boolean } {
   const entries = safeUnzip(bytes);
 
   // 1) Parse the object graph across all .model files (each file has its own id namespace).
@@ -4763,6 +4833,20 @@ export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?
   const main = byName(mainPath), settings = byName("model_settings.config");
   const kept = keptPlaces(main ? strFromU8(main) : "", settings ? strFromU8(settings) : null, keep);
 
+  // The plate the kept objects are on, by its place among the plates, and how far they move.
+  const settingsXml = settings ? strFromU8(settings) : "";
+  const plateList = parsePlates(settingsXml);
+  const at = plateList.findIndex((p) => p.inst.some((k) => keep.has(parseInt(k, 10))));
+  const index = Math.max(at, 0) + 1;
+  const project = byName("project_settings.config");
+  let area: unknown;
+  try { area = project && (JSON.parse(strFromU8(project)) as { printable_area?: unknown }).printable_area; } catch { /* no bed */ }
+  const start = plateStart(area, index, plateList.length);
+  const keptItems = [...(main ? strFromU8(main) : "").matchAll(/<item\b[^>]*\/>/g)].map((m) => m[0]).filter((tag) => keep.has(parseInt(/objectid="(\d+)"/.exec(tag)?.[1] ?? "-1", 10)));
+  const seated = !!start && at >= 0 && standsOnGrid(keptItems, area, start);
+  const move: [number, number] | undefined = seated ? [0 - start[0], 0 - start[1]] : translateXY;
+  let towerUnclear = false;
+
   // 3) Rebuild: prune geometry to the closure, trim build, prune model_settings, drop empty models.
   const out: Record<string, Uint8Array> = {};
   const droppedModels = new Set<string>();
@@ -4779,7 +4863,7 @@ export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?
           const kept = [...inner.matchAll(/<item\b[^>]*\/>/g)]
             .map((m) => m[0])
             .filter((tag) => keep.has(parseInt(/objectid="(\d+)"/.exec(tag)?.[1] ?? "-1", 10)))
-            .map((tag) => (translateXY ? shiftItemXY(tag, translateXY[0], translateXY[1]) : tag));
+            .map((tag) => (move && (move[0] || move[1]) ? shiftItemXY(tag, move[0], move[1]) : tag));
           return `${open}\n    ${kept.join("\n    ")}\n  ${close}`;
         });
       }
@@ -4790,6 +4874,10 @@ export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?
     } else if (PLATE_HEIGHT_FILE.test(path)) {
       const text = heightsForKept(path, strFromU8(data), kept);
       if (text !== null) out[path] = strToU8(text);
+    } else if (base === "project_settings.config") {
+      const tower = towerOfPlate(strFromU8(data), index);
+      towerUnclear = tower.unclear || (!seated && hasTower(tower.text));
+      out[path] = strToU8(tower.text);
     } else if (base === "slice_info.config") {
       out[path] = strToU8(strFromU8(data).replace(/<plate>[\s\S]*?<\/plate>/g, "")); // stale slice info
     } else {
@@ -4808,7 +4896,7 @@ export function subsetThreeMF(bytes: Uint8Array, keep: Set<number>, translateXY?
       );
     }
   }
-  return zipSync(out);
+  return { bytes: zipSync(out), towerUnclear };
 }
 
 /** Rewrite model_settings so each group of object ids becomes its own plate (one multi-plate file).
