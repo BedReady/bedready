@@ -15,7 +15,7 @@
 import type { LayerSpan } from "./plate-heights";
 import type { Layers } from "./targets";
 
-const N_PHYSICAL = 4;
+export const N_PHYSICAL = 4;
 
 export type SwapInstruction = {
   z: number;
@@ -47,6 +47,9 @@ function layerXml(attrs: Record<string, string>): string {
   return `<layer ${keys.map((k) => `${k}="${attrs[k]}"`).join(" ")}/>`;
 }
 
+/** To a millionth: 7.999999999999999 is 8. */
+const mm6 = (z: number) => Math.round(z * 1e6) / 1e6;
+
 /** physical head → [source slots] for heads that hold more than one source slot. */
 export function detectConflicts(remap: Map<number, number>): Map<number, number[]> {
   const groups = new Map<number, number[]>();
@@ -64,9 +67,10 @@ export function detectConflicts(remap: Map<number, number>): Map<number, number[
 /**
  * Insert batched M600 pauses into a custom_gcode_per_layer.xml string.
  * `remap`: source slot (1-based) → physical head (0-based). `colours`: source slot colours (0-based).
- * `layerHeight`: the print's real layer height (mm), from project_settings — used to place each
- *   pause exactly one layer below the colour it serves. Omit to fall back to inferring it from the
- *   colour-change spacing (less accurate: those layers are sparse, so the gap overestimates).
+ * Each pause stands at the height of the change it serves, before it: the slicers stop at the start of a layer,
+ * ahead of its tool changes (Snapmaker Orca 2.4.3 and OrcaSlicer 2.5.4, sliced 2026-12-23). One layer below, as it
+ * was, that layer printed in the new color whenever the head was in use right up to its swap.
+ * `startSlots`: source slots on their heads when the print starts; a head without one starts with the first it prints.
  * Returns the rewritten XML and the ordered list of swap instructions (for the UI).
  */
 export function insertSwapPauses(
@@ -74,7 +78,7 @@ export function insertSwapPauses(
   remap: Map<number, number>,
   colours: string[],
   pauseGcode: string,
-  layerHeight?: number,
+  startSlots: number[] = [],
   physical = N_PHYSICAL, // heads on the printer: the U1's 4, or more for a relief built for a bigger toolchanger
 ): { xml: string; instructions: SwapInstruction[] } {
   if (detectConflicts(remap).size === 0) return { xml, instructions: [] };
@@ -82,28 +86,14 @@ export function insertSwapPauses(
   const extToPhys = new Map<number, number>();
   for (const [src, phys] of remap) if (phys >= 0) extToPhys.set(src, phys % physical);
 
-  // Initial spool on each head = its lowest-numbered source slot.
-  const loadedInit = new Map<number, number>();
-  for (const src of [...remap.keys()].sort((a, b) => a - b)) {
-    const phys = remap.get(src)!;
-    if (phys < 0) continue;
-    const h = phys % physical;
-    if (!loadedInit.has(h)) loadedInit.set(h, src);
-  }
-
   // The slicers go by height, whatever the order in the file.
   const layers = parseLayers(xml).sort((a, b) => parseFloat(a.attrs.top_z) - parseFloat(b.attrs.top_z) || 0);
+  const loadedInit = new Map<number, number>();
+  for (const src of [...startSlots, ...layers.filter((l) => l.attrs.type === "2").map((l) => parseInt(l.attrs.extruder ?? "0", 10))]) {
+    const h = extToPhys.get(src);
+    if (h !== undefined && !loadedInit.has(h)) loadedInit.set(h, src);
+  }
   if (layers.length === 0) return { xml, instructions: [] };
-
-  const zs = [...new Set(layers.map((l) => parseFloat(l.attrs.top_z)).filter((z) => !isNaN(z)))].sort(
-    (a, b) => a - b,
-  );
-  // Prefer the real layer height; the colour-change spacing only bounds it from above (those layers
-  // are sparse), so inferring from gaps overestimates and can shove a pause's top_z back below the
-  // preceding layer — breaking the monotonic Z order Snapmaker Orca expects.
-  let layerH = layerHeight && layerHeight > 0 ? layerHeight : 0.2;
-  if (!(layerHeight && layerHeight > 0))
-    for (let i = 1; i < zs.length; i++) if (zs[i] - zs[i - 1] > 0) { layerH = zs[i] - zs[i - 1]; break; }
 
   type Detail = { firstNeeded: number; lastUse: number; phys: number; fromSlot: number; toSlot: number; fromColour: string; toColour: string };
   const details: Detail[] = [];
@@ -149,8 +139,7 @@ export function insertSwapPauses(
   const inserts: { afterRaw: string; pause: string }[] = [];
   for (const batch of batches) {
     const minFirst = Math.min(...batch.map((s) => s.firstNeeded));
-    const firstZ = parseFloat(layers[minFirst].attrs.top_z ?? "0") || 0;
-    const pauseZ = `${Math.max(layerH, firstZ - layerH)}`;
+    const pauseZ = `${mm6(parseFloat(layers[minFirst].attrs.top_z ?? "0") || 0)}`;
     inserts.push({
       afterRaw: layers[minFirst].raw,
       pause: layerXml({ top_z: pauseZ, type: "1", extruder: "1", color: "", extra: "", gcode: pauseGcode }),
@@ -180,13 +169,13 @@ export const followsChanges = (block: string) => (/<mode\b[^>]*\bvalue\s*=\s*["'
  * insertSwapPauses for a whole project: every plate is a print of its own and starts with the first spools on
  * the heads. Planned as one list, plate 2 got no pauses, and plate 1 those of both.
  */
-export function insertSwapPausesPerPlate(xml: string, remap: Map<number, number>, colours: string[], pauseGcode: string, layerHeight?: number): { xml: string; instructions: SwapInstruction[] } {
+export function insertSwapPausesPerPlate(xml: string, remap: Map<number, number>, colours: string[], pauseGcode: string, startSlots?: number[]): { xml: string; instructions: SwapInstruction[] } {
   const several = [...xml.matchAll(/<plate>[\s\S]*?<\/plate>/g)].filter(([b]) => /\btype="2"/.test(b) && followsChanges(b)).length > 1;
-  if (!/<plate>/.test(xml)) return !followsChanges(xml) ? { xml, instructions: [] } : insertSwapPauses(xml, remap, colours, pauseGcode, layerHeight);
+  if (!/<plate>/.test(xml)) return !followsChanges(xml) ? { xml, instructions: [] } : insertSwapPauses(xml, remap, colours, pauseGcode, startSlots);
   const instructions: SwapInstruction[] = [];
   const out = xml.replace(/<plate>[\s\S]*?<\/plate>/g, (block) => {
     if (!followsChanges(block)) return block;
-    const r = insertSwapPauses(block, remap, colours, pauseGcode, layerHeight);
+    const r = insertSwapPauses(block, remap, colours, pauseGcode, startSlots);
     const plate = Number(/<plate_info\b[^>]*\bid="(\d+)"/.exec(block)?.[1]);
     instructions.push(...r.instructions.map((s) => (several && plate ? { ...s, plate } : s)));
     return r.xml;
@@ -202,8 +191,10 @@ export function insertSwapPausesPerPlate(xml: string, remap: Map<number, number>
  * into a manual swap at the right height.
  *
  * `bands`: bottom→top, `state` = 1-based palette index. `colours`: palette (0-based, colour of state s
- * is `colours[s-1]`). `layerHeight`: real print layer height (mm) — places each pause one layer below the
- * colour it serves. Returns the swap instructions (EMPTY when ≤4 distinct colours: the 4 toolheads cover
+ * is `colours[s-1]`). `layerHeight`, `more.firstLayer` (mm): the layers it prints with, so that each pause stands on the
+ * top of the first layer in the new color. `more.span`: the lowest and highest layer when they are uneven; then that top is
+ * a guess, a layer off at most when the highest is under three times the lowest. `more.strays`: color outside its bands.
+ * (Before: one layer below the band's bottom, two layers early.) Returns the swap instructions (EMPTY when ≤4 distinct colours: the 4 toolheads cover
  * it with no manual swap) and `headOf` (state → 0-based physical head) so the caller can flatten the
  * paint onto the assigned heads.
  */
@@ -214,24 +205,33 @@ export function buildBandSwapPlan(
   layerHeight?: number,
   baseState?: number,
   physical = N_PHYSICAL,
-): { instructions: SwapInstruction[]; headOf: Map<number, number>; customGcodeXml: string } {
+  more: { firstLayer?: number; span?: [number, number] | null; strays?: { state: number; z0: number; z1: number }[] } = {},
+): { instructions: SwapInstruction[]; headOf: Map<number, number>; customGcodeXml: string; wrong: string[] } {
   // Distinct band colours in order of first appearance up the Z axis. Seed the base colour first so it
   // lands on head 0 (slot 1) — unpainted faces have no paint_color and print on the base extruder, so the
   // base colour must be the one loaded on head 0 or those faces come out wrong.
   const order: number[] = [];
-  if (baseState != null) order.push(baseState);
+  // A base color nothing prints takes no head from one that does.
+  if (baseState != null && (!bands.length || [...bands, ...(more.strays ?? [])].some((b) => b.state === baseState))) order.push(baseState);
   for (const b of bands) if (!order.includes(b.state)) order.push(b.state);
+  if (baseState != null && !order.includes(baseState)) order.push(baseState);
   // First 4 colours get their own head; the 5th+ reuses a head (round-robin) → a manual swap. Not
   // globally optimal when a reused head's colour returns higher up, but correct, and fine in the ≤5-swap
   // sweet spot this feature targets.
   const remap = new Map<number, number>();
   order.forEach((s, i) => remap.set(s, i % physical));
 
+  const each = layerHeight && layerHeight > 0 ? layerHeight : 0.2, first = more.firstLayer && more.firstLayer > 0 ? more.firstLayer : each;
+  const low = Math.min(each, more.span?.[0] ?? each), high = Math.max(each, more.span?.[1] ?? each);
+  // The first layer whose middle is in the band: the slicers cut there.
+  const topOf = (z: number) => (high - low > 1e-6
+    ? z + (high < 3 * low ? (high / 2 + 1.5 * low) / 2 : high / 2)
+    : z <= first / 2 + 1e-4 ? first : first + Math.max(1, Math.ceil((z - first + each / 2) / each - 1e-4)) * each);
   const tags = bands
-    .map((b) => `<layer top_z="${b.z0}" type="2" extruder="${b.state}" color="${colours[b.state - 1] ?? ""}"/>`)
+    .map((b) => `<layer top_z="${mm6(topOf(b.z0))}" type="2" extruder="${b.state}" color="${colours[b.state - 1] ?? ""}"/>`)
     .join("");
   const xml = `<custom_gcodes_per_layer><plate>${tags}</plate></custom_gcodes_per_layer>`;
-  const { instructions } = insertSwapPauses(xml, remap, colours, pauseGcode, layerHeight, physical);
+  const { instructions } = insertSwapPauses(xml, remap, colours, pauseGcode, order, physical);
 
   // A painted band model already maps each colour to its head via the paint remap, so the only thing the
   // output needs from the custom-gcode file is a PAUSE at each manual-swap height (one per distinct Z,
@@ -243,7 +243,17 @@ export function buildBandSwapPlan(
   const customGcodeXml =
     `<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n  <plate>\n    <plate_info id="1"/>\n    ${pauseTags}\n  </plate>\n</custom_gcodes_per_layer>\n`;
 
-  return { instructions, headOf: remap, customGcodeXml };
+  // Color outside its bands prints right as long as its spool is on the head then.
+  const wrong = new Set<number>();
+  for (const { state, z0, z1 } of more.strays ?? []) {
+    const head = remap.get(state) ?? 0; // one that has no band goes to the first head
+    const on = [{ slot: order.find((s) => remap.get(s) === head)!, z: 0 }, ...instructions.filter((s) => s.toolhead === head + 1).map((s) => ({ slot: s.toSlot, z: s.z - each / 2 }))];
+    on.forEach((o, i) => {
+      const from = Math.max(z0, o.z), to = Math.min(z1, on[i + 1]?.z ?? Infinity);
+      if (o.slot !== state && from <= to) wrong.add(Math.round(from * 100) / 100);
+    });
+  }
+  return { instructions, headOf: remap, customGcodeXml, wrong: [...wrong].sort((a, b) => a - b).map(String) };
 }
 
 /** What a <layer> is, in the slicer's own numbers (CustomGCode::Type); older files say it in `gcode` alone. */
@@ -259,6 +269,10 @@ export type OwnStops = {
   lost: string[];
   /** With a maxLayerHeight only: swap pauses so close together that the printer may stop once for them. */
   close?: string[];
+  /** Band swaps: heights where a part needs a color whose spool is off its head. */
+  wrong?: string[];
+  /** Band swaps on uneven layers: a pause can be a layer off. */
+  rough?: true;
   /** Stops in a block that names no plate, which no slicer reads: left out. */
   unplaced?: true;
 };
@@ -424,11 +438,26 @@ export function layerReach(made: Layers, printed: Layers, span: LayerSpan | null
  * What a band swap will do to them, before converting: the same plan and merge as the conversion.
  * `printed`: the layers it will print with, when they aren't the project's own (printedLayers).
  */
-export function bandStopsPreview(bands: { state: number; z0: number; z1: number }[], colours: string[], baseState: number, own: OwnStopsSource, flat = false, printed: Layers = own): OwnStops {
-  const plan = buildBandSwapPlan(bands, colours, "M600", own.layerHeight, baseState);
+export function bandStopsPreview(bands: { state: number; z0: number; z1: number }[], colours: string[], baseState: number, own: OwnStopsSource, flat = false, printed: Layers = own, strays?: { state: number; z0: number; z1: number }[]): OwnStops {
+  const span = flat ? own.uneven?.flat : own.uneven?.asIs;
+  const plan = buildBandSwapPlan(bands, colours, "M600", printed.layerHeight, baseState, N_PHYSICAL, { firstLayer: printed.firstLayer, span, strays });
   // Heights nobody can read (null): the conversion stops there and says so.
-  const { kept, joined, lost, close } = mergeOwnStops(plan.customGcodeXml, own.xml || null, own.plates, printed.layerHeight, layerReach(own, printed, flat ? own.uneven?.flat : own.uneven?.asIs));
-  return { kept: plan.instructions.length ? kept : 0, joined, lost, ...(close ? { close } : {}) };
+  const { kept, joined, lost, close } = mergeOwnStops(plan.customGcodeXml, own.xml || null, own.plates, printed.layerHeight, layerReach(own, printed, span));
+  return { kept: plan.instructions.length ? kept : 0, joined, lost, ...(close ? { close } : {}), ...bandNotes(plan, span, printed.layerHeight) };
+}
+
+type Band = { state: number; z0: number; z1: number };
+
+/** Whether a band plan leaves these filaments' spools on: walls, infill or supports set to one print with it from the bed to the top. */
+export function bandSpoolsStay({ bands, strays }: { bands: Band[]; strays?: Band[] }, baseState: number, slots: number[]): boolean {
+  const { instructions, headOf } = buildBandSwapPlan(bands, [], "M600", undefined, baseState, N_PHYSICAL, { strays });
+  return !instructions.length || slots.every((s) => headOf.has(s) && !instructions.some((i) => i.toolhead === headOf.get(s)! + 1));
+}
+
+/** What a band plan itself has to say. */
+export function bandNotes(plan: { instructions: SwapInstruction[]; wrong: string[] }, span: LayerSpan | null | undefined, layerHeight = 0.2): Pick<OwnStops, "wrong" | "rough"> {
+  if (!plan.instructions.length) return {};
+  return { ...(plan.wrong.length ? { wrong: plan.wrong } : {}), ...(span?.some((h) => Math.abs(h - layerHeight) > 1e-6) ? { rough: true as const } : {}) };
 }
 
 // ── One nozzle ────────────────────────────────────────────────────────────────────────────────────

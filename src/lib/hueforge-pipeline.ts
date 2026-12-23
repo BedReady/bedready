@@ -137,7 +137,7 @@ export function imageToHueForgeU1(img: ImageLike, opts: HueForgeOptions = {}): H
   if (!mesh.triangleCount) return null;
 
   // More filaments than heads: the 5th and later share a head with an earlier one, and the file
-  // pauses (M600, the converter's own swap pause) one layer before each needs loading. The same planner
+  // pauses (M600, the converter's own swap pause) at the first layer that needs each. The same planner
   // as the converter's painted band swaps (swap-pauses.ts buildBandSwapPlan).
   let bands = plan.bands;
   let slotFilaments = plan.filaments;

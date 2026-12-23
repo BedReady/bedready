@@ -40,6 +40,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-24",
+    area: "converter",
+    text: "Filament-swap pauses now come exactly where the new color starts. Before, the printer could stop one or two layers early, and those layers then printed in the new color. This goes for files that change color by height, painted models printed with swaps, and color reliefs with more filaments than heads. If you still plan to print such a file, convert it again. The page also names the height when a painted detail needs a filament that is not loaded then. When a file’s own wall, infill or support filament would print from the wrong spool after a swap, the option is not offered, and the page says so.",
+  },
+  {
     date: "2026-12-23",
     area: "converter",
     text: "Files that change color by height, converted with filament-swap pauses: the page now offers this for every such file with more than four colors. Before, most were shown with too few colors and the option was missing, and exactly five colors were merged to four even with it on. A project with several plates now gets the right pauses on every plate. Before, only the first plate got them, so the others printed the fifth color and up with the wrong filament. A pause of the file’s own on the same layer as a swap no longer goes missing without a word: its message moves to the swap, and you are told at which height. The same goes for a file whose first layer is one and a half layers high, such as 0.3 mm under 0.2 mm layers: there a swap itself could go missing, so the next color printed with the wrong filament. If you converted such a project with several plates, convert the original again.",
