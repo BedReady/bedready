@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
-import { plateColumns, fitLayoutToBed, bambuCompat, cleanThreeMF, analyzeThreeMF, convertWarnings, warningTextEn, filamentPresetId, reduceColors, subsetThreeMF, reassignPlates, detectProfile, safeUnzip, ThreeMFError, textEntryTooLarge, MAX_TEXT_ENTRY, type Analysis } from "./convert.ts";
+import { plateColumns } from "./plate-grid";
+import { fitLayoutToBed, bambuCompat, cleanThreeMF, analyzeThreeMF, convertWarnings, warningTextEn, filamentPresetId, reduceColors, subsetThreeMF, reassignPlates, detectProfile, safeUnzip, ThreeMFError, textEntryTooLarge, MAX_TEXT_ENTRY, type Analysis } from "./convert.ts";
 import { readFile } from "node:fs/promises";
 import { remapPaintCode, dominantState, encodeSolidPaint } from "./paint.ts";
 import { U1, u1NozzleVariant, type Machine } from "./targets.ts";

@@ -5,7 +5,8 @@
 // tower is not in the build: wipe_tower_x/_y hold one place per plate, counted from that plate's corner. So
 // parts moved any other way no longer fit their tower's place, and the person is told (2026-12-23). The same rules as Khayt's
 // lib/plates.js (seatShift, towerOfPlate; vectors in plate-tower-vectors.json).
-import { bedOrigin, bedSize, plateColumns } from "./convert";
+import { bedOrigin, bedSize } from "./convert";
+import { plateColumns } from "./plate-grid";
 
 type Move = [number, number];
 

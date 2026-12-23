@@ -152,6 +152,7 @@ import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusa
 import { toPrusaProject, prusaToPrusa, prusaSettings, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
 import { insertSwapPausesPerPlate, followsChanges, buildBandSwapPlan, bandSpoolsStay, mergeOwnStops, mergeInsertedPauses, pausesOnChanges, bandNotes, N_PHYSICAL, singleNozzleColourChanges, layerReach, type OwnStops, type OwnStopsSource, type SwapInstruction } from "./swap-pauses";
+import { plateColumns } from "./plate-grid";
 import { mixRgb } from "./filament-mixer";
 import { serializeMixedDefs, MIXED_DITHERING_DEFAULTS, type MixedDef } from "./mixed-filament";
 
@@ -1695,12 +1696,6 @@ export function bedOrigin(area: unknown): [number, number] {
 // parts slid against its bed and its wipe tower. Business Card BC001's plate 4 then failed to slice:
 // "gcode path conflicts found between WipeTower and BCNFC (1).stl" (2026-11-30). Bambu slices it fine.
 // The fix moves each item by how much its plate's origin moves, so it keeps its place on the plate.
-
-/** Orca's column count for n plates (PartPlate.hpp compute_colum_count). */
-export function plateColumns(n: number): number {
-  const v = Math.sqrt(n), r = Math.round(v);
-  return v > r ? r + 1 : r;
-}
 
 /** Width and depth of a printable_area polygon ("0x0", "256x0", …), or null. */
 export function bedSize(area: unknown): [number, number] | null {
