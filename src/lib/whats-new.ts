@@ -42,7 +42,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-23",
     area: "converter",
-    text: "Keeping more than four colors with filament swaps: in a file with uneven layer heights, a pause, color change or G-code of its own close to a swap could make the slicer skip that swap, so the next color printed with the wrong filament. The swap now always stays, and the page names what had to give way before you convert.",
+    text: "Keeping more than four colors with filament swaps: in a file with uneven layer heights, or one converted with the U1’s own settings or for another nozzle size, a pause, color change or G-code of its own close to a swap could make the slicer skip that swap, so the next color printed with the wrong filament. The swap now always stays, and the page names what had to give way before you convert.",
   },
   {
     date: "2026-12-22",

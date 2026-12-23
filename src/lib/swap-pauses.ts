@@ -13,6 +13,7 @@
 //   4. Insert a pause layer one layer-height before each batch's first needed colour.
 
 import type { LayerSpan } from "./plate-heights";
+import type { Layers } from "./targets";
 
 const N_PHYSICAL = 4;
 
@@ -233,7 +234,7 @@ export type OwnStops = {
   kept: number;
   joined: string[];
   lost: string[];
-  /** Uneven layers only: swap pauses so close together that the printer may stop once for them. */
+  /** With a maxLayerHeight only: swap pauses so close together that the printer may stop once for them. */
   close?: string[];
 };
 
@@ -252,7 +253,8 @@ export type OwnStops = {
  *
  * `planXml`: buildBandSwapPlan's file, whose pauses go on every plate. `ownXml`: the project's own, its
  * filament numbers already the target's. `plates`: the project's plate numbers ([] = one plate).
- * `maxLayerHeight` (mm): only when the layers are uneven (tallestLayer). Where their tops are is then the
+ * `maxLayerHeight` (mm): only when a stop of the file's own need not sit on a layer top (layerReach): uneven
+ * layers, or another layer height or first layer than the file was made with. Where the tops are is then the
  * slicer's to work out, so a stop within one such layer of a swap, either side, counts as sharing its layer.
  * That can name a stop that would have fitted, but never loses a swap unseen.
  */
@@ -312,9 +314,11 @@ export function mergeOwnStops(planXml: string, ownXml: string | null, plates: nu
         return false;
       }
       joined.add(mm(s.z));
-      if (s.message && !swap.says.includes(s.message)) {
-        swap.says.push(s.message);
-        swap.tag = swap.tag.replace(/\bextra="[^"]*"/, () => `extra="${swap.says.join(" / ")}"`);
+      // Another swap that may be on that swap's layer says it too: only one of them is left there.
+      for (const p of swaps) {
+        if (!s.message || (p !== swap && Math.abs(p.z - swap.z) > reach) || p.says.includes(s.message)) continue;
+        p.says.push(s.message);
+        p.tag = p.tag.replace(/\bextra="[^"]*"/, () => `extra="${p.says.join(" / ")}"`);
       }
       return false;
     });
@@ -332,28 +336,34 @@ export function mergeOwnStops(planXml: string, ownXml: string | null, plates: nu
 }
 
 /** The pauses and colour changes a project has itself, as the converter will find them for the U1. */
-export type OwnStopsSource = {
-  xml: string; // "" when it has none, and is here for its uneven layers
+export type OwnStopsSource = Layers & {
+  xml: string; // "" when it has none
   plates: number[];
-  layerHeight?: number;
   nozzle?: number; // mm, the one it was made for
+  noSettings?: boolean; // none that can be read: it prints with the U1's
   /** ownLayerHeights of the project as it is, and with its variable heights taken out (`flat`). */
   uneven?: { asIs?: LayerSpan | null; flat?: LayerSpan | null };
 };
 
-/** mergeOwnStops' maxLayerHeight: the tallest layer (mm), or undefined when every layer is `layerHeight` high. */
-export function tallestLayer(span: LayerSpan | null | undefined, layerHeight = 0.2): number | undefined {
-  return span?.some((h) => Math.abs(h - layerHeight) > 1e-6) ? Math.max(layerHeight, span[1]) : undefined;
+/**
+ * mergeOwnStops' maxLayerHeight: the tallest layer that prints (mm, the first one too), or undefined when the
+ * layers are all alike and the ones the file was made with, so that its stops sit on their tops. `span`: ownLayerHeights.
+ */
+export function layerReach(made: Layers, printed: Layers, span: LayerSpan | null | undefined): number | undefined {
+  const differs = (a?: number, b?: number) => a !== b && !(a && b && Math.abs(a - b) < 1e-6);
+  const each = printed.layerHeight ?? 0.2;
+  if (!differs(made.layerHeight, printed.layerHeight) && !differs(made.firstLayer, printed.firstLayer) && !span?.some((h) => differs(h, each))) return undefined;
+  return Math.max(each, printed.firstLayer ?? 0, span?.[1] ?? 0);
 }
 
 /**
  * What a band swap will do to them, before converting: the same plan and merge as the conversion.
- * `printed`: the layer height it will print with, when that isn't the project's own (printedLayerHeight).
+ * `printed`: the layers it will print with, when they aren't the project's own (printedLayers).
  */
-export function bandStopsPreview(bands: { state: number; z0: number; z1: number }[], colours: string[], baseState: number, own: OwnStopsSource, flat = false, printed = own.layerHeight): OwnStops {
+export function bandStopsPreview(bands: { state: number; z0: number; z1: number }[], colours: string[], baseState: number, own: OwnStopsSource, flat = false, printed: Layers = own): OwnStops {
   const plan = buildBandSwapPlan(bands, colours, "M600", own.layerHeight, baseState);
   // Heights nobody can read (null): the conversion stops there and says so.
-  const { kept, joined, lost, close } = mergeOwnStops(plan.customGcodeXml, own.xml || null, own.plates, printed, tallestLayer(flat ? own.uneven?.flat : own.uneven?.asIs, printed));
+  const { kept, joined, lost, close } = mergeOwnStops(plan.customGcodeXml, own.xml || null, own.plates, printed.layerHeight, layerReach(own, printed, flat ? own.uneven?.flat : own.uneven?.asIs));
   return { kept: plan.instructions.length ? kept : 0, joined, lost, ...(close ? { close } : {}) };
 }
 
