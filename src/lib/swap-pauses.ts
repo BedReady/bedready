@@ -386,6 +386,7 @@ export type OwnStopsSource = Layers & {
   plates: number[];
   nozzle?: number; // mm, the one it was made for
   noSettings?: boolean; // none that can be read: it prints with the U1's
+  profileFirst?: number; // mm, the first layer of its layer-height profile (profileFirstLayer)
   /** ownLayerHeights of the project as it is, and with its variable heights taken out (`flat`). */
   uneven?: { asIs?: LayerSpan | null; flat?: LayerSpan | null };
 };

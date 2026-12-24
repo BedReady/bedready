@@ -1,0 +1,126 @@
+{
+ "about": "The first layer (mm) a converted project prints with. `profile`: its layer_heights_profile.txt; `own`: the project's own first layer, null when it names none; `printed`: the one the new settings would name; `limits`: the nozzle's min and max layer height; `expect`: the one to write. OrcaSlicer 2.5.4 drops the whole profile when the settings name another first layer than the profile begins with; Snapmaker Orca 2.4.3 keeps it.",
+ "cases": [
+  {
+   "name": "the U1's 0.25 over a project of 0.2: the project's",
+   "profile": "object_id=1|0.000000;0.2;0.2;0.2;4.000000;0.200000;8.000000;0.100000\n",
+   "own": 0.2,
+   "printed": 0.25,
+   "limits": [
+    0.08,
+    0.32
+   ],
+   "expect": 0.2
+  },
+  {
+   "name": "the same already: nothing to do",
+   "profile": "object_id=1|0.000000;0.25;0.25;0.25;4.000000;0.200000;8.000000;0.100000\n",
+   "own": 0.25,
+   "printed": 0.25,
+   "limits": [
+    0.08,
+    0.32
+   ],
+   "expect": 0.25
+  },
+  {
+   "name": "no profile: the new settings'",
+   "profile": "",
+   "own": 0.2,
+   "printed": 0.25,
+   "limits": [
+    0.08,
+    0.32
+   ],
+   "expect": 0.25
+  },
+  {
+   "name": "the project names no first layer: the profile's",
+   "profile": "object_id=1|0.000000;0.2;0.2;0.2;4.000000;0.200000;8.000000;0.100000\n",
+   "own": null,
+   "printed": 0.25,
+   "limits": [
+    0.08,
+    0.32
+   ],
+   "expect": 0.2
+  },
+  {
+   "name": "two objects that begin alike",
+   "profile": "object_id=1|0.000000;0.2;0.2;0.2;4.000000;0.200000;8.000000;0.100000\nobject_id=2|0.000000;0.2;0.2;0.2;4.000000;0.200000;8.000000;0.100000\n",
+   "own": 0.2,
+   "printed": 0.25,
+   "limits": [
+    0.08,
+    0.32
+   ],
+   "expect": 0.2
+  },
+  {
+   "name": "two objects that begin differently: nothing fits both",
+   "profile": "object_id=1|0.000000;0.2;0.2;0.2;4.000000;0.200000;8.000000;0.100000\nobject_id=2|0.000000;0.28;0.28;0.28;4.000000;0.200000;8.000000;0.100000\n",
+   "own": 0.2,
+   "printed": 0.25,
+   "limits": [
+    0.08,
+    0.32
+   ],
+   "expect": 0.25
+  },
+  {
+   "name": "the project itself printed another first layer: its profile was not used either",
+   "profile": "object_id=1|0.000000;0.2;0.2;0.2;4.000000;0.200000;8.000000;0.100000\n",
+   "own": 0.28,
+   "printed": 0.25,
+   "limits": [
+    0.08,
+    0.32
+   ],
+   "expect": 0.25
+  },
+  {
+   "name": "a 0.6 nozzle that can print it, though the settings were scaled to 0.3",
+   "profile": "object_id=1|0.000000;0.2;0.2;0.2;4.000000;0.200000;8.000000;0.100000\n",
+   "own": 0.2,
+   "printed": 0.3,
+   "limits": [
+    0.12,
+    0.48
+   ],
+   "expect": 0.2
+  },
+  {
+   "name": "a 0.8 nozzle: 0.12 is too thin for it",
+   "profile": "object_id=1|0.000000;0.12;0.12;0.12;4.000000;0.200000;8.000000;0.100000\n",
+   "own": 0.12,
+   "printed": 0.24,
+   "limits": [
+    0.16,
+    0.64
+   ],
+   "expect": 0.24
+  },
+  {
+   "name": "a 0.2 nozzle: 0.2 is too thick for it",
+   "profile": "object_id=1|0.000000;0.2;0.2;0.2;4.000000;0.200000;8.000000;0.100000\n",
+   "own": 0.2,
+   "printed": 0.1,
+   "limits": [
+    0.04,
+    0.16
+   ],
+   "expect": 0.1
+  },
+  {
+   "name": "written with the version line and object numbers",
+   "profile": "layer_heights_profile_format_version=2\nobject_id=1|0.000000;0.2;0.2;0.2;4.000000;0.200000;8.000000;0.100000\n",
+   "own": 0.2,
+   "printed": 0.25,
+   "limits": [
+    0.08,
+    0.32
+   ],
+   "expect": 0.2
+  }
+ ]
+}

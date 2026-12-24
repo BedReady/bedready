@@ -42,11 +42,13 @@ test("a swap is offered and made only when no filament of its own would print fr
   }
 });
 
-test("uneven layers OrcaSlicer would drop are said: only when our first layer is not the height profile's", async () => {
+test("uneven layers OrcaSlicer would drop are said: only when the first layer can't be the height profile's", async () => {
   const none = { bands: [1, 2], project: {}, object: {}, part: {}, range: {} };
   const notes = async (profile: string, mode: "preserve" | "stamp", more = {}) => (await cleanThreeMF(painted(none, profile ? { "Metadata/layer_heights_profile.txt": profile } : {}), "u1", { mode, ...more })).retargetNotes?.includes("warnLayersMayGo") ?? false;
   const own = "object_id=1|0;0.2;0.2;0.2;10;0.1;20;0.28\n";
-  assert.equal(await notes(own, "stamp"), true);
+  assert.equal(await notes(own, "stamp"), false, "the U1's settings with the profile's first layer");
+  const two = `${own}object_id=2|0;0.28;0.28;0.28;20;0.1\n`;
+  assert.equal(await notes(two, "stamp"), true, "two objects that begin differently");
   assert.equal(await notes(own, "preserve"), false, "the file keeps its own first layer");
   assert.equal(await notes(own.replace("0;0.2;0.2;0.2", "0;0.25;0.25;0.25"), "stamp"), false, "the U1 profile's first layer");
   assert.equal(await notes("", "stamp"), false, "even layers");

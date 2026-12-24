@@ -2,9 +2,9 @@
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
 import { dropHeightCode, hasStops, withoutHeightCode } from "./height-code";
 import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
-import { heightsForKept, ownLayerHeights, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
+import { heightsForKept, ownLayerHeights, profileFirstLayer, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
-import { U1, MACHINES, canTarget, configFamily, fitLayerHeight, layersOf, type Machine, type Flavour } from "./targets";
+import { U1, MACHINES, canTarget, configFamily, firstLayerFor, fitLayerHeight, layersOf, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
 import { applyHighFlow, type HighFlowSlot } from "./u1-high-flow";
 
@@ -1025,9 +1025,12 @@ const NEVER_DECLARED = new Set([
   "different_settings_to_system", "inherits", "inherits_group", "from", "version", "name",
   "print_settings_id", "printer_settings_id", "filament_settings_id", "compatible_printers", "compatible_prints",
 ]);
-function declareWhenNothingIs(cfg: Record<string, unknown>): void {
+function declaresAnything(cfg: Record<string, unknown>): boolean {
   const d = cfg.different_settings_to_system;
-  if (Array.isArray(d) && d.some((x) => String(x ?? "").trim())) return;
+  return Array.isArray(d) && d.some((x) => String(x ?? "").trim());
+}
+function declareWhenNothingIs(cfg: Record<string, unknown>): void {
+  if (declaresAnything(cfg)) return;
   const n = Array.isArray(cfg.filament_colour) ? (cfg.filament_colour as unknown[]).length : 0;
   const keys = Object.keys(cfg).filter((k) => !NEVER_DECLARED.has(k)).sort().join(";");
   cfg.different_settings_to_system = Array.from({ length: n + 2 }, () => keys);
@@ -2783,8 +2786,8 @@ function ownStopsOf(entries: Record<string, Uint8Array>): OwnStopsSource {
   } catch {
     /* no readable settings: the converter falls back the same way */
   }
-  const asIs = ownLayerHeights(entries), flat = ownLayerHeights(entries, true);
-  return { xml, plates: settings ? plateNumbers(strFromU8(settings)) : [], ...(cfg ? layersOf(cfg) : { noSettings: true }), ...(Number.isFinite(nozzle) ? { nozzle } : {}), ...(asIs !== undefined || flat !== undefined ? { uneven: { asIs, flat } } : {}) };
+  const asIs = ownLayerHeights(entries), flat = ownLayerHeights(entries, true), profileFirst = profileFirstLayer(entries);
+  return { xml, plates: settings ? plateNumbers(strFromU8(settings)) : [], ...(cfg ? layersOf(cfg) : { noSettings: true }), ...(Number.isFinite(nozzle) ? { nozzle } : {}), ...(profileFirst ? { profileFirst } : {}), ...(asIs !== undefined || flat !== undefined ? { uneven: { asIs, flat } } : {}) };
 }
 
 /** Count how often each slot index (1-based) is referenced by object extruder metadata. */
@@ -4733,6 +4736,13 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const newModel = target === "u1" && srcCfg?.printer_model !== machine.printerModel;
   const finishConfig = (cfg: string): string => {
     const o = JSON.parse(withMixes(cfg)) as Record<string, unknown>;
+    // Uneven layers begin where the project's did: OrcaSlicer prints even ones when the settings name another first layer.
+    const was = layersOf(o).firstLayer, first = dropVlh ? was : firstLayerFor({ ...layersOf(srcCfg ?? undefined), profileFirst: profileFirstLayer(entries) }, was, machine);
+    if (first !== was) {
+      o.initial_layer_print_height = String(first);
+      if (declaresAnything(o)) pinProcessKeys(o, ["initial_layer_print_height"]);
+      if (diff) diff.nozzleFit = diff.nozzleFit.filter((d) => d.key !== "initial_layer_print_height");
+    }
     // The tower stands where the project had it, or where it was fitted, with the U1's own settings too: those
     // name one corner, and the parts keep their places, so a part there ended up under it (2026-12-23).
     placeOnU1(o);

@@ -169,8 +169,22 @@ export function layersOf(cfg: Record<string, unknown> | undefined): Layers {
   return { layerHeight: mm("layer_height"), firstLayer: mm("initial_layer_print_height") };
 }
 
-/** What a project prints with on `machine`: the U1's own (`stamp`, or no settings to keep), or its own fitted to the nozzle. */
-export function printedLayers(own: Layers & { nozzle?: number; noSettings?: boolean }, machine: Machine, stamp: boolean): Layers {
+/**
+ * The first layer (mm) for a project with a layer-height profile: the profile's own, when the project printed it that
+ * way and the nozzle can. OrcaSlicer 2.5.4 throws the whole profile away when the settings name another one.
+ */
+export function firstLayerFor(own: { firstLayer?: number; profileFirst?: number }, printed: number | undefined, machine: Machine): number | undefined {
+  const h = own.profileFirst, limit = (key: string) => Number([(machine.profile as Record<string, unknown> | undefined)?.[key]].flat()[0]);
+  if (!h || (own.firstLayer !== undefined && Math.abs(own.firstLayer - h) > 1e-6)) return printed;
+  return h < limit("min_layer_height") - 1e-6 || h > limit("max_layer_height") + 1e-6 ? printed : h;
+}
+
+/** What a project prints with on `machine`: the U1's own (`stamp`, or no settings to keep), or its own fitted to the nozzle. `flat`: its layer-height profile is left out. */
+export function printedLayers(own: Layers & { nozzle?: number; noSettings?: boolean; profileFirst?: number }, machine: Machine, stamp: boolean, flat = false): Layers {
+  const to = fittedLayers(own, machine, stamp);
+  return flat ? to : { ...to, firstLayer: firstLayerFor(own, to.firstLayer, machine) };
+}
+function fittedLayers(own: Layers & { nozzle?: number; noSettings?: boolean }, machine: Machine, stamp: boolean): Layers {
   const u1 = layersOf(machine.profile as Record<string, unknown> | undefined);
   if (stamp || own.noSettings) return u1;
   const { nozzle } = own, to = machine.nozzle;

@@ -1501,7 +1501,7 @@ export default function ConvertPage() {
   // Converting downloads the file at once, so what the swaps do to its own pauses is said by the option.
   const bandStops = useMemo(
     () => (mesh && bandPlan && analysis?.ownStops ? bandStopsPreview(bandPlan.bands, mesh.palette, mesh.baseState, analysis.ownStops, keepVlhTower,
-      printedLayers(analysis.ownStops, u1NozzleVariant(nozzle), profileMode === "stamp"), bandPlan.strays) : undefined),
+      printedLayers(analysis.ownStops, u1NozzleVariant(nozzle), profileMode === "stamp", keepVlhTower), bandPlan.strays) : undefined),
     [mesh, bandPlan, analysis, keepVlhTower, nozzle, profileMode],
   );
   const bandable = !!bandPlan?.banded && bandPlan.colorCount > 4 && bandPlan.manualSwaps >= 1 && bandPlan.manualSwaps <= 5;
