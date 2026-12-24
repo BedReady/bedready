@@ -42,7 +42,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
-    text: "A project converted for a printer with another bed size now stands in the middle of the new bed. Every plate keeps its layout, and its prime tower moves with it. If a layout does not fit in the middle, it moves as a whole to where it fits, clear of the corner some printers can’t print on, and the page says so. It also says when a plate does not fit at all. Models parked beside the plates stay there.",
+    text: "A project converted for a printer with another bed size now stands in the middle of the new bed. Every plate keeps its layout, and its prime tower moves with it. If a layout does not fit in the middle, it moves as a whole to where it fits, clear of the corner some printers can’t print on, and the page says so. It also says when we could not place a plate. Models parked beside the plates stay there.",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
+    text: "Files with more than four colors, converted with filament-swap pauses: we no longer offer the pauses when a file prints one object after another, because the slicers leave them out and the fifth color printed from the old spool. We no longer offer them on a raft either, where they came too early. The page says why, and what to change in your slicer. In some models a pause also came one layer late; it now stands on the right layer.",
   },
   {
     date: "2026-12-24",

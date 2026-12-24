@@ -129,3 +129,17 @@ test("strips cover the shape: every corner and edge of it lies in one", () => {
   assert.ok(!inside([2, 2]) && !inside([98, 88]));
   assert.deepEqual(outlineStrips([[3, 4]]), [[3, 4, 3, 4]]);
 });
+
+test("a tower the parts moved away from goes to a free corner when they came to stand on it, and a moved tower is always said", async () => {
+  const tower = (x: number, y: number) => ({ cfg: { enable_prime_tower: "1", prime_tower_width: "35", wipe_tower_x: [String(x)], wipe_tower_y: [String(y)] } });
+  const under = await convert(file(bed(256), [{ box: [150, 150, 250, 210] }], tower(10, 70)), "bambu-a1-mini");
+  assert.deepEqual([under.at, under.tower, under.notes], [[[90, 90]], [[8], [136]], ["warnPlateMoved", "warnTowerCheck"]]);
+  const alone = await convert(file(bed(256), [{ box: [20, 20, 120, 120] }], tower(165, 216)), "bambu-a1-mini");
+  assert.deepEqual([alone.at, alone.tower, alone.notes], [[[70, 70]], [[8], [136]], ["warnTowerCheck"]]);
+  // No corner is free: it stays where it was, and that is said as before.
+  const full = await convert(file(bed(256), [{ box: [60, 60, 230, 230] }], tower(10, 70)), "bambu-a1-mini");
+  assert.deepEqual([full.tower, full.notes], [[[10], [70]], ["warnPlateMoved", "warnTowerCheck"]]);
+  // One color prints no tower.
+  const one = await convert(file(bed(256), [{ box: [20, 20, 120, 120] }], { cfg: { ...tower(165, 216).cfg, filament_colour: ["#FF0000"], filament_type: ["PLA"] } }), "bambu-a1-mini");
+  assert.deepEqual(one.notes, []);
+});

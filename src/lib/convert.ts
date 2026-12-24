@@ -2042,6 +2042,8 @@ export type BedLayout = {
   parts: (Box | null)[];
   /** Plate numbers whose parts and tower no longer stand to each other as the maker had them. */
   apart: Set<number>;
+  /** Whether a tower on a plate that prints went to a free corner of its own: always said. */
+  cornered: boolean;
 };
 
 /**
@@ -2149,7 +2151,7 @@ export function layoutOnBed(
   const plateOf = new Map(plates.flatMap((p) => p.inst.map((key) => [key, p.k] as const)));
 
   // A unit nobody knows: nothing can be placed, and the page says so.
-  if (!unit) return { shifts: new Map(), centred: [], block: [], off: [], unread: plates.map((p) => p.k + 1), tower: null, parts: Array.from({ length: count }, () => null), apart: new Set() };
+  if (!unit) return { shifts: new Map(), centred: [], block: [], off: [], unread: plates.map((p) => p.k + 1), tower: null, parts: Array.from({ length: count }, () => null), apart: new Set(), cornered: false };
   // Every item: its plate, where it stands, and what it takes (measured only when somebody has to know).
   let sizes: Map<string, Box> | null = null;
   const sizeOf = (key: string): Box | undefined =>
@@ -2205,21 +2207,24 @@ export function layoutOnBed(
     if (d[0] || d[1]) shifts.set(key, d);
   }
   const parts = boxes.map((b, k): Box | null => (!b ? null : !b.length ? NOTHING : [b[0] + plan.shifts[k][0], b[1] + plan.shifts[k][1], b[2] + plan.shifts[k][0], b[3] + plan.shifts[k][1]]));
-  // A tower that didn't go with its parts and stands off the bed now: the first corner clear of them.
+  // A tower that didn't go with its parts: the first corner clear of them, when it stands off the bed now, or where they moved to.
   const apart = new Set<number>();
-  let at = plan.tower;
+  let at = plan.tower, cornered = false;
   if (tower) parts.forEach((box, k) => {
     if (!box || plan.carried![k]) return;
     if (plan.moved[k]) apart.add(k + 1);
     const c: [number, number] = [(at ?? tower).x[k] ?? tower.x[0], (at ?? tower).y[k] ?? tower.y[0]], w = tower.width + 1 + PAD;
-    if (onBed([c[0] - PAD, c[1] - PAD, c[0] + w, c[1] + w], area) && !onExcluded(c, excluded, tower.width)) return;
+    const corner = towerCorner(box, area, tower.width, excluded);
+    if (onBed([c[0] - PAD, c[1] - PAD, c[0] + w, c[1] + w], area) && !onExcluded(c, excluded, tower.width)
+      && !(plan.moved[k] && !towerIsClear(c, box, tower.width) && towerIsClear(corner, box, tower.width) && !onExcluded(corner, excluded, tower.width))) return;
     at ??= { x: parts.map((_, i) => tower.x[i] ?? tower.x[0]), y: parts.map((_, i) => tower.y[i] ?? tower.y[0]) };
-    [at.x[k], at.y[k]] = towerCorner(box, area, tower.width, excluded);
+    [at.x[k], at.y[k]] = corner;
     apart.add(k + 1);
+    if (Number.isFinite(box[0])) cornered = true;
   });
   const used = (f: (k: number) => unknown) => boxes.flatMap((_, k) => (all.some((i) => i.k === k && !i.aside) && f(k) ? [k + 1] : []));
   return {
-    shifts, tower: at, parts, apart,
+    shifts, tower: at, parts, apart, cornered,
     centred: used((k) => plan.moved[k] && !plan.block![k]),
     block: used((k) => plan.block![k]),
     off: used((k) => ["object", "tower", "beside"].includes(plan.why[k])),
@@ -2752,7 +2757,8 @@ export type Analysis = {
   fullSpectrumFile?: boolean; // a PrusaSlicer ColorMix file: first 4 palette entries are the physical bases
   flavour?: Flavour; // source slicer 3MF dialect (bambu/orca/prusa/generic) — drives retarget grouping
   prusaModel?: string; // the printer_model a PrusaSlicer project was made for, when its settings are that printer's
-  swapsWithheld?: true; // they would, but for its wall, infill or support filaments (byLayerColors)
+  swapsWithheld?: true; // they would, but for its wall, infill or support filaments (byLayerColors), or swapBlock
+  swapBlock?: SwapBlock; // no swap by height can be planned for it, painted or not
   features?: number[]; // painted: the filaments objects name for walls and infill, and those of supports (bandSpoolsStay)
   swapPauses?: true; // more than four colors, changed by height: pauses can keep them all (U1)
   stops?: true; // the project pauses, or changes color or filament, at a height
@@ -3018,6 +3024,21 @@ function featureSlots(entries: Record<string, Uint8Array>): { project: Set<numbe
   return { project, objects, support };
 }
 
+export type SwapBlock = "sequence" | "raft";
+/**
+ * Why no filament swap by height can be planned for a project, whatever its colors. Sliced 2026-12-24, Snapmaker Orca 2.4.3 and OrcaSlicer 2.5.4:
+ *  - object by object, on any of its plates: both leave every pause out, with one object too, and the fifth color prints from the old spool;
+ *  - on a raft: a pause's height counts from the bed and the painted colors from the object, which the raft lifts, so the pause comes early.
+ * A plate's own print sequence replaces the project's, and an object's own raft too.
+ */
+export function swapBlock(entries: Record<string, Uint8Array>): SwapBlock | undefined {
+  const cfg = outCfgOf(entries) ?? {}, xml = Object.entries(entries).filter(([p]) => /(^|\/)model_settings\.config$/i.test(p)).map(([, d]) => strFromU8(d)).join("");
+  const own = (tag: string, key: string) => (xml.match(new RegExp(`<${tag}>[\\s\\S]*?</${tag}>|<${tag} [\\s\\S]*?</${tag}>`, "g")) ?? []).map((b) => new RegExp(`key="${key}"\\s+value="([^"]*)"`).exec(b)?.[1]);
+  const any = (tag: string, key: string, is: (v: unknown) => boolean) => { const all = own(tag, key); return (all.length ? all : [undefined]).some((v) => is(v ?? cfg[key])); };
+  if (any("plate", "print_sequence", (v) => /object/i.test(String(v)))) return "sequence";
+  return any("object", "raft_layers", (v) => Number(Array.isArray(v) ? v[0] : v) > 0) ? "raft" : undefined;
+}
+
 /** The project's settings among these files, if any. */
 function outCfgOf(files: Record<string, Uint8Array>): Record<string, unknown> | undefined {
   const data = Object.entries(files).find(([p]) => /(^|\/)project_settings\.config$/i.test(p))?.[1];
@@ -3045,7 +3066,7 @@ function byLayerColors(entries: Record<string, Uint8Array>, parts: Set<number>):
   const used = [...new Set([...followed, ...base])], head = (slot: number) => (slot - 1) % N_PHYSICAL;
   const fits = followed.size > 0 && Math.max(0, ...parts) <= N_PHYSICAL && used.length > N_PHYSICAL;
   const ignored = several(base, objects);
-  const safe = !ignored && !several(base, project) && used.some((s) => head(s) === 0) && ![...support].some((own) => used.some((s) => s !== own && head(s) === head(own)));
+  const safe = !swapBlock(entries) && !ignored && !several(base, project) && used.some((s) => head(s) === 0) && ![...support].some((own) => used.some((s) => s !== own && head(s) === head(own)));
   return { made: ignored ? new Set() : followed, pauses: fits && safe, withheld: fits && !safe };
 }
 
@@ -3107,7 +3128,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
   // palette entries beyond that. (Painted files count used colours from the mesh; FS palettes stay intact.)
   // Heights name filaments too: a part on filament 1 whose other colors come by height is not a one-color file.
   const byHeight = heightSlots(entries);
-  const byLayer = byLayerColors(entries, partSlots);
+  const byLayer = byLayerColors(entries, partSlots), blocked = swapBlock(entries);
   const lastSlot = Math.max(maxSlot, ...byHeight.ranges, ...byLayer.made);
   if (!painted && !fullSpectrumFile && maxSlot >= 1 && lastSlot < colors.length) {
     colors = colors.slice(0, lastSlot);
@@ -3147,7 +3168,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
     bandPlan,
     fullSpectrumFile,
     flavour: detectFlavour(entries),
-    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}), ...(painted && ownStops ? { ownStops } : {}), ...(!painted && byLayer.pauses ? { swapPauses: true as const } : {}), ...(!painted && byLayer.withheld ? { swapsWithheld: true as const } : {}), ...(painted && features.length ? { features } : {}), ...(hasStops(entries, strFromU8) ? { stops: true as const } : {}) };
+    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}), ...(blocked ? { swapBlock: blocked } : {}), ...(painted && ownStops ? { ownStops } : {}), ...(!painted && byLayer.pauses ? { swapPauses: true as const } : {}), ...(!painted && byLayer.withheld ? { swapsWithheld: true as const } : {}), ...(painted && features.length ? { features } : {}), ...(hasStops(entries, strFromU8) ? { stops: true as const } : {}) };
 }
 
 /** Coarse material family — used to flag prime/wipe-tower adhesion risk between mixed filaments. */
@@ -3220,7 +3241,7 @@ export function warningTextEn(w: ConvertWarning): string {
     case "warnPlateMoved":
       return `A plate's layout didn't fit in the middle of the ${p.printer}'s bed, so we moved it as a whole to where it fits. Check it before you print.`;
     case "warnPlateOff":
-      return `A plate doesn't fit on the ${p.printer}'s bed. Rearrange or scale its models in your slicer.`;
+      return `We couldn't place a plate on the ${p.printer}'s bed. Check it in your slicer before you print, and rearrange or scale its models.`;
     case "warnPlateUnread":
       return `We couldn't measure every model, so a plate may not be in the middle of the ${p.printer}'s bed. Check the plates before you print.`;
     case "warnRespool":
@@ -3984,7 +4005,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   const out: Record<string, Uint8Array> = {};
   const removed: string[] = [];
   const retargetNotes: RetargetNote[] = layoutNotes(layout);
-  if (layout && srcTower && useColours.length > 1 && placeTower(srcTower, { ...srcTower, ...(layout.tower ?? {}), known: srcTower.x.length }, layout.parts, printableArea, (n) => layout.apart.has(n)).check) retargetNotes.push("warnTowerCheck");
+  if (srcTower && useColours.length > 1 && (layout ? layout.cornered || placeTower(srcTower, { ...srcTower, ...(layout.tower ?? {}), known: srcTower.x.length }, layout.parts, printableArea, (n) => layout.apart.has(n)).check : newTower)) retargetNotes.push("warnTowerCheck");
   const srcModel = projectPrinterModel(entries);
   for (const [path, data] of Object.entries(entries)) {
     const lower = path.toLowerCase();
@@ -4309,7 +4330,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       const mesh = extractMeshFromBuffer(buf);
       if (mesh.positions.length > 0) {
         const bp = detectColorBandsForMesh(mesh, mesh.baseState);
-        if (bp.banded && bp.bands.length > 1 && bandSpoolsStay(bp, mesh.baseState, paintedFeatures(entries))) bandDetect = { bands: bp.bands, strays: bp.strays, baseState: mesh.baseState };
+        if (bp.banded && bp.bands.length > 1 && !swapBlock(entries) && bandSpoolsStay(bp, mesh.baseState, paintedFeatures(entries))) bandDetect = { bands: bp.bands, strays: bp.strays, baseState: mesh.baseState };
       }
     } catch {
       /* best-effort — fall through to the normal path if the mesh can't be read */
@@ -4593,7 +4614,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const plateCount = msEntry ? strFromU8(msEntry[1]).split("<plate>").length - 1 : 0;
   const srcTower = srcCfg ? primeTowerOf(srcCfg as Record<string, unknown>) : null;
   let layout: BedLayout | null = null; // a project from another bed: set with the finished settings (finishConfig)
-  let u1Tower: { x: number[]; y: number[] } | null = null;
+  let u1Tower: { x: number[]; y: number[] } | null = null, cornered = false;
   let apart = new Set<number>();
   let onePlate: Box | null = null; // where a one-plate file's parts end up on the U1's bed
   let plateShifts = new Map<string, [number, number]>();
@@ -4610,6 +4631,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       [dx, dy] = o.shift;
       onePlate = o.parts;
       u1Tower = o.tower;
+      cornered = !!o.tower;
       if (o.moved || o.tower) apart.add(1);
     }
   }
@@ -4617,7 +4639,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     if (target !== "u1" || !mainEntry || !srcArea) return;
     layout = layoutOnBed(entries, strFromU8(mainEntry[1]), msEntry ? strFromU8(msEntry[1]) : null, srcArea, { ...cfg, printable_area: u1Area }, { tower: srcTower, excluded: excludedAreas(cfg.bed_exclude_area) });
     if (!layout) return;
-    ({ shifts: plateShifts, tower: u1Tower, apart } = layout);
+    ({ shifts: plateShifts, tower: u1Tower, apart, cornered } = layout);
     if (diff && layout.centred.length) diff.centred = true;
   };
   // Each plate's parts on the U1's bed, by plate number.
@@ -4719,7 +4741,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       const place = placeTower(prints, srcTower && { ...srcTower, ...(u1Tower ?? {}), known: srcTower.x.length }, partsOnPlates(), u1Area, (n) => apart.has(n));
       o.wipe_tower_x = place.x.map(fmt);
       o.wipe_tower_y = place.y.map(fmt);
-      checkTower = place.check && colorsTotal > 1;
+      checkTower = (place.check || cornered) && colorsTotal > 1;
     }
     if (highFlow) {
       const slots = applyHighFlow(o);

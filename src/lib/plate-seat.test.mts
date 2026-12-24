@@ -101,7 +101,7 @@ test("the brim counted for the tower is the U1 profile's own", () => {
 
 // A one-plate file from a 350 mm bed, its tower at x 300: off the U1's bed. The two move as one block when they fit; else the tower goes to a corner, clear of the parts or not.
 for (const mode of ["preserve", "stamp"] as const)
-  test(`${mode}: a tower moved without its parts is said when no corner is clear of them`, async () => {
+  test(`${mode}: a tower moved without its parts is always said`, async () => {
     const convert = async (size: number) => {
       const e = unzipSync(project({ printable_area: ["0x0", "350x0", "350x320", "0x320"], wipe_tower_x: ["300"], wipe_tower_y: ["150"] }));
       const main = strFromU8(e["3D/3dmodel.model"]);
@@ -111,7 +111,7 @@ for (const mode of ["preserve", "stamp"] as const)
       return (await cleanThreeMF(new File([zipSync(e) as BlobPart], "a.3mf"), "u1", { mode })).retargetNotes ?? [];
     };
     assert.deepEqual(await convert(22), ["warnTowerCheck"]); // 25 to 245 both ways: no corner is free
-    assert.deepEqual(await convert(19), []); // in the middle there is room for it at the right
+    assert.deepEqual(await convert(19), ["warnTowerCheck"]); // a corner is free: the tower goes there, and that is said
     assert.deepEqual(await convert(4), ["warnPlateMoved"]); // together they fit
   });
 
