@@ -1632,7 +1632,7 @@ export default function ConvertPage() {
             operatingSystem: "Web browser",
             offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
             description:
-              "Free in-browser converter that turns multicolor .3mf files from MakerWorld, Bambu Studio, PrusaSlicer and Creality Print into Snapmaker U1-ready projects — colors preserved, nothing uploaded.",
+              "Free in-browser converter that turns multicolor .3mf files from MakerWorld, Bambu Studio, PrusaSlicer and Creality Print into Snapmaker U1-ready projects — colors preserved.",
           }),
         }}
       />

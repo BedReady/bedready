@@ -316,7 +316,7 @@ export default async function CompareConvertersPage({ params }: { params: Promis
         <PlateHeads />
         <p className="mt-6 text-xl font-semibold text-[#eeece6]" style={{ fontStretch: "112%" }}>Try it on a file that&apos;s given you trouble</p>
         <p className="mx-auto mt-2 max-w-lg text-base text-[#d2cec5]">
-          Nothing uploads, there&apos;s no account, and you see the colors before you download. If it
+          It runs in your browser, there&apos;s no account, and you see the colors before you download. If it
           gets your file wrong, send it to me — that&apos;s the most useful thing anyone can do.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">

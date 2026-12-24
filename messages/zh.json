@@ -14,7 +14,7 @@
     "makerrun": "MakerRun",
     "makerrunHint": "MakerRun —— 我们的姊妹站，已验证的文件都在那里",
     "source": "GitHub 源码",
-    "sourceHint": "在 GitHub 上阅读源码 —— “不上传”这句话，你可以自己核实",
+    "sourceHint": "在 GitHub 上阅读源码，自己核实文件的去向",
     "mixer": "混色器",
     "calibrate": "耗材校准",
     "themeToLight": "切换到浅色主题",
@@ -106,7 +106,7 @@
     "readingLocal": "(在你的浏览器中 — 不会上传任何内容)",
     "title": "让任意 .3mf 适配 U1",
     "promise": "拖入任意切片软件的 3MF，得到适合你打印机的文件，颜色保持不变。",
-    "intro": "拖入来自 MakerWorld、Bambu Studio、PrusaSlicer、Orca 或 Creality Print 的 .3mf — 即可获得适配 U1 的文件：外来配置被替换为真正的 Snapmaker U1 配置，绘制的多色被映射到 U1 的 4 个槽位，并保留原有颜色。全部在你的浏览器中完成 — 不上传任何内容。",
+    "intro": "拖入来自 MakerWorld、Bambu Studio、PrusaSlicer、Orca 或 Creality Print 的 .3mf — 即可获得适配 U1 的文件：外来配置被替换为真正的 Snapmaker U1 配置，绘制的多色被映射到 U1 的 4 个槽位，并保留原有颜色。在你的浏览器中完成 — 只有你主动选择时才会上传文件。",
     "livePreview": "下载前提供彩色实时预览",
     "tip": "提示：<link>浏览器扩展</link>可直接在 MakerWorld/Printables 的下载页面完成此操作。",
     "settingsTitle": "U1 打印设置",
@@ -333,7 +333,7 @@
     "diffHighFlowNone": "High Flow 已开启，但没有任何槽位的材料有 Snapmaker High Flow 预设，因此文件保持标准。",
     "diffAntiClobber": "已锁定配置名称，使 Orca 在导入时不会覆盖这些设置",
     "diffStripped": "已从压缩包中去除 {count} 个切片/缓存文件",
-    "diffFooter": "全部在你的浏览器中运行 — 你的文件从未被上传。",
+    "diffFooter": "这次转换在你的浏览器中完成，没有上传你的文件。",
     "convertedCount": "个文件已转换——颜色完整保留",
     "worksWithLabel": "支持来源",
     "targetsNote": "专为 Snapmaker U1 打造——它还能将你的文件重新适配到其他打印机（Bambu、Prusa、Creality），或精简为干净的通用 3MF。",
@@ -343,7 +343,7 @@
     "copySummary": "复制摘要",
     "copied": "已复制！",
     "sharePrompt": "成功了吗？帮助其他 U1 用户找到它：",
-    "shareText": "免费的浏览器内转换器，让多色 .3mf 文件在 Snapmaker U1 上正确打印——颜色完整，无需上传。",
+    "shareText": "免费的浏览器内转换器，让多色 .3mf 文件在 Snapmaker U1 上正确打印——颜色完整，无需账号。",
     "copyLink": "复制链接",
     "convertAnother": "转换另一个文件",
     "fsTip": "提示：混合色是通过交替两种耗材生成的，因此其颜色过渡处会有少量渗料。请把最不显眼、最平整的颜色设为混合色——避免在大面积曲面（如护目镜）上混色，效果最干净。",
@@ -369,7 +369,7 @@
     "reportFailed": "文件未发送。超过 4 MB 的文件无法从这里发送；如果文件较小，请检查网络连接后重试。",
     "sendUsFileFix": "把这个文件发给我们以帮助修复",
     "reportSendingCap": "发送中…",
-    "sendFileDebugNote": "仅在你点击时——上传这一个 .3mf 文件，以便我们调试故障。（绝不会上传其他任何内容。）",
+    "sendFileDebugNote": "仅在你点击时——上传这一个 .3mf 文件，以便我们调试故障。",
     "dropHint": ".3mf 或 .stl · 在你的浏览器中运行 · 最大 200 MB",
     "captureTitle": "抢先获取新的已验证 U1 文件",
     "captureBody": "我们在真实的 Snapmaker U1 上测试多色模型，并发布那些能干净打印的。想在我们验证后第一时间收到新文件吗？",
@@ -395,7 +395,7 @@
     "mfDuplicate": "你已经有该颜色的耗材了。",
     "mfFull": "已达到 {max} 种耗材的上限——请先移除一个。",
     "privacyBadge": "你的文件留在此页面",
-    "privacyDetail": "转换在你自己的机器上完成：模型、设置和文件名都留在你的浏览器里，因此适用于付费模型和不可再分发的文件。我们会匿名统计转换次数，并使用不含 Cookie 的访问分析，两者都看不到文件。只有在你主动选择时文件才会上传：使用可选的服务器转换，或把转换失败的文件发给我们。",
+    "privacyDetail": "转换在你自己的机器上完成：模型、设置和文件名都留在你的浏览器里，因此适用于付费模型和不可再分发的文件。我们会匿名统计转换次数，并使用不含 Cookie 的访问分析，两者都看不到文件。只有在你主动选择时文件才会上传：使用可选的服务器转换、把转换效果不好的文件发给我们，或在 MakerRun 上分享。",
     "warnMixedFilaments": "此文件混用了 {families} 耗材。在 U1 的擦料塔上它们可能彼此附着不良（例如 PLA 粘不住 PETG → “意大利面”）。请在 Orca 中将擦料塔的耗材设为你的主要材料，而不是“Default”。",
     "warnPaintedEdits": "颜色是绘制在网格上的。转换后请勿在 Orca 中使用“拆分为对象/零件”或切割工具——它们会丢失绘制的颜色。",
     "warnOverFourByLayer": "{count} 种颜色——超过 U1 的 4 个槽位。在下方启用 M600 换料暂停即可保留全部 {count} 种；不启用时，使用最少的颜色将合并到最接近的颜色。",
@@ -601,7 +601,7 @@
         "items": [
           {
             "q": "有浏览器扩展吗？",
-            "a": "有 — 它会在 MakerWorld、Bambu、Printables 和 Thingiverse 的下载页面上直接添加一个“→ U1”按钮。和本站一样，它在你的浏览器中转换，不上传任何内容。"
+            "a": "有 — 它会在 MakerWorld、Bambu、Printables 和 Thingiverse 的下载页面上直接添加一个“→ U1”按钮。它在你的浏览器中转换，不上传任何内容。"
           }
         ]
       },
@@ -826,10 +826,10 @@
   },
   "features": {
     "title": "转换器的全部功能",
-    "intro": "拖入一个多色 .3mf，即可获得适配 Snapmaker U1 的文件 — 颜色、配置和擦料塔都已处理。免费、在浏览器中、不上传任何内容。",
+    "intro": "拖入一个多色 .3mf，即可获得适配 Snapmaker U1 的文件 — 颜色、配置和擦料塔都已处理。免费，在浏览器中完成。",
     "ctaConvert": "转换文件 — 免费",
     "ctaBrowse": "浏览 MakerRun",
-    "note": "完全在你的设备上运行。也提供浏览器扩展（{safari, select, live {Chrome、Edge、Firefox、Safari} other {Chrome、Edge、Firefox；Safari 版即将推出}}），并支持 9 种语言。",
+    "note": "在你的设备上运行。也提供浏览器扩展（{safari, select, live {Chrome、Edge、Firefox、Safari} other {Chrome、Edge、Firefox；Safari 版即将推出}}），并支持 9 种语言。",
     "groups": {
       "slicers": {
         "title": "兼容各种切片软件",
@@ -887,7 +887,7 @@
       "free": {
         "title": "私密且免费",
         "items": {
-          "inBrowser": "完全在你的浏览器中运行 — 不上传任何内容",
+          "inBrowser": "在你的浏览器中运行 — 只有你主动选择时才会上传文件",
           "freeLangs": "100% 免费，支持 9 种语言",
           "extension": "浏览器扩展可在下载页面直接转换",
           "library": "配有经 U1 实测可打印配置的素材库"
@@ -914,7 +914,7 @@
         "colorMatch": "按 U1 实际打印效果校准的颜色匹配",
         "swapPauses": "修复换料暂停",
         "detail": "保留文字、标志和精细涂色细节",
-        "browser": "100% 在浏览器中完成——不上传任何内容",
+        "browser": "在浏览器中完成——无需上传",
         "library": "附带经 U1 实测打印配置的文件库"
       },
       "marks": {
@@ -970,9 +970,9 @@
   },
   "meta": {
     "title": "BedReady — Snapmaker U1 的 3MF 转换器",
-    "description": "在浏览器中将 Bambu Studio、PrusaSlicer、Orca 和 MakerWorld 的 3MF 文件转换为 Snapmaker U1 可用格式，保留颜色、涂色和打印设置。免费、无需账号、不上传任何内容。",
+    "description": "在浏览器中将 Bambu Studio、PrusaSlicer、Orca 和 MakerWorld 的 3MF 文件转换为 Snapmaker U1 可用格式，保留颜色、涂色和打印设置。免费、无需账号。",
     "ogTitle": "BedReady — 让任何 3MF 都能在 Snapmaker U1 上打印",
-    "ogDescription": "在浏览器中转换 Bambu、Prusa、Orca 和 MakerWorld 文件，保留颜色和涂色。免费、无需账号、不上传任何内容。",
+    "ogDescription": "在浏览器中转换 Bambu、Prusa、Orca 和 MakerWorld 文件，保留颜色和涂色。免费、无需账号。",
     "ogCardKicker": "适用于 Snapmaker U1",
     "ogCardTagline": "Bambu、Prusa、Orca 和 MakerWorld 的 3MF 文件，在浏览器中完成转换。"
   },

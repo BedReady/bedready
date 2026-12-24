@@ -14,7 +14,7 @@
     "makerrun": "MakerRun",
     "makerrunHint": "MakerRun: nuestro sitio hermano, donde están los archivos verificados",
     "source": "Código en GitHub",
-    "sourceHint": "Lee el código en GitHub: la promesa de «nada se sube», comprobable",
+    "sourceHint": "Lee el código en GitHub y comprueba qué pasa con tu archivo",
     "mixer": "Mezclador de color",
     "calibrate": "Calibración de filamento",
     "themeToLight": "Cambiar al tema claro",
@@ -106,7 +106,7 @@
     "readingLocal": "(en tu navegador — no se sube nada)",
     "title": "Prepara cualquier .3mf para la U1",
     "promise": "Suelta un 3MF de cualquier laminador y recíbelo listo para tu impresora, con los colores intactos.",
-    "intro": "Suelta un .3mf de MakerWorld, Bambu Studio, PrusaSlicer, Orca o Creality Print — recibes un archivo listo para la U1: el perfil ajeno se cambia por el perfil real de la Snapmaker U1, el multicolor pintado se asigna a las 4 ranuras de la U1 y se conservan los colores. Funciona por completo en tu navegador — no se sube nada.",
+    "intro": "Suelta un .3mf de MakerWorld, Bambu Studio, PrusaSlicer, Orca o Creality Print — recibes un archivo listo para la U1: el perfil ajeno se cambia por el perfil real de la Snapmaker U1, el multicolor pintado se asigna a las 4 ranuras de la U1 y se conservan los colores. Funciona en tu navegador — tu archivo solo se sube si tú lo decides.",
     "livePreview": "Vista previa en color antes de descargar",
     "tip": "Consejo: la <link>extensión de navegador</link> hace esto directamente en la página de descarga de MakerWorld/Printables.",
     "settingsTitle": "Ajustes de impresión U1",
@@ -333,7 +333,7 @@
     "diffHighFlowNone": "High Flow estaba activado, pero ningún material de las ranuras tiene un perfil High Flow de Snapmaker, así que el archivo queda en estándar.",
     "diffAntiClobber": "Nombre del perfil bloqueado para que Orca no sobrescriba estos ajustes al importar",
     "diffStripped": "{count, plural, one {# archivo laminado/caché eliminado} other {# archivos laminados/caché eliminados}} del archivo comprimido",
-    "diffFooter": "Todo se ejecutó en tu navegador — tu archivo nunca se subió.",
+    "diffFooter": "Esta conversión se hizo en tu navegador, sin subir tu archivo.",
     "convertedCount": "archivos convertidos — colores intactos",
     "worksWithLabel": "Compatible con",
     "targetsNote": "Creado para la Snapmaker U1 — y también puede readaptar tu archivo para otras impresoras (Bambu, Prusa, Creality) o reducirlo a un 3MF genérico y limpio.",
@@ -343,7 +343,7 @@
     "copySummary": "Copiar resumen",
     "copied": "¡Copiado!",
     "sharePrompt": "¿Funcionó? Ayuda a otros usuarios de la U1 a encontrarlo:",
-    "shareText": "Conversor gratuito en el navegador que hace que los archivos .3mf multicolor se impriman correctamente en la Snapmaker U1: colores intactos, sin subir nada.",
+    "shareText": "Conversor gratuito en el navegador que hace que los archivos .3mf multicolor se impriman correctamente en la Snapmaker U1: colores intactos, sin cuenta.",
     "copyLink": "Copiar enlace",
     "convertAnother": "Convertir otro archivo",
     "fsTip": "Consejo: el color mezclado se crea alternando dos filamentos, por lo que sus transiciones rezuman un poco. Elige como color mezclado el menos visible y más plano; evita mezclar en superficies curvas grandes (p. ej., las gafas) para un resultado más limpio.",
@@ -369,7 +369,7 @@
     "reportFailed": "El archivo no se envió. Desde aquí no se pueden enviar archivos de más de 4 MB; si es más pequeño, revisa tu conexión e inténtalo de nuevo.",
     "sendUsFileFix": "Envíanos este archivo para ayudar a arreglarlo",
     "reportSendingCap": "Enviando…",
-    "sendFileDebugNote": "Solo cuando haces clic: sube este único archivo .3mf para que podamos depurar el fallo. (No se sube nada más nunca.)",
+    "sendFileDebugNote": "Solo cuando haces clic: sube este único archivo .3mf para que podamos depurar el fallo.",
     "dropHint": ".3mf o .stl · se ejecuta en tu navegador · hasta 200 MB",
     "captureTitle": "Recibe antes los nuevos archivos U1 verificados",
     "captureBody": "Probamos modelos multicolor en una Snapmaker U1 real y publicamos los que imprimen limpios. ¿Quieres recibir los nuevos según los verifiquemos?",
@@ -395,7 +395,7 @@
     "mfDuplicate": "Ya tienes un filamento de ese color.",
     "mfFull": "Ese es el máximo de {max} filamentos: quita uno primero.",
     "privacyBadge": "Tu archivo se queda en esta página",
-    "privacyDetail": "La conversión se ejecuta en tu propia máquina: el modelo, sus ajustes y el nombre del archivo se quedan en tu navegador, así que es segura para modelos de pago y archivos sin derecho de redistribución. Contamos las conversiones de forma anónima y usamos analítica sin cookies, y ninguna de las dos ve el archivo. Un archivo solo se sube si tú lo decides: con el conversor opcional en el servidor o al enviarnos uno que no se pudo convertir.",
+    "privacyDetail": "La conversión se ejecuta en tu propia máquina: el modelo, sus ajustes y el nombre del archivo se quedan en tu navegador, así que es segura para modelos de pago y archivos sin derecho de redistribución. Contamos las conversiones de forma anónima y usamos analítica sin cookies, y ninguna de las dos ve el archivo. Un archivo solo se sube si tú lo decides: con el conversor opcional en el servidor, al enviarnos uno que no se convirtió bien o al compartirlo en MakerRun.",
     "warnMixedFilaments": "Este archivo mezcla filamentos {families}. En la torre de purga del U1 pueden no adherirse entre sí (p. ej. el PLA no se pega al PETG → «espagueti»). En Orca, ajusta el filamento de la torre a tu material principal en lugar de «Default».",
     "warnPaintedEdits": "Los colores están pintados sobre la malla. Después de convertir, no uses «Dividir en objetos/partes» ni la herramienta Cortar en Orca — eliminan los colores pintados.",
     "warnOverFourByLayer": "{count, plural, one {# color} other {# colores}} — más de las 4 ranuras del U1. Activa abajo las pausas de cambio de bobina M600 para conservar los {count}; sin ellas, los colores menos usados se fusionarán con el más parecido.",
@@ -601,7 +601,7 @@
         "items": [
           {
             "q": "¿Hay una extensión de navegador?",
-            "a": "Sí — añade un botón «→ U1» directamente en la página de descarga de MakerWorld, Bambu, Printables y Thingiverse. Como el sitio, convierte en tu navegador y no sube nada."
+            "a": "Sí — añade un botón «→ U1» directamente en la página de descarga de MakerWorld, Bambu, Printables y Thingiverse. Convierte en tu navegador y no sube nada."
           }
         ]
       },
@@ -826,10 +826,10 @@
   },
   "features": {
     "title": "Todo lo que hace el conversor",
-    "intro": "Suelta un .3mf multicolor y obtén un archivo listo para la Snapmaker U1 — colores, perfil y torre de purga resueltos. Gratis, en tu navegador, sin subir nada.",
+    "intro": "Suelta un .3mf multicolor y obtén un archivo listo para la Snapmaker U1 — colores, perfil y torre de purga resueltos. Gratis, en tu navegador.",
     "ctaConvert": "Convertir un archivo — gratis",
     "ctaBrowse": "Explorar MakerRun",
-    "note": "Funciona por completo en tu dispositivo. También como extensión de navegador ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari, muy pronto}}) y en 9 idiomas.",
+    "note": "Funciona en tu dispositivo. También como extensión de navegador ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari, muy pronto}}) y en 9 idiomas.",
     "groups": {
       "slicers": {
         "title": "Funciona con cualquier laminador",
@@ -887,7 +887,7 @@
       "free": {
         "title": "Privado y gratis",
         "items": {
-          "inBrowser": "Funciona por completo en tu navegador — no se sube nada",
+          "inBrowser": "Funciona en tu navegador — tu archivo solo se sube si tú lo decides",
           "freeLangs": "100% gratis, en 9 idiomas",
           "extension": "La extensión de navegador convierte en la página de descarga",
           "library": "Biblioteca con perfiles verificados para imprimir en una U1"
@@ -914,7 +914,7 @@
         "colorMatch": "Ajuste de color calibrado con lo que la U1 imprime de verdad",
         "swapPauses": "Corrige las pausas por cambio de bobina",
         "detail": "Conserva texto, logotipos y detalles pintados finos",
-        "browser": "100 % en tu navegador: no se sube nada",
+        "browser": "En tu navegador: sin necesidad de subir nada",
         "library": "Biblioteca de archivos con perfiles verificados en una U1"
       },
       "marks": {
@@ -970,9 +970,9 @@
   },
   "meta": {
     "title": "BedReady — conversor de 3MF para la Snapmaker U1",
-    "description": "Convierte archivos 3MF de Bambu Studio, PrusaSlicer, Orca y MakerWorld para la Snapmaker U1 en tu navegador, conservando colores, pintura y ajustes de impresión. Gratis, sin cuenta y sin subir nada.",
+    "description": "Convierte archivos 3MF de Bambu Studio, PrusaSlicer, Orca y MakerWorld para la Snapmaker U1 en tu navegador, conservando colores, pintura y ajustes de impresión. Gratis, sin cuenta.",
     "ogTitle": "BedReady — cualquier 3MF lista para la Snapmaker U1",
-    "ogDescription": "Archivos de Bambu, Prusa, Orca y MakerWorld convertidos en tu navegador, con colores y pintura intactos. Gratis, sin cuenta y sin subir nada.",
+    "ogDescription": "Archivos de Bambu, Prusa, Orca y MakerWorld convertidos en tu navegador, con colores y pintura intactos. Gratis, sin cuenta.",
     "ogCardKicker": "para Snapmaker U1",
     "ogCardTagline": "Archivos 3MF de Bambu, Prusa, Orca y MakerWorld, convertidos en tu navegador."
   },

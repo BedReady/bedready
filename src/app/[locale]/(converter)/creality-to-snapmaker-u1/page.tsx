@@ -49,7 +49,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       <p className="mt-4 text-lg text-fg-muted">
         Drop a Creality Print <code className="text-violet-300">.3mf</code> (K-series / CFS multicolor) into
         BedReady and get a U1-ready file back — your CFS colors mapped onto the U1&apos;s 4 slots and the real
-        Snapmaker U1 profile applied. Free, in your browser, nothing uploaded.
+        Snapmaker U1 profile applied. Free, in your browser.
       </p>
 
       <div className="mt-8 flex flex-wrap gap-3">
@@ -80,7 +80,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           "Maps the CFS multicolor onto the U1's 4 slots — text, logos & detail kept exactly",
           "Keeps the creator's print settings (layer height, walls, infill, speeds)",
           "More than 4 colors? Full Spectrum mixes 2–3 filaments to reproduce the extras",
-          "Runs 100% in your browser — nothing uploaded, free, no account",
+          "Runs in your browser, free, no account",
         ].map((s) => (
           <li key={s} className="flex gap-2">
             <span className="mt-0.5 shrink-0 text-violet-400">✓</span>
