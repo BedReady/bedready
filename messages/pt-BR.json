@@ -169,6 +169,7 @@
     "warnStopsMayGo": "Alguns fatiadores descartam as pausas e as trocas de cor deste arquivo. Confira o controle deslizante de camadas antes de imprimir.",
     "warnRespool": "Antes de imprimir cada placa, coloque os quatro primeiros carretéis de volta nos seus cabeçotes.",
     "warnLayersMayGo": "O OrcaSlicer pode descartar as alturas de camada desiguais deste arquivo. Abra-o no Snapmaker Orca para mantê-las.",
+    "warnLayersGo": "As alturas de camada desiguais de pelo menos um modelo não correspondem ao tamanho dele, então o fatiador o imprime com camadas iguais. Ajuste-as de novo no fatiador se quiser mantê-las.",
     "warnPlateMoved": "A disposição de uma placa não cabia no centro da mesa ({printer}), então a movemos inteira para onde ela cabe. Confira antes de imprimir.",
     "warnPlateOff": "Não conseguimos posicionar uma placa na mesa ({printer}). Confira no seu fatiador antes de imprimir e reorganize ou redimensione os modelos dela.",
     "warnPlateUnread": "Não conseguimos medir todos os modelos, então uma placa pode não estar no centro da mesa ({printer}). Confira as placas antes de imprimir.",

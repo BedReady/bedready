@@ -169,6 +169,7 @@
     "warnStopsMayGo": "Certains slicers ignorent les pauses et les changements de couleur de ce fichier. Vérifiez le curseur des couches avant d’imprimer.",
     "warnRespool": "Avant d’imprimer chaque plateau, remettez les quatre premières bobines sur leurs têtes.",
     "warnLayersMayGo": "OrcaSlicer peut ignorer les hauteurs de couche inégales de ce fichier. Ouvrez-le dans Snapmaker Orca pour les conserver.",
+    "warnLayersGo": "Les hauteurs de couche inégales d'au moins un modèle ne correspondent pas à sa taille : votre trancheur l'imprime donc avec des couches égales. Réglez-les à nouveau dans le trancheur si vous les voulez.",
     "warnPlateMoved": "La disposition d'une plaque ne tenait pas au centre du plateau ({printer}) : nous l'avons déplacée d'un bloc là où elle tient. Vérifiez-la avant d'imprimer.",
     "warnPlateOff": "Nous n’avons pas pu placer une plaque sur le plateau ({printer}). Vérifiez-la dans votre slicer avant d’imprimer, et réorganisez ses modèles ou changez leur échelle.",
     "warnPlateUnread": "Nous n'avons pas pu mesurer tous les modèles : une plaque n'est peut-être pas au centre du plateau ({printer}). Vérifiez les plaques avant d'imprimer.",

@@ -169,6 +169,7 @@
     "warnStopsMayGo": "Manche Slicer lassen Pausen und Farbwechsel aus dieser Datei weg. Prüfe vor dem Drucken den Schichtregler.",
     "warnRespool": "Setze vor dem Druck jeder Platte die ersten vier Spulen wieder auf ihre Köpfe.",
     "warnLayersMayGo": "OrcaSlicer lässt die ungleichen Schichthöhen dieser Datei eventuell weg. Öffne sie in Snapmaker Orca, damit sie erhalten bleiben.",
+    "warnLayersGo": "Die ungleichen Schichthöhen passen bei mindestens einem Modell nicht zu seiner Größe, deshalb druckt dein Slicer es mit gleichmäßigen Schichten. Stell sie im Slicer neu ein, wenn du sie behalten willst.",
     "warnPlateMoved": "Die Anordnung einer Platte passte nicht in die Mitte des Betts ({printer}). Wir haben sie als Ganzes dorthin verschoben, wo sie passt. Prüfe sie vor dem Druck.",
     "warnPlateOff": "Wir konnten eine Platte nicht auf dem Bett ({printer}) unterbringen. Prüfe sie vor dem Druck im Slicer und ordne ihre Modelle neu an oder skaliere sie.",
     "warnPlateUnread": "Wir konnten nicht jedes Modell messen. Eine Platte liegt daher vielleicht nicht in der Mitte des Betts ({printer}). Prüfe die Platten vor dem Druck.",

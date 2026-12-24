@@ -148,3 +148,16 @@ export function profileFirstLayer(entries: Record<string, Uint8Array>): number |
   const [h] = found;
   return found.size === 1 && h > 0 ? h : undefined;
 }
+
+/** Object by its place in the build (1-based) → the height (mm) its layer-height profile ends at. */
+export function profileTops(entries: Record<string, Uint8Array>): Map<number, number> {
+  const tops = new Map<number, number>();
+  for (const [path, data] of Object.entries(entries)) {
+    if ((path.split("/").pop() ?? "").toLowerCase() !== "layer_heights_profile.txt") continue;
+    for (const [, place, list] of strFromU8(data).matchAll(/^object_id=(\d+)\|([^\r\n]*)/gm)) {
+      const v = list.replace(/;\s*$/, "").split(";").map(Number);
+      if (v.length >= 4 && v.length % 2 === 0 && Number.isFinite(v[v.length - 2])) tops.set(Number(place), v[v.length - 2]);
+    }
+  }
+  return tops;
+}
