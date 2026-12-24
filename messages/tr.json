@@ -294,6 +294,9 @@
     "splitScopePart": "Her ayrı parça için bir .3mf (yerleştirilmiş her parça).",
     "convertSplit": "Dönüştür ve böl",
     "bigFileNote": "Büyük dosyalar tarayıcıda yavaş olabilir veya belleği tüketebilir. Tarayıcı içi dönüştürme zorlanırsa, bunun yerine sunucumuzda dönüştürün.",
+    "bigFileMemory": "Büyük dosyalar tarayıcıda yavaş olabilir veya belleği tüketebilir.",
+    "moreMemory": "Belleği daha fazla olan bir masaüstü tarayıcısı işe yarayabilir.",
+    "moreMemorySwaps": "Belleği daha fazla olan bir masaüstü tarayıcısı ya da filament değiştirme duraklamaları olmadan dönüştürmek işe yarayabilir.",
     "convertOnServer": "Sunucumuzda dönüştür",
     "serverOptionalNote": "İsteğe bağlı — dosyanızı yükler; hiçbir şey saklanmaz.",
     "swapPlanTitle": "Makara değişimi planı ({count, plural, one {# duraklama} other {# duraklama}})",
@@ -417,7 +420,7 @@
     "verifiedForTitle": "{printer} yazıcınız için zaten doğrulanmış dosyalar",
     "verifiedForBody": "MakerRun’da bunların her biri bir sunucu tarafından açıldı ve bu makine için gerçek bir profil taşıdığı doğrulandı.",
     "verifiedForAll": "Tüm doğrulanmış dosyaları gör",
-    "privacySource": "Açık kaynak, bu yüzden iddia doğrulanabilir — <link>dönüştürme kodunu okuyun</link>. Makinenizden çıkan tek şey, bir düğmeye basarak sunucu yedeğine kendinizin verdiği dosyadır.",
+    "privacySource": "Açık kaynak, bu yüzden iddia doğrulanabilir — <link>dönüştürme kodunu okuyun</link>. Makinenizden çıkan tek şey, bir düğmeye basarak bize kendinizin gönderdiği dosyadır.",
     "yourFile": "Dosyanız",
     "downloadAgain": "Tekrar indir",
     "openInTitle": "{slicer} ile açın",
@@ -495,7 +498,7 @@
           },
           {
             "q": "Dosyam herhangi bir yere yükleniyor mu?",
-            "a": "Hayır. Dönüştürücü tamamen tarayıcınızda çalışır — dosyanız cihazınızdan hiç çıkmaz. Çok büyük dosyalar için isteğe bağlı bir sunucu dönüştürücüsü vardır; o bile dosyayı bellekte işler ve hiçbir şey saklamaz."
+            "a": "Hayır. Dönüştürücü tamamen tarayıcınızda çalışır — dosyanız cihazınızdan hiç çıkmaz."
           },
           {
             "q": "Hangi dosyaları kabul ediyor?",
@@ -1454,7 +1457,8 @@
     "actions": {
       "reconvertMixed": "Yeni bir Bambu Studio sürümünden, farklı malzemeler içeren bir projeyi dönüştürdüyseniz yazdırmadan önce yeniden dönüştürün.",
       "reconvertPrusa": "Bir Prusa yazıcı için dosya dönüştürdüyseniz yazdırmadan önce orijinal dosyayı yeniden dönüştürün. Önceki sonuç soğuk tablayla ve yanlış başlangıç G-code'uyla yazdırılabiliyordu.",
-      "reconvertServer": "Başka bir yazıcı seçiliyken \"Sunucumuzda dönüştür\" seçeneğini kullandıysanız yazdırmadan önce orijinal dosyayı yeniden dönüştürün."
+      "reconvertServer": "Başka bir yazıcı seçiliyken \"Sunucumuzda dönüştür\" seçeneğini kullandıysanız yazdırmadan önce orijinal dosyayı yeniden dönüştürün.",
+      "reconvertServerPauses": "“Sunucumuzda dönüştür” seçeneğini filament değiştirme duraklamalarıyla kullandıysanız, yazdırmadan önce orijinal dosyayı yeniden dönüştürün."
     },
     "areas": {
       "converter": "Dönüştürücü",

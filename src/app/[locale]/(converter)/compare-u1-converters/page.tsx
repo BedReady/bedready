@@ -198,8 +198,8 @@ export default async function CompareConvertersPage({ params }: { params: Promis
         <p className="mt-3 text-base text-fg-muted">
           My own claim, specifically: <strong className="text-fg">BedReady sends no part of your file
           anywhere — not the model, not its settings, not even the file name.</strong> The one exception
-          is labeled where it happens: for files too large for a browser tab there&apos;s an optional
-          server converter, and it&apos;s a button you press, never something that happens on its own.
+          is labeled where it happens: if a conversion fails, you can send us the file so we can fix
+          the converter. That&apos;s a button you press, never something that happens on its own.
         </p>
       </section>
 
