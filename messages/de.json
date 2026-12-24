@@ -132,6 +132,8 @@
     "swapPausesDesc": "Diese Datei wechselt die Farbe nach Höhe und hat <b>{count, plural, one {# Farbe} other {# Farben}}</b>. Behalte alle mit <b>M600-Spulenwechselpausen</b>, statt sie auf 4 zusammenzuführen.",
     "swapPausesNote": "Der U1 hält bei jedem Wechsel an, damit du die Spule von Hand tauschst. Prüfe den Plan vor einem langen Druck.",
     "swapsWithheld": "Pausen zum Filamentwechsel werden für diese Datei nicht angeboten: Mit ihren Filamenten würden einige Teile in der falschen Farbe gedruckt.",
+    "swapsNoSequence": "Pausen zum Filamentwechsel werden für diese Datei nicht angeboten: Sie druckt ein Objekt nach dem anderen, und dann lassen Slicer Pausen weg. Stell die Druckreihenfolge im Slicer auf „Nach Schicht“, speichere die Datei und füge sie neu hinzu.",
+    "swapsNoRaft": "Pausen zum Filamentwechsel werden für diese Datei nicht angeboten: Sie druckt auf einem Raft, deshalb kämen die Pausen zu früh. Schalte das Raft im Slicer aus, speichere die Datei und füge sie neu hinzu.",
     "vlhDesc": "Diese Datei nutzt <b>variable Schichthöhe</b>, und Snapmaker Orca kann das nicht mit Reinigungsturm oder Baumstützen slicen. Standardmäßig behalten wir die Schichthöhen und schalten den Reinigungsturm ab (Baumstützen werden normale Stützen). Ankreuzen, um stattdessen <b>Reinigungsturm und Stützen des Erstellers zu behalten</b>: Die Datei druckt dann mit einer Schichthöhe.",
     "vlhNote": "Wer den Reinigungsturm behält, verliert die variablen Schichthöhen. Farbwechsel nach Höhe bleiben erhalten.",
     "cleanU1": "Für U1 aufbereiten",

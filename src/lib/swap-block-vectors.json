@@ -1,0 +1,180 @@
+{
+ "about": "Projects no filament swap by height can be planned for, and why. `objects` and `plates`: their own settings in model_settings.config, which replace the project's. `expect`: null, \"sequence\" or \"raft\". Sliced 2026-12-24 in Snapmaker Orca 2.4.3 and OrcaSlicer 2.5.4, painted and changed by height: object by object both leave every pause out, with one object too; on a raft a pause's height counts from the bed and painted colors from the object.",
+ "cases": [
+  {
+   "name": "nothing special",
+   "project": {},
+   "objects": [
+    {}
+   ],
+   "plates": [
+    {}
+   ],
+   "expect": null
+  },
+  {
+   "name": "object by object, two objects",
+   "project": {
+    "print_sequence": "by object"
+   },
+   "objects": [
+    {},
+    {}
+   ],
+   "plates": [
+    {}
+   ],
+   "expect": "sequence"
+  },
+  {
+   "name": "object by object, one object",
+   "project": {
+    "print_sequence": "by object"
+   },
+   "objects": [
+    {}
+   ],
+   "plates": [
+    {}
+   ],
+   "expect": "sequence"
+  },
+  {
+   "name": "one plate of two object by object",
+   "project": {
+    "print_sequence": "by layer"
+   },
+   "objects": [
+    {},
+    {}
+   ],
+   "plates": [
+    {},
+    {
+     "print_sequence": "by object"
+    }
+   ],
+   "expect": "sequence"
+  },
+  {
+   "name": "the only plate by layer, though the project says by object",
+   "project": {
+    "print_sequence": "by object"
+   },
+   "objects": [
+    {}
+   ],
+   "plates": [
+    {
+     "print_sequence": "by layer"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "one plate by layer, the other as the project",
+   "project": {
+    "print_sequence": "by object"
+   },
+   "objects": [
+    {},
+    {}
+   ],
+   "plates": [
+    {
+     "print_sequence": "by layer"
+    },
+    {}
+   ],
+   "expect": "sequence"
+  },
+  {
+   "name": "a raft",
+   "project": {
+    "raft_layers": "3"
+   },
+   "objects": [
+    {}
+   ],
+   "plates": [
+    {}
+   ],
+   "expect": "raft"
+  },
+  {
+   "name": "a raft under one object",
+   "project": {
+    "raft_layers": "0"
+   },
+   "objects": [
+    {},
+    {
+     "raft_layers": "3"
+    }
+   ],
+   "plates": [
+    {}
+   ],
+   "expect": "raft"
+  },
+  {
+   "name": "no object uses the project's raft",
+   "project": {
+    "raft_layers": "3"
+   },
+   "objects": [
+    {
+     "raft_layers": "0"
+    },
+    {
+     "raft_layers": "0"
+    }
+   ],
+   "plates": [
+    {}
+   ],
+   "expect": null
+  },
+  {
+   "name": "one object without the project's raft",
+   "project": {
+    "raft_layers": "3"
+   },
+   "objects": [
+    {
+     "raft_layers": "0"
+    },
+    {}
+   ],
+   "plates": [
+    {}
+   ],
+   "expect": "raft"
+  },
+  {
+   "name": "no plates listed: the project's",
+   "project": {
+    "print_sequence": "by object"
+   },
+   "objects": [
+    {}
+   ],
+   "plates": [],
+   "expect": "sequence"
+  },
+  {
+   "name": "both: the sequence first",
+   "project": {
+    "print_sequence": "by object",
+    "raft_layers": "3"
+   },
+   "objects": [
+    {}
+   ],
+   "plates": [
+    {}
+   ],
+   "expect": "sequence"
+  }
+ ]
+}

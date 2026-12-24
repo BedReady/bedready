@@ -1504,7 +1504,7 @@ export default function ConvertPage() {
     [mesh, bandPlan, analysis, keepVlhTower, nozzle, profileMode],
   );
   const bandable = !!bandPlan?.banded && bandPlan.colorCount > 4 && bandPlan.manualSwaps >= 1 && bandPlan.manualSwaps <= 5;
-  const showBands = bandable && !!mesh && bandSpoolsStay(bandPlan!, mesh.baseState, analysis?.features ?? []);
+  const showBands = bandable && !!mesh && !analysis?.swapBlock && bandSpoolsStay(bandPlan!, mesh.baseState, analysis?.features ?? []);
   if (overhang) {
     warnings.push(
       overhang.needsSupport
@@ -2907,7 +2907,7 @@ export default function ConvertPage() {
           )}
 
           {(analysis?.swapsWithheld || (bandable && !showBands)) && targetId === "u1" && (
-            <p className="mt-4 border-t border-line pt-4 text-sm text-fg-muted">{t("swapsWithheld")}</p>
+            <p className="mt-4 border-t border-line pt-4 text-sm text-fg-muted">{t(analysis?.swapBlock === "sequence" ? "swapsNoSequence" : analysis?.swapBlock === "raft" ? "swapsNoRaft" : "swapsWithheld")}</p>
           )}
 
           {analysis?.swapPauses && (

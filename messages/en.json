@@ -132,6 +132,8 @@
     "swapPausesDesc": "This file changes color by height and has <b>{count, plural, one {# color} other {# colors}}</b>. Keep them all with <b>M600 spool-swap pauses</b> instead of merging to 4.",
     "swapPausesNote": "The U1 will pause at each swap so you change the spool by hand. Verify the plan before a long print.",
     "swapsWithheld": "Filament-swap pauses are not offered for this file: with the filaments it uses, some parts would print in the wrong color.",
+    "swapsNoSequence": "Filament-swap pauses are not offered for this file: it prints one object after another, and slicers leave pauses out then. Set the print sequence to “By layer” in your slicer, save the file and add it again.",
+    "swapsNoRaft": "Filament-swap pauses are not offered for this file: it prints on a raft, so the pauses would come too early. Turn the raft off in your slicer, save the file and add it again.",
     "vlhDesc": "This file uses <b>variable layer height</b>, and Snapmaker Orca can't slice that with a prime tower or tree supports. By default we keep the layer heights and turn the prime tower off (tree supports become normal). Tick to <b>keep the creator's prime tower and supports</b> instead: the file prints at one layer height.",
     "vlhNote": "Keeping the prime tower removes the variable layer heights. Color changes by height are kept.",
     "cleanU1": "Clean for U1",

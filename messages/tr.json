@@ -132,6 +132,8 @@
     "swapPausesDesc": "Bu dosya rengi yüksekliğe göre değiştiriyor ve <b>{count, plural, one {# renk} other {# renk}}</b> içeriyor. 4’e birleştirmek yerine <b>M600 makara değişimi duraklamaları</b> ile hepsini koruyun.",
     "swapPausesNote": "U1, makarayı elle değiştirmeniz için her değişimde duraklar. Uzun bir baskıdan önce planı doğrulayın.",
     "swapsWithheld": "Bu dosya için filament değiştirme duraklatmaları sunulmuyor: kullandığı filamentlerle bazı bölümler yanlış renkte yazdırılırdı.",
+    "swapsNoSequence": "Bu dosya için filament değiştirme duraklatmaları sunulmuyor: nesneleri birbiri ardına yazdırıyor ve dilimleyiciler bu durumda duraklatmaları atlıyor. Dilimleyicinizde yazdırma sırasını “Katmana göre” yapın, dosyayı kaydedip yeniden ekleyin.",
+    "swapsNoRaft": "Bu dosya için filament değiştirme duraklatmaları sunulmuyor: raft üzerinde yazdırıldığı için duraklatmalar fazla erken gelirdi. Dilimleyicinizde raftı kapatın, dosyayı kaydedip yeniden ekleyin.",
     "vlhDesc": "Bu dosya <b>değişken katman yüksekliği</b> kullanıyor ve Snapmaker Orca bunu temizleme kulesi veya ağaç desteklerle dilimleyemez. Varsayılan olarak katman yüksekliklerini korur ve temizleme kulesini kapatırız (ağaç destekler normal desteğe dönüşür). Bunun yerine <b>yapımcının temizleme kulesini ve desteklerini korumak</b> için işaretleyin: dosya tek bir katman yüksekliğinde basılır.",
     "vlhNote": "Temizleme kulesini korumak değişken katman yüksekliklerini kaldırır. Yüksekliğe göre renk değişimleri korunur.",
     "cleanU1": "U1 için temizle",

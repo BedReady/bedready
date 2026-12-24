@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { strToU8, zipSync } from "fflate";
-import { analyzeThreeMF, cleanThreeMF } from "./convert.ts";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { analyzeThreeMF, cleanThreeMF, type SwapBlock } from "./convert.ts";
 import { encodeSolidPaint } from "./paint.ts";
 import { bandSpoolsStay } from "./swap-pauses.ts";
 
@@ -51,4 +51,24 @@ test("uneven layers OrcaSlicer would drop are said: only when our first layer is
   assert.equal(await notes(own.replace("0;0.2;0.2;0.2", "0;0.25;0.25;0.25"), "stamp"), false, "the U1 profile's first layer");
   assert.equal(await notes("", "stamp"), false, "even layers");
   assert.equal(await notes(own, "stamp", { vlhGuard: "keep-prime-tower" }), false, "the heights were left out, and the page says that");
+});
+
+/** Shared with Khayt. */
+type Block = { name: string; project: Settings; objects: Settings[]; plates: Settings[]; expect: SwapBlock | null };
+const blocks = (JSON.parse(readFileSync(new URL("./swap-block-vectors.json", import.meta.url), "utf8")) as { cases: Block[] }).cases;
+for (const v of blocks) test(`no swap by height: ${v.name}`, async () => {
+  const settings = `<config>${v.objects.map((o, i) => `<object id="${i + 1}"><metadata key="extruder" value="1"/>${tags(o)}</object>`).join("")}${v.plates.map((p, i) => `<plate><metadata key="plater_id" value="${i + 1}"/>${tags(p)}</plate>`).join("")}</config>`;
+  const none = { project: v.project, object: {}, part: {}, range: {} };
+  const byHeight = `<custom_gcodes_per_layer><plate><plate_info id="1"/>${[2, 3, 4, 5].map((e) => `<layer top_z="${e * 2 + 0.2}" type="2" extruder="${e}" color="" extra="" gcode="tool_change"/>`).join("")}<mode value="MultiAsSingle"/></plate></custom_gcodes_per_layer>`;
+  const plain = async () => {
+    const f = unzipSync(new Uint8Array(await painted({ bands: [1], ...none }, { "Metadata/model_settings.config": settings, "Metadata/custom_gcode_per_layer.xml": byHeight }).arrayBuffer()));
+    f["3D/3dmodel.model"] = strToU8(strFromU8(f["3D/3dmodel.model"]).replace(/ paint_color="[^"]*"/g, ""));
+    return new File([zipSync(f) as BlobPart], "h.3mf");
+  };
+  for (const [file, opts] of [[painted({ bands: [1, 2, 3, 4, 5], ...none }, { "Metadata/model_settings.config": settings }), { bandSwap: true }], [await plain(), { swapPauses: true }]] as const) {
+    const a = await analyzeThreeMF(file);
+    assert.equal(a.swapBlock ?? null, v.expect);
+    if (!a.painted) assert.deepEqual([!!a.swapPauses, !!a.swapsWithheld], [!v.expect, !!v.expect]);
+    for (const mode of ["preserve", "stamp"] as const) assert.equal((await cleanThreeMF(file, "u1", { mode, ...opts })).swaps.length > 0, !v.expect, `${Object.keys(opts)} ${mode}`);
+  }
 });

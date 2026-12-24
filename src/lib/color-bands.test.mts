@@ -105,3 +105,12 @@ test("empty mesh → not banded, graceful", () => {
   assert.equal(r.banded, false);
   assert.equal(r.bands.length, 0);
 });
+
+test("a band begins at its lowest face, whatever order the faces come in", () => {
+  // Each wall is cut 0.1 mm above its bottom: one face from the boundary, the next from just over it.
+  const faces = [0, 1, 2, 3, 4].flatMap((i) => [{ z: [i * 10, i * 10 + 0.1] as [number, number], state: i + 1 }, { z: [i * 10 + 0.1, i * 10 + 10] as [number, number], state: i + 1 }]);
+  for (const list of [faces, [...faces].reverse()]) {
+    const { positions, faceState } = mesh(list);
+    assert.deepEqual(detectColorBands(positions, faceState, 1).changeHeights, [10, 20, 30, 40]);
+  }
+});
