@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "Files with more than four colors, converted with filament-swap pauses: we no longer offer the pauses when a file prints one object after another, because the slicers leave them out and the fifth color printed from the old spool. We no longer offer them on a raft either, where they came too early. The page says why, and what to change in your slicer. In some models a pause also came one layer late; it now stands on the right layer.",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "When only one object in a file has supports turned on, and their filament would print from the wrong spool after a filament swap, the swap is no longer offered. The page also says when OrcaSlicer may drop a file’s uneven layer heights; Snapmaker Orca keeps them.",
   },
   {

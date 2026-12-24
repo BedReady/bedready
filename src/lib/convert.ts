@@ -2688,7 +2688,8 @@ export type Analysis = {
   fullSpectrumFile?: boolean; // a PrusaSlicer ColorMix file: first 4 palette entries are the physical bases
   flavour?: Flavour; // source slicer 3MF dialect (bambu/orca/prusa/generic) — drives retarget grouping
   prusaModel?: string; // the printer_model a PrusaSlicer project was made for, when its settings are that printer's
-  swapsWithheld?: true; // they would, but for its wall, infill or support filaments (byLayerColors)
+  swapsWithheld?: true; // they would, but for its wall, infill or support filaments (byLayerColors), or swapBlock
+  swapBlock?: SwapBlock; // no swap by height can be planned for it, painted or not
   features?: number[]; // painted: the filaments objects name for walls and infill, and those of supports (bandSpoolsStay)
   swapPauses?: true; // more than four colors, changed by height: pauses can keep them all (U1)
   stops?: true; // the project pauses, or changes color or filament, at a height
@@ -2954,6 +2955,21 @@ function featureSlots(entries: Record<string, Uint8Array>): { project: Set<numbe
   return { project, objects, support };
 }
 
+export type SwapBlock = "sequence" | "raft";
+/**
+ * Why no filament swap by height can be planned for a project, whatever its colors. Sliced 2026-12-24, Snapmaker Orca 2.4.3 and OrcaSlicer 2.5.4:
+ *  - object by object, on any of its plates: both leave every pause out, with one object too, and the fifth color prints from the old spool;
+ *  - on a raft: a pause's height counts from the bed and the painted colors from the object, which the raft lifts, so the pause comes early.
+ * A plate's own print sequence replaces the project's, and an object's own raft too.
+ */
+export function swapBlock(entries: Record<string, Uint8Array>): SwapBlock | undefined {
+  const cfg = outCfgOf(entries) ?? {}, xml = Object.entries(entries).filter(([p]) => /(^|\/)model_settings\.config$/i.test(p)).map(([, d]) => strFromU8(d)).join("");
+  const own = (tag: string, key: string) => (xml.match(new RegExp(`<${tag}>[\\s\\S]*?</${tag}>|<${tag} [\\s\\S]*?</${tag}>`, "g")) ?? []).map((b) => new RegExp(`key="${key}"\\s+value="([^"]*)"`).exec(b)?.[1]);
+  const any = (tag: string, key: string, is: (v: unknown) => boolean) => { const all = own(tag, key); return (all.length ? all : [undefined]).some((v) => is(v ?? cfg[key])); };
+  if (any("plate", "print_sequence", (v) => /object/i.test(String(v)))) return "sequence";
+  return any("object", "raft_layers", (v) => Number(Array.isArray(v) ? v[0] : v) > 0) ? "raft" : undefined;
+}
+
 /** The project's settings among these files, if any. */
 function outCfgOf(files: Record<string, Uint8Array>): Record<string, unknown> | undefined {
   const data = Object.entries(files).find(([p]) => /(^|\/)project_settings\.config$/i.test(p))?.[1];
@@ -2981,7 +2997,7 @@ function byLayerColors(entries: Record<string, Uint8Array>, parts: Set<number>):
   const used = [...new Set([...followed, ...base])], head = (slot: number) => (slot - 1) % N_PHYSICAL;
   const fits = followed.size > 0 && Math.max(0, ...parts) <= N_PHYSICAL && used.length > N_PHYSICAL;
   const ignored = several(base, objects);
-  const safe = !ignored && !several(base, project) && used.some((s) => head(s) === 0) && ![...support].some((own) => used.some((s) => s !== own && head(s) === head(own)));
+  const safe = !swapBlock(entries) && !ignored && !several(base, project) && used.some((s) => head(s) === 0) && ![...support].some((own) => used.some((s) => s !== own && head(s) === head(own)));
   return { made: ignored ? new Set() : followed, pauses: fits && safe, withheld: fits && !safe };
 }
 
@@ -3043,7 +3059,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
   // palette entries beyond that. (Painted files count used colours from the mesh; FS palettes stay intact.)
   // Heights name filaments too: a part on filament 1 whose other colors come by height is not a one-color file.
   const byHeight = heightSlots(entries);
-  const byLayer = byLayerColors(entries, partSlots);
+  const byLayer = byLayerColors(entries, partSlots), blocked = swapBlock(entries);
   const lastSlot = Math.max(maxSlot, ...byHeight.ranges, ...byLayer.made);
   if (!painted && !fullSpectrumFile && maxSlot >= 1 && lastSlot < colors.length) {
     colors = colors.slice(0, lastSlot);
@@ -3083,7 +3099,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
     bandPlan,
     fullSpectrumFile,
     flavour: detectFlavour(entries),
-    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}), ...(painted && ownStops ? { ownStops } : {}), ...(!painted && byLayer.pauses ? { swapPauses: true as const } : {}), ...(!painted && byLayer.withheld ? { swapsWithheld: true as const } : {}), ...(painted && features.length ? { features } : {}), ...(hasStops(entries, strFromU8) ? { stops: true as const } : {}) };
+    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}), ...(blocked ? { swapBlock: blocked } : {}), ...(painted && ownStops ? { ownStops } : {}), ...(!painted && byLayer.pauses ? { swapPauses: true as const } : {}), ...(!painted && byLayer.withheld ? { swapsWithheld: true as const } : {}), ...(painted && features.length ? { features } : {}), ...(hasStops(entries, strFromU8) ? { stops: true as const } : {}) };
 }
 
 /** Coarse material family — used to flag prime/wipe-tower adhesion risk between mixed filaments. */
@@ -4234,7 +4250,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
       const mesh = extractMeshFromBuffer(buf);
       if (mesh.positions.length > 0) {
         const bp = detectColorBandsForMesh(mesh, mesh.baseState);
-        if (bp.banded && bp.bands.length > 1 && bandSpoolsStay(bp, mesh.baseState, paintedFeatures(entries))) bandDetect = { bands: bp.bands, strays: bp.strays, baseState: mesh.baseState };
+        if (bp.banded && bp.bands.length > 1 && !swapBlock(entries) && bandSpoolsStay(bp, mesh.baseState, paintedFeatures(entries))) bandDetect = { bands: bp.bands, strays: bp.strays, baseState: mesh.baseState };
       }
     } catch {
       /* best-effort — fall through to the normal path if the mesh can't be read */

@@ -144,17 +144,17 @@ export function detectColorBands(
   }
 
   // A slice is about a layer high: put each boundary where the new color's faces really begin.
-  const lowest = bands.map((b) => b.z0);
+  const lowest: (number | undefined)[] = bands.map(() => undefined);
   for (let f = 0; f < faceCount; f++) {
     const o = f * 9, lo = Math.min(positions[o + 2], positions[o + 5], positions[o + 8]);
     const state = faceState[f] === 0 ? baseState : faceState[f];
     bands.forEach((b, i) => {
       if (!i || b.state !== state || Math.abs(lo - b.z0) > binH) return;
-      lowest[i] = lowest[i] === b.z0 ? lo : Math.min(lowest[i], lo);
+      lowest[i] = Math.min(lowest[i] ?? lo, lo);
     });
   }
   bands.forEach((b, i) => {
-    if (i) bands[i - 1].z1 = b.z0 = lowest[i];
+    if (i) bands[i - 1].z1 = b.z0 = lowest[i] ?? b.z0;
   });
   const strays: ColorBand[] = [];
   for (let f = 0; f < faceCount; f++) {

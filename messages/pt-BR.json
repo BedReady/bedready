@@ -132,6 +132,8 @@
     "swapPausesDesc": "Este arquivo muda de cor por altura e tem <b>{count, plural, one {# cor} other {# cores}}</b>. Mantenha todas com <b>pausas M600 de troca de carretel</b> em vez de mesclar para 4.",
     "swapPausesNote": "A U1 vai pausar em cada troca para você trocar o carretel à mão. Confira o plano antes de uma impressão longa.",
     "swapsWithheld": "As pausas para troca de filamento não são oferecidas para este arquivo: com os filamentos que ele usa, algumas partes seriam impressas na cor errada.",
+    "swapsNoSequence": "As pausas para troca de filamento não são oferecidas para este arquivo: ele imprime um objeto após o outro, e nesse caso os fatiadores deixam as pausas de fora. Defina a sequência de impressão como “Por camada” no seu fatiador, salve o arquivo e adicione-o de novo.",
+    "swapsNoRaft": "As pausas para troca de filamento não são oferecidas para este arquivo: ele imprime sobre um raft, então as pausas viriam cedo demais. Desative o raft no seu fatiador, salve o arquivo e adicione-o de novo.",
     "vlhDesc": "Este arquivo usa <b>altura de camada variável</b>, e o Snapmaker Orca não consegue fatiar isso com torre de purga ou suportes em árvore. Por padrão, mantemos as alturas de camada e desligamos a torre de purga (os suportes em árvore viram normais). Marque para <b>manter a torre de purga e os suportes do criador</b>: o arquivo imprime com uma única altura de camada.",
     "vlhNote": "Manter a torre de purga remove as alturas de camada variáveis. As trocas de cor por altura são mantidas.",
     "cleanU1": "Preparar para U1",

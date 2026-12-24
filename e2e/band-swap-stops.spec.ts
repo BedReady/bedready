@@ -1,7 +1,7 @@
 // Keeping every colour with filament swaps: the page says what happens to the file's own pauses BEFORE converting.
 import { expect, test } from "@playwright/test";
 import { strToU8, unzipSync, zipSync } from "fflate";
-import { openDownload, paintedThreeMF, text } from "./lib/threemf";
+import { json, openDownload, paintedThreeMF, text } from "./lib/threemf";
 
 /** A tower of five 10 mm stretches, each one colour: walls only between them, so no layer holds two. */
 function banded(extra: Record<string, string> = {}): Buffer {
@@ -62,5 +62,16 @@ test("supports in a filament of their own: no swap on their head, and the page s
     await page.locator('input[type="file"]').first().setInputFiles({ name: "supports.3mf", mimeType: "model/3mf", buffer: Buffer.from(zipSync(files)) });
     await expect(offered ? option : why).toBeVisible();
     await expect(offered ? why : option).toHaveCount(0);
+  }
+});
+
+test("object by object, or on a raft: no swaps, and the page says why", async ({ page }) => {
+  for (const [key, value, why] of [["print_sequence", "by object", /prints one object after another/], ["raft_layers", "3", /prints on a raft/]] as const) {
+    const files = unzipSync(new Uint8Array(banded()));
+    files["Metadata/project_settings.config"] = strToU8(JSON.stringify({ ...json<Record<string, unknown>>(files, "Metadata/project_settings.config"), [key]: value }));
+    await page.goto("/convert");
+    await page.locator('input[type="file"]').first().setInputFiles({ name: "bands.3mf", mimeType: "model/3mf", buffer: Buffer.from(zipSync(files)) });
+    await expect(page.getByText(why)).toBeVisible();
+    await expect(page.getByLabel(/Print all 5 colors exactly/)).toHaveCount(0);
   }
 });
