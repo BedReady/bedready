@@ -3723,10 +3723,14 @@ export function retargetPrinterIdentity(o: Record<string, unknown>, machine: Mac
   // preset, or drop the list when we do not know that name.
   if (machine.printerSettingsId) o.print_compatible_printers = [machine.printerSettingsId];
   else delete o.print_compatible_printers;
-  // [print, ...filaments, printer]: the printer entry is the last one in both lists.
+  // [print, ...filaments, printer]: the printer entry is the last one in both lists. A slicer reads it at the
+  // number of filaments + 1, so a longer list is cut there: a filament's parent in that place would keep the
+  // slicer from filling in the target's own preset, machine G-code included.
+  delete o.inherits; // the parent of one preset; a project has the list
+  const n = [o.filament_colour, o.filament_settings_id, o.filament_type].reduce<number>((m, v) => m || (Array.isArray(v) ? v.length : 0), 0);
   for (const k of ["inherits_group", "different_settings_to_system"]) {
     const v = o[k];
-    if (Array.isArray(v) && v.length) o[k] = [...v.slice(0, -1), ""];
+    if (Array.isArray(v) && v.length) o[k] = [...(n && v.length > n + 2 ? v.slice(0, n + 1) : v.slice(0, -1)), ""];
   }
 }
 

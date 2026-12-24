@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.47** (in this repo, not submitted): a project made with somebody's own printer preset always gets the new printer's
+  own preset, also when its preset lists are longer than usual. **No permission changes.**
 - **0.6.46** (in this repo, not submitted): projects saved by Bambu Studio before 2.4 or by OrcaSlicer, converted for a Bambu Lab
   printer, keep each part's filament instead of printing in one. **No permission changes.**
 - **0.6.45** (in this repo, not submitted): projects with several filaments converted for a Bambu Lab printer open in Bambu Studio 2.9.2 for

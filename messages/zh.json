@@ -431,6 +431,7 @@
     "openInTitle": "在 {slicer} 中打开",
     "openInStep1": "文件 → 打开项目（⌘O / Ctrl+O），或把 .3mf 拖到窗口中。",
     "openInStep2": "如果弹出询问，请选择作为项目打开，这样颜色和设置都会保留。",
+    "openInWindow": "请在 Bambu Studio 窗口中切片，不要用命令行：命令行切片会缺少打印机自己的起始代码。",
     "otherOutputs": "其他输出",
     "beforeCaption": "直接打开：外来配置，上色掉成纯几何。",
     "afterCaption": "经 BedReady 之后：真正的 U1 配置，上色映射到 4 个槽位。",
