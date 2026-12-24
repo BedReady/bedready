@@ -200,17 +200,19 @@ function fittedLayers(own: Layers & { nozzle?: number; noSettings?: boolean }, m
 // same-family retarget names (see retargetThreeMF), each read from the slicer's own profile, never
 // composed: Bambu Studio's BBL bundle 02.08.00.06 (system/BBL/machine/<name>.json, "name" and
 // "printer_variant"), and OrcaSlicer's resources/profiles/Creality/machine/ on main (2026-11-07).
+// Height is the preset's printable_height, not the advertised build volume: Bambu's X1C and P1S presets
+// inherit 250 mm from their base file, and Bambu Studio refuses anything taller.
 const RETARGET: Machine[] = [
   {
     id: "bambu-x1c", name: "Bambu Lab X1 Carbon", vendor: "Bambu Lab", flavour: "bambu",
-    toolheads: 4, buildMM: 256, buildZMM: 256, bed: { x: 256, y: 256, z: 256 }, nozzle: 0.4,
+    toolheads: 4, buildMM: 256, buildZMM: 250, bed: { x: 256, y: 256, z: 250 }, nozzle: 0.4,
     printerModel: "Bambu Lab X1 Carbon", // source: app printer-profiles.js bambu-x1c
     printerSettingsId: "Bambu Lab X1 Carbon 0.4 nozzle", printerVariant: "0.4",
     excluded: [[0, 0, 18, 28]],
   },
   {
     id: "bambu-p1s", name: "Bambu Lab P1S", vendor: "Bambu Lab", flavour: "bambu",
-    toolheads: 4, buildMM: 256, buildZMM: 256, bed: { x: 256, y: 256, z: 256 }, nozzle: 0.4,
+    toolheads: 4, buildMM: 256, buildZMM: 250, bed: { x: 256, y: 256, z: 250 }, nozzle: 0.4,
     printerModel: "Bambu Lab P1S", // source: app printer-profiles.js bambu-p1s
     printerSettingsId: "Bambu Lab P1S 0.4 nozzle", printerVariant: "0.4",
     excluded: [[0, 0, 18, 28]],

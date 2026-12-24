@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "For the Bambu Lab X1 Carbon and P1S, models taller than 250 mm now get the \"too big\" note. Bambu Studio stops there, and we counted 256. (0.6.48)",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "After converting for a Bambu Lab printer, the page says to slice in Bambu Studio's window: sliced from the command line, the file would miss the printer's own start code.",
   },
   {
