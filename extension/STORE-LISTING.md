@@ -4,8 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
-- **0.6.45** (in this repo, not submitted): projects with several filaments converted for a Bambu Lab printer open in Bambu Studio 2.9.2 with
-  their colors and settings, and a Bambu project converted for the U1 and back keeps each part's filament. **No permission changes.**
+- **0.6.45** (in this repo, not submitted): projects with several filaments converted for a Bambu Lab printer open in Bambu Studio 2.9.2 for
+  the right printer and with their settings, and a Bambu project converted for the U1 and back keeps each part's filament. **No permission changes.**
 - **0.6.44** (in this repo, not submitted): no change in the extension. The website's new server texts are in the message files it carries.
 - **0.6.43** (in this repo, not submitted): no change in what the extension converts. The website now says before converting whether printer commands (G-code) typed in at a height stay or are removed.
 - **0.6.42** (in this repo, not submitted): no change in what the extension converts. The website now names the heights where a filament-swap pause can come one layer early, because a color starts in the middle of a layer.

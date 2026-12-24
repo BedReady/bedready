@@ -1468,7 +1468,7 @@
       "reconvertPrusa": "Wenn du eine Datei für einen Prusa-Drucker konvertiert hast, konvertiere die Originaldatei vor dem Drucken noch einmal. Das frühere Ergebnis konnte mit kaltem Druckbett und falschem Start-G-Code drucken.",
       "reconvertServer": "Wenn du „Auf unserem Server umwandeln“ mit einem anderen ausgewählten Drucker benutzt hast, konvertiere die Originaldatei vor dem Drucken noch einmal.",
       "reconvertServerPauses": "Wenn du „Auf unserem Server umwandeln“ mit Filamentwechsel-Pausen benutzt hast, wandle die Originaldatei vor dem Drucken noch einmal um.",
-      "reconvertBambu": "Wenn du eine Datei mit mehreren Farben für einen Drucker von Bambu Lab umgewandelt hast und Bambu Studio sie ohne Farben und Einstellungen öffnet, wandle das Original noch einmal um. Wenn du ein Bambu-Projekt für den U1 und diese Datei dann wieder für einen Drucker von Bambu Lab umgewandelt hast, drucke sie nicht: Sie wird nur mit einem Filament gedruckt. Wandle das ursprüngliche Projekt noch einmal um."
+      "reconvertBambu": "Wenn du eine Datei mit mehreren Farben für einen Drucker von Bambu Lab umgewandelt hast und Bambu Studio sie für einen anderen Drucker und ohne ihre Einstellungen öffnet, wandle das Original noch einmal um. Wenn du ein Bambu-Projekt für den U1 und diese Datei dann wieder für einen Drucker von Bambu Lab umgewandelt hast, drucke sie nicht: Sie wird nur mit einem Filament gedruckt. Wandle das ursprüngliche Projekt noch einmal um."
     },
     "areas": {
       "converter": "Konverter",
