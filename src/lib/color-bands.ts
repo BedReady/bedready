@@ -15,6 +15,7 @@
 // mesh should use detectColorBandsForMesh (bottom of this file), which asks the question per plate.
 
 import { printGroups, flattenGroup, type GroupableMesh } from "./print-groups";
+import { buildBandSwapPlan } from "./swap-pauses";
 
 export type ColorBand = {
   state: number; // 1-based palette index (base faces resolved to baseState)
@@ -206,10 +207,8 @@ export function detectColorBands(
 // EVERY plate is banded and they agree on the swaps. Plates that disagree have no single valid plan
 // — the honest result is "not a band-swap candidate", which just falls through to the normal path.
 
-/** Two plans agree when their swap heights match to within half a bin and, unless every color has a head, their colors do. */
-function samePlan(a: BandPlan, b: BandPlan, tol: number, swaps: boolean): boolean {
-  return a.bands.length === b.bands.length && a.bands.every((x, i) => (!swaps || x.state === b.bands[i].state) && (!i || Math.abs(x.z0 - b.bands[i].z0) <= tol));
-}
+/** Two plans have the same changes when they have as many bands and, unless every color has a head, the same colors. */
+const sameChanges = (a: BandPlan, b: BandPlan, swaps: boolean) => a.bands.length === b.bands.length && (!swaps || a.bands.every((x, i) => x.state === b.bands[i].state));
 
 /** Band analysis over a parsed mesh, asked per plate. Use this instead of calling detectColorBands
  *  with a whole file's positions — see the note above. */
@@ -247,13 +246,17 @@ export function detectColorBandsForMesh(
   const first = plans[0].plan;
   const swaps = new Set(plans.flatMap((p) => p.plan.bands.map((b) => b.state))).size > HEADS;
   // Every plate gets the same pauses. The lowest start of a color is late for none; for a plate where it starts higher it can be a
-  // layer early, which does no harm unless the head prints right up to its swap: then the plates have to agree.
-  const order = [...new Set([...(first.bands.some((b) => b.state === baseState) ? [baseState] : []), ...first.bands.map((b) => b.state)])];
-  const head = (i: number) => order.indexOf(first.bands[i].state) % HEADS;
-  const start = first.bands.map((_, i) => plans.map((p) => p.plan.bands[i]?.z0 ?? NaN));
-  const torn = swaps && start.some((z, i) => i > 0 && head(i) === head(i - 1) && Math.max(...z) - Math.min(...z) > 1e-3);
-  const differing = plans.findIndex((p) => !samePlan(p.plan, first, torn ? 1e-3 : tol, swaps));
-  if (differing > 0) {
+  // layer early. That harms the color below when the stop takes its spool off its head: there the plates have to agree. A stop can carry
+  // the swap of a later band too, so the planner says which head is swapped where (bands 10 mm apart: the stop at 40.2 is band 4's).
+  const other = plans.findIndex((p) => !sameChanges(p.plan, first, swaps));
+  const start = other > 0 ? [] : first.bands.map((_, i) => plans.map((p) => p.plan.bands[i].z0));
+  const apart = (z: number[], by: number) => Math.max(...z) - Math.min(...z) > by;
+  const { instructions, headOf } = buildBandSwapPlan(first.bands.map((b, i) => ({ ...b, z0: i * 10 })), [], "M600", 0.2, baseState, HEADS, { strays: plans.flatMap((p) => p.plan.strays ?? []) });
+  const tornAt = (i: number) => instructions.some((s) => Math.floor(s.z / 10) === i && s.toolhead - 1 === headOf.get(first.bands[i - 1].state));
+  const off = start.find((z, i) => i > 0 && apart(z, swaps && tornAt(i) ? 1e-3 : tol));
+  // The two plates the message names: the first and the one with other changes, or the lowest and the highest at that change.
+  const [one, two] = other > 0 ? [0, other] : off ? [off.indexOf(Math.min(...off)), off.indexOf(Math.max(...off))].sort((a, b) => a - b) : [0, 0];
+  if (one !== two) {
     return {
       banded: false,
       bands: [],
@@ -263,8 +266,8 @@ export function detectColorBandsForMesh(
       purity: Math.min(...plans.map((p) => p.plan.purity)),
       reason:
         `each plate is banded, but they need different swap heights or colors ` +
-        `(${named(plans[0].name, 0)} at ${first.changeHeights.map((h) => h.toFixed(2)).join("/")} mm, ` +
-        `${named(plans[differing].name, differing)} at ${plans[differing].plan.changeHeights.map((h) => h.toFixed(2)).join("/")} mm) — ` +
+        `(${named(plans[one].name, one)} at ${plans[one].plan.changeHeights.map((h) => h.toFixed(2)).join("/")} mm, ` +
+        `${named(plans[two].name, two)} at ${plans[two].plan.changeHeights.map((h) => h.toFixed(2)).join("/")} mm) — ` +
         `convert one plate at a time to use swaps`,
     };
   }

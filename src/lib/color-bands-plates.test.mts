@@ -202,4 +202,11 @@ test("plates whose changes lie a layer apart get the lowest height, whichever co
   const back = [[0, 2, 4, 6, 8, 10, 14], [0, 2, 4, 6, 8, 9.92, 14]], colors = [1, 2, 3, 4, 1, 5];
   assert.deepEqual([plan(colors, back[0], back[1]).banded, plan(colors, back[1], back[0]).banded, plan(colors, back[0], back[0]).banded], [false, false, true]);
   assert.match(plan(colors, back[0], back[1]).reason, /10\.00 mm.*9\.92 mm/);
+  // Color 6 takes the head of color 2 at the stop for color 5, the change right above color 2: one stop carries both swaps.
+  const shared = [1, 2, 3, 4, 2, 5, 6], at = [0, 10, 20, 30, 40, 50, 60, 70], lower = at.map((z, i) => (i && i < 7 ? z - 0.08 : z));
+  assert.deepEqual([plan(shared, at, lower).banded, plan(shared, lower, at).banded, plan(shared, at, at).banded], [false, false, true]);
+  assert.deepEqual(buildBandSwapPlan(plan(shared, at, at).bands, [], "M600", 0.1, 1, 4, { firstLayer: 0.2 }).instructions.map((s) => [s.toolhead, s.z]), [[1, 50.1], [2, 50.1]]);
+  // Each plate is compared with the lowest: 0.09 below and 0.09 above the first are too far apart.
+  const [down, up] = [-0.09, 0.09].map((d) => high.map((z, i) => (i && i < 5 ? z + d : z)));
+  assert.deepEqual([plan([1, 2, 3, 4, 5], high, down, up).banded, plan([1, 2, 3, 4, 5], high, down).banded, plan([1, 2, 3, 4, 5], high, up).banded], [false, true, true]);
 });
