@@ -13,6 +13,7 @@ import {
   type CleanOpts,
 } from "./convert";
 import { extractPlateWithTower } from "./plates";
+import { workerFailure } from "./chunk-reload";
 
 type Reply = {
   ok: boolean;
@@ -42,7 +43,7 @@ function run(job: Record<string, unknown> & { buf: ArrayBuffer }): Promise<Reply
     };
     w.onerror = (e) => {
       w.terminate();
-      reject(new Error(e.message || "convert worker error"));
+      reject(workerFailure(e));
     };
     w.postMessage(job, [job.buf]);
   });

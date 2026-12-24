@@ -8,6 +8,8 @@ import { quantize, despeckle, buildPanelMesh, buildImage3MF, type Quantized, typ
 import { DEFAULT_CMYW } from "@/lib/lithophane";
 import { nearestFilament } from "@/lib/filament-colors";
 import { cleanThreeMFAsync } from "@/lib/convert-client";
+import { isChunkLoadError } from "@/lib/chunk-reload";
+import PreviewFailed from "@/components/PreviewFailed";
 import { download } from "@/lib/convert";
 import { stageConvertedFile } from "@/lib/convert-handoff";
 import ShareOnMakerRun from "@/components/ShareOnMakerRun";
@@ -24,7 +26,7 @@ import { forTarget } from "@/lib/image-retarget";
 import { prusaPickFirst, U1, type Machine } from "@/lib/targets";
 
 // three.js only loads once a preview mesh exists (matches the converter's on-demand PaintPreview).
-const PaintPreview = dynamic(() => import("@/components/PaintPreview"), {
+const PaintPreview = dynamic(() => import("@/components/PaintPreview").catch(() => ({ default: PreviewFailed })), {
   ssr: false,
   loading: () => (
     <div className="flex h-[380px] w-full items-center justify-center rounded-lg border border-line bg-surface-2 text-sm text-fg-subtle">
@@ -105,6 +107,7 @@ async function pixelsFromFile(file: File, grid: number): Promise<{ px: Uint8Clam
 export default function ImagePage() {
   const t = useTranslations("image");
   const tConvert = useTranslations("convert");
+  const stale = useTranslations("error")("stale");
   const [status, setStatus] = useState<Status>("idle");
   // A file was made on this page: shows "Share on MakerRun" under the download buttons.
   const [made, setMade] = useState(false);
@@ -323,7 +326,7 @@ export default function ImagePage() {
       if (run !== photoRun.current) return;
       console.error("[hueforge]", e);
       setStatus("error");
-      setMessage(t("hfFailed"));
+      setMessage(isChunkLoadError(e as Error) ? stale : t("hfFailed"));
     }
   }
 
@@ -377,7 +380,7 @@ export default function ImagePage() {
       if (run !== photoRun.current) return;
       console.error("[fullcolor]", e);
       setStatus("error");
-      setMessage(t("hfFailed"));
+      setMessage(isChunkLoadError(e as Error) ? stale : t("hfFailed"));
     }
   }
 
@@ -410,7 +413,7 @@ export default function ImagePage() {
       if (run !== photoRun.current) return;
       console.error(e);
       setStatus("error");
-      setMessage(t("errBuild"));
+      setMessage(isChunkLoadError(e as Error) ? stale : t("errBuild"));
     }
   }
 

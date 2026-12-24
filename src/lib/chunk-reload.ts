@@ -19,8 +19,21 @@ export function isChunkLoadError(error: { name?: string; message?: string } | nu
     error.name === "ChunkLoadError" ||
     /Loading (CSS )?chunk [\w-]+ failed/i.test(error.message ?? "") ||
     // Safari and Firefox word a failed dynamic import differently from webpack's own message.
-    /Failed to fetch dynamically imported module|error loading dynamically imported module/i.test(error.message ?? "")
+    // Inside a worker, a script it asks for itself fails as a NetworkError of importScripts.
+    /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|importScripts.*failed to load/i.test(error.message ?? "")
   );
+}
+
+/**
+ * What a worker's `error` event means. A plain event, with no `message` at all, is the worker's own script not
+ * loading, as in a tab opened before a deploy. It read as "Couldn't read that 3MF" and blamed the person's file
+ * (2026-12-24). An empty message is an error inside a worker that did run, such as one out of memory.
+ */
+export function workerFailure(e: { message?: string }): Error {
+  if (e.message !== undefined) return new Error(e.message || "worker error");
+  const err = new Error("Loading chunk worker failed");
+  err.name = "ChunkLoadError";
+  return err;
 }
 
 /**
