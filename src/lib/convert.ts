@@ -1929,11 +1929,6 @@ function unionBox(boxes: [number, number, number, number][]): [number, number, n
   return [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];
 }
 
-/** XY bounds of every printable build item's mesh as placed. Null when there is nothing to measure. */
-export function layoutBounds(entries: Record<string, Uint8Array>, mainXml: string): [number, number, number, number] | null {
-  return unionBox(itemBoxes(entries, mainXml).map((i) => i.box));
-}
-
 const PRUSA_TOWER = "Metadata/Prusa_Slicer_wipe_tower_information.xml";
 /** Room kept for the purge tower: PrusaSlicer's 60 mm default width, and as deep. */
 const TOWER = 60, TOWER_GAP = 10, TOWER_EDGE = 5;
@@ -2252,6 +2247,19 @@ function onUnknownBed(bounds: Box | null, area: unknown, tower: PrimeTower | nul
     }
   }
   return { shift, moved: !!r, parts, tower: at };
+}
+
+/** Whether a part, moved by dx and dy, lies over the bed's edge in a project that keeps its layout: one made for this bed, or for one it doesn't
+ *  name (then as one plate). A part wholly beside its plate is parked, or on another of PrusaSlicer's beds. */
+function overTheEdge(boxes: ItemBox[], settingsXml: string | null, area: unknown, [dx, dy]: [number, number]): boolean {
+  const [w, d] = bedSize(area) ?? [0, 0], [ox, oy] = bedOrigin(area), listed = settingsXml ? parsePlates(settingsXml) : [];
+  const count = Math.max(1, ...(listed.length > 1 ? listed.map((p) => p.id) : [])), cols = plateColumns(count);
+  const plateOf = new Map(listed.length > 1 ? listed.flatMap((p) => p.inst.map((key) => [key, Math.max(0, p.id - 1)] as const)) : []);
+  return boxes.some(({ key, box: b }) => {
+    const k = plateOf.get(key) ?? 0, x = dx - (k % cols) * 1.2 * Math.trunc(w), y = dy + Math.floor(k / cols) * 1.2 * Math.trunc(d);
+    const at: Box = [b[0] + x, b[1] + y, b[2] + x, b[3] + y];
+    return !onBed(at, area) && at[0] < ox + w && at[2] > ox && at[1] < oy + d && at[3] > oy;
+  });
 }
 
 /** What the page says about a layout. */
@@ -3982,12 +3990,13 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
     ? layoutOnBed(entries, strFromU8(retargetMain[1]), retargetMs ? strFromU8(retargetMs[1]) : null, srcArea, onTarget, { tower: srcTower, excluded: machine.excluded, bambu: machine.flavour === "bambu" })
     : null;
   const plateShifts = layout?.shifts ?? new Map<string, [number, number]>();
-  let newTower = layout?.tower ?? null;
+  let newTower = layout?.tower ?? null, offBed = false;
   if (retargetMain && !bedSize(srcArea) && (retargetMs ? parsePlates(strFromU8(retargetMs[1])).length : 0) < 2) {
     const boxes = itemBoxes(entries, strFromU8(retargetMain[1]));
     const o = onUnknownBed(unionBox(boxes.map((i) => i.box)), printableArea, srcTower, [0, 0], true);
     if (o.moved) for (const i of boxes) plateShifts.set(i.key, o.shift);
     newTower = o.tower;
+    offBed = overTheEdge(boxes, null, printableArea, o.shift);
   }
 
   // Paint-code remap (painted files, only when reducing/reordering): source state → target slot (1-based).
@@ -4007,7 +4016,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
 
   const out: Record<string, Uint8Array> = {};
   const removed: string[] = [];
-  const retargetNotes: RetargetNote[] = layoutNotes(layout);
+  const retargetNotes: RetargetNote[] = [...layoutNotes(layout), ...(offBed ? ["warnPlateOff" as const] : [])];
   if (srcTower && useColours.length > 1 && (layout ? layout.cornered || placeTower(srcTower, { ...srcTower, ...(layout.tower ?? {}), known: srcTower.x.length }, layout.parts, printableArea, (n) => layout.apart.has(n)).check : newTower)) retargetNotes.push("warnTowerCheck");
   const srcModel = projectPrinterModel(entries);
   for (const [path, data] of Object.entries(entries)) {
@@ -4619,6 +4628,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   let layout: BedLayout | null = null; // a project from another bed: set with the finished settings (finishConfig)
   let u1Tower: { x: number[]; y: number[] } | null = null, cornered = false;
   let apart = new Set<number>();
+  let offBed = false; // a plate that couldn't be put on the U1's bed, in a file that keeps its places
   let onePlate: Box | null = null; // where a one-plate file's parts end up on the U1's bed
   let plateShifts = new Map<string, [number, number]>();
   let dx = 0, dy = 0;
@@ -4628,8 +4638,11 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     const u1Org = bedOrigin(u1Area), srcOrg = bedOrigin(srcArea);
     dx = +(u1Org[0] - srcOrg[0]).toFixed(3);
     dy = +(u1Org[1] - srcOrg[1]).toFixed(3);
+    const placed = mainEntry ? itemBoxes(entries, strFromU8(mainEntry[1])) : [], millimetres = !!mainEntry && !/<model\b[^>]*\bunit="(?!millimeter")/i.test(strFromU8(mainEntry[1].subarray(0, 4096)));
+    if (bedSize(srcArea) && millimetres) offBed = overTheEdge(placed, msEntry ? strFromU8(msEntry[1]) : null, u1Area, [dx, dy]);
     if (plateCount <= 1 && mainEntry) {
-      const o = onUnknownBed(layoutBounds(entries, strFromU8(mainEntry[1])), u1Area, srcTower, [dx, dy], !bedSize(srcArea));
+      const o = onUnknownBed(unionBox(placed.map((i) => i.box)), u1Area, srcTower, [dx, dy], !bedSize(srcArea));
+      if (!bedSize(srcArea) && millimetres) offBed = overTheEdge(placed, null, u1Area, o.shift);
       if (diff && o.moved) diff.recentred = { dx: +(o.shift[0] - dx).toFixed(3), dy: +(o.shift[1] - dy).toFixed(3) };
       [dx, dy] = o.shift;
       onePlate = o.parts;
@@ -4942,7 +4955,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const firstLayer = target === "u1" ? layersOf(outCfgOf(out)).firstLayer : undefined, wasFirst = layersOf(outCfgOf(entries)).firstLayer;
   const layersMayGo = firstLayer !== undefined && firstLayer !== wasFirst && Object.entries(out).some(([p, d]) => /(^|\/)layer_heights_profile\.txt$/i.test(p)
     && [...strFromU8(d).matchAll(/\|\s*[\d.]+\s*;\s*([\d.]+)/g)].some(([, h]) => Math.abs(Number(h) - firstLayer) > 1e-6));
-  const notes: RetargetNote[] = [...layoutNotes(layout), ...(layersMayGo ? ["warnLayersMayGo" as const] : []), ...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
+  const notes: RetargetNote[] = [...layoutNotes(layout), ...(offBed ? ["warnPlateOff" as const] : []), ...(layersMayGo ? ["warnLayersMayGo" as const] : []), ...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
   const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),

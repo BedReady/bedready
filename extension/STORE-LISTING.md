@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.39** (in this repo, not submitted): a note when a plate still hangs over the edge of the new bed in a file that names no bed, or in a U1
+  project. The converter behind the site also keeps variable layer heights in OrcaSlicer with the U1's own settings. **No permission changes.**
 - **0.6.38** (in this repo, not submitted): converted projects stand in the middle of the new bed, each plate with its prime tower; a note when
   a plate had to move as a whole, or does not fit. **No permission changes.**
 - **0.6.37** (in this repo, not submitted): the converter behind the site makes no filament-swap pauses for files that print object by object

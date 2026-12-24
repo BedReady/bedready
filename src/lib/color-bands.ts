@@ -246,7 +246,13 @@ export function detectColorBandsForMesh(
   const tol = (opts.binHeight && opts.binHeight > 0 ? opts.binHeight : 0.2) / 2;
   const first = plans[0].plan;
   const swaps = new Set(plans.flatMap((p) => p.plan.bands.map((b) => b.state))).size > HEADS;
-  const differing = plans.findIndex((p) => !samePlan(p.plan, first, tol, swaps));
+  // Every plate gets the same pauses. The lowest start of a color is late for none; for a plate where it starts higher it can be a
+  // layer early, which does no harm unless the head prints right up to its swap: then the plates have to agree.
+  const order = [...new Set([...(first.bands.some((b) => b.state === baseState) ? [baseState] : []), ...first.bands.map((b) => b.state)])];
+  const head = (i: number) => order.indexOf(first.bands[i].state) % HEADS;
+  const start = first.bands.map((_, i) => plans.map((p) => p.plan.bands[i]?.z0 ?? NaN));
+  const torn = swaps && start.some((z, i) => i > 0 && head(i) === head(i - 1) && Math.max(...z) - Math.min(...z) > 1e-3);
+  const differing = plans.findIndex((p) => !samePlan(p.plan, first, torn ? 1e-3 : tol, swaps));
   if (differing > 0) {
     return {
       banded: false,
@@ -257,11 +263,12 @@ export function detectColorBandsForMesh(
       purity: Math.min(...plans.map((p) => p.plan.purity)),
       reason:
         `each plate is banded, but they need different swap heights or colors ` +
-        `(${named(plans[0].name, 0)} at ${first.changeHeights.map((h) => h.toFixed(1)).join("/")} mm, ` +
-        `${named(plans[differing].name, differing)} at ${plans[differing].plan.changeHeights.map((h) => h.toFixed(1)).join("/")} mm) — ` +
+        `(${named(plans[0].name, 0)} at ${first.changeHeights.map((h) => h.toFixed(2)).join("/")} mm, ` +
+        `${named(plans[differing].name, differing)} at ${plans[differing].plan.changeHeights.map((h) => h.toFixed(2)).join("/")} mm) — ` +
         `convert one plate at a time to use swaps`,
     };
   }
   const strays = plans.flatMap((p) => p.plan.strays ?? []);
-  return strays.length ? { ...first, strays } : first;
+  const bands = first.bands.map((b, i) => ({ ...b, z0: Math.min(...start[i]), ...(first.bands[i + 1] ? { z1: Math.min(...start[i + 1]) } : {}) }));
+  return { ...first, bands, changeHeights: bands.slice(1).map((b) => b.z0), ...(strays.length ? { strays } : {}) };
 }

@@ -143,3 +143,17 @@ test("a tower the parts moved away from goes to a free corner when they came to 
   const one = await convert(file(bed(256), [{ box: [20, 20, 120, 120] }], { cfg: { ...tower(165, 216).cfg, filament_colour: ["#FF0000"], filament_type: ["PLA"] } }), "bambu-a1-mini");
   assert.deepEqual(one.notes, []);
 });
+
+test("a plate left over the bed's edge is said: from a bed nobody knows, or in a U1 project where nothing moves", async () => {
+  const U = ["0.5x1", "270.5x1", "270.5x271", "0.5x271"], notes = async (area: string[], parts: Part[], target = "u1") => (await convert(file(area, parts), target)).notes;
+  for (const target of ["u1", "bambu-x1c"]) {
+    assert.deepEqual(await notes([], [{ box: [0, 0, 330, 80] }], target), ["warnPlateOff"], target); // too wide to be moved onto it
+    assert.deepEqual(await notes([], [{ box: [280, 0, 330, 80] }], target), [], target);
+    assert.deepEqual(await notes([], [{ box: [50, 50, 90, 90] }, { box: [400, 50, 440, 90] }], target), [], target); // on another bed, as in PrusaSlicer
+  }
+  assert.deepEqual(await notes(U, [{ box: [50, -4, 220, 210] }]), ["warnPlateOff"]);
+  assert.deepEqual(await notes(U, [{ box: [1, 2, 270, 270] }]), []);
+  assert.deepEqual(await notes(U, [{ box: [50, 50, 90, 90] }, { box: [300, 50, 340, 90] }]), []); // one parked beside the plate
+  const second = (x: number): Part[] => [{ box: [50, 50, 90, 90], plate: 1 }, { box: [324 + x, 50, 324 + x + 40, 90], plate: 2 }];
+  assert.deepEqual([await notes(U, second(50)), await notes(U, second(-10))], [[], ["warnPlateOff"]]);
+});

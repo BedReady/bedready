@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "A project with variable layer heights, converted with the tested U1 profile, now keeps them in OrcaSlicer too. Our file named another first layer than the project had, and OrcaSlicer then printed every layer the same height. The page now also says when a plate still hangs over the edge of the U1's bed. And with filament-swap pauses on several plates whose colors change at slightly different heights, a pause no longer comes one layer late on one of them.",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "A project converted for a printer with another bed size now stands in the middle of the new bed. Every plate keeps its layout, and its prime tower moves with it. If a layout does not fit in the middle, it moves as a whole to where it fits, clear of the corner some printers can’t print on, and the page says so. It also says when we could not place a plate. Models parked beside the plates stay there.",
   },
   {

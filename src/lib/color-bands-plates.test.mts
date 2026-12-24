@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { zipSync, strToU8 } from "fflate";
 import { extractMeshFromBuffer, encodeSolidPaint } from "./paint.ts";
 import { detectColorBands, detectColorBandsForMesh } from "./color-bands.ts";
+import { buildBandSwapPlan } from "./swap-pauses.ts";
 
 /** A cleanly banded part: flat triangles stacked in Z, colour switching once at `swap`. */
 function part(swap: number, top: number, lower: number, upper: number, facesPerLayer = 6) {
@@ -180,4 +181,25 @@ test("a real painted two-plate .3mf with different swap heights is refused", () 
   const ok = detectColorBandsForMesh(agree, agree.baseState);
   assert.equal(ok.banded, true);
   assert.deepEqual(ok.changeHeights.map((h) => Math.round(h)), [10]);
+});
+
+// Every plate gets the same pauses. With 0.1 mm layers, 10.00 and 9.92 are two layers: the pause for 10.00 left the other plate's
+// first layer of the new color to the old spool (Snapmaker Orca 2.4.3 and OrcaSlicer 2.5.4, sliced 2026-12-24).
+test("plates whose changes lie a layer apart get the lowest height, whichever comes first", () => {
+  /** Walls of one color each, from height to height. */
+  const walls = (colors: number[], at: number[]) => ({
+    positions: Float32Array.from(colors.flatMap((_, i) => [0, 0, at[i], 9, 0, at[i], 0, 0, at[i + 1], 9, 0, at[i], 9, 0, at[i + 1], 0, 0, at[i + 1]])),
+    faceState: Uint8Array.from(colors.flatMap((s) => [s, s])),
+  });
+  const plan = (colors: number[], ...ats: number[][]) => detectColorBandsForMesh(plated(...ats.map((at) => walls(colors, at))), 1);
+  const high = [0, 2, 4, 6, 10, 14], low = [0, 2, 4, 6, 9.92, 14];
+  for (const order of [[high, low], [low, high]]) {
+    const r = plan([1, 2, 3, 4, 5], ...order);
+    assert.deepEqual([r.banded, r.changeHeights.map((h) => +h.toFixed(2)), +r.bands[3].z1.toFixed(2)], [true, [2, 4, 6, 9.92], 9.92]);
+    assert.deepEqual(buildBandSwapPlan(r.bands, [], "M600", 0.1, 1, 4, { firstLayer: 0.2 }).instructions.map((s) => s.z), [10]);
+  }
+  // Color 5 takes the head color 1 prints with right up to there: any one height is a layer off on one of the plates.
+  const back = [[0, 2, 4, 6, 8, 10, 14], [0, 2, 4, 6, 8, 9.92, 14]], colors = [1, 2, 3, 4, 1, 5];
+  assert.deepEqual([plan(colors, back[0], back[1]).banded, plan(colors, back[1], back[0]).banded, plan(colors, back[0], back[0]).banded], [false, false, true]);
+  assert.match(plan(colors, back[0], back[1]).reason, /10\.00 mm.*9\.92 mm/);
 });
