@@ -956,7 +956,11 @@
     "title": "Algo deu errado",
     "body": "Ocorreu um erro inesperado. Você pode tentar de novo ou voltar ao início.",
     "retry": "Tentar de novo",
-    "home": "Ir para o início"
+    "home": "Ir para o início",
+    "stale": "Uma parte desta página não carregou. O BedReady pode ter sido atualizado desde que você a abriu, ou a conexão caiu. Recarregue a página e escolha seu arquivo de novo.",
+    "staleBody": "Uma parte desta página não carregou. O BedReady pode ter sido atualizado desde que você a abriu, ou a conexão caiu. Recarregue a página.",
+    "reload": "Recarregar a página",
+    "preview": "A prévia 3D não carregou. Você ainda pode obter seu arquivo."
   },
   "meta": {
     "title": "BedReady — conversor de 3MF para a Snapmaker U1",

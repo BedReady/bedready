@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { workerFailure } from "./chunk-reload";
 import { ThreeMFError } from "./convert";
 import { memoryMayHelp, SERVER_FALLBACK, SERVER_UPLOAD_MAX_BYTES, serverMayTake, serverOffAnswer } from "./server-fallback";
 
@@ -17,8 +18,8 @@ test("once it is back on: never with swap pauses, nor over the upload limit", ()
 });
 
 test("more memory is advised for a browser that gave up, not for a file we refused or could not read", () => {
-  for (const e of [new RangeError("Array buffer allocation failed"), new Error("convert worker error"), new Error("Out of memory")]) assert.equal(memoryMayHelp(e), true, e.message);
-  for (const e of [new ThreeMFError("unclear_filaments", 0, 0), new ThreeMFError("too_large", 300, 200), new SyntaxError("Unexpected token"), new Error("invalid zip data")]) assert.equal(memoryMayHelp(e), false, e.message);
+  for (const e of [new RangeError("Array buffer allocation failed"), new Error("Out of memory")]) assert.equal(memoryMayHelp(e), true, e.message);
+  for (const e of [new ThreeMFError("unclear_filaments", 0, 0), new ThreeMFError("too_large", 300, 200), new SyntaxError("Unexpected token"), new Error("invalid zip data"), workerFailure({}), workerFailure({ message: "Uncaught NetworkError: Failed to execute 'importScripts' on 'WorkerGlobalScope': The script at 'https://x/a.js' failed to load." })]) assert.equal(memoryMayHelp(e), false, e.message);
 });
 
 test("the page asks this file before it offers the server, and never sends the swap option", () => {
@@ -32,4 +33,10 @@ test("a page opened before the button went is told to reload, until the server i
   assert.match(serverOffAnswer("/api/convert")!.error, /^Please reload this page/);
   assert.equal(serverOffAnswer("/api/convert", true), undefined);
   for (const p of ["/api/convert-count", "/api/report-conversion", "/api/waitlist", "/api/v1/designs", "/convert"]) assert.equal(serverOffAnswer(p), undefined, p);
+});
+
+test("a worker that ran and died without a word may be out of memory; one whose script is missing isn't", () => {
+  assert.equal(memoryMayHelp(workerFailure({ message: "" })), true);
+  assert.equal(memoryMayHelp(workerFailure({ message: "Array buffer allocation failed" })), true);
+  assert.equal(memoryMayHelp(workerFailure({})), false);
 });

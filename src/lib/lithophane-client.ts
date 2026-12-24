@@ -6,6 +6,7 @@
 // solving, a newer request replaces any still waiting (the waiting one resolves null), so a burst of
 // edits costs at most the plan in flight plus the latest — never a queue of stale solves.
 import type { LithoOptions } from "./lithophane";
+import { workerFailure } from "./chunk-reload";
 import type { LithoExportOpts } from "./lithophane-3mf";
 import type { LithoPreview, LithoWorkerRequest, LithoWorkerResponse } from "./lithophane.worker";
 
@@ -28,6 +29,7 @@ export function createLithoClient(): LithoClient {
   const waiting = new Map<number, Pending>();
   let nextId = 1;
   let planBusy = false;
+  let dead: LithoWorkerResponse | null = null;
   let queuedPlan: { opts: LithoOptions; resolve: (p: LithoPreview | null) => void; reject: (e: Error) => void } | null = null;
 
   worker.onmessage = (e: MessageEvent<LithoWorkerResponse>) => {
@@ -37,12 +39,14 @@ export function createLithoClient(): LithoClient {
     p.resolve(e.data);
   };
   worker.onerror = (e) => {
-    const err: LithoWorkerResponse = { id: 0, ok: false, error: e.message || "lithophane worker failed" };
+    const err: LithoWorkerResponse = { id: 0, ok: false, error: workerFailure(e).message };
+    if (e.message === undefined) dead = err; // its script never ran: whoever asks later gets no answer from it
     for (const p of waiting.values()) p.resolve(err);
     waiting.clear();
   };
 
   function send(body: Body, transfer: Transferable[] = []): Promise<LithoWorkerResponse> {
+    if (dead) return Promise.resolve(dead);
     const id = nextId++;
     return new Promise((resolve) => {
       waiting.set(id, { resolve });

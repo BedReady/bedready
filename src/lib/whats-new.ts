@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "A page left open while we update the site no longer says your file couldn't be read when it's one of our own scripts that is missing. It now asks you to reload and choose the file again, on the converter and the photo tools. If only the 3D preview fails to load, your file and settings stay.",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "\"Convert on our server\" is switched off for now. The server ran an older converter, which could put filament-swap pauses a layer too early and didn't move a project to the middle of the new bed. If a file is too much for your browser, the page now says what can help. Converting in your browser is unchanged.",
     action: "reconvertServerPauses",
   },

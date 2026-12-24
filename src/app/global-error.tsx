@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { reloadOnceForChunkError } from "@/lib/chunk-reload";
+import { isChunkLoadError, reloadOnceForChunkError } from "@/lib/chunk-reload";
 import { errorPagePath } from "@/lib/analytics-url";
 
 // Root error boundary — catches failures above the locale layout (where the localized error.tsx can't
 // run). Must render its own <html>/<body>. Reports to the lightweight client-error sink.
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const stale = isChunkLoadError(error); // "Try again" asks for the same missing file
   useEffect(() => {
     console.error(error);
     try {
@@ -31,16 +32,16 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         <main style={{ maxWidth: 480, margin: "0 auto", padding: "96px 24px", textAlign: "center" }}>
           
           <h1 style={{ fontSize: 24, fontWeight: 700, marginTop: 16 }}>Something went wrong</h1>
-          <p style={{ color: "#334155", marginTop: 8 }}>An unexpected error occurred. Try again, or head back home.</p>
+          <p style={{ color: "#334155", marginTop: 8 }}>{stale ? "Part of this page didn't load. BedReady may have been updated since you opened it, or the connection dropped. Reload the page." : "An unexpected error occurred. Try again, or head back home."}</p>
           <div style={{ marginTop: 28, display: "flex", gap: 12, justifyContent: "center" }}>
             <button
-              onClick={reset}
+              onClick={stale ? () => location.reload() : reset}
               style={{
                 backgroundImage: "linear-gradient(100deg, #7c3aed, #06b6d4 55%, #84cc16)",
                 color: "#fff", fontWeight: 600, padding: "10px 20px", borderRadius: 12, border: 0, cursor: "pointer",
               }}
             >
-              Try again
+              {stale ? "Reload page" : "Try again"}
             </button>
             <a
               href="/"

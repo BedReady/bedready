@@ -74,7 +74,7 @@ import ConvertCount from "@/components/ConvertCount";
 
 // three.js lives only inside PaintPreview — load it on demand (after a mesh renders) so it stays out of
 // the /convert initial bundle. ssr:false is fine: this page is client-only anyway.
-const PaintPreview = dynamic(() => import("@/components/PaintPreview"), {
+const PaintPreview = dynamic(() => import("@/components/PaintPreview").catch(() => ({ default: PreviewFailed })), {
   ssr: false,
   loading: () => <div className="mt-4 aspect-square w-full animate-pulse rounded-lg border border-line bg-surface-2" />,
 });
@@ -82,6 +82,8 @@ import ShareBedReady from "@/components/ShareBedReady";
 import ShareOnMakerRun from "@/components/ShareOnMakerRun";
 import VerifiedProfileFinder from "@/components/VerifiedProfileFinder";
 import { errorCode } from "@/lib/error-code";
+import { isChunkLoadError } from "@/lib/chunk-reload";
+import PreviewFailed from "@/components/PreviewFailed";
 import { memoryMayHelp, SERVER_FALLBACK, SERVER_UPLOAD_MAX_BYTES, serverMayTake } from "@/lib/server-fallback";
 import VerifiedForYourPrinter from "@/components/VerifiedForYourPrinter";
 import ConvertCapture from "@/components/ConvertCapture";
@@ -117,6 +119,7 @@ const STL_SET_SLOTS = ["#202020", "#C21807", "#1F4FD8", "#F5F5F5"];
 
 export default function ConvertPage() {
   const t = useTranslations("convert");
+  const stale = useTranslations("error")("stale"); // a script of this page is gone: said instead of blaming the file
   const format = useFormatter();
   // Which toolheads the file was sliced High Flow for. The U1 refuses a file whose flow type doesn't match
   // the hot end on that toolhead, so the report names them (slot i is toolhead i + 1).
@@ -545,7 +548,7 @@ export default function ConvertPage() {
       if (run !== pickRun.current) return;
       console.error("[plate]", err);
       setStatus("error");
-      setMessage(t("plateFailed", { index: pl.index }));
+      setMessage(isChunkLoadError(err as Error) ? stale : t("plateFailed", { index: pl.index }));
     } finally {
       setPlateBusy(null);
     }
@@ -684,12 +687,14 @@ export default function ConvertPage() {
       setMeshLoading(false); // <- was missing: the spinner ran forever after a failed read
       setAnalysis(null);
       setStatus("error");
-      setReadError(e instanceof ThreeMFError && e.code !== "not_3mf" ? "size" : "unreadable");
+      setReadError(isChunkLoadError(e as Error) ? null : e instanceof ThreeMFError && e.code !== "not_3mf" ? "size" : "unreadable");
       // Say what actually happened. A rejected-for-size file is not a corrupt file, and telling
       // someone with a legitimate 228 MB multi-plate model that we "couldn't read" it sends them
       // looking for a problem with their file that isn't there.
       setMessage(
-        e instanceof ThreeMFError && e.code === "looks_like_zip_bomb"
+        isChunkLoadError(e as Error)
+          ? stale
+          : e instanceof ThreeMFError && e.code === "looks_like_zip_bomb"
           ? t("msgZipBomb")
           : e instanceof ThreeMFError && e.code !== "not_3mf" // not a 3MF at all: the plain "couldn't read"
             ? t(e.code === "too_large" ? "msgTooLarge" : "msgExpandsTooLarge", { size: e.sizeMB, cap: e.capMB })
@@ -1147,7 +1152,7 @@ export default function ConvertPage() {
       const noTarget = e instanceof ThreeMFError && e.code === "no_target";
       setMemoryHelps(memoryMayHelp(e));
       setLostParts(lost || noTarget || (e instanceof ThreeMFError && e.code === "unclear_heights")); // the server has no such check and converts for the U1, so it is not offered then
-      setMessage(noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : e instanceof ThreeMFError && e.code === "unclear_heights" ? t("msgUnclearHeights") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
+      setMessage(isChunkLoadError(e as Error) ? stale : noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : e instanceof ThreeMFError && e.code === "unclear_heights" ? t("msgUnclearHeights") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
     }
   }
 
@@ -1269,7 +1274,7 @@ export default function ConvertPage() {
       trackFail("split", e);
       setMemoryHelps(memoryMayHelp(e));
       setStatus("error");
-      setMessage(t("splitFail"));
+      setMessage(isChunkLoadError(e as Error) ? stale : t("splitFail"));
     }
   }
 
@@ -1303,6 +1308,7 @@ export default function ConvertPage() {
     const unclear: string[] = []; // of the failed: files whose fix the person can make themselves
     const unclearHeights: string[] = [];
     const lost: string[] = []; // of the failed: files whose converted copy would have missed an object
+    let cut = false; // a script of this page is gone: the rest wasn't tried
     for (let i = 0; i < list.length; i++) {
       setBatchProgress(i / list.length);
       setBatchMsg(t("batchProgress", { i: i + 1, n: list.length, name: list[i].name }));
@@ -1319,6 +1325,12 @@ export default function ConvertPage() {
         bumpConvertCount();
       } catch (e) {
         console.error("[batch]", list[i].name, e);
+        // Every file after this one would fail the same way: hand over what is done and say to reload.
+        if (isChunkLoadError(e as Error)) {
+          cut = true;
+          failed.push(...list.slice(i).map((f) => f.name));
+          break;
+        }
         failed.push(list[i].name);
         if (e instanceof ThreeMFError && e.code === "unclear_filaments") unclear.push(list[i].name);
         if (e instanceof ThreeMFError && e.code === "unclear_heights") unclearHeights.push(list[i].name);
@@ -1326,10 +1338,10 @@ export default function ConvertPage() {
       }
     }
     const why = [[unclear, "msgUnclearFilaments"] as const, [unclearHeights, "msgUnclearHeights"] as const, [lost, "msgLostParts"] as const]
-      .flatMap(([names, key]) => (names.length ? [`${names.join(", ")}: ${t(key)}`] : [])).join(" ");
+      .flatMap(([names, key]) => (names.length ? [`${names.join(", ")}: ${t(key)}`] : [])).concat(cut ? stale : []).join(" ");
     if (out.length === 0) {
       setBatchState("error");
-      setBatchMsg(unclear.length + unclearHeights.length + lost.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
+      setBatchMsg(cut || unclear.length + unclearHeights.length + lost.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
       return;
     }
     setBatchProgress(1);
@@ -1439,7 +1451,7 @@ export default function ConvertPage() {
       trackFail("stl", e);
       setMemoryHelps(memoryMayHelp(e));
       setStatus("error");
-      setMessage(t("stlReadFail"));
+      setMessage(isChunkLoadError(e as Error) ? stale : t("stlReadFail"));
     }
   }
 
@@ -1590,8 +1602,9 @@ export default function ConvertPage() {
   // A file was chosen but could not be opened (Dec 2026 review): the plate said "Ready — choose an output
   // below" over a "couldn't read" notice, with every option and Clean for U1 still live. Nothing that
   // acts on the file renders while this holds; the notice says why and what to do instead.
-  const unreadable = !!file && status === "error" && !analysis;
-  const usable = !!file && !unreadable;
+  const unopened = !!file && status === "error" && !analysis;
+  const unreadable = unopened && message !== stale; // the file's own fault, as far as we know
+  const usable = !!file && !unopened;
 
   return (
     <main className={`page-read py-10${mesh ? " tool-split" : ""}`}>
@@ -1672,7 +1685,7 @@ export default function ConvertPage() {
             )}
           </p>
           {/* dropSub ("or click to choose one") repeats the touch heading, so it is desktop-only. */}
-          <p className={`mt-1.5 text-sm text-[#d2cec5] ${file || stlFile || stlSet ? "" : "hidden sm:block"}`}>{unreadable ? t("dropUnreadable") : file ? t("dropReady") : stlFile ? t("stlReady") : stlSet ? t("stlSetSub") : t("dropSub")}</p>
+          <p className={`mt-1.5 text-sm text-[#d2cec5] ${file || stlFile || stlSet ? "" : "hidden sm:block"}`}>{unreadable ? t("dropUnreadable") : unopened ? "" : file ? t("dropReady") : stlFile ? t("stlReady") : stlSet ? t("stlSetSub") : t("dropSub")}</p>
           {!file && !stlFile && !stlSet && (
             <p className="mt-4 text-xs text-[#a9a59b]">{t("dropHint")}</p>
           )}
@@ -3346,7 +3359,7 @@ export default function ConvertPage() {
           )}
           {!SERVER_FALLBACK && memoryHelps && <p className="mt-3 text-sm text-fg-muted">{t("bigFileMemory")} {moreMemory}</p>}
           {SERVER_FALLBACK && file && wanted === "u1" && !lostParts && !serverCanTake && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
-          {file && (
+          {file && message !== stale && (
             <div className="mt-3">
               {reportSent === "done" ? (
                 <p className="text-xs text-green-300">{t("reportSentFix")}</p>
