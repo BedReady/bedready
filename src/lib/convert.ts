@@ -2913,30 +2913,55 @@ function baseSlots(entries: Record<string, Uint8Array>): Set<number> {
   return slots.size ? slots : slots.add(1);
 }
 
-/** The filaments named for walls, infill and surfaces (by the project, where 0 and 1 mean the part's own, or by objects), and for supports that print. */
+/** The filaments named for walls, infill and surfaces (by the project, where 0 and 1 mean the part's own, or by objects), and for supports
+ *  that print: an object's own settings replace the project's. With the switch off, enforced layers still print supports and a raft
+ *  prints in their filament; painted enforcers alone print none. Height ranges name none: both slicers ignore filaments and
+ *  the support switch there, though not the infill density (Snapmaker Orca 2.4.3 and OrcaSlicer 2.5.4, painted, sliced 2026-12-24). */
 function featureSlots(entries: Record<string, Uint8Array>): { project: Set<number>; objects: Set<number>; support: Set<number> } {
   const project = new Set<number>(), objects = new Set<number>(), support = new Set<number>(), key = /^(?:\w+_)?(wall|infill|surface|support|support_interface)_filament(?:_id)?$/;
+  const on = (v: unknown) => /^(1|true)$/i.test(String(v)), named = new Map<string, number>(), listed: string[] = [];
+  const above0 = (v: unknown) => Number(Array.isArray(v) ? v[0] : v) > 0;
+  const prints = (get: (k: string) => unknown) => on(get("enable_support")) || above0(get("enforce_support_layers")) || above0(get("raft_layers"));
+  let settings: Record<string, unknown> = {};
   for (const [path, data] of Object.entries(entries)) {
     const base = path.toLowerCase().split("/").pop();
-    if (base === "model_settings.config")
-      for (const m of strFromU8(data).matchAll(/key="(\w+)"\s+value="(\d+)"/g)) {
-        const of = key.exec(m[1])?.[1], slot = Number(m[2]);
-        if (of && slot > 0) (of.startsWith("support") ? support : objects).add(slot);
-      }
+    if (base === "model_settings.config") listed.push(...(strFromU8(data).match(/<object\b[\s\S]*?<\/object>/g) ?? []));
     if (base !== "project_settings.config") continue;
     try {
-      const cfg = parseProjectConfig(data), supports = /^(1|true)$/i.test(String(cfg.enable_support));
+      const cfg = parseProjectConfig(data);
+      settings = cfg;
       for (const [k, v] of Object.entries(cfg)) {
         const of = key.exec(k)?.[1], slot = Number(v);
         if (!of) continue;
-        if (of.startsWith("support")) { if (supports && slot > 0) support.add(slot); }
+        if (of.startsWith("support")) { if (slot > 0) named.set(k, slot); }
         else if (slot > 1) project.add(slot);
       }
     } catch {
       /* unreadable settings: said elsewhere */
     }
   }
+  if (prints((k) => settings[k])) for (const slot of named.values()) support.add(slot);
+  for (const xml of listed) {
+    const own = [...xml.matchAll(/key="(\w+)"\s+value="([^"]*)"/g)].map((m) => [m[1], m[2]] as const), kept = new Map(named);
+    for (const [k, v] of own) {
+      const of = key.exec(k)?.[1], slot = Number(v);
+      if (!of) continue;
+      if (of.startsWith("support")) kept.set(k, slot);
+      else if (slot > 0) objects.add(slot);
+    }
+    if (prints((k) => own.find(([key]) => key === k)?.[1] ?? settings[k])) for (const slot of kept.values()) if (slot > 0) support.add(slot);
+  }
   return { project, objects, support };
+}
+
+/** The project's settings among these files, if any. */
+function outCfgOf(files: Record<string, Uint8Array>): Record<string, unknown> | undefined {
+  const data = Object.entries(files).find(([p]) => /(^|\/)project_settings\.config$/i.test(p))?.[1];
+  try {
+    return data && parseProjectConfig(data);
+  } catch {
+    return undefined;
+  }
 }
 
 const several = (...slots: Iterable<number>[]) => new Set(slots.flatMap((s) => [...s]).filter((s) => s > 0)).size > 1;
@@ -3081,7 +3106,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -3126,6 +3151,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.";
     case "warnStopsMayGo":
       return "Some slicers drop pauses and color changes from this file. Check the layer slider before you print.";
+    case "warnLayersMayGo":
+      return "OrcaSlicer may drop this file's uneven layer heights. Open it in Snapmaker Orca to keep them.";
     case "warnRespool":
       return "Before you print each plate, put the first four spools back on their heads.";
     case "warnHeightCode":
@@ -4816,7 +4843,12 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // Bambu Studio and OrcaSlicer take a file without settings as bare geometry and leave its stops out (Plater.cpp,
   // 2.9.2 and 2.5.4); a PrusaSlicer project's are read by PrusaSlicer only.
   const stopsMayGo = target === "current" && hasStops(raw, strFromU8);
-  const notes: RetargetNote[] = [...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
+  // OrcaSlicer 2.5.4 prints even layers when the first layer in the settings isn't the height profile's; Snapmaker Orca 2.4.3 follows
+  // the profile (sliced 2026-12-24).
+  const firstLayer = target === "u1" ? layersOf(outCfgOf(out)).firstLayer : undefined, wasFirst = layersOf(outCfgOf(entries)).firstLayer;
+  const layersMayGo = firstLayer !== undefined && firstLayer !== wasFirst && Object.entries(out).some(([p, d]) => /(^|\/)layer_heights_profile\.txt$/i.test(p)
+    && [...strFromU8(d).matchAll(/\|\s*[\d.]+\s*;\s*([\d.]+)/g)].some(([, h]) => Math.abs(Number(h) - firstLayer) > 1e-6));
+  const notes: RetargetNote[] = [...(layersMayGo ? ["warnLayersMayGo" as const] : []), ...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
   const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),

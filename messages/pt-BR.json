@@ -166,6 +166,7 @@
     "warnHeightCodeCurrent": "Os comandos de impressora (G-code) em {heights} mm foram removidos, porque só funcionam na impressora para a qual foram escritos. Um teste de calibração, como um padrão de Pressure Advance, não funciona sem eles. Crie-o de novo no fatiador para a sua impressora.",
     "warnStopsMayGo": "Alguns fatiadores descartam as pausas e as trocas de cor deste arquivo. Confira o controle deslizante de camadas antes de imprimir.",
     "warnRespool": "Antes de imprimir cada placa, coloque os quatro primeiros carretéis de volta nos seus cabeçotes.",
+    "warnLayersMayGo": "O OrcaSlicer pode descartar as alturas de camada desiguais deste arquivo. Abra-o no Snapmaker Orca para mantê-las.",
     "warnOwnStopsKept": "As pausas e as trocas de cor deste arquivo foram mantidas, junto com as pausas para trocar o filamento.",
     "warnStopJoined": "Uma pausa deste arquivo cai na camada de uma troca de filamento ou logo ao lado, então a impressora para uma só vez para as duas. Altura: {heights} mm.",
     "warnStopLost": "Uma troca de cor ou G-code deste arquivo cai na camada de uma troca de filamento ou logo ao lado. Uma camada só comporta um deles, por isso foi retirado. Altura: {heights} mm.",

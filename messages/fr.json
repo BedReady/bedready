@@ -166,6 +166,7 @@
     "warnHeightCodeCurrent": "Les commandes d’imprimante (G-code) à {heights} mm ont été retirées, car elles ne fonctionnent que sur l’imprimante pour laquelle elles ont été écrites. Un test de calibration, comme un motif de Pressure Advance, ne fonctionne pas sans elles. Recréez-le dans votre slicer pour votre imprimante.",
     "warnStopsMayGo": "Certains slicers ignorent les pauses et les changements de couleur de ce fichier. Vérifiez le curseur des couches avant d’imprimer.",
     "warnRespool": "Avant d’imprimer chaque plateau, remettez les quatre premières bobines sur leurs têtes.",
+    "warnLayersMayGo": "OrcaSlicer peut ignorer les hauteurs de couche inégales de ce fichier. Ouvrez-le dans Snapmaker Orca pour les conserver.",
     "warnOwnStopsKept": "Les pauses et les changements de couleur de ce fichier sont conservés, en plus des pauses pour changer de filament.",
     "warnStopJoined": "Une pause de ce fichier tombe sur la couche d’un changement de filament ou juste à côté ; l’imprimante s’arrête donc une seule fois pour les deux. Hauteur : {heights} mm.",
     "warnStopLost": "Un changement de couleur ou du G-code de ce fichier tombe sur la couche d’un changement de filament ou juste à côté. Une couche ne peut en contenir qu’un ; il a donc été retiré. Hauteur : {heights} mm.",

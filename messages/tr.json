@@ -166,6 +166,7 @@
     "warnHeightCodeCurrent": "{heights} mm yüksekliğindeki yazıcı komutları (G-code) kaldırıldı, çünkü yalnızca yazıldıkları yazıcıda çalışırlar. Pressure Advance deseni gibi bir kalibrasyon testi bunlar olmadan çalışmaz. Testi yazıcınız için dilimleyicinizde yeniden oluşturun.",
     "warnStopsMayGo": "Bazı dilimleyiciler bu dosyadaki duraklatmaları ve renk değişimlerini almaz. Yazdırmadan önce katman kaydırıcısını kontrol edin.",
     "warnRespool": "Her tablayı yazdırmadan önce ilk dört makarayı yeniden kendi kafalarına takın.",
+    "warnLayersMayGo": "OrcaSlicer bu dosyanın eşit olmayan katman yüksekliklerini yok sayabilir. Korumak için dosyayı Snapmaker Orca'da açın.",
     "warnOwnStopsKept": "Bu dosyanın kendi duraklatmaları ve renk değişimleri, filament değiştirme duraklatmalarıyla birlikte korundu.",
     "warnStopJoined": "Bu dosyadaki bir duraklatma, filament değişiminin katmanına veya hemen yanına denk geliyor, bu yüzden yazıcı ikisi için bir kez durur. Yükseklik: {heights} mm.",
     "warnStopLost": "Bu dosyadaki bir renk değişimi veya G-code, filament değişiminin katmanına veya hemen yanına denk geliyor. Bir katmanda yalnızca biri olabilir, bu yüzden çıkarıldı. Yükseklik: {heights} mm.",
