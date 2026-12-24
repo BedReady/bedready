@@ -41,7 +41,7 @@ const swapped = async (own: string, extra?: Record<string, string>) => {
 test("a first layer of 1.5 layers: the maker's stop half a layer above the swap gives way, and is named", async () => {
   const project = { "Metadata/project_settings.config": JSON.stringify({ printer_model: "Snapmaker U1", layer_height: 0.2, initial_layer_print_height: 0.3, filament_colour: ["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#FF00FF"] }) };
   const s = await swapped(`<layer top_z="40.2" type="4" extruder="1" color="" extra="M117 HI" gcode=""/>`, project);
-  assert.deepEqual([s.stops.length, s.r.ownStops], [1, { kept: 0, joined: [], lost: ["40.2"] }]);
+  assert.deepEqual([s.stops.length, s.r.ownStops], [1, { kept: 0, joined: [], lost: ["40.2"], tied: ["40.1"] }]); // 40 is the middle of 39.9 to 40.1
 });
 
 test("a band swap keeps the maker's pause and colour change, in height order", async () => {

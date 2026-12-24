@@ -4980,7 +4980,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     out["Metadata/custom_gcode_per_layer.xml"] = strToU8(xml);
     const other = made?.layerHeight !== printed.layerHeight || made?.firstLayer !== printed.firstLayer;
     const said: ReturnType<typeof bandNotes> = band ? bandNotes(band, span, printed.layerHeight) : byLayer && uneven && other ? { rough: true } : {};
-    if ((rest.kept && swaps.length) || rest.joined.length || rest.lost.length || rest.close || said.wrong || said.rough) ownStops = { ...rest, ...said };
+    if ((rest.kept && swaps.length) || rest.joined.length || rest.lost.length || rest.close || said.wrong || said.rough || said.tied) ownStops = { ...rest, ...said };
   }
 
   // PrusaSlicer files have no model_settings.config; without it Orca refuses to load

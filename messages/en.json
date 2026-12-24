@@ -179,6 +179,7 @@
     "warnSwapsClose": "Some filament changes are so close together that the printer may stop only once for them. Change all of those filaments at that stop. Heights: {heights} mm.",
     "warnSwapsWrong": "Some parts of the model need a filament that is not on its head at that height, so they print in another color. Height: {heights} mm.",
     "warnSwapsRough": "This model has uneven layer heights, so a filament change may come one layer early. Check the layer slider before you print.",
+    "warnSwapsTied": "The filament change at {heights} mm may come one layer early, because its color starts exactly in the middle of a layer. Check the layer slider before you print.",
     "warnTowerPlace": "In {files}, the prime tower may stand on the model. Check where it stands in your slicer before you print.",
     "warnTowerCheck": "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.",
     "donePrusaProject": "Done — saved as a PrusaSlicer project for {name}.",

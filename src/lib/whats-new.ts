@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "When a color starts exactly in the middle of a layer, its filament-swap pause can come one layer early. The page now names those heights, so you can check them in the layer slider. The pauses themselves stay where they were.",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "Filament-swap pauses in a project whose variable layer heights don't fit the model's size, as after scaling it: slicers print such a model with even layers, and the pause could come one layer early. It now comes at the first layer in the new color. If you converted such a file with pauses, convert the original again. Also in the extension (0.6.41).",
   },
   {
