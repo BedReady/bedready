@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "Filament-swap pauses in a project whose variable layer heights don't fit the model's size, as after scaling it: slicers print such a model with even layers, and the pause could come one layer early. It now comes at the first layer in the new color. If you converted such a file with pauses, convert the original again. Also in the extension (0.6.41).",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "A page left open while we update the site no longer says your file couldn't be read when it's one of our own scripts that is missing. It now asks you to reload and choose the file again, on the converter and the photo tools. If only the 3D preview fails to load, your file and settings stay.",
   },
   {

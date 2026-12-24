@@ -4,6 +4,7 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.41** (in this repo, not submitted): filament-swap pauses no longer a layer early on a model whose uneven layer heights don't fit its size.
 - **0.6.40** (in this repo, not submitted): a note when a model's uneven layer heights don't fit its size, so slicers leave them out.
   **No permission changes.**
 - **0.6.39** (in this repo, not submitted): a note when a plate still hangs over the edge of the new bed in a file that names no bed, or in a U1

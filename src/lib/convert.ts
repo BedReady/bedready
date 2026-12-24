@@ -1926,11 +1926,11 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
 }
 
 /**
- * The objects (by place in the build, 1-based) whose layer-height profile doesn't end at the object's own top. Bambu Studio, OrcaSlicer and
+ * The objects (by place in the build, 1-based) whose layer-height profile doesn't end at the object's top. Bambu Studio, OrcaSlicer and
  * Snapmaker Orca leave such a profile out (update_layer_height_profile, 0.001 mm) and print the project's layers. An object
- * that can't be measured isn't named.
+ * that can't be measured isn't named. `by`: how far off (mm) counts.
  */
-function profilesOffTheTop(entries: Record<string, Uint8Array>): Set<number> {
+function profilesOffTheTop(entries: Record<string, Uint8Array>, by = 1e-3): Set<number> {
   const off = new Set<number>(), tops = profileTops(entries);
   const main = tops.size ? Object.entries(entries).find(([p, d]) => p.toLowerCase().endsWith(".model") && strFromU8(d).includes("<build")) : undefined;
   const xml = main ? strFromU8(main[1]) : "";
@@ -1947,10 +1947,26 @@ function profilesOffTheTop(entries: Record<string, Uint8Array>): Set<number> {
   const boxes = new Map(itemBoxes(entries, xml, undefined, true, false, (id, part) => (part ? !other.has(`${id}/${part}`) : ids.has(id))).map((b) => [b.key, b.z]));
   for (const [place, top] of tops) {
     const z = boxes.get(`${order[place - 1]}#0`);
-    // One above the bed is put on it; one that reaches below stays there.
-    if (z && Math.abs(z[1] - Math.max(z[0], 0) - top) > 1e-3) off.add(place);
+    // One above the bed is put on it only when it is a single part (ModelObject::ensure_on_bed); one built from parts
+    // stays there, and its top above the bed is its height. A profile that ends at either counts as fitting.
+    if (z && Math.min(Math.abs(z[1] - Math.max(z[0], 0) - top), Math.abs(z[1] - top)) > by) off.add(place);
   }
   return off;
+}
+
+/**
+ * The project without the layer-height profiles the slicers leave out: what filament swaps are planned with. An object whose
+ * profile doesn't fit prints even layers; planned as uneven, its pauses came a layer early (sliced 2026-12-24). One within a
+ * hair of the slicers' own limit stays uneven, which is never late.
+ */
+function withFittingHeights(entries: Record<string, Uint8Array>): Record<string, Uint8Array> {
+  const root = Object.entries(entries).find(([p]) => /^\/?3D\/3dmodel\.model$/i.test(p))?.[1], out = { ...entries };
+  const files = Object.keys(entries).filter((p) => /(^|\/)layer_heights_profile\.txt$/i.test(p));
+  for (const p of files) out[p] = strToU8((root && layerHeightsByPlace(strFromU8(entries[p]), strFromU8(root))) ?? strFromU8(entries[p]));
+  const off = files.length ? profilesOffTheTop(out, 2e-3) : new Set<number>();
+  if (!off.size) return entries;
+  for (const p of files) out[p] = strToU8(strFromU8(out[p]).split("\n").filter((line) => !off.has(Number(/^object_id=(\d+)\|/.exec(line)?.[1]))).join("\n"));
+  return out;
 }
 
 /** The XY box around a set of boxes, or null. */
@@ -2824,7 +2840,7 @@ function ownStopsOf(entries: Record<string, Uint8Array>): OwnStopsSource {
   } catch {
     /* no readable settings: the converter falls back the same way */
   }
-  const asIs = ownLayerHeights(entries), flat = ownLayerHeights(entries, true), profileFirst = profileFirstLayer(entries);
+  const fit = withFittingHeights(entries), asIs = ownLayerHeights(fit), flat = ownLayerHeights(fit, true), profileFirst = profileFirstLayer(fit);
   return { xml, plates: settings ? plateNumbers(strFromU8(settings)) : [], ...(cfg ? layersOf(cfg) : { noSettings: true }), ...(Number.isFinite(nozzle) ? { nozzle } : {}), ...(profileFirst ? { profileFirst } : {}), ...(asIs !== undefined || flat !== undefined ? { uneven: { asIs, flat } } : {}) };
 }
 
@@ -4782,7 +4798,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const finishConfig = (cfg: string): string => {
     const o = JSON.parse(withMixes(cfg)) as Record<string, unknown>;
     // Uneven layers begin where the project's did: OrcaSlicer prints even ones when the settings name another first layer.
-    const was = layersOf(o).firstLayer, first = dropVlh ? was : firstLayerFor({ ...layersOf(srcCfg ?? undefined), profileFirst: profileFirstLayer(entries) }, was, machine);
+    const was = layersOf(o).firstLayer, first = dropVlh ? was : firstLayerFor({ ...layersOf(srcCfg ?? undefined), profileFirst: profileFirstLayer(withFittingHeights(entries)) }, was, machine);
     if (first !== was) {
       o.initial_layer_print_height = String(first);
       if (declaresAnything(o)) pinProcessKeys(o, ["initial_layer_print_height"]);
@@ -4947,7 +4963,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     // The layers it prints with: the U1's own settings and another nozzle both change them.
     const cfg = Object.entries(out).find(([p]) => /(^|\/)project_settings\.config$/i.test(p))?.[1];
     const printed = layersOf(cfg && parseProjectConfig(cfg)), made = ownStopsOf(entries);
-    const span = ownLayerHeights(entries, dropVlh);
+    const span = ownLayerHeights(withFittingHeights(entries), dropVlh);
     // By layer, the color changes are in the file's own list too, and they are no stops.
     const stops = [...(ownXml ?? "").matchAll(/<layer\b(?:"[^"]*"|[^">])*>/g)].some(([tag]) => !byLayer || !(/\btype="2"/.test(tag) || tag.includes(SWAP_MARK)));
     if (span === null && (stops || swaps.length)) throw new ThreeMFError("unclear_heights", 0, 0);
