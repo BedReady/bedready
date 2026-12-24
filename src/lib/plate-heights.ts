@@ -137,3 +137,14 @@ export function ownLayerHeights(entries: Record<string, Uint8Array>, flat = fals
   if (!found.every((h) => h > 0 && Number.isFinite(h))) return null;
   return found.length ? found.reduce<LayerSpan>(([lo, hi], h) => [Math.min(lo, h), Math.max(hi, h)], [Infinity, 0]) : undefined;
 }
+
+/** The first layer (mm) every layer-height profile of a project begins with; undefined without one, or when they differ. */
+export function profileFirstLayer(entries: Record<string, Uint8Array>): number | undefined {
+  const found = new Set<number>();
+  for (const [path, data] of Object.entries(entries)) {
+    if ((path.split("/").pop() ?? "").toLowerCase() !== "layer_heights_profile.txt") continue;
+    for (const [, h] of strFromU8(data).matchAll(/^object_id=\d+\|\s*[\d.]+\s*;\s*([\d.]+)/gm)) found.add(Number(h));
+  }
+  const [h] = found;
+  return found.size === 1 && h > 0 ? h : undefined;
+}

@@ -150,7 +150,7 @@ test("the preview says what the conversion does, for either way with uneven laye
       const file = banded(at(z), extra as Record<string, string>);
       const a = await analyzeThreeMF(file), machine = u1NozzleVariant(nozzle);
       const r = await cleanThreeMF(file, "u1", { bandSwap: true, mode, vlhGuard, machine });
-      assert.deepEqual(bandStopsPreview(bands, a.colors, 1, a.ownStops!, vlhGuard === "keep-prime-tower", printedLayers(a.ownStops!, machine, mode === "stamp")), r.ownStops, JSON.stringify({ extra, z, mode, vlhGuard, nozzle }));
+      assert.deepEqual(bandStopsPreview(bands, a.colors, 1, a.ownStops!, vlhGuard === "keep-prime-tower", printedLayers(a.ownStops!, machine, mode === "stamp", vlhGuard === "keep-prime-tower")), r.ownStops, JSON.stringify({ extra, z, mode, vlhGuard, nozzle }));
       if (r.ownStops!.lost.length) lost++; else kept++;
     }
   assert.ok(lost > 5 && kept > 5, `both answers seen: ${lost} left out, ${kept} kept`);
