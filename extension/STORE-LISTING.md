@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.46** (in this repo, not submitted): projects saved by Bambu Studio before 2.4 or by OrcaSlicer, converted for a Bambu Lab
+  printer, keep each part's filament instead of printing in one. **No permission changes.**
 - **0.6.45** (in this repo, not submitted): projects with several filaments converted for a Bambu Lab printer open in Bambu Studio 2.9.2 for
   the right printer and with their settings, and a Bambu project converted for the U1 and back keeps each part's filament. **No permission changes.**
 - **0.6.44** (in this repo, not submitted): no change in the extension. The website's new server texts are in the message files it carries.
