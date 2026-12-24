@@ -4,6 +4,7 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.43** (in this repo, not submitted): no change in what the extension converts. The website now says before converting whether printer commands (G-code) typed in at a height stay or are removed.
 - **0.6.42** (in this repo, not submitted): no change in what the extension converts. The website now names the heights where a filament-swap pause can come one layer early, because a color starts in the middle of a layer.
 - **0.6.41** (in this repo, not submitted): filament-swap pauses no longer a layer early on a model whose uneven layer heights don't fit its size.
 - **0.6.40** (in this repo, not submitted): a note when a model's uneven layer heights don't fit its size, so slicers leave them out.

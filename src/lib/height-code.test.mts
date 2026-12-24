@@ -79,3 +79,14 @@ test("a long list of heights is cut short", () => {
   assert.equal(heightList([0.25, 0.45]), "0.25, 0.45");
   assert.equal(heightList([1, 2, 3, 4, 5, 6, 7]), "1, 2, 3, 4, 5, 6, …");
 });
+
+test("told before converting: the same heights go, for the same printers, as in the converted file", async () => {
+  for (const model of ["Bambu Lab P1S", "Snapmaker U1", "Bambu Lab A1"]) {
+    const early = (await analyzeThreeMF(project(model))).heightCode;
+    assert.deepEqual(early, { heights: [0.25, 0.45], model });
+    for (const target of Object.keys(MACHINES)) {
+      const r = await cleanThreeMF(project(model), target as CleanTarget, { notOnOffer: true });
+      assert.deepEqual(r.heightCode, early!.model !== MACHINES[target].printerModel ? early!.heights : undefined, `${model} → ${target}`);
+    }
+  }
+});
