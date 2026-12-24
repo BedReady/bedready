@@ -181,6 +181,7 @@
     "warnSwapsClose": "Algumas trocas de filamento estão tão próximas que a impressora pode parar uma só vez para todas. Troque todos esses filamentos nessa parada. Alturas: {heights} mm.",
     "warnSwapsWrong": "Algumas partes do modelo precisam de um filamento que não está no cabeçote nessa altura, então são impressas em outra cor. Altura: {heights} mm.",
     "warnSwapsRough": "Este modelo tem alturas de camada desiguais, então uma troca de filamento pode vir uma camada antes. Confira o controle deslizante de camadas antes de imprimir.",
+    "warnSwapsTied": "{count, plural, one {Esta troca de filamento pode vir uma camada antes, porque a cor dela começa exatamente no meio de uma camada. Confira o controle deslizante de camadas antes de imprimir. Altura: {heights} mm.} other {Estas trocas de filamento podem vir uma camada antes, porque as cores delas começam exatamente no meio de uma camada. Confira o controle deslizante de camadas antes de imprimir. Alturas: {heights} mm.}}",
     "warnTowerPlace": "Em {files}, a torre de purga pode estar sobre o modelo. Confira onde ela está no seu fatiador antes de imprimir.",
     "warnTowerCheck": "A torre de purga pode estar sobre o modelo ou fora da placa. Confira onde ela está no seu fatiador antes de imprimir.",
     "donePrusaProject": "Pronto — salvo como projeto do PrusaSlicer para {name}.",
@@ -958,7 +959,11 @@
     "title": "Algo deu errado",
     "body": "Ocorreu um erro inesperado. Você pode tentar de novo ou voltar ao início.",
     "retry": "Tentar de novo",
-    "home": "Ir para o início"
+    "home": "Ir para o início",
+    "stale": "Uma parte desta página não carregou. O BedReady pode ter sido atualizado desde que você a abriu, ou a conexão caiu. Recarregue a página e escolha seu arquivo de novo.",
+    "staleBody": "Uma parte desta página não carregou. O BedReady pode ter sido atualizado desde que você a abriu, ou a conexão caiu. Recarregue a página.",
+    "reload": "Recarregar a página",
+    "preview": "A prévia 3D não carregou. Você ainda pode obter seu arquivo."
   },
   "meta": {
     "title": "BedReady — conversor de 3MF para a Snapmaker U1",

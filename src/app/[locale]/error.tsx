@@ -2,12 +2,13 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { reloadOnceForChunkError } from "@/lib/chunk-reload";
+import { isChunkLoadError, reloadOnceForChunkError } from "@/lib/chunk-reload";
 import { errorPagePath } from "@/lib/analytics-url";
 
 // Localized error boundary for the locale segment. Catches render/runtime errors and offers a retry.
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const t = useTranslations("error");
+  const stale = isChunkLoadError(error); // "Try again" asks for the same missing file
 
   useEffect(() => {
     console.error(error);
@@ -29,13 +30,13 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
     <main className="mx-auto flex max-w-md flex-col items-center px-6 py-24 text-center">
       
       <h1 className="mt-4 text-2xl font-semibold tracking-tight text-fg">{t("title")}</h1>
-      <p className="mt-2 text-fg-muted">{t("body")}</p>
+      <p className="mt-2 text-fg-muted">{t(stale ? "staleBody" : "body")}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <button
-          onClick={reset}
+          onClick={stale ? () => location.reload() : reset}
           className="btn-primary btn-md"
         >
-          {t("retry")}
+          {t(stale ? "reload" : "retry")}
         </button>
         <a
           href="/"

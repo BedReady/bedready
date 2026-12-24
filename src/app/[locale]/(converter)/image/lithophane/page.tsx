@@ -1,5 +1,6 @@
 "use client";
 
+import { isChunkLoadError } from "@/lib/chunk-reload";
 import ToolTabs from "@/components/ToolTabs";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -129,6 +130,7 @@ function MmField({
 
 export default function LithophanePage() {
   const t = useTranslations("lithophane");
+  const stale = useTranslations("error")("stale");
   const format = useFormatter();
   const hintId = useId();
 
@@ -213,12 +215,12 @@ export default function LithophanePage() {
           console.error("[lithophane]", e);
           setPlanning(false);
           setStatus("error");
-          setError(t("error"));
+          setError(isChunkLoadError(e) ? stale : t("error"));
         },
       );
     }, REPLAN_MS);
     return () => { live = false; clearTimeout(timer); };
-  }, [opts, t]);
+  }, [opts, t, stale]);
 
   // Paint the preview. The canvas is the plan's own grid (one pixel per cell) and CSS scales it.
   useEffect(() => {
@@ -253,9 +255,9 @@ export default function LithophanePage() {
       if (run !== photoRun.current) return;
       setStatus("error");
       // An iPhone HEIC photo: this browser cannot open it; say so and what to do (lib/heic.ts).
-      setError(heic ? t("errHeic") : t("error"));
+      setError(isChunkLoadError(e as Error) ? stale : heic ? t("errHeic") : t("error"));
     }
-  }, [t]);
+  }, [t, stale]);
 
   async function onDownload() {
     const c = client.current;
@@ -279,7 +281,7 @@ export default function LithophanePage() {
       if (run !== photoRun.current) return;
       console.error("[lithophane]", e);
       setStatus("error");
-      setError(t("error"));
+      setError(isChunkLoadError(e as Error) ? stale : t("error"));
     }
   }
 

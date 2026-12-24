@@ -181,6 +181,7 @@
     "warnSwapsClose": "Certains changements de filament sont si proches que l’imprimante peut ne s’arrêter qu’une fois pour eux. Changez tous ces filaments lors de cet arrêt. Hauteurs : {heights} mm.",
     "warnSwapsWrong": "Certaines parties du modèle ont besoin d’un filament qui n’est pas sur sa tête à cette hauteur : elles s’impriment dans une autre couleur. Hauteur : {heights} mm.",
     "warnSwapsRough": "Ce modèle a des hauteurs de couche inégales : un changement de filament peut arriver une couche trop tôt. Vérifiez le curseur des couches avant d’imprimer.",
+    "warnSwapsTied": "{count, plural, one {Ce changement de filament peut arriver une couche trop tôt, car sa couleur commence exactement au milieu d’une couche. Vérifiez le curseur des couches avant d’imprimer. Hauteur : {heights} mm.} other {Ces changements de filament peuvent arriver une couche trop tôt, car leurs couleurs commencent exactement au milieu d’une couche. Vérifiez le curseur des couches avant d’imprimer. Hauteurs : {heights} mm.}}",
     "warnTowerPlace": "Dans {files}, la tour de purge se trouve peut-être sur le modèle. Vérifiez sa position dans votre slicer avant d’imprimer.",
     "warnTowerCheck": "La tour de purge se trouve peut-être sur le modèle ou en dehors du plateau. Vérifiez sa position dans votre slicer avant d’imprimer.",
     "donePrusaProject": "Terminé — enregistré comme projet PrusaSlicer pour {name}.",
@@ -958,7 +959,11 @@
     "title": "Une erreur est survenue",
     "body": "Une erreur inattendue s’est produite. Vous pouvez réessayer ou revenir à l’accueil.",
     "retry": "Réessayer",
-    "home": "Accueil"
+    "home": "Accueil",
+    "stale": "Une partie de cette page ne s’est pas chargée. BedReady a peut-être été mis à jour depuis que vous l’avez ouverte, ou la connexion a été coupée. Rechargez la page, puis choisissez à nouveau votre fichier.",
+    "staleBody": "Une partie de cette page ne s’est pas chargée. BedReady a peut-être été mis à jour depuis que vous l’avez ouverte, ou la connexion a été coupée. Rechargez la page.",
+    "reload": "Recharger la page",
+    "preview": "L’aperçu 3D ne s’est pas chargé. Vous pouvez quand même obtenir votre fichier."
   },
   "meta": {
     "title": "BedReady — convertisseur 3MF pour la Snapmaker U1",

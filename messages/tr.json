@@ -181,6 +181,7 @@
     "warnSwapsClose": "Bazı filament değişimleri birbirine o kadar yakın ki yazıcı bunlar için yalnızca bir kez durabilir. O duruşta bu filamentlerin hepsini değiştirin. Yükseklikler: {heights} mm.",
     "warnSwapsWrong": "Modelin bazı bölümleri, o yükseklikte kafasında takılı olmayan bir filament gerektirir; bu yüzden başka bir renkte yazdırılır. Yükseklik: {heights} mm.",
     "warnSwapsRough": "Bu modelin katman yükseklikleri eşit değil; bu yüzden bir filament değişimi bir katman erken gelebilir. Yazdırmadan önce katman kaydırıcısını kontrol edin.",
+    "warnSwapsTied": "{count, plural, one {Bu filament değişimi bir katman erken gelebilir, çünkü rengi tam bir katmanın ortasında başlıyor. Yazdırmadan önce katman kaydırıcısını kontrol edin. Yükseklik: {heights} mm.} other {Bu filament değişimleri bir katman erken gelebilir, çünkü renkleri tam bir katmanın ortasında başlıyor. Yazdırmadan önce katman kaydırıcısını kontrol edin. Yükseklikler: {heights} mm.}}",
     "warnTowerPlace": "{files} dosyasında temizleme kulesi modelin üzerinde duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
     "warnTowerCheck": "Temizleme kulesi modelin üzerinde veya tablanın dışında duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
     "donePrusaProject": "Tamam — {name} için PrusaSlicer projesi olarak kaydedildi.",
@@ -958,7 +959,11 @@
     "title": "Bir şeyler ters gitti",
     "body": "Beklenmeyen bir hata oluştu. Tekrar deneyebilir veya ana sayfaya dönebilirsiniz.",
     "retry": "Tekrar dene",
-    "home": "Ana sayfaya git"
+    "home": "Ana sayfaya git",
+    "stale": "Bu sayfanın bir bölümü yüklenmedi. Sayfayı açtığınızdan beri BedReady güncellenmiş veya bağlantı kesilmiş olabilir. Sayfayı yeniden yükleyin, ardından dosyanızı tekrar seçin.",
+    "staleBody": "Bu sayfanın bir bölümü yüklenmedi. Sayfayı açtığınızdan beri BedReady güncellenmiş veya bağlantı kesilmiş olabilir. Sayfayı yeniden yükleyin.",
+    "reload": "Sayfayı yeniden yükle",
+    "preview": "3D önizleme yüklenmedi. Dosyanızı yine de alabilirsiniz."
   },
   "meta": {
     "title": "BedReady — Snapmaker U1 için 3MF dönüştürücü",

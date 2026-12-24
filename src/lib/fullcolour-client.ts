@@ -2,6 +2,7 @@
 // back to the main thread where Worker is absent (tests). Kept apart from fullcolour.ts so the
 // worker and this module form a clean import DAG, like mesh-client.ts.
 import type { FullColourOptions } from "./fullcolour";
+import { workerFailure } from "./chunk-reload";
 
 export type FullColourResult = {
   preview: Uint8ClampedArray; gw: number; gh: number; meanDeltaE: number;
@@ -25,7 +26,7 @@ export async function planFullColourAsync(img: ImageData | { data: Uint8ClampedA
       if (e.data && e.data.error) reject(new Error(e.data.error));
       else resolve(e.data as FullColourResult);
     };
-    w.onerror = (e) => { w.terminate(); reject(new Error(e.message || "full colour worker failed")); };
+    w.onerror = (e) => { w.terminate(); reject(workerFailure(e)); };
     w.postMessage({ data, width: img.width, height: img.height, opts, name, withFile }, [data]);
   });
 }

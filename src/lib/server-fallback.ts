@@ -2,6 +2,7 @@
 // /api/convert is MakerRun's copy of ours, and it is behind (0.6.29): filament-swap pauses a layer
 // early, no bed centring, none of the later notes. The page can't check what comes back, since it is
 // for files this browser couldn't read. So it is OFF until that engine is current (Dec 24 2026).
+import { isChunkLoadError } from "./chunk-reload";
 import { errorCode } from "./error-code";
 
 export const SERVER_FALLBACK: boolean = false;
@@ -22,4 +23,4 @@ export const serverOffAnswer = (path: string, on = SERVER_FALLBACK) =>
 const FILE_AT_FAULT = new Set(["sliced_gcode", "too_many_colours", "graph_too_large", "bad_stl", "bad_zip", "bad_json"]);
 
 /** Could a browser with more memory convert it? Not when the converter refused the file, or could not read it. */
-export const memoryMayHelp = (e: unknown) => (e as { name?: unknown } | null)?.name !== "ThreeMFError" && !FILE_AT_FAULT.has(errorCode(e));
+export const memoryMayHelp = (e: unknown) => (e as { name?: unknown } | null)?.name !== "ThreeMFError" && !isChunkLoadError(e as Error) && !FILE_AT_FAULT.has(errorCode(e));

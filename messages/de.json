@@ -181,6 +181,7 @@
     "warnSwapsClose": "Einige Filamentwechsel liegen so dicht beieinander, dass der Drucker dafür möglicherweise nur einmal anhält. Wechsle bei diesem Halt alle betroffenen Filamente. Höhen: {heights} mm.",
     "warnSwapsWrong": "Einige Teile des Modells brauchen ein Filament, das auf dieser Höhe nicht auf seinem Kopf ist. Sie werden in einer anderen Farbe gedruckt. Höhe: {heights} mm.",
     "warnSwapsRough": "Dieses Modell hat ungleiche Schichthöhen, deshalb kann ein Filamentwechsel eine Schicht zu früh kommen. Prüfe vor dem Drucken den Schichtregler.",
+    "warnSwapsTied": "{count, plural, one {Dieser Filamentwechsel kann eine Schicht zu früh kommen, weil seine Farbe genau in der Mitte einer Schicht beginnt. Prüfe vor dem Drucken den Schichtregler. Höhe: {heights} mm.} other {Diese Filamentwechsel können eine Schicht zu früh kommen, weil ihre Farben genau in der Mitte einer Schicht beginnen. Prüfe vor dem Drucken den Schichtregler. Höhen: {heights} mm.}}",
     "warnTowerPlace": "In {files} steht der Reinigungsturm möglicherweise auf dem Modell. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
     "warnTowerCheck": "Der Reinigungsturm steht möglicherweise auf dem Modell oder neben der Platte. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
     "donePrusaProject": "Fertig – als PrusaSlicer-Projekt für {name} gespeichert.",
@@ -958,7 +959,11 @@
     "title": "Etwas ist schiefgelaufen",
     "body": "Ein unerwarteter Fehler ist aufgetreten. Du kannst es erneut versuchen oder zur Startseite zurückkehren.",
     "retry": "Erneut versuchen",
-    "home": "Zur Startseite"
+    "home": "Zur Startseite",
+    "stale": "Ein Teil dieser Seite wurde nicht geladen. Vielleicht wurde BedReady aktualisiert, seit du sie geöffnet hast, oder die Verbindung war weg. Lade die Seite neu und wähle deine Datei noch einmal aus.",
+    "staleBody": "Ein Teil dieser Seite wurde nicht geladen. Vielleicht wurde BedReady aktualisiert, seit du sie geöffnet hast, oder die Verbindung war weg. Lade die Seite neu.",
+    "reload": "Seite neu laden",
+    "preview": "Die 3D-Vorschau wurde nicht geladen. Deine Datei bekommst du trotzdem."
   },
   "meta": {
     "title": "BedReady — 3MF-Konverter für den Snapmaker U1",
