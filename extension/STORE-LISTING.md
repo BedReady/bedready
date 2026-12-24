@@ -4,6 +4,7 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.49** (in this repo, not submitted): a damaged 3MF is refused right away. **No permission changes.**
 - **0.6.48** (in this repo, not submitted): "Check fit" says so when a model is taller than the 250 mm that Bambu Studio allows on
   the X1 Carbon and P1S. It counted 256. **No permission changes.**
 - **0.6.47** (in this repo, not submitted): a project made with somebody's own printer preset always gets the new printer's

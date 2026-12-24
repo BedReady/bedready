@@ -3,6 +3,7 @@
 import { dropHeightCode, hasStops, heightCodeAt, withoutHeightCode } from "./height-code";
 import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
 import { heightsForKept, ownLayerHeights, profileFirstLayer, profileTops, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
+import { readableEntries } from "./text-guard";
 import { zipSync, strToU8, strFromU8 } from "fflate";
 import { U1, MACHINES, canTarget, configFamily, firstLayerFor, fitLayerHeight, layersOf, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
@@ -136,6 +137,8 @@ export function boundedUnzipOrThrow(buf: Uint8Array, keep?: (name: string) => bo
       throw new ThreeMFError("expands_too_large", Math.round(data.byteLength / MB), Math.round(MAX_TEXT_ENTRY / MB));
     }
   }
+  // Damaged text is refused here, before any reader sees it (text-guard.ts).
+  if (!readableEntries(out)) throw new ThreeMFError("not_3mf", Math.round(buf.length / MB), 0);
   return out;
 }
 // Cap the attacker-controlled filament-palette size before the mix-search paths (bestPhysicalSet / mix
