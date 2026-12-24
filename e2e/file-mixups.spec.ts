@@ -1,5 +1,7 @@
 // One page, two files: what is on screen, and what downloads, must be the LAST file's.
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { SERVER_FALLBACK } from "../src/lib/server-fallback";
 import { openDownload, json, paintedThreeMF, gradientPng, filamentColours } from "./lib/threemf";
 
 test("a 3MF dropped while another is still loading converts with its own colours", async ({ page }) => {
@@ -78,7 +80,45 @@ test("several files at once: a file skipped for unclear temperatures is named, w
   await expect(page.getByText(/^mixed\.3mf: We can't tell which temperature/)).toBeVisible();
 });
 
+/** The next conversion ends the way a browser that runs out of memory ends it. */
+const runOutOfMemory = (page: Page) => page.addInitScript(() => {
+  const Real = window.Worker;
+  window.Worker = class extends Real {
+    postMessage(msg: unknown, ...rest: unknown[]) {
+      if ((msg as { kind?: string })?.kind === "clean") setTimeout(() => this.onmessage?.(new MessageEvent("message", { data: { ok: false, error: "Array buffer allocation failed" } })));
+      else (super.postMessage as (...a: unknown[]) => void)(msg, ...rest);
+    }
+  } as typeof Worker;
+});
+
+for (const swaps of [false, true]) test(`a file this browser has no memory for, ${swaps ? "with" : "without"} swap pauses: says what can help, and offers no upload`, async ({ page }) => {
+  const calls: string[] = [];
+  page.on("request", (r) => { if (/\/api\/convert\?/.test(r.url())) calls.push(r.url()); });
+  await runOutOfMemory(page);
+  await page.goto("/convert");
+  const parts = unzipSync(new Uint8Array(paintedThreeMF(swaps ? ["#111111", "#222222", "#333333", "#444444", "#555555", "#666666"] : undefined)));
+  if (swaps) for (const p of Object.keys(parts)) if (p.endsWith(".model")) parts[p] = strToU8(strFromU8(parts[p]).replace(/ paint_color="\w+"/g, ""));
+  if (swaps) parts["Metadata/custom_gcode_per_layer.xml"] = strToU8(`<custom_gcodes_per_layer><plate><plate_info id="1"/>${[1, 2, 3, 4, 5].map((e) => `<layer top_z="${e * 2 + 0.2}" type="2" extruder="${e}" color="#${e}${e}${e}${e}${e}${e}" extra="" gcode="tool_change"/>`).join("")}</plate></custom_gcodes_per_layer>`);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "big.3mf", mimeType: "model/3mf", buffer: Buffer.from(zipSync(parts)) });
+  if (swaps) await page.getByRole("checkbox", { name: /M600 spool-swap pauses/ }).check();
+  await page.getByRole("button", { name: /Clean for U1/i }).first().click();
+  await expect(page.getByText(`Big files can be slow or run out of memory in the browser. A desktop browser with more memory can help${swaps ? ", or converting without filament-swap pauses" : ""}.`, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /on our server/i })).toHaveCount(0);
+  expect(calls).toEqual([]);
+});
+
+test("a file the converter refuses: its own reason, no advice about memory, no upload", async ({ page }) => {
+  const unclear = paintedThreeMF(undefined, { nozzle_temperature: Array.from({ length: 10 }, (_, i) => String(200 + i)) });
+  await page.goto("/convert");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "mixed.3mf", mimeType: "model/3mf", buffer: unclear });
+  await page.getByRole("button", { name: /Clean for U1/i }).first().click();
+  await expect(page.getByRole("alert").filter({ hasText: /We can't tell which temperature/ })).toBeVisible();
+  await expect(page.getByText(/more memory can help/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /on our server/i })).toHaveCount(0);
+});
+
 test("the server is offered for a failed U1 conversion only: it makes nothing but U1 files", async ({ page }) => {
+  test.skip(!SERVER_FALLBACK, "the server is off: lib/server-fallback.ts");
   const unclear = paintedThreeMF(undefined, { nozzle_temperature: Array.from({ length: 10 }, (_, i) => String(200 + i)) });
   await page.goto("/convert?to=creality-k2");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "mixed.3mf", mimeType: "model/3mf", buffer: unclear });
@@ -95,6 +135,7 @@ test("the server is offered for a failed U1 conversion only: it makes nothing bu
 });
 
 test("a server conversion that comes back after another file was picked is dropped", async ({ page }) => {
+  test.skip(!SERVER_FALLBACK, "the server is off: lib/server-fallback.ts");
   let answer = () => {};
   const held = new Promise<void>((r) => { answer = r; });
   let asked = false;

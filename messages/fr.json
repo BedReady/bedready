@@ -294,6 +294,9 @@
     "splitScopePart": "Un .3mf par pièce individuelle (chaque élément placé).",
     "convertSplit": "Convertir & diviser",
     "bigFileNote": "Les gros fichiers peuvent être lents ou manquer de mémoire dans le navigateur. Si la conversion dans le navigateur peine, convertissez-le plutôt sur notre serveur.",
+    "bigFileMemory": "Les gros fichiers peuvent être lents ou manquer de mémoire dans le navigateur.",
+    "moreMemory": "Un navigateur sur ordinateur avec plus de mémoire peut aider.",
+    "moreMemorySwaps": "Un navigateur sur ordinateur avec plus de mémoire peut aider, ou une conversion sans pauses de changement de filament.",
     "convertOnServer": "Convertir sur notre serveur",
     "serverOptionalNote": "Facultatif — envoie votre fichier ; rien n'est stocké.",
     "swapPlanTitle": "Plan de changement de bobine ({count, plural, one {# pause} other {# pauses}})",
@@ -417,7 +420,7 @@
     "verifiedForTitle": "Fichiers déjà vérifiés pour votre {printer}",
     "verifiedForBody": "Sur MakerRun, un serveur a ouvert chacun d’eux et confirmé qu’il contient un vrai profil pour cette machine.",
     "verifiedForAll": "Voir tous les fichiers vérifiés",
-    "privacySource": "Code ouvert, donc la promesse est vérifiable — <link>lire le code de conversion</link>. La seule chose qui quitte votre machine est un fichier que vous confiez vous-même au repli serveur, en appuyant sur un bouton.",
+    "privacySource": "Code ouvert, donc la promesse est vérifiable — <link>lire le code de conversion</link>. La seule chose qui quitte votre machine est un fichier que vous nous envoyez vous-même, en appuyant sur un bouton.",
     "yourFile": "Votre fichier",
     "downloadAgain": "Télécharger à nouveau",
     "openInTitle": "Ouvre-le dans {slicer}",
@@ -495,7 +498,7 @@
           },
           {
             "q": "Mon fichier est-il envoyé quelque part ?",
-            "a": "Non. Le convertisseur fonctionne entièrement dans votre navigateur — votre fichier ne quitte jamais votre appareil. Il existe un convertisseur serveur optionnel pour les très gros fichiers ; même celui-ci traite en mémoire et ne stocke rien."
+            "a": "Non. Le convertisseur fonctionne entièrement dans votre navigateur — votre fichier ne quitte jamais votre appareil."
           },
           {
             "q": "Quels fichiers sont acceptés ?",
@@ -1454,7 +1457,8 @@
     "actions": {
       "reconvertMixed": "Si vous avez converti un projet mêlant plusieurs matériaux depuis une version récente de Bambu Studio, convertissez-le à nouveau avant de l'imprimer.",
       "reconvertPrusa": "Si vous avez converti un fichier pour une imprimante Prusa, convertissez à nouveau le fichier d'origine avant d'imprimer. L'ancien résultat pouvait s'imprimer avec un plateau froid et un mauvais G-code de démarrage.",
-      "reconvertServer": "Si vous avez utilisé « Convertir sur notre serveur » avec une autre imprimante sélectionnée, convertissez à nouveau le fichier d'origine avant d'imprimer."
+      "reconvertServer": "Si vous avez utilisé « Convertir sur notre serveur » avec une autre imprimante sélectionnée, convertissez à nouveau le fichier d'origine avant d'imprimer.",
+      "reconvertServerPauses": "Si vous avez utilisé « Convertir sur notre serveur » avec des pauses de changement de filament, convertissez à nouveau le fichier d’origine avant de l’imprimer."
     },
     "areas": {
       "converter": "Convertisseur",

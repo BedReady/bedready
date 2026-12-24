@@ -82,6 +82,7 @@ import ShareBedReady from "@/components/ShareBedReady";
 import ShareOnMakerRun from "@/components/ShareOnMakerRun";
 import VerifiedProfileFinder from "@/components/VerifiedProfileFinder";
 import { errorCode } from "@/lib/error-code";
+import { memoryMayHelp, SERVER_FALLBACK, SERVER_UPLOAD_MAX_BYTES, serverMayTake } from "@/lib/server-fallback";
 import VerifiedForYourPrinter from "@/components/VerifiedForYourPrinter";
 import ConvertCapture from "@/components/ConvertCapture";
 import ExtensionDoneCard from "@/components/ExtensionDoneCard";
@@ -94,10 +95,6 @@ import { matchToSpools } from "@/lib/spool-match";
 import { planColorMix } from "@/lib/prusa-project";
 import { absoluteUrl } from "@/lib/origin";
 import { stlsFromZip, stlSetTo3MF, STL_SET_LIMITS, type StlPart, type Arrange } from "@/lib/stl-set";
-
-/** Vercel's request-body ceiling for the server converter (4.5 MB), less a margin for the multipart
- *  envelope. A file over this can't reach the route at all — see serverCanTake. */
-const SERVER_UPLOAD_MAX_BYTES = 4_400_000;
 
 type Status = "idle" | "ready" | "working" | "done" | "error";
 
@@ -157,6 +154,7 @@ export default function ConvertPage() {
   // failed one for another printer: until 2026-12-22 that offer handed people a U1 file.
   const [wanted, setWanted] = useState<CleanTarget | "stl">("u1");
   const [lostParts, setLostParts] = useState(false);
+  const [memoryHelps, setMemoryHelps] = useState(false); // the last conversion failed in a way a browser with more memory might not
   const [slots, setSlots] = useState<string[]>(["#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"]);
   const [assign, setAssign] = useState<number[]>([]);
   // The last "match to my spools" result, for its one-line report: how many colours were matched and
@@ -1147,6 +1145,7 @@ export default function ConvertPage() {
       const msg = e instanceof Error ? e.message : "";
       const lost = e instanceof ThreeMFError && e.code === "lost_parts";
       const noTarget = e instanceof ThreeMFError && e.code === "no_target";
+      setMemoryHelps(memoryMayHelp(e));
       setLostParts(lost || noTarget || (e instanceof ThreeMFError && e.code === "unclear_heights")); // the server has no such check and converts for the U1, so it is not offered then
       setMessage(noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : e instanceof ThreeMFError && e.code === "unclear_heights" ? t("msgUnclearHeights") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
     }
@@ -1268,6 +1267,7 @@ export default function ConvertPage() {
       if (run !== pickRun.current) return;
       console.error("[splitExport]", e);
       trackFail("split", e);
+      setMemoryHelps(memoryMayHelp(e));
       setStatus("error");
       setMessage(t("splitFail"));
     }
@@ -1356,10 +1356,12 @@ export default function ConvertPage() {
   // Vercel refuses a request body over 4.5 MB before the route runs, so a bigger upload can only
   // fail — after the user agreed to send a model that may be paid or no-redistribution. Offer the
   // server only when it can actually take the file.
-  const serverCanTake = !!file && file.size <= SERVER_UPLOAD_MAX_BYTES;
+  // Off for now, and never with filament-swap pauses: lib/server-fallback.ts says why.
+  const serverCanTake = !!file && serverMayTake(file.size, swapPauses || bandSwap);
+  const moreMemory = t((swapPauses || bandSwap) && wanted !== "stl" ? "moreMemorySwaps" : "moreMemory");
 
   async function serverConvert() {
-    if (!file) return;
+    if (!file || !serverCanTake) return;
     const run = pickRun.current;
     setStatus("working");
     setProgress(null);
@@ -1372,7 +1374,6 @@ export default function ConvertPage() {
       const qs = new URLSearchParams({
         mode: profileMode,
         fullSpectrum: fullSpectrum ? "1" : "0",
-        swapPauses: swapPauses ? "1" : "0",
         // Sent only when ticked, so a server that predates the option sees the request it always did.
         ...(keepVlhTower ? { vlhGuard: "keep-prime-tower" } : {}),
         // Same rule, for the choices added since: sent only when they differ from the default, so
@@ -1436,6 +1437,7 @@ export default function ConvertPage() {
     } catch (e) {
       if (run !== pickRun.current) return;
       trackFail("stl", e);
+      setMemoryHelps(memoryMayHelp(e));
       setStatus("error");
       setMessage(t("stlReadFail"));
     }
@@ -3108,9 +3110,9 @@ export default function ConvertPage() {
       {usable && bigFile && targetId === "u1" && status !== "working" && (
         <div className="mt-3 rounded-lg border border-line bg-surface-2 px-5 py-3 text-sm">
           <p className="text-fg-muted">
-            {t("bigFileNote")}
+            {SERVER_FALLBACK ? t("bigFileNote") : `${t("bigFileMemory")} ${moreMemory}`}
           </p>
-          {serverCanTake ? (
+          {!SERVER_FALLBACK ? null : serverCanTake ? (
             <>
               <button
                 onClick={serverConvert}
@@ -3342,7 +3344,8 @@ export default function ConvertPage() {
               <p className="mt-2 text-xs text-fg-subtle">{t("serverFallbackNote")}</p>
             </>
           )}
-          {file && wanted === "u1" && !lostParts && !serverCanTake && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
+          {!SERVER_FALLBACK && memoryHelps && <p className="mt-3 text-sm text-fg-muted">{t("bigFileMemory")} {moreMemory}</p>}
+          {SERVER_FALLBACK && file && wanted === "u1" && !lostParts && !serverCanTake && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
           {file && (
             <div className="mt-3">
               {reportSent === "done" ? (

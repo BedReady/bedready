@@ -294,6 +294,9 @@
     "splitScopePart": "One .3mf per individual part (every placed piece).",
     "convertSplit": "Convert & split",
     "bigFileNote": "Big files can be slow or run out of memory in the browser. If the in-browser convert struggles, convert it on our server instead.",
+    "bigFileMemory": "Big files can be slow or run out of memory in the browser.",
+    "moreMemory": "A desktop browser with more memory can help.",
+    "moreMemorySwaps": "A desktop browser with more memory can help, or converting without filament-swap pauses.",
     "convertOnServer": "Convert on our server",
     "serverOptionalNote": "Optional — uploads your file; nothing is stored.",
     "swapPlanTitle": "Spool-swap plan ({count, plural, one {# pause} other {# pauses}})",
@@ -417,7 +420,7 @@
     "verifiedForTitle": "Files already verified for your {printer}",
     "verifiedForBody": "On MakerRun, each of these was opened by a server and confirmed to carry a real profile for this machine.",
     "verifiedForAll": "See every verified file",
-    "privacySource": "Open source, so the claim is checkable — <link>read the conversion code</link>. The only thing that ever leaves your machine is a file you hand to the server fallback yourself, by pressing a button.",
+    "privacySource": "Open source, so the claim is checkable — <link>read the conversion code</link>. The only thing that ever leaves your machine is a file you send us yourself, by pressing a button.",
     "yourFile": "Your file",
     "downloadAgain": "Download again",
     "openInTitle": "Open it in {slicer}",
@@ -495,7 +498,7 @@
           },
           {
             "q": "Is my file uploaded anywhere?",
-            "a": "No. The converter runs entirely in your browser — your file never leaves your device. There's an optional server converter for very large files; even that processes in memory and stores nothing."
+            "a": "No. The converter runs entirely in your browser — your file never leaves your device."
           },
           {
             "q": "Which files does it accept?",
@@ -1454,7 +1457,8 @@
     "actions": {
       "reconvertMixed": "If you converted a project that mixes materials from a newer Bambu Studio, convert it again before you print it.",
       "reconvertPrusa": "If you converted a file for a Prusa printer, convert the original file again before you print it. The earlier result could print with a cold bed and the wrong start G-code.",
-      "reconvertServer": "If you used \"Convert on our server\" with another printer chosen, convert the original file again before you print it."
+      "reconvertServer": "If you used \"Convert on our server\" with another printer chosen, convert the original file again before you print it.",
+      "reconvertServerPauses": "If you used \"Convert on our server\" with filament-swap pauses, convert the original file again before you print it."
     },
     "areas": {
       "converter": "Converter",

@@ -33,7 +33,7 @@ export type WhatsNewEntry = {
   /** What changed, for the person using it. English. */
   text: string;
   /** What the reader should do about it, translated: a key of `changes.actions`. */
-  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer";
+  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer" | "reconvertServerPauses";
   /** The pull request on BedReady/bedready, when there is one. */
   pr?: number;
 };
@@ -43,6 +43,12 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     date: "2026-12-24",
     area: "converter",
     text: "Filament-swap pauses in a project whose variable layer heights don't fit the model's size, as after scaling it: slicers print such a model with even layers, and the pause could come one layer early. It now comes at the first layer in the new color. If you converted such a file with pauses, convert the original again. Also in the extension (0.6.41).",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
+    text: "\"Convert on our server\" is switched off for now. The server ran an older converter, which could put filament-swap pauses a layer too early and didn't move a project to the middle of the new bed. If a file is too much for your browser, the page now says what can help. Converting in your browser is unchanged.",
+    action: "reconvertServerPauses",
   },
   {
     date: "2026-12-24",
