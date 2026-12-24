@@ -1926,7 +1926,7 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
 }
 
 /**
- * The objects (by place in the build, 1-based) whose layer-height profile doesn't end at the object's own top. Bambu Studio, OrcaSlicer and
+ * The objects (by place in the build, 1-based) whose layer-height profile doesn't end at the object's top. Bambu Studio, OrcaSlicer and
  * Snapmaker Orca leave such a profile out (update_layer_height_profile, 0.001 mm) and print the project's layers. An object
  * that can't be measured isn't named. `by`: how far off (mm) counts.
  */
@@ -1947,8 +1947,9 @@ function profilesOffTheTop(entries: Record<string, Uint8Array>, by = 1e-3): Set<
   const boxes = new Map(itemBoxes(entries, xml, undefined, true, false, (id, part) => (part ? !other.has(`${id}/${part}`) : ids.has(id))).map((b) => [b.key, b.z]));
   for (const [place, top] of tops) {
     const z = boxes.get(`${order[place - 1]}#0`);
-    // One above the bed is put on it; one that reaches below stays there.
-    if (z && Math.abs(z[1] - Math.max(z[0], 0) - top) > by) off.add(place);
+    // One above the bed is put on it only when it is a single part (ModelObject::ensure_on_bed); one built from parts
+    // stays there, and its top above the bed is its height. A profile that ends at either counts as fitting.
+    if (z && Math.min(Math.abs(z[1] - Math.max(z[0], 0) - top), Math.abs(z[1] - top)) > by) off.add(place);
   }
   return off;
 }
