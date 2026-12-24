@@ -255,7 +255,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-11",
     area: "converter",
-    text: "For a while, a banner at the top of the converter page rotates through three referral links (Snowpod, Revopoint MIRACO 2 and the new one, Axiloop MC8), each marked as a referral link. It pauses on hover, on focus or with its pause button, and stays still if your system asks for reduced motion. Axiloop is also in the footer and the referral-links post.",
+    text: "For a while, a banner at the top of the converter page rotates through referral links, such as Snowpod and Revopoint MIRACO 2, each marked as a referral link. It pauses on hover, on focus or with its pause button, and stays still if your system asks for reduced motion.",
   },
   {
     date: "2026-12-06",

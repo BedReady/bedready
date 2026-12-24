@@ -77,7 +77,7 @@ export default async function ConverterLayout({
   const referralCopy = {
     label: r("label"),
     kickstarterTag: r("kickstarterTag"),
-    desc: { snowpod: r("descSnowpod"), revopoint: r("descRevopoint"), axiloop: r("descAxiloop") },
+    desc: { snowpod: r("descSnowpod"), revopoint: r("descRevopoint") },
   };
   return (
     <>

@@ -11,8 +11,6 @@ export const REFERRAL_REL = "sponsored noopener";
 export const REFERRALS = [
   { id: "snowpod", url: "https://snowpod-real-metal-3d-printing-on-your.kckb.me/turki97223" },
   { id: "revopoint", url: "https://revopoint.kckb.me/turki24706" },
-  // Added Dec 11 2026. What Axiloop is has not been verified, so every placement shows the name only.
-  { id: "axiloop", url: "https://axiloop.kckb.me/turki70506" },
 ] as const;
 
 export type ReferralId = (typeof REFERRALS)[number]["id"];
