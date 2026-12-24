@@ -33,7 +33,7 @@ export type CentringInput = {
    * one block, as near the middle as there is room. With its tower if the two fit, else alone.
    */
   block?: boolean;
-  /** For `block`, per plate: each part's own box, so a place the bed can't be printed on may lie between them. */
+  /** For `block`, per plate: each part's own box, or several that cover its shape, so a place the bed can't be printed on may lie between them. */
   pieces?: Box4[][];
 };
 export type CentringPlan = {

@@ -1796,15 +1796,46 @@ function eachVertex(xml: string, f: (x: number, y: number, z: number) => void): 
     i = close + 1;
   }
 }
-type ItemBox = { key: string; box: [number, number, number, number]; z: [number, number] };
+type ItemBox = { key: string; box: [number, number, number, number]; z: [number, number]; strips?: Box4[] };
+/**
+ * A shape seen from above as boxes side by side: its convex outline in strips of a few mm. They cover all of it, and
+ * leave out the corners of its box that a round or slanted part doesn't reach.
+ */
+export function outlineStrips(points: [number, number][], strips = 64): Box4[] {
+  const pts = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const side = (list: [number, number][]) => {
+    const h: [number, number][] = [];
+    for (const p of list) {
+      while (h.length > 1) {
+        const a = h[h.length - 2], b = h[h.length - 1];
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        h.pop();
+      }
+      h.push(p);
+    }
+    return h.slice(0, -1);
+  };
+  const hull = pts.length > 1 ? [...side(pts), ...side(pts.reverse())] : pts;
+  if (!hull.length) return [];
+  const ys = hull.map((p) => p[1]), y0 = Math.min(...ys), step = (Math.max(...ys) - y0) / strips;
+  return Array.from({ length: step ? strips : 1 }, (_, i): Box4 => {
+    const a = y0 + i * step, b = i === strips - 1 ? Math.max(...ys) : a + step, xs: number[] = [];
+    hull.forEach((p, k) => {
+      const q = hull[(k + 1) % hull.length];
+      if (p[1] >= a && p[1] <= b) xs.push(p[0]);
+      for (const y of [a, b]) if (p[1] !== q[1] && (p[1] - y) * (q[1] - y) <= 0) xs.push(p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]));
+    });
+    return [Math.min(...xs), a, Math.max(...xs), b];
+  });
+}
 /** Per object of a Slic3r_PE_model.config: its volumes' triangle ranges and how many settings it has. */
 type PrusaParts = Map<string, { vols: { first: number; last: number; model: boolean }[]; settings: number }>;
 /**
  * XY box of each printable build item's mesh as placed, components resolved (one level, as Bambu,
  * Orca and PrusaSlicer write them), keyed "objectid#n" like replateBuildItems. `all`: also the items that aren't printed, and an item whose mesh
- * can't be read whole is left out instead of measured in part.
+ * can't be read whole is left out instead of measured in part. `outline`: with each item's outlineStrips.
  */
-function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?: PrusaParts, all = false): ItemBox[] {
+function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?: PrusaParts, all = false, outline = false): ItemBox[] {
   const b = mainXml.indexOf("<build"), e = mainXml.indexOf("</build>", b);
   if (b < 0 || e < 0) return [];
   const files = new Map<string, string>();
@@ -1878,11 +1909,13 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
     const m = parseM12(a.transform), v = verticesOf(a.objectid);
     if (all && partly.has(a.objectid)) continue;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    const seenFrom: [number, number][] = [];
     for (let k = 0; k < v.length; k += 3) {
       const [x, y, z] = applyM12(m, v[k], v[k + 1], v[k + 2]);
+      if (outline) seenFrom.push([x, y]);
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
     }
-    if (Number.isFinite(x0)) out.push({ key: `${a.objectid}#${n}`, box: [x0, y0, x1, y1], z: [z0, z1] });
+    if (Number.isFinite(x0)) out.push({ key: `${a.objectid}#${n}`, box: [x0, y0, x1, y1], z: [z0, z1], ...(outline ? { strips: outlineStrips(seenFrom) } : {}) });
   }
   return out;
 }
@@ -2154,6 +2187,15 @@ export function layoutOnBed(
   if (plan.why.some(Boolean) || primeTowerOf(cfg)) {
     const pieces = boxes.map((_, k) => partsOf(k));
     plan = ask((boxes = pieces.map((p) => p && (unionBox(p) ?? []))), pieces.map((p) => p ?? []));
+    // Off the bed by its parts' boxes: a round or slanted part may still clear a corner that can't be printed on.
+    const off = (k: number) => !!plan.why[k] && !!pieces[k]?.length;
+    if ((excluded.length || (area as unknown[]).length > 4) && pieces.some((_, k) => off(k))) {
+      const strips = new Map(itemBoxes(entries, mainXml, undefined, true, true).map((i) => [i.key, i.strips!]));
+      plan = ask(boxes, pieces.map((p, k) => (!off(k) ? p ?? [] : all.filter((i) => i.k === k && !i.off && !i.aside).flatMap((i) => {
+        const [x, y] = origin(src, k);
+        return strips.get(i.key)!.map((b): Box4 => [b[0] * unit - x, b[1] * unit - y, b[2] * unit - x, b[3] * unit - y]);
+      }))));
+    }
   }
 
   const shifts = new Map<string, [number, number]>();

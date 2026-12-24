@@ -1,5 +1,5 @@
 {
- "about": "BedReady's step after planCentring's own rule (`block: true`): a plate that doesn't fit in the middle and is off the new bed where it was goes onto it as one block, nearest the middle, with its tower if both fit. `block`: it moved that way. `carried`: its tower moved with it. `pieces`: each part's own box, for the places a bed can't be printed on.",
+ "about": "BedReady's step after planCentring's own rule (`block: true`): a plate that doesn't fit in the middle and is off the new bed where it was goes onto it as one block, nearest the middle, with its tower if both fit. `block`: it moved that way. `carried`: its tower moved with it. `pieces`: each part's own box, or several that cover its shape, for the places a bed can't be printed on.",
  "cases": [
   {
    "name": "off the bed in its old place and in the middle, it goes to the bed's middle as one block",

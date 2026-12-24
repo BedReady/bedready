@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-import { cleanThreeMF, type CleanTarget } from "./convert.ts";
+import { cleanThreeMF, outlineStrips, type CleanTarget } from "./convert.ts";
 
 const bed = (w: number, d = w) => ["0x0", `${w}x0`, `${w}x${d}`, `0x${d}`];
 type Part = { box: [number, number, number, number]; plate?: number; attrs?: string; bare?: boolean };
@@ -99,4 +99,33 @@ test("a file that doesn't name its bed: onto the new one as a block when it lies
     assert.deepEqual((await convert(file([], [{ box: [-25, -15, 28, 20], bare: true }]), target)).at, [[mid[0] - 1.5, mid[1] - 2.5]], `${target}, no transform`);
   }
   assert.deepEqual((await convert(file([], [{ box: [50, 50, 60, 60] }]), "bambu-a1-mini")).at, [[55, 55]]);
+});
+
+/** A flat ring of `r` around x, y as one part. */
+const disc = (w: number, h: number, cx: number, cy: number) => {
+  const f = file(["0.5x1", "270.5x1", "270.5x271", "0.5x271"], [{ box: [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2] }]);
+  return f.arrayBuffer().then((b) => {
+    const e = unzipSync(new Uint8Array(b)), n = 72, pts = Array.from({ length: n }, (_, i) => [(w / 2) * Math.cos((i * 2 * Math.PI) / n), (h / 2) * Math.sin((i * 2 * Math.PI) / n)]);
+    const mesh = `<mesh><vertices>${pts.map((p) => `<vertex x="${p[0]}" y="${p[1]}" z="0"/>`).join("")}<vertex x="0" y="0" z="5"/></vertices><triangles>${pts.map((_, i) => `<triangle v1="${i}" v2="${(i + 1) % n}" v3="${n}"/>`).join("")}</triangles></mesh>`;
+    e["3D/3dmodel.model"] = strToU8(strFromU8(e["3D/3dmodel.model"]).replace(/<mesh>[\s\S]*<\/mesh>/, mesh));
+    return new File([zipSync(e) as BlobPart], "disc.3mf");
+  });
+};
+
+test("a round part clears an X1 Carbon's corner though its box doesn't", async () => {
+  const round = await convert(await disc(250, 250, 135.5, 136), "bambu-x1c");
+  assert.deepEqual([round.at[0], round.notes], [[128, 128], []]);
+  const square = await convert(file(["0.5x1", "270.5x1", "270.5x271", "0.5x271"], [{ box: [5, 5, 255, 255] }]), "bambu-x1c");
+  assert.deepEqual(square.notes, ["warnPlateOff"]);
+});
+
+test("strips cover the shape: every corner and edge of it lies in one", () => {
+  const shape: [number, number][] = [[0, 30], [50, 0], [100, 40], [60, 90], [55, 20]], s = outlineStrips(shape, 8);
+  const inside = ([x, y]: [number, number]) => s.some((b) => x >= b[0] - 1e-9 && x <= b[2] + 1e-9 && y >= b[1] - 1e-9 && y <= b[3] + 1e-9);
+  for (let i = 0; i < 4; i++) for (let t = 0; t <= 1; t += 0.01) {
+    const a = shape[i], b = shape[(i + 1) % 4];
+    assert.ok(inside([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]));
+  }
+  assert.ok(!inside([2, 2]) && !inside([98, 88]));
+  assert.deepEqual(outlineStrips([[3, 4]]), [[3, 4, 3, 4]]);
 });
