@@ -181,6 +181,7 @@
     "warnSwapsClose": "Certains changements de filament sont si proches que l’imprimante peut ne s’arrêter qu’une fois pour eux. Changez tous ces filaments lors de cet arrêt. Hauteurs : {heights} mm.",
     "warnSwapsWrong": "Certaines parties du modèle ont besoin d’un filament qui n’est pas sur sa tête à cette hauteur : elles s’impriment dans une autre couleur. Hauteur : {heights} mm.",
     "warnSwapsRough": "Ce modèle a des hauteurs de couche inégales : un changement de filament peut arriver une couche trop tôt. Vérifiez le curseur des couches avant d’imprimer.",
+    "warnSwapsMerged": "Les pauses de changement de filament n’ont pas pu être planifiées pour ce fichier : ses couleurs ont donc été ramenées à quatre.",
     "warnSwapsTied": "{count, plural, one {Ce changement de filament peut arriver une couche trop tôt, car sa couleur commence exactement au milieu d’une couche. Vérifiez le curseur des couches avant d’imprimer. Hauteur : {heights} mm.} other {Ces changements de filament peuvent arriver une couche trop tôt, car leurs couleurs commencent exactement au milieu d’une couche. Vérifiez le curseur des couches avant d’imprimer. Hauteurs : {heights} mm.}}",
     "warnTowerPlace": "Dans {files}, la tour de purge se trouve peut-être sur le modèle. Vérifiez sa position dans votre slicer avant d’imprimer.",
     "warnTowerCheck": "La tour de purge se trouve peut-être sur le modèle ou en dehors du plateau. Vérifiez sa position dans votre slicer avant d’imprimer.",
@@ -302,6 +303,7 @@
     "moreMemorySwaps": "Un navigateur sur ordinateur avec plus de mémoire peut aider, ou une conversion sans pauses de changement de filament.",
     "convertOnServer": "Convertir sur notre serveur",
     "serverOptionalNote": "Facultatif — envoie votre fichier ; rien n'est stocké.",
+    "serverOwnColors": "Les couleurs que vous avez disposées ou mélangées à la main sur cette page ne sont pas transmises.",
     "swapPlanTitle": "Plan de changement de bobine ({count, plural, one {# pause} other {# pauses}})",
     "swapPlanNote": "La U1 s'arrêtera à ces hauteurs — changez la bobine puis reprenez. Re-tranchez d'abord dans Snapmaker Orca.",
     "swapPlanNoteOther": "Des pauses sont écrites dans le fichier à ces hauteurs, pour que la {printer} s’y arrête le temps de changer de filament. Ce n’est pas encore confirmé sur une vraie {printer} : surveille la première pause avant de laisser tourner une longue impression.",
@@ -439,7 +441,7 @@
     "spoolsFarPlain": "{far, plural, one {# couleur n'a} other {# couleurs n'ont}} pas de bobine proche ici : elles sont imprimées avec la plus proche.",
     "noWebGL": "Ce navigateur ne peut pas afficher l'aperçu 3D (WebGL est désactivé ou indisponible). Tout le reste fonctionne : votre fichier est converti et téléchargé normalement.",
     "metaTitle": "Convertisseur 3MF → U1 gratuit — BedReady",
-    "metaDescription": "Votre fichier ne quitte jamais votre navigateur : aucun envoi, aucun serveur. Convertissez n’importe quel .3mf en fichier propre pour la Snapmaker U1 : profils Bambu/Prusa/Creality étrangers supprimés, vrai profil U1 appliqué, couleurs peintes conservées. Gratuit.",
+    "metaDescription": "Votre fichier reste dans votre navigateur, sauf si vous en décidez autrement. Convertissez n’importe quel .3mf en fichier propre pour la Snapmaker U1 : profils Bambu/Prusa/Creality étrangers supprimés, vrai profil U1 appliqué, couleurs peintes conservées. Gratuit.",
     "slotColorLabel": "Sélecteur de couleur de l’emplacement {n}",
     "slotHexLabel": "Code hex de l’emplacement {n}",
     "mix3": "3 voies",
@@ -501,7 +503,7 @@
           },
           {
             "q": "Mon fichier est-il envoyé quelque part ?",
-            "a": "Non. Le convertisseur fonctionne entièrement dans votre navigateur — votre fichier ne quitte jamais votre appareil."
+            "a": "Non, sauf si vous le choisissez. Le convertisseur fonctionne dans votre navigateur et votre fichier reste sur votre appareil. Si votre navigateur manque de mémoire pour un fichier, vous pouvez choisir de le convertir sur notre serveur. Le fichier n’y est pas conservé."
           },
           {
             "q": "Quels fichiers sont acceptés ?",

@@ -181,6 +181,7 @@
     "warnSwapsClose": "Algunos cambios de filamento están tan juntos que la impresora puede detenerse una sola vez para todos. Cambia todos esos filamentos en esa parada. Alturas: {heights} mm.",
     "warnSwapsWrong": "Algunas partes del modelo necesitan un filamento que no está en su cabezal a esa altura, así que se imprimen en otro color. Altura: {heights} mm.",
     "warnSwapsRough": "Este modelo tiene alturas de capa desiguales, así que un cambio de filamento puede llegar una capa antes. Comprueba el control deslizante de capas antes de imprimir.",
+    "warnSwapsMerged": "No se pudieron planificar pausas de cambio de filamento para este archivo, así que sus colores se combinaron en cuatro.",
     "warnSwapsTied": "{count, plural, one {Este cambio de filamento puede llegar una capa antes, porque su color empieza justo en la mitad de una capa. Comprueba el control deslizante de capas antes de imprimir. Altura: {heights} mm.} other {Estos cambios de filamento pueden llegar una capa antes, porque sus colores empiezan justo en la mitad de una capa. Comprueba el control deslizante de capas antes de imprimir. Alturas: {heights} mm.}}",
     "warnTowerPlace": "En {files}, la torre de purga puede estar sobre el modelo. Comprueba dónde está en tu laminador antes de imprimir.",
     "warnTowerCheck": "La torre de purga puede estar sobre el modelo o fuera de la placa. Comprueba dónde está en tu laminador antes de imprimir.",
@@ -302,6 +303,7 @@
     "moreMemorySwaps": "Puede ayudar un navegador de escritorio con más memoria, o convertir sin pausas de cambio de filamento.",
     "convertOnServer": "Convertir en nuestro servidor",
     "serverOptionalNote": "Opcional — sube tu archivo; no se almacena nada.",
+    "serverOwnColors": "Los colores que hayas ordenado o mezclado a mano en esta página no se envían.",
     "swapPlanTitle": "Plan de cambio de bobina ({count, plural, one {# pausa} other {# pausas}})",
     "swapPlanNote": "La U1 se detendrá a estas alturas — cambia la bobina y reanuda. Vuelve a laminar primero en Snapmaker Orca.",
     "swapPlanNoteOther": "El archivo lleva pausas a estas alturas para que la {printer} se detenga y cambies el filamento. Aún no se ha confirmado en una {printer} real: vigila la primera pausa antes de dejar sola una impresión larga.",
@@ -439,7 +441,7 @@
     "spoolsFarPlain": "{far, plural, one {# color no tiene} other {# colores no tienen}} una bobina parecida aquí, así que se imprimen con la más cercana.",
     "noWebGL": "Este navegador no puede mostrar la vista previa 3D (WebGL está desactivado o no disponible). Todo lo demás sigue funcionando: tu archivo se convierte y se descarga como siempre.",
     "metaTitle": "Conversor gratuito de 3MF → U1 — BedReady",
-    "metaDescription": "Tu archivo nunca sale de tu navegador: sin subidas, sin servidor. Convierte cualquier .3mf en un archivo limpio para la Snapmaker U1: elimina perfiles ajenos de Bambu/Prusa/Creality, aplica el perfil real de la U1 y conserva los colores pintados. Gratis.",
+    "metaDescription": "Tu archivo se queda en tu navegador, a menos que elijas otra cosa. Convierte cualquier .3mf en un archivo limpio para la Snapmaker U1: elimina perfiles ajenos de Bambu/Prusa/Creality, aplica el perfil real de la U1 y conserva los colores pintados. Gratis.",
     "slotColorLabel": "Selector de color de la ranura {n}",
     "slotHexLabel": "Código hex de la ranura {n}",
     "mix3": "3 vías",
@@ -501,7 +503,7 @@
           },
           {
             "q": "¿Se sube mi archivo a algún sitio?",
-            "a": "No. El conversor funciona por completo en tu navegador — tu archivo nunca sale de tu dispositivo."
+            "a": "No, a menos que tú lo elijas. El conversor funciona en tu navegador y tu archivo se queda en tu dispositivo. Si tu navegador se queda sin memoria con un archivo, puedes elegir convertirlo en nuestro servidor. El archivo no se guarda allí."
           },
           {
             "q": "¿Qué archivos acepta?",

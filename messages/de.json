@@ -181,6 +181,7 @@
     "warnSwapsClose": "Einige Filamentwechsel liegen so dicht beieinander, dass der Drucker dafür möglicherweise nur einmal anhält. Wechsle bei diesem Halt alle betroffenen Filamente. Höhen: {heights} mm.",
     "warnSwapsWrong": "Einige Teile des Modells brauchen ein Filament, das auf dieser Höhe nicht auf seinem Kopf ist. Sie werden in einer anderen Farbe gedruckt. Höhe: {heights} mm.",
     "warnSwapsRough": "Dieses Modell hat ungleiche Schichthöhen, deshalb kann ein Filamentwechsel eine Schicht zu früh kommen. Prüfe vor dem Drucken den Schichtregler.",
+    "warnSwapsMerged": "Für diese Datei ließen sich keine Filamentwechsel-Pausen planen, deshalb wurden ihre Farben auf vier zusammengeführt.",
     "warnSwapsTied": "{count, plural, one {Dieser Filamentwechsel kann eine Schicht zu früh kommen, weil seine Farbe genau in der Mitte einer Schicht beginnt. Prüfe vor dem Drucken den Schichtregler. Höhe: {heights} mm.} other {Diese Filamentwechsel können eine Schicht zu früh kommen, weil ihre Farben genau in der Mitte einer Schicht beginnen. Prüfe vor dem Drucken den Schichtregler. Höhen: {heights} mm.}}",
     "warnTowerPlace": "In {files} steht der Reinigungsturm möglicherweise auf dem Modell. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
     "warnTowerCheck": "Der Reinigungsturm steht möglicherweise auf dem Modell oder neben der Platte. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
@@ -302,6 +303,7 @@
     "moreMemorySwaps": "Ein Desktop-Browser mit mehr Speicher kann helfen, oder die Umwandlung ohne Filamentwechsel-Pausen.",
     "convertOnServer": "Auf unserem Server umwandeln",
     "serverOptionalNote": "Optional — lädt deine Datei hoch; nichts wird gespeichert.",
+    "serverOwnColors": "Farben, die du auf dieser Seite von Hand angeordnet oder gemischt hast, werden nicht übernommen.",
     "swapPlanTitle": "Spulenwechsel-Plan ({count, plural, one {# Pause} other {# Pausen}})",
     "swapPlanNote": "Der U1 hält bei diesen Höhen an — Spule wechseln, dann fortsetzen. Zuerst in Snapmaker Orca neu slicen.",
     "swapPlanNoteOther": "An diesen Höhen stehen Pausen in der Datei, damit der {printer} dort für den Filamentwechsel anhält. Auf einem echten {printer} ist das noch nicht bestätigt: Beobachte die erste Pause, bevor du einen langen Druck allein lässt.",
@@ -439,7 +441,7 @@
     "spoolsFarPlain": "Für {far, plural, one {# Farbe} other {# Farben}} gibt es hier keine ähnliche Spule; gedruckt wird mit der nächstliegenden.",
     "noWebGL": "Dieser Browser kann die 3D-Vorschau nicht anzeigen (WebGL ist deaktiviert oder nicht verfügbar). Alles andere funktioniert weiter – deine Datei wird wie gewohnt konvertiert und heruntergeladen.",
     "metaTitle": "Kostenloser 3MF → U1 Konverter — BedReady",
-    "metaDescription": "Deine Datei verlässt nie deinen Browser – kein Upload, kein Server. Wandle jede .3mf in eine saubere Snapmaker-U1-Datei um: fremde Bambu-/Prusa-/Creality-Profile werden entfernt, das echte U1-Profil wird gesetzt, bemalte Farben bleiben erhalten. Kostenlos.",
+    "metaDescription": "Deine Datei bleibt in deinem Browser, außer du entscheidest dich anders. Wandle jede .3mf in eine saubere Snapmaker-U1-Datei um: fremde Bambu-/Prusa-/Creality-Profile werden entfernt, das echte U1-Profil wird gesetzt, bemalte Farben bleiben erhalten. Kostenlos.",
     "slotColorLabel": "Farbwähler für Slot {n}",
     "slotHexLabel": "Hex-Code für Slot {n}",
     "mix3": "3-fach",
@@ -501,7 +503,7 @@
           },
           {
             "q": "Wird meine Datei irgendwo hochgeladen?",
-            "a": "Nein. Der Konverter läuft komplett in deinem Browser — deine Datei verlässt nie dein Gerät."
+            "a": "Nein, außer du entscheidest dich dafür. Der Konverter läuft in deinem Browser und deine Datei bleibt auf deinem Gerät. Wenn deinem Browser bei einer Datei der Speicher ausgeht, kannst du sie stattdessen auf unserem Server umwandeln lassen. Dort wird die Datei nicht gespeichert."
           },
           {
             "q": "Welche Dateien werden akzeptiert?",

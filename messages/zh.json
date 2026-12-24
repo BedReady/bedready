@@ -181,6 +181,7 @@
     "warnSwapsClose": "有几次更换耗材的高度非常接近，打印机可能只停一次。请在那次停顿时把这些耗材全部换好。高度：{heights} 毫米。",
     "warnSwapsWrong": "模型的某些部分需要的耗材在该高度不在对应的打印头上，因此会打印成其他颜色。高度：{heights} mm。",
     "warnSwapsRough": "此模型的层高不均匀，换料可能会早一层。打印前请查看层滑块。",
+    "warnSwapsMerged": "无法为此文件安排换料暂停，因此其颜色已合并为四种。",
     "warnSwapsTied": "{count, plural, other {以下高度的换料可能会早一层，因为颜色正好从一层的中间开始。打印前请查看层滑块。高度：{heights} mm。}}",
     "warnTowerPlace": "在 {files} 中，擦料塔可能与模型重叠。打印前请在切片软件中检查它的位置。",
     "warnTowerCheck": "擦料塔可能与模型重叠，或位于打印板之外。打印前请在切片软件中检查它的位置。",
@@ -302,6 +303,7 @@
     "moreMemorySwaps": "换用内存更大的电脑浏览器，或不带换料暂停进行转换，可能会有帮助。",
     "convertOnServer": "在我们的服务器上转换",
     "serverOptionalNote": "可选 — 会上传你的文件；不存储任何内容。",
+    "serverOwnColors": "你在此页面上手动排列或混合的颜色不会传给服务器。",
     "swapPlanTitle": "换料计划（{count} 次暂停）",
     "swapPlanNote": "U1 将在这些高度暂停 — 更换料卷后再继续。请先在 Snapmaker Orca 中重新切片。",
     "swapPlanNoteOther": "文件在这些高度写入了暂停，{printer} 应在此停下以便更换耗材。这尚未在实机 {printer} 上确认：在无人看管长时间打印前，请先观察第一次暂停。",
@@ -439,7 +441,7 @@
     "spoolsFarPlain": "有 {far} 种颜色在这里没有相近的耗材，将使用最接近的耗材打印。",
     "noWebGL": "此浏览器无法显示 3D 预览（WebGL 已关闭或不可用）。其他功能均正常——文件照常转换和下载。",
     "metaTitle": "免费 3MF → U1 转换器 — BedReady",
-    "metaDescription": "文件始终不离开你的浏览器——不上传，不经服务器。将任何 .3mf 转换为干净的 Snapmaker U1 文件：移除其他品牌的 Bambu/Prusa/Creality 配置，写入真正的 U1 配置，保留涂色颜色。免费。",
+    "metaDescription": "除非你另行选择，文件始终留在你的浏览器中。将任何 .3mf 转换为干净的 Snapmaker U1 文件：移除其他品牌的 Bambu/Prusa/Creality 配置，写入真正的 U1 配置，保留涂色颜色。免费。",
     "slotColorLabel": "槽位 {n} 取色器",
     "slotHexLabel": "槽位 {n} 十六进制色值",
     "mix3": "三色",
@@ -501,7 +503,7 @@
           },
           {
             "q": "我的文件会被上传到某处吗？",
-            "a": "不会。转换器完全在你的浏览器中运行 — 你的文件绝不离开你的设备。"
+            "a": "不会，除非你自己选择。转换器在你的浏览器中运行，文件留在你的设备上。如果浏览器处理某个文件时内存不足，你可以选择改在我们的服务器上转换。文件不会保存在那里。"
           },
           {
             "q": "它接受哪些文件？",
