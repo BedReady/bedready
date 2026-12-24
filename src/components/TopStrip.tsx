@@ -6,7 +6,7 @@ import { SPONSOR_LINK_REL, type Sponsor } from "@/lib/sponsor";
 import { REFERRAL_REL, REFERRAL_STRIP_ON, REFERRALS, type ReferralId } from "@/lib/referrals";
 import { useCurrentSponsor } from "@/components/ConverterSponsorSlots";
 
-const NAMES = { snowpod: "Snowpod", revopoint: "Revopoint MIRACO 2", axiloop: "Axiloop MC8" } as const;
+const NAMES = { snowpod: "Snowpod", revopoint: "Revopoint MIRACO 2" } as const;
 
 /**
  * The referral copy, read by the layout on the server and handed in, so the `referral` namespace is
