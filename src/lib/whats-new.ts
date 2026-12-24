@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "A project converted for a printer with another bed size now stands in the middle of the new bed. Every plate keeps its layout, and its prime tower moves with it. If a layout does not fit in the middle, it moves as a whole to where it fits, clear of the corner some printers can’t print on, and the page says so. It also says when a plate does not fit at all. Models parked beside the plates stay there.",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "When only one object in a file has supports turned on, and their filament would print from the wrong spool after a filament swap, the swap is no longer offered. The page also says when OrcaSlicer may drop a file’s uneven layer heights; Snapmaker Orca keeps them.",
   },
   {

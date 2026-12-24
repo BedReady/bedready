@@ -180,6 +180,7 @@ function resultText(r: CleanResult, fullSpectrum: boolean, warns: ConvertWarning
     headline,
     already ? t("alreadySetUp", { printer: "U1" }) : "",
     r.diff?.bedShift ? t("bedShift", { dx: r.diff.bedShift.dx, dy: r.diff.bedShift.dy }) : "",
+    r.diff?.centred ? t("centred") : "",
     r.diff && r.diff.clamped.length ? t("clamped", { count: r.diff.clamped.length }) : "",
     r.diff?.vlhGuard ? t("vlhGuard") : "",
     ...fileNotes(r, "U1").map((n) => `⚠ ${n}`),

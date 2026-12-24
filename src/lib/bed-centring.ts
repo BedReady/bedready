@@ -28,6 +28,13 @@ export type CentringInput = {
   boxes: (Box4 | [] | null)[];
   /** Parts on no plate and off every bed, where they lie in the file. */
   parked?: Box4[];
+  /**
+   * BedReady's own step: a plate that doesn't fit in the middle, and is off the new bed where it was, goes onto it as
+   * one block, as near the middle as there is room. With its tower if the two fit, else alone.
+   */
+  block?: boolean;
+  /** For `block`, per plate: each part's own box, so a place the bed can't be printed on may lie between them. */
+  pieces?: Box4[][];
 };
 export type CentringPlan = {
   /** The way to the middle. */
@@ -41,6 +48,10 @@ export type CentringPlan = {
   tower: { x: number[]; y: number[] } | null;
   /** What the parked parts move by, all alike. */
   parked: XY | null;
+  /** Per plate, with `block`: it moved onto the bed as one block. */
+  block?: boolean[];
+  /** Per plate, with `block`: its tower moved with it by the same way. */
+  carried?: boolean[];
 };
 
 const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : [v]);
@@ -76,7 +87,7 @@ export function excludedAreas(list: unknown): Excluded[] {
 }
 
 /** Does the box reach into an excluded area: [x0, y0, x1, y1], or an outline's points (even-odd). */
-function reachesInto(area: Excluded, [x0, y0, x1, y1]: Box4): boolean {
+export function reachesInto(area: Excluded, [x0, y0, x1, y1]: Box4): boolean {
   if (!isOutline(area)) return x0 < area[2] && x1 > area[0] && y0 < area[3] && y1 > area[1];
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   let inside = false;
@@ -130,7 +141,7 @@ export function printsTower(cfg: Cfg): boolean {
 /**
  * Which plates move to the middle of the new bed, and where every tower goes. Null: the same bed, or one that can't be
  * read; nothing moves. The same function as Khayt's planCentring (lib/mf-convert.js); keep the two alike, the shared
- * vectors (bed-centring-vectors.json) hold them together.
+ * vectors (bed-centring-vectors.json) hold them together. `block` is ours alone.
  */
 export function planCentring(o: CentringInput): CentringPlan | null {
   const src = areaBox(o.from), dst = areaBox(o.cfg.printable_area);
@@ -193,6 +204,41 @@ export function planCentring(o: CentringInput): CentringPlan | null {
     // On a bigger bed a tower that hangs over did so where it stood: no reason to leave the plate there.
     return b.length && !all && prints && wasOn(tx[k], ty[k]) && !fitsAt(towerBox(tx[k], ty[k]), shifts[k]) ? 'tower' : '';
   });
+  // BedReady's step. `alone`: the parts moved, or stay, without their tower, which needs a place of its own.
+  const block = o.boxes.map(() => false), alone = o.boxes.map(() => false);
+  const edges = (o.excluded || []).flatMap((e): XY[] => (isOutline(e) ? e : [[e[0], e[1]], [e[2], e[3]]]));
+  /** The shift nearest the middle that puts all of `group` on the bed, or null. */
+  const onto = (group: Box4[]): XY | null => {
+    const axis = (i: 0 | 1, d0: number, d1: number) => {
+      const lo = Math.max(...group.map((b) => d0 - b[i])), hi = Math.min(...group.map((b) => d1 - b[i + 2]));
+      if (lo > hi + E) return null;
+      const mid = r3((d0 + d1 - Math.min(...group.map((b) => b[i])) - Math.max(...group.map((b) => b[i + 2]))) / 2);
+      // Beside an excluded place: with each part, or with all of them when they are many.
+      const u: Box4 = [Math.min(...group.map((b) => b[0])), Math.min(...group.map((b) => b[1])), Math.max(...group.map((b) => b[2])), Math.max(...group.map((b) => b[3]))];
+      const all = [mid, lo, hi, ...edges.flatMap((e) => (group.length <= 12 ? group : [u]).flatMap((b) => [e[i] - b[i], e[i] - b[i + 2]]))];
+      return { mid, all: [...new Set(all.map(r3))].filter((v) => v >= lo - E && v <= hi + E) };
+    };
+    const x = axis(0, dst.x0, dst.x1), y = axis(1, dst.y0, dst.y1);
+    if (!x || !y) return null;
+    let best: XY | null = null, far = Infinity;
+    for (const a of x.all) for (const b of y.all) {
+      const d = Math.hypot(a - x.mid, b - y.mid);
+      if (d < far - 1e-6 && group.every((g) => fitsAt(g, [a, b]))) { best = [a, b]; far = d; }
+    }
+    return best;
+  };
+  if (o.block) why.forEach((w, k) => {
+    const b = o.boxes[k];
+    if ((w !== 'object' && w !== 'tower') || !b || !b.length) return;
+    const own = o.pieces?.[k]?.length ? o.pieces[k] : [b as Box4], parts = own.map((p): Box4 => [p[0] - brim, p[1] - brim, p[2] + brim, p[3] + brim]);
+    const tower = prints && wasOn(tx[k], ty[k]) ? [towerBox(tx[k], ty[k])] : [];
+    const mid = shifts[k], settle = (to: XY, without: boolean) => { why[k] = ''; shifts[k] = to; block[k] = to !== mid && !!(to[0] || to[1]); alone[k] = without; };
+    // The middle after all, measured part by part; where it was, with its tower; as one block with it; without it; and at the last without room for the brim.
+    for (const [group, without] of [[[...parts, ...tower], false], [parts, true], [own, true]] as [Box4[], boolean][]) {
+      const to = [mid, [0, 0] as XY].find((at) => group.every((g) => fitsAt(g, at))) ?? onto(group);
+      if (to) return settle(to, without && tower.length > 0);
+    }
+  });
   // THE PLATES' ROOMS. On a smaller bed the plates stand closer together, so a plate that keeps its place
   // can reach into the next one's: 270 to 180, a part at 205..265 lay across a plate that begins at 216.
   // A plate's room is its bed and half the gap round it, and at the edge of the grid all there is
@@ -222,8 +268,8 @@ export function planCentring(o: CentringInput): CentringPlan | null {
   const lying = o.parked || [];
   const parked: XY | null = lying.length ? [r3(right + 0.2 * W - Math.min(...lying.map((b) => b[0]))), r3(dst.y0 - Math.min(...lying.map((b) => b[1])))] : null;
   // A tower that isn't printed never holds a plate back, and isn't carried off the bed with it either.
-  const goes = (k: number) => moved[k] && wasOn(tx[k], ty[k]) && (named || prints) && (prints || fitsAt(towerBox(tx[k], ty[k]), shifts[k]));
+  const goes = (k: number) => moved[k] && !alone[k] && wasOn(tx[k], ty[k]) && (named || prints) && (prints || fitsAt(towerBox(tx[k], ty[k]), shifts[k]));
   const tower = moved.some((_, k) => goes(k))
     ? { x: tx.map((v, k) => (goes(k) ? r3(v + shifts[k][0]) : v)), y: ty.map((v, k) => (goes(k) ? r3(v + shifts[k][1]) : v)) } : null;
-  return { shift: [dx, dy], shifts, moved, why, tower, parked };
+  return { shift: [dx, dy], shifts, moved, why, tower, parked, ...(o.block ? { block, carried: moved.map((_, k) => goes(k)) } : {}) };
 }

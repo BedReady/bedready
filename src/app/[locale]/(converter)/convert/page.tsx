@@ -468,6 +468,7 @@ export default function ConvertPage() {
       if (diff.vlhGuard) lines.push(t("diffVlh"));
       if (diff.vlhDropped) lines.push(t("diffVlhDropped"));
       if (diff.bedShift) lines.push(t("diffBedShift", { dx: diff.bedShift.dx, dy: diff.bedShift.dy }));
+      if (diff.centred) lines.push(t("diffCentred"));
       if (diff.prusaPaint) lines.push(t("diffPrusaPaint"));
       if (diff.foreignNative) lines.push(t("diffForeignNative"));
       if (diff.fullSpectrumMixes > 0) lines.push(t("diffFullSpectrum", { count: diff.fullSpectrumMixes }));
@@ -3257,6 +3258,7 @@ export default function ConvertPage() {
             {diff.vlhGuard && <li>{t("diffVlh")}</li>}
             {diff.vlhDropped && <li>{t("diffVlhDropped")}</li>}
             {diff.bedShift && <li>{t("diffBedShift", { dx: diff.bedShift.dx, dy: diff.bedShift.dy })}</li>}
+            {diff.centred && <li>{t("diffCentred")}</li>}
             {diff.prusaPaint && <li>{t("diffPrusaPaint")}</li>}
             {diff.foreignNative && <li>{t("diffForeignNative")}</li>}
             {diff.fullSpectrumMixes > 0 && <li>{t("diffFullSpectrum", { count: diff.fullSpectrumMixes })}</li>}

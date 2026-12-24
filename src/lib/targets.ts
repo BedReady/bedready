@@ -8,6 +8,7 @@
 // Registry values (bed / flavour / printerModel) are ported verbatim from the Bed Ready desktop app's
 // lib/printer-profiles.js so the two stay in lock-step — see each entry's source note.
 import u1Profile from "./u1-profile.json";
+import type { Excluded } from "./bed-centring";
 
 export type Flavour = "bambu" | "orca" | "prusa" | "generic";
 
@@ -26,6 +27,7 @@ export type Machine = {
   printerSettingsId?: string; // exact library preset name (printer_settings_id); falls back to printerModel
   printerVariant?: string; // PrusaSlicer printer_variant (the nozzle variant the preset name carries)
   prusaColorMix?: boolean; // PrusaSlicer FullSpectrum virtual extruders (ColorMix) — prusa-project.ts
+  excluded?: Excluded[]; // where the bed can't be printed on (bed_exclude_area of the slicers' own preset)
   printableArea?: string[]; // exact build-plate polygon (keeps plate layout correct); else derived from bed
   printableHeight?: string; // exact printable_height string; else derived from bed.z
   supportsMixedFilament?: boolean; // Full Spectrum dithering is a hardware feature — gate on this, NOT flavour
@@ -190,12 +192,14 @@ const RETARGET: Machine[] = [
     toolheads: 4, buildMM: 256, buildZMM: 256, bed: { x: 256, y: 256, z: 256 }, nozzle: 0.4,
     printerModel: "Bambu Lab X1 Carbon", // source: app printer-profiles.js bambu-x1c
     printerSettingsId: "Bambu Lab X1 Carbon 0.4 nozzle", printerVariant: "0.4",
+    excluded: [[0, 0, 18, 28]],
   },
   {
     id: "bambu-p1s", name: "Bambu Lab P1S", vendor: "Bambu Lab", flavour: "bambu",
     toolheads: 4, buildMM: 256, buildZMM: 256, bed: { x: 256, y: 256, z: 256 }, nozzle: 0.4,
     printerModel: "Bambu Lab P1S", // source: app printer-profiles.js bambu-p1s
     printerSettingsId: "Bambu Lab P1S 0.4 nozzle", printerVariant: "0.4",
+    excluded: [[0, 0, 18, 28]],
   },
   {
     id: "bambu-a1", name: "Bambu Lab A1", vendor: "Bambu Lab", flavour: "bambu",
@@ -284,6 +288,7 @@ const RETARGET: Machine[] = [
     toolheads: 4, buildMM: 255, buildZMM: 260, bed: { x: 255, y: 255, z: 260 }, nozzle: 0.4,
     printerModel: "Anycubic Kobra 3",
     printerSettingsId: "Anycubic Kobra 3 0.4 nozzle", printerVariant: "0.4",
+    excluded: [[0, 0, 255, 2], [0, 253, 255, 255], [0, 0, 2, 255], [253, 0, 255, 255]],
   },
   {
     id: "creality-hi", name: "Creality Hi", vendor: "Creality", flavour: "orca",
@@ -298,6 +303,7 @@ const RETARGET: Machine[] = [
     toolheads: 4, buildMM: 256, buildZMM: 256, bed: { x: 256, y: 256, z: 256 }, nozzle: 0.4,
     printerModel: "Elegoo Centauri Carbon",
     printerSettingsId: "Elegoo Centauri Carbon 0.4 nozzle", printerVariant: "0.4",
+    excluded: [[246, 0, 256, 20]],
   },
   // Bambu's dual-nozzle H2D (two hotends; Bambu Studio maps each filament to a nozzle itself, "Auto For
   // Flush"). Identity from Bambu Studio 2.09.02.62 machine/"Bambu Lab H2D 0.4 nozzle.json": printer_model

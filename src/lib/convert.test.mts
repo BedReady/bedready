@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
 import { plateColumns } from "./plate-grid";
-import { fitLayoutToBed, bambuCompat, cleanThreeMF, analyzeThreeMF, convertWarnings, warningTextEn, filamentPresetId, reduceColors, subsetThreeMF, reassignPlates, detectProfile, safeUnzip, ThreeMFError, textEntryTooLarge, MAX_TEXT_ENTRY, type Analysis } from "./convert.ts";
+import { layoutOnBed, bambuCompat, cleanThreeMF, analyzeThreeMF, convertWarnings, warningTextEn, filamentPresetId, reduceColors, subsetThreeMF, reassignPlates, detectProfile, safeUnzip, ThreeMFError, textEntryTooLarge, MAX_TEXT_ENTRY, type Analysis } from "./convert.ts";
 import { readFile } from "node:fs/promises";
 import { remapPaintCode, dominantState, encodeSolidPaint } from "./paint.ts";
 import { U1, u1NozzleVariant, type Machine } from "./targets.ts";
@@ -439,22 +439,25 @@ const itemXs = async (blob: Blob) => {
   const xml = strFromU8(unzipSync(new Uint8Array(await blob.arrayBuffer()))["3D/3dmodel.model"]);
   return [...xml.matchAll(/<item\b[^>]*transform="([^"]+)"/g)].map((m) => parseFloat(m[1].trim().split(/\s+/)[9]));
 };
-test("multi-plate: a part on plate 2 keeps its place on its plate on the U1's 270 mm bed", async () => {
+test("multi-plate: every plate goes to the middle of its plate on the U1's 270 mm bed", async () => {
   // Plate 2 sits at x = 256 × 1.2 = 307.2 on the Bambu bed and 270 × 1.2 = 324 on the U1's.
   const r = await cleanThreeMF(twoPlates([128, 307.2 + 100]), "u1", { mode: "preserve" });
   const [x1, x2] = await itemXs(r.blob);
-  assert.equal(x1, 128, "plate 1 does not move");
-  assert.ok(Math.abs(x2 - (324 + 100)) < 1e-6, `plate 2 item at ${x2}, want 424`);
-  assert.equal(r.diff?.replated, 1);
+  // From the middle of 256 (128) to the middle of the U1's 0.5..270.5 (135.5): 7.5 more on every plate.
+  assert.equal(x1, 128 + 7.5);
+  assert.ok(Math.abs(x2 - (324 + 100 + 7.5)) < 1e-6, `plate 2 item at ${x2}, want 431.5`);
+  assert.equal(r.diff?.replated, 2);
+  assert.equal(r.diff?.centred, true);
 });
-test("multi-plate: a retarget to a bigger bed (K2, 350 mm) moves plate 2 by its new stride", async () => {
+test("multi-plate: a retarget to a bigger bed (K2, 350 mm) moves plate 2 by its new stride, to the middle", async () => {
   const [, x2] = await itemXs((await cleanThreeMF(twoPlates([128, 307.2 + 100]), "creality-k2")).blob);
-  assert.ok(Math.abs(x2 - (350 * 1.2 + 100)) < 1e-6, `plate 2 item at ${x2}, want 520`);
+  assert.ok(Math.abs(x2 - (350 * 1.2 + 100 + 47)) < 1e-6, `plate 2 item at ${x2}, want 567`);
 });
-test("multi-plate: a one-plate file is not moved by the re-plating", async () => {
-  const f = file3mf({ "Metadata/project_settings.config": project(), "3D/3dmodel.model": model(), "Metadata/model_settings.config": `<config><plate><metadata key="plater_id" value="1"/><model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance></plate></config>` });
+test("a one-plate file whose bed is the U1's own size isn't moved to the middle", async () => {
+  const f = file3mf({ "Metadata/project_settings.config": project({ printable_area: ["0x0", "270x0", "270x270", "0x270"] }), "3D/3dmodel.model": model(), "Metadata/model_settings.config": `<config><plate><metadata key="plater_id" value="1"/><model_instance><metadata key="object_id" value="1"/><metadata key="instance_id" value="0"/></model_instance></plate></config>` });
   const r = await cleanThreeMF(f, "u1", { mode: "preserve" });
   assert.equal(r.diff?.replated, undefined);
+  assert.equal(r.diff?.centred, undefined);
 });
 // Snapmaker Orca 2.4.1 SEGFAULTS slicing a multi-filament project with NO flush_volumes_matrix (found
 // by the Khayt Electron lane, 2026-11-30). Every U1 output here carries one: the source's or the U1
@@ -567,7 +570,7 @@ test("clamp skips a 0 reference (auto sentinel, not a ceiling)", async () => {
   assert.equal(c.overhang_1_4_speed, "60");
 });
 test("bed-origin shift: (0,0)-origin model nudged by +0.5/+1", async () => {
-  const f = file3mf({ "Metadata/project_settings.config": project(), "3D/3dmodel.model": model() });
+  const f = file3mf({ "Metadata/project_settings.config": project({ printable_area: ["0x0", "270x0", "270x270", "0x270"] }), "3D/3dmodel.model": model() });
   const r = await cleanThreeMF(f, "u1", { mode: "preserve" });
   assert.deepEqual(r.diff?.bedShift, { dx: 0.5, dy: 1 });
   const e = unzipSync(new Uint8Array(await r.blob.arrayBuffer()));
@@ -1919,9 +1922,9 @@ test("retarget to a same-size bed (A1 → X1C, 256 mm) leaves the author's layou
 test("retarget to a smaller bed: parts that cannot fit (200 mm) are left where they are and reported", () => {
   const main = bigModel(`<item objectid="1" transform="2 0 0 0 2 0 0 0 1 20 20 0"/>`);
   const e = { "3D/3dmodel.model": strToU8(main) };
-  const fit = fitLayoutToBed(e, main, null, ["0x0", "256x0", "256x256", "0x256"], ["0x0", "180x0", "180x180", "0x180"]);
-  assert.equal(fit.shifts.size, 0);
-  assert.deepEqual(fit.unfit, [1]);
+  const l = layoutOnBed(e, main, null, ["0x0", "256x0", "256x256", "0x256"], { printable_area: ["0x0", "180x0", "180x180", "0x180"] })!;
+  assert.equal(l.shifts.size, 0);
+  assert.deepEqual(l.off, [1]);
 });
 test("retarget to a smaller bed, multi-plate: a part on plate 2 lands on plate 2 of the A1 mini", async () => {
   // Plate 2 starts at 256 × 1.2 = 307.2 on the A1; local x 150..250 is off a 180 mm plate. On the
@@ -1937,19 +1940,21 @@ test("retarget to a smaller bed, multi-plate: a part on plate 2 lands on plate 2
   assert.ok(Math.abs(t[1][10] - 70) < 1e-6, `y centred: ${t[1][10]}`);
 });
 test("retarget to a smaller bed: the prime tower moves with its plate's parts when they fit together", async () => {
-  // Parts x 60..160 × y 180..220 and the tower at 15,220 (36 mm, padded 8 for brim and skirt: 7..59 ×
-  // 212..264): together 153 × 84, centred on the 180 mm bed, so moved by (+6.5, -132). The tower keeps
-  // its place beside the parts (45 mm left, 40 mm behind).
+  // Parts x 60..160 × y 180..220 and the tower at 15,220, 4 mm wider all round (3 mm brim and 1): together
+  // 11..160 across, so moved by 90 - 85.5 = 4.5 to the middle. The tower keeps its place beside the parts
+  // (45 mm left, 40 mm behind).
   const f = file3mf({
     "Metadata/project_settings.config": project({ wipe_tower_x: ["15"], wipe_tower_y: ["220"], prime_tower_width: "35", enable_prime_tower: "1" }),
     "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 60 180 0"/>`),
   });
   const { t, cfg } = await retargeted(f, "bambu-a1-mini");
-  assert.deepEqual([t[0][9], t[0][10]], [66.5, 48]);
-  assert.deepEqual([cfg.wipe_tower_x, cfg.wipe_tower_y], [["21.5"], ["88"]]);
+  assert.equal(t[0][9], 64.5);
+  const [x, y] = [cfg.wipe_tower_x, cfg.wipe_tower_y].map((v) => Number((v as string[])[0]));
+  assert.deepEqual([+(t[0][9] - x).toFixed(3), +(y - t[0][10]).toFixed(3)], [45, 40]);
+  assert.ok(t[0][10] >= 0 && y + 35 <= 180, `parts from y ${t[0][10]}, tower at ${y}`);
 });
 test("retarget to a smaller bed: a tower that cannot travel with the parts goes to a corner clear of them", async () => {
-  // Parts on the A1 mini bed already (60..160 × 60..100); the tower at y 220 is off it. Bambu's own
+  // The tower isn't asked for, so the parts go to the middle (60 - 38 = 22) without it. Its place, y 220, is off the bed. Bambu's own
   // default corner (back-left), 8 mm in for the brim and skirt, is clear of the parts: x 8,
   // y 180 − 36 − 8 = 136.
   const f = file3mf({
@@ -1957,7 +1962,7 @@ test("retarget to a smaller bed: a tower that cannot travel with the parts goes 
     "3D/3dmodel.model": bigModel(`<item objectid="1" transform="1 0 0 0 1 0 0 0 1 60 60 0"/>`),
   });
   const { t, cfg } = await retargeted(f, "bambu-a1-mini");
-  assert.deepEqual([t[0][9], t[0][10]], [60, 60]);
+  assert.deepEqual([t[0][9], t[0][10]], [22, 22]);
   assert.deepEqual([cfg.wipe_tower_x, cfg.wipe_tower_y], [["8"], ["136"]]);
 });
 test("retarget: a tower that is off (enable_prime_tower 0) is not moved", async () => {
