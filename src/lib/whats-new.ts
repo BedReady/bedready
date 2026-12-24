@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "The page you see when part of the site doesn't load now speaks all nine languages. It was in English for everyone.",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "A project with printer commands (G-code) typed in at a height, such as a calibration test, now tells you before you convert. The page names the heights and says whether the commands stay or are removed for the printer you chose. Until now it said so only afterwards.",
   },
   {
