@@ -2628,10 +2628,9 @@ export function collapseFlowVariants(o: Record<string, unknown>): Record<string,
 }
 
 /** A source project_settings.config, parsed and collapsed to one standard entry per filament. Throws on
- *  bad JSON. `keepVariants` leaves Bambu's per-variant lists whole, for a file whose filaments stay put. */
-function parseProjectConfig(data: Uint8Array, keepVariants = false): Record<string, unknown> {
-  const o = collapseFlowVariants(JSON.parse(strFromU8(data)) as Record<string, unknown>);
-  return keepVariants ? o : collapseFilamentVariants(o);
+ *  bad JSON. */
+function parseProjectConfig(data: Uint8Array): Record<string, unknown> {
+  return collapseFilamentVariants(collapseFlowVariants(JSON.parse(strFromU8(data)) as Record<string, unknown>));
 }
 
 // ── A COMPACT CONFIG NAMES ITS MATERIAL ONLY IN THE PRESET ──────────────────────────────────────
@@ -4057,18 +4056,10 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
     };
   }
 
-  // Bambu Studio reads its per-variant lists itself, so they stay whole when no filament moves. Reordered
-  // or merged, or read by an Orca-based slicer that may go by slot, they become one entry per filament.
-  // Lists Bambu Studio's window would refuse can't stay as they are either.
-  const settingsOf = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "project_settings.config")?.[1];
-  let covered = true;
-  try {
-    covered = !settingsOf || filamentListsCover(parseProjectConfig(settingsOf, true));
-  } catch {
-    /* not JSON: passed on as it is, below */
-  }
-  const keepVariants = machine.flavour === "bambu" && !(reduced && map) && covered;
-  if (!keepVariants) assertFilamentLayout(entries);
+  // One entry per filament, its standard hot end's, for every target. Bambu Studio finds a filament's entries through
+  // filament_self_index only in a project that names extruder_variant_list, a printer key that does not come along: it read
+  // the lists by slot, and gave filament 2 the High Flow values of filament 1 (load_config_file_config, PresetBundle.cpp).
+  assertFilamentLayout(entries);
 
   const nozzleStr = String(machine.nozzle ?? 0.4);
   const printableArea = machine.printableArea ?? bedRect(machine.bed);
@@ -4119,7 +4110,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       // Bambu/Orca JSON: rewrite printer identity + (optionally) the reduced palette.
       let o: Record<string, unknown>;
       try {
-        o = parseProjectConfig(data, keepVariants);
+        o = parseProjectConfig(data);
       } catch {
         out[path] = data;
         continue;

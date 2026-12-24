@@ -33,12 +33,18 @@ export type WhatsNewEntry = {
   /** What changed, for the person using it. English. */
   text: string;
   /** What the reader should do about it, translated: a key of `changes.actions`. */
-  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer" | "reconvertServerPauses" | "reconvertBambu";
+  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer" | "reconvertServerPauses" | "reconvertBambu" | "reconvertRows";
   /** The pull request on BedReady/bedready, when there is one. */
   pr?: number;
 };
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  {
+    date: "2026-12-24",
+    area: "converter",
+    text: "Files converted from Bambu Studio projects with several filaments, for a Bambu Lab printer, could get another filament's temperature, flow or speed limit in Bambu Studio's window. This happened with filaments of your own, or values the project's maker changed. Now every filament keeps its own. (0.6.49)",
+    action: "reconvertRows",
+  },
   {
     date: "2026-12-24",
     area: "converter",

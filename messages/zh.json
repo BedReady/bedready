@@ -1469,7 +1469,8 @@
       "reconvertPrusa": "如果你为 Prusa 打印机转换过文件，请在打印前重新转换原始文件。之前的转换结果可能会在热床未加热、起始 G-code 错误的情况下打印。",
       "reconvertServer": "如果你在选择其他打印机时使用了“在我们的服务器上转换”，请在打印前重新转换原始文件。",
       "reconvertServerPauses": "如果你用过“在我们的服务器上转换”并带有换料暂停，请在打印前重新转换原始文件。",
-      "reconvertBambu": "如果您为 Bambu Lab 打印机转换过多色文件，而 Bambu Studio 打开时显示为另一台打印机且没有原来的设置，请重新转换原始文件。如果切片预览显示全部只用一种耗材，请不要打印，请从原始项目重新转换。用 2.4 之前的 Bambu Studio 或 OrcaSlicer 保存的项目，以及转换为 U1 文件后又转换回来的 Bambu 项目，都出现过这种情况。"
+      "reconvertBambu": "如果您为 Bambu Lab 打印机转换过多色文件，而 Bambu Studio 打开时显示为另一台打印机且没有原来的设置，请重新转换原始文件。如果切片预览显示全部只用一种耗材，请不要打印，请从原始项目重新转换。用 2.4 之前的 Bambu Studio 或 OrcaSlicer 保存的项目，以及转换为 U1 文件后又转换回来的 Bambu 项目，都出现过这种情况。",
+      "reconvertRows": "如果你曾把使用多种耗材的 Bambu Lab 项目转换给 Bambu Lab 打印机使用，请在打印前重新转换原始文件。某种耗材可能得到了另一种耗材的温度、流量或速度上限。"
     },
     "areas": {
       "converter": "转换器",

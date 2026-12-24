@@ -1469,7 +1469,8 @@
       "reconvertPrusa": "Bir Prusa yazıcı için dosya dönüştürdüyseniz yazdırmadan önce orijinal dosyayı yeniden dönüştürün. Önceki sonuç soğuk tablayla ve yanlış başlangıç G-code'uyla yazdırılabiliyordu.",
       "reconvertServer": "Başka bir yazıcı seçiliyken \"Sunucumuzda dönüştür\" seçeneğini kullandıysanız yazdırmadan önce orijinal dosyayı yeniden dönüştürün.",
       "reconvertServerPauses": "“Sunucumuzda dönüştür” seçeneğini filament değiştirme duraklamalarıyla kullandıysanız, yazdırmadan önce orijinal dosyayı yeniden dönüştürün.",
-      "reconvertBambu": "Birden çok renkli bir dosyayı Bambu Lab yazıcısı için dönüştürdüyseniz ve Bambu Studio onu başka bir yazıcı için ve ayarları olmadan açıyorsa özgün dosyayı yeniden dönüştürün. Dilimleme önizlemesi her şeyi tek filamentle gösteriyorsa yazdırmayın: özgün projeden yeniden dönüştürün. Bu, 2.4'ten eski Bambu Studio sürümleriyle veya OrcaSlicer ile kaydedilmiş projelerde ve U1 için dönüştürülüp geri dönüştürülen Bambu projelerinde oluyordu."
+      "reconvertBambu": "Birden çok renkli bir dosyayı Bambu Lab yazıcısı için dönüştürdüyseniz ve Bambu Studio onu başka bir yazıcı için ve ayarları olmadan açıyorsa özgün dosyayı yeniden dönüştürün. Dilimleme önizlemesi her şeyi tek filamentle gösteriyorsa yazdırmayın: özgün projeden yeniden dönüştürün. Bu, 2.4'ten eski Bambu Studio sürümleriyle veya OrcaSlicer ile kaydedilmiş projelerde ve U1 için dönüştürülüp geri dönüştürülen Bambu projelerinde oluyordu.",
+      "reconvertRows": "Birden fazla filamentli bir Bambu Lab projesini bir Bambu Lab yazıcı için dönüştürdüyseniz, yazdırmadan önce özgün dosyayı yeniden dönüştürün. Bir filament, başka bir filamentin sıcaklığını, akışını veya hız sınırını alabiliyordu."
     },
     "areas": {
       "converter": "Dönüştürücü",

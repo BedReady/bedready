@@ -1469,7 +1469,8 @@
       "reconvertPrusa": "Se você converteu um arquivo para uma impressora Prusa, converta o arquivo original de novo antes de imprimir. O resultado anterior podia imprimir com a mesa fria e o G-code inicial errado.",
       "reconvertServer": "Se você usou \"Converter no nosso servidor\" com outra impressora escolhida, converta o arquivo original de novo antes de imprimir.",
       "reconvertServerPauses": "Se você usou “Converter no nosso servidor” com pausas de troca de filamento, converta o arquivo original de novo antes de imprimir.",
-      "reconvertBambu": "Se você converteu um arquivo com várias cores para uma impressora Bambu Lab e o Bambu Studio o abre para outra impressora e sem os ajustes, converta o original de novo. Se a prévia do fatiamento mostra tudo em um só filamento, não o imprima: converta de novo a partir do projeto original. Isso acontecia com projetos salvos no Bambu Studio anterior ao 2.4 ou no OrcaSlicer, e com projetos Bambu convertidos para a U1 e depois de volta."
+      "reconvertBambu": "Se você converteu um arquivo com várias cores para uma impressora Bambu Lab e o Bambu Studio o abre para outra impressora e sem os ajustes, converta o original de novo. Se a prévia do fatiamento mostra tudo em um só filamento, não o imprima: converta de novo a partir do projeto original. Isso acontecia com projetos salvos no Bambu Studio anterior ao 2.4 ou no OrcaSlicer, e com projetos Bambu convertidos para a U1 e depois de volta.",
+      "reconvertRows": "Se você converteu um projeto da Bambu Lab com vários filamentos para uma impressora Bambu Lab, converta o original de novo antes de imprimir. Um filamento podia receber a temperatura, o fluxo ou o limite de velocidade de outro."
     },
     "areas": {
       "converter": "Conversor",

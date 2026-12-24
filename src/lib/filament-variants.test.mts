@@ -32,6 +32,23 @@ function source(variants: string[][], extra: Record<string, unknown> = {}) {
     ...extra,
   };
 }
+// Every key Bambu Studio keeps a value per hot end for (filament_options_with_variant, PrintConfig.cpp).
+const STUDIO_KEYS = [
+  "filament_flow_ratio", "filament_max_volumetric_speed", "filament_ramming_volumetric_speed",
+  "filament_pre_cooling_temperature", "filament_ramming_travel_time", "filament_ramming_volumetric_speed_nc",
+  "filament_pre_cooling_temperature_nc", "filament_ramming_travel_time_nc", "filament_retraction_length",
+  "filament_retract_length_nc", "filament_retract_length_toolchange", "filament_retract_restart_extra_toolchange",
+  "filament_z_hop", "filament_z_hop_types", "filament_retract_restart_extra", "filament_retraction_speed",
+  "filament_deretraction_speed", "filament_retraction_minimum_travel", "filament_retract_when_changing_layer",
+  "filament_wipe", "filament_wipe_distance", "filament_retract_before_wipe", "filament_long_retractions_when_cut",
+  "filament_retraction_distances_when_cut", "long_retractions_when_ec", "retraction_distances_when_ec",
+  "nozzle_temperature_initial_layer", "nozzle_temperature", "filament_flush_volumetric_speed", "filament_flush_temp",
+  "filament_flush_temp_fast", "filament_enable_overhang_speed", "filament_bridge_speed",
+  "filament_overhang_1_4_speed", "filament_overhang_2_4_speed", "filament_overhang_3_4_speed",
+  "filament_overhang_4_4_speed", "filament_overhang_totally_speed", "override_process_overhang_speed",
+  "volumetric_speed_coefficients", "filament_adaptive_volumetric_speed", "filament_preheat_temperature_delta",
+  "filament_cooling_before_tower", "slow_down_min_speed",
+];
 const LAYOUTS: Record<string, string[][]> = {
   "Standard + High Flow": Array(4).fill([STD, HF]),
   "High Flow listed first": Array(4).fill([HF, STD]),
@@ -66,11 +83,39 @@ test("another Bambu, slots swapped: one entry per filament, and the index says s
   assert.deepEqual(c.filament_extruder_variant, [STD, STD, STD, STD]);
 });
 
-test("another Bambu, nothing moved: Bambu Studio's own lists stay whole", async () => {
-  const src = source(LAYOUTS["Standard + High Flow"]);
-  const c = await cfgOf((await cleanThreeMF(file(src), "bambu-p1s")).blob);
-  assert.deepEqual(c.nozzle_temperature, src.nozzle_temperature);
-  assert.deepEqual(c.filament_self_index, src.filament_self_index);
+// What Bambu Studio's window reads for filament i when a project doesn't name extruder_variant_list: entry i, whatever
+// filament_self_index says (load_config_file_config, PresetBundle.cpp). With the list, the first entry that is i's own.
+const readByStudio = (c: Record<string, string[]>, key: string, i: number) =>
+  c[key][c.extruder_variant_list && c.filament_extruder_variant.length !== c.filament_colour.length ? c.filament_self_index.indexOf(String(i + 1)) : i];
+
+for (const [name, variants] of Object.entries(LAYOUTS))
+  for (const to of ["bambu-x1c", "bambu-p1s", "bambu-a1", "bambu-a1-mini", "bambu-p2s"] as const)
+    for (const n of [1, 2, 3, 4])
+      test(`${n} filament(s) for ${to}: each prints with its own standard values (${name})`, async () => {
+        const src: Record<string, unknown> = source(variants), rows = variants.slice(0, n).flat().length, all = variants.flat().length;
+        for (const [k, v] of Object.entries(src)) if (Array.isArray(v) && k !== "printable_area") src[k] = v.slice(0, v.length === all && k !== "filament_colour" ? rows : n);
+        // Every list Bambu Studio keeps per hot end, each entry naming its filament and hot end.
+        for (const k of STUDIO_KEYS) src[k] ??= variants.slice(0, n).flatMap((vs, f) => vs.map((v) => `${f + 1} ${v}`));
+        const c = await cfgOf((await cleanThreeMF(file(src), to)).blob);
+        assert.deepEqual(c.filament_self_index, Array.from({ length: n }, (_, i) => String(i + 1)));
+        for (let i = 0; i < n; i++) {
+          assert.equal(readByStudio(c, "nozzle_temperature", i), TEMPS[i]);
+          assert.equal(readByStudio(c, "nozzle_temperature_initial_layer", i), TEMPS[i]);
+          assert.equal(readByStudio(c, "filament_max_volumetric_speed", i), FLOW[i]);
+          assert.equal(readByStudio(c, "filament_extruder_variant", i), STD);
+          for (const k of STUDIO_KEYS) if (String(c[k]?.[0]).startsWith("1 ")) assert.equal(readByStudio(c, k, i), `${i + 1} ${STD}`, k);
+        }
+      });
+
+test("the X1C project with an own-named PETG: 245, not the PLA's High Flow entry", async () => {
+  const cfg = {
+    ...source([[STD, HF], [STD, HF]]), filament_colour: ["#FF0000", "#0000FF"], filament_type: ["PLA", "PETG"],
+    filament_settings_id: ["Bambu PLA Basic @BBL X1C", "SomeBrand PETG"], extruder_variant_list: [`${STD},${HF}`],
+  };
+  for (const to of ["bambu-p1s", "bambu-a1", "bambu-x1c"] as const) {
+    const c = await cfgOf((await cleanThreeMF(file(cfg), to)).blob);
+    assert.deepEqual([0, 1].map((i) => readByStudio(c, "nozzle_temperature", i)), ["220", "245"]);
+  }
 });
 
 test("an Orca-based slicer gets one entry per filament", async () => {
@@ -99,6 +144,7 @@ for (const [name, extra] of Object.entries(UNCLEAR)) {
     const unclear = (e: unknown) => e instanceof ThreeMFError && e.code === "unclear_filaments";
     await assert.rejects(cleanThreeMF(f, "u1"), unclear);
     await assert.rejects(cleanThreeMF(f, "creality-k2"), unclear);
+    await assert.rejects(cleanThreeMF(f, "bambu-p1s"), unclear);
     // The tested U1 profile takes nothing from those lists, so it still converts.
     assert.ok((await cleanThreeMF(f, "u1", { mode: "stamp" })).blob.size > 0);
   });
@@ -151,12 +197,6 @@ test("to a Bambu: variants named without an index get one, all for the standard 
   const c = await cfgOf((await cleanThreeMF(file(bare({ filament_extruder_variant: [STD, HF, STD, STD] })), "bambu-p1s")).blob);
   assert.deepEqual(c.filament_extruder_variant, Array(4).fill(STD));
   assert.deepEqual(c.filament_self_index, ["1", "2", "3", "4"]);
-});
-
-test("to a Bambu: lists by Bambu Studio 2.x stay as they are", async () => {
-  const src = source(LAYOUTS["filaments with different numbers of variants"]);
-  const c = await cfgOf((await cleanThreeMF(file(src), "bambu-p1s")).blob);
-  for (const k of ["filament_self_index", "filament_extruder_variant", "nozzle_temperature"] as const) assert.deepEqual(c[k], src[k]);
 });
 
 test("to a Bambu: values that say nothing about whose they are stop the conversion", async () => {
