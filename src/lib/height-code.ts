@@ -16,7 +16,7 @@ const typeOf = (tag: string) =>
 /** One such file without raw G-code, and the heights (mm) it was at. Pauses keep their message, not the other printer's command. */
 export function withoutHeightCode(xml: string): { xml: string; heights: number[] } {
   const heights: number[] = [];
-  const out = xml.replace(/[ \t]*<(layer|code)\b(?:[^>"]|"[^"]*")*?(?:\/>|>\s*<\/\1>)[ \t]*\r?\n?/g, (tag) => {
+  const out = xml.replace(/[ \t]*<(layer|code)\b(?:[^<>"]|"[^"]*")*?(?:\/>|>\s*<\/\1>)[ \t]*\r?\n?/g, (tag) => {
     const type = parseInt(typeOf(tag), 10); // the slicers read a number: "04" is raw code too
     if (type === 1) return attr(tag, "type") ? tag.replace(/(\bgcode\s*=\s*")[^"]*/, "$1") : tag;
     if (type !== 4) return tag;
