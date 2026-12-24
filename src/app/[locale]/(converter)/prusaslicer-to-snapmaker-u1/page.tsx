@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Convert PrusaSlicer .3mf to the Snapmaker U1 — BedReady",
     description:
-      "Convert a PrusaSlicer / MMU .3mf to print on the Snapmaker U1 — painted colors, supports and seams translated, the real U1 profile applied. Free, in your browser, nothing uploaded.",
+      "Convert a PrusaSlicer / MMU .3mf to print on the Snapmaker U1 — painted colors, supports and seams translated, the real U1 profile applied. Free, in your browser.",
     alternates: canonicalOnly("/prusaslicer-to-snapmaker-u1"),
   };
 }
@@ -49,7 +49,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       <p className="mt-4 text-lg text-fg-muted">
         Drop a PrusaSlicer or MMU <code className="text-violet-300">.3mf</code> into BedReady and get a
         U1-ready file back — painted colors, supports and seams translated into Snapmaker Orca&apos;s format
-        and the real U1 profile applied. Free, in your browser, nothing uploaded.
+        and the real U1 profile applied. Free, in your browser.
       </p>
 
       <div className="mt-8 flex flex-wrap gap-3">
@@ -79,7 +79,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           "Applies the real Snapmaker U1 profile in place of the Prusa/MMU one",
           "Reads the filament palette from the Slic3r_PE config and maps colors to the U1's 4 slots",
           "More than 4 colors? Full Spectrum mixes 2–3 filaments to reproduce the extras",
-          "Runs 100% in your browser — nothing uploaded, free, no account",
+          "Runs in your browser, free, no account",
         ].map((s) => (
           <li key={s} className="flex gap-2">
             <span className="mt-0.5 shrink-0 text-violet-400">✓</span>

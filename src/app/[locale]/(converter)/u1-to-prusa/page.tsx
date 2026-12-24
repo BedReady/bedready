@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Convert a Snapmaker U1 .3mf to PrusaSlicer (MK4 + MMU3) — BedReady",
     description:
-      "Open a Snapmaker U1 .3mf in PrusaSlicer for the Prusa MK4 + MMU3. BedReady saves a clean 3MF PrusaSlicer accepts — geometry preserved. Free, in your browser, nothing uploaded.",
+      "Open a Snapmaker U1 .3mf in PrusaSlicer for the Prusa MK4 + MMU3. BedReady saves a clean 3MF PrusaSlicer accepts — geometry preserved. Free, in your browser.",
     alternates: canonicalOnly("/u1-to-prusa"),
   };
 }
@@ -33,7 +33,7 @@ const faq = [
   },
   {
     q: "Is my file uploaded anywhere?",
-    a: "No. The whole conversion runs inside your browser — the .3mf never leaves your device, there's no upload and no account. It's free.",
+    a: "No. The whole conversion runs inside your browser — the .3mf never leaves your device unless you choose to convert it on our server. There's no account. It's free.",
   },
 ];
 
@@ -49,7 +49,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       <p className="mt-4 text-lg text-fg-muted">
         Want to open a Snapmaker U1 <code className="text-violet-300">.3mf</code> in PrusaSlicer for your MK4 +
         MMU3? Drop it into BedReady and get back a clean 3MF that PrusaSlicer accepts — the U1 profile stripped
-        and the geometry preserved. Free, in your browser, nothing uploaded.
+        and the geometry preserved. Free, in your browser.
       </p>
       <div className="mt-5 rounded-lg border border-line bg-surface-2 px-5 py-4 text-sm text-fg-muted">
         <span className="font-semibold text-fg">Heads up on color:</span> PrusaSlicer uses a different project
@@ -68,7 +68,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           Get the browser extension
         </Link>
       </div>
-      <p className="mt-3 text-xs text-fg-subtle">100% in your browser — your file is never uploaded.</p>
+      <p className="mt-3 text-xs text-fg-subtle">Converts in your browser — nothing is uploaded unless you choose it.</p>
 
       <h2 className="mt-12 text-xl font-semibold tracking-tight text-fg">The problem</h2>
       <p className="mt-2 text-fg-muted">
@@ -85,7 +85,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           "Preserves the geometry exactly — models, parts and plates intact",
           "Fits the Prusa MK4 + MMU3 (5 slots): choose your printer and filament in PrusaSlicer, then use File > Open Project",
           "Tells you up front when painted color needs re-applying — no silent gray imports",
-          "Runs 100% in your browser — nothing uploaded, free, no account",
+          "Runs in your browser, free, no account",
         ].map((s) => (
           <li key={s} className="flex gap-2">
             <span className="mt-0.5 shrink-0 text-violet-400">✓</span>

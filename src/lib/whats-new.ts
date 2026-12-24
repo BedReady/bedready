@@ -33,7 +33,7 @@ export type WhatsNewEntry = {
   /** What changed, for the person using it. English. */
   text: string;
   /** What the reader should do about it, translated: a key of `changes.actions`. */
-  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer" | "reconvertServerPauses" | "reconvertBambu";
+  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer" | "reconvertServerPauses" | "reconvertBambu" | "reconvertRows";
   /** The pull request on BedReady/bedready, when there is one. */
   pr?: number;
 };
@@ -42,7 +42,18 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "Files converted from Bambu Studio projects with several filaments, for a Bambu Lab printer, could get another filament's temperature, flow or speed limit in Bambu Studio's window. This happened with filaments of your own, or values the project's maker changed. Now every filament keeps its own. (0.6.49)",
+    action: "reconvertRows",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "For the Bambu Lab X1 Carbon and P1S, models taller than 250 mm now get the \"too big\" note. Bambu Studio stops there, and we counted 256. (0.6.48)",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
+    text: "Some pages still said that nothing is ever uploaded. Since \"Convert on our server\" is back, that was too strong, so they now say it as it is: converting runs in your browser, and your file is uploaded only if you choose to.",
   },
   {
     date: "2026-12-24",

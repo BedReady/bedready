@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Print MakerWorld & Bambu files on the Snapmaker U1 (free converter) — BedReady",
     description:
-      "Convert a MakerWorld or Bambu .3mf to print correctly on the Snapmaker U1 — colors kept, the real U1 profile applied, swap pauses fixed. Free, in your browser, nothing uploaded.",
+      "Convert a MakerWorld or Bambu .3mf to print correctly on the Snapmaker U1 — colors kept, the real U1 profile applied, swap pauses fixed. Free, in your browser.",
     alternates: canonicalOnly("/makerworld-to-snapmaker-u1"),
   };
 }
@@ -45,7 +45,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       <p className="mt-4 text-lg text-fg-muted">
         Drop a MakerWorld or Bambu <code className="text-violet-300">.3mf</code> into BedReady and get a
         U1-ready file back — colors kept, the real Snapmaker U1 profile applied, prime tower and swap pauses
-        fixed. Free, in your browser, nothing uploaded.
+        fixed. Free, in your browser.
       </p>
 
       <div className="mt-8 flex flex-wrap gap-3">
@@ -74,7 +74,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           "Keeps the creator's print settings (layer height, walls, infill, speeds)",
           "More than 4 colors? Full Spectrum mixes 2–3 filaments to reproduce the extras",
           "Fixes the prime tower and filament-change pauses",
-          "Runs 100% in your browser — nothing uploaded, free, no account",
+          "Runs in your browser, free, no account",
         ].map((s) => (
           <li key={s} className="flex gap-2">
             <span className="mt-0.5 shrink-0 text-violet-400">✓</span>

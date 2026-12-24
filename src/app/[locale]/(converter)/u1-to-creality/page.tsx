@@ -29,7 +29,7 @@ const faq = [
   },
   {
     q: "Is my file uploaded anywhere?",
-    a: "No. The whole conversion runs inside your browser — the .3mf never leaves your device, there's no upload and no account. It's free.",
+    a: "No. The whole conversion runs inside your browser — the .3mf never leaves your device unless you choose to convert it on our server. There's no account. It's free.",
   },
   {
     q: "Do I still slice it in Creality Print?",
@@ -50,7 +50,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         Built a multicolor <code className="text-violet-300">.3mf</code> for the Snapmaker U1 and want to run it
         on your Creality K2 Plus? Drop it into BedReady and get a K2-ready file back — the U1 profile swapped for
         the K2&apos;s and your painted colors remapped onto its slots. Because both printers use
-        OrcaSlicer-family projects, the colors carry over cleanly. Free, in your browser, nothing uploaded.
+        OrcaSlicer-family projects, the colors carry over cleanly. Free, in your browser.
       </p>
 
       <div className="mt-8 flex flex-wrap gap-3">
@@ -64,7 +64,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           Get the browser extension
         </Link>
       </div>
-      <p className="mt-3 text-xs text-fg-subtle">100% in your browser — your file is never uploaded.</p>
+      <p className="mt-3 text-xs text-fg-subtle">Converts in your browser — nothing is uploaded unless you choose it.</p>
 
       <h2 className="mt-12 text-xl font-semibold tracking-tight text-fg">The problem</h2>
       <p className="mt-2 text-fg-muted">
@@ -81,7 +81,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           "Remaps your U1-painted colors onto the K2's slots — text, logos & detail kept exactly",
           "Sets the correct K2 Plus bed size and build height",
           "Keeps the creator's print settings (layer height, walls, infill, speeds)",
-          "Runs 100% in your browser — nothing uploaded, free, no account",
+          "Runs in your browser, free, no account",
         ].map((s) => (
           <li key={s} className="flex gap-2">
             <span className="mt-0.5 shrink-0 text-violet-400">✓</span>

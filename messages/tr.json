@@ -14,7 +14,7 @@
     "makerrun": "MakerRun",
     "makerrunHint": "MakerRun — doğrulanmış dosyaların bulunduğu kardeş sitemiz",
     "source": "GitHub’da kaynak kodu",
-    "sourceHint": "Kaynak kodunu GitHub’da okuyun — yükleme yapılmadığı iddiası doğrulanabilir",
+    "sourceHint": "Kaynak kodunu GitHub’da okuyun ve dosyanıza ne olduğunu kontrol edin",
     "mixer": "Renk karıştırıcı",
     "calibrate": "Filament kalibrasyonu",
     "themeToLight": "Açık temaya geç",
@@ -106,7 +106,7 @@
     "readingLocal": "(tarayıcınızda — hiçbir şey yüklenmez)",
     "title": "Her .3mf dosyasını U1’e hazır hale getirin",
     "promise": "Herhangi bir dilimleyiciden bir 3MF bırakın; renkleri korunmuş olarak yazıcınız için geri alın.",
-    "intro": "MakerWorld, Bambu Studio, PrusaSlicer, Orca veya Creality Print’ten bir .3mf bırakın — U1’e hazır bir dosya geri alın: yabancı profil gerçek Snapmaker U1 profiliyle değiştirilir, boyanmış çok renkli alanlar U1’in 4 yuvasına eşlenir, renkler korunur. Tamamen tarayıcınızda çalışır — hiçbir şey yüklenmez.",
+    "intro": "MakerWorld, Bambu Studio, PrusaSlicer, Orca veya Creality Print’ten bir .3mf bırakın — U1’e hazır bir dosya geri alın: yabancı profil gerçek Snapmaker U1 profiliyle değiştirilir, boyanmış çok renkli alanlar U1’in 4 yuvasına eşlenir, renkler korunur. Tarayıcınızda çalışır — dosyanız yalnızca siz seçerseniz yüklenir.",
     "livePreview": "İndirmeden önce canlı renkli önizleme",
     "tip": "İpucu: <link>tarayıcı eklentisi</link> bunu doğrudan MakerWorld/Printables indirme sayfasında yapar.",
     "settingsTitle": "U1 baskı ayarları",
@@ -333,7 +333,7 @@
     "diffHighFlowNone": "High Flow açıktı, ancak hiçbir yuvanın malzemesi için Snapmaker High Flow ön ayarı yok, bu yüzden dosya standart kalıyor.",
     "diffAntiClobber": "Orca’nın içe aktarmada bu ayarların üzerine yazmaması için profil adı kilitlendi",
     "diffStripped": "Arşivden {count, plural, one {# dilimlenmiş/önbellek dosyası} other {# dilimlenmiş/önbellek dosyası}} kaldırıldı",
-    "diffFooter": "Her şey tarayıcınızda çalıştı — dosyanız hiç yüklenmedi.",
+    "diffFooter": "Bu dönüştürme, dosyanız yüklenmeden tarayıcınızda yapıldı.",
     "convertedCount": "dosya dönüştürüldü — renkler korundu",
     "worksWithLabel": "Uyumlu olanlar",
     "targetsNote": "Snapmaker U1 için yapıldı — ayrıca dosyanızı diğer yazıcılar (Bambu, Prusa, Creality) için yeniden hedefleyebilir veya temiz bir genel 3MF’ye indirgeyebilir.",
@@ -343,7 +343,7 @@
     "copySummary": "Özeti kopyala",
     "copied": "Kopyalandı!",
     "sharePrompt": "İşe yaradı mı? Diğer U1 sahiplerinin bulmasına yardım edin:",
-    "shareText": "Çok renkli .3mf dosyalarının Snapmaker U1’de doğru basılmasını sağlayan ücretsiz, tarayıcı içi dönüştürücü — renkler korunur, hiçbir şey yüklenmez.",
+    "shareText": "Çok renkli .3mf dosyalarının Snapmaker U1’de doğru basılmasını sağlayan ücretsiz, tarayıcı içi dönüştürücü — renkler korunur, hesap gerekmez.",
     "copyLink": "Bağlantıyı kopyala",
     "convertAnother": "Başka bir dosya dönüştür",
     "fsTip": "İpucu: karışık renk iki filamentin dönüşümlü kullanılmasıyla oluşturulur, bu yüzden renk geçişlerinde hafif sızıntı olur. En az görünen, en düz renginizi karışık renk yapın — en temiz sonuç için karıştırmayı büyük kavisli kısımlardan (ör. gözlükler) uzak tutun.",
@@ -389,13 +389,13 @@
     "reportFailed": "Dosya gönderilmedi. 4 MB'tan büyük dosyalar buradan gönderilemez; daha küçükse bağlantınızı kontrol edip yeniden deneyin.",
     "sendUsFileFix": "Düzeltmemize yardımcı olmak için bu dosyayı bize gönderin",
     "reportSendingCap": "Gönderiliyor…",
-    "sendFileDebugNote": "Yalnızca siz tıkladığınızda — hatayı ayıklayabilmemiz için yalnızca bu .3mf dosyasını yükler. (Başka hiçbir şey asla yüklenmez.)",
+    "sendFileDebugNote": "Yalnızca siz tıkladığınızda — hatayı ayıklayabilmemiz için yalnızca bu .3mf dosyasını yükler.",
     "dropHint": ".3mf veya .stl · tarayıcınızda çalışır · 200 MB’a kadar",
     "mfAppliedReused": "{count} yüklendi — ancak kafalardan daha az makaranız olduğu için {reused} tekrarlanmak zorunda kaldı. Daha iyi bir karışım için daha fazla filament ekleyin.",
     "mfDuplicate": "Bu renkte zaten bir filamentiniz var.",
     "mfFull": "Bu, en fazla {max} filament sınırı — önce birini kaldırın.",
     "privacyBadge": "Dosyanız bu sayfada kalır",
-    "privacyDetail": "Dönüştürme kendi makinenizde çalışır: model, ayarları ve dosya adı tarayıcınızda kalır, bu yüzden ücretli modeller ve yeniden dağıtılamayan dosyalar için güvenlidir. Dönüştürmeleri anonim olarak sayarız ve çerezsiz analiz kullanırız; ikisi de dosyayı asla görmez. Bir dosya yalnızca siz seçerseniz yüklenir: isteğe bağlı sunucu yedeği veya dönüştürülemeyen bir dosyayı bize göndermek.",
+    "privacyDetail": "Dönüştürme kendi makinenizde çalışır: model, ayarları ve dosya adı tarayıcınızda kalır, bu yüzden ücretli modeller ve yeniden dağıtılamayan dosyalar için güvenlidir. Dönüştürmeleri anonim olarak sayarız ve çerezsiz analiz kullanırız; ikisi de dosyayı asla görmez. Bir dosya yalnızca siz seçerseniz yüklenir: isteğe bağlı sunucu yedeği, iyi dönüştürülemeyen bir dosyayı bize göndermek veya dosyayı MakerRun'da paylaşmak.",
     "warnMixedFilaments": "Bu dosya {families} filamentlerini karıştırıyor. U1’in temizleme/silme kulesinde bunlar birbirine yapışmayabilir (ör. PLA, PETG’ye yapışmaz → “spagetti”). Orca’da temizleme kulesinin filamentini “Default” yerine ana malzemenize ayarlayın.",
     "warnPaintedEdits": "Renkler ağın üzerine boyanmış. Dönüştürdükten sonra Orca’da “Split to objects/parts” veya Kesme aracını kullanmayın — bunlar boyanmış renkleri kaldırır.",
     "warnOverFourByLayer": "{count, plural, one {# renk} other {# renk}} — U1’in 4 yuvasından fazla. {count} rengin tümünü korumak için aşağıdaki M600 makara değişimi duraklamalarını açın; kapalı bırakırsanız en az kullanılan renkler en yakın eşleşmeleriyle birleşir.",
@@ -601,7 +601,7 @@
         "items": [
           {
             "q": "Bir tarayıcı eklentisi var mı?",
-            "a": "Evet — MakerWorld, Bambu, Printables ve Thingiverse’teki indirme sayfasına doğrudan bir “→ U1” düğmesi ekler. Site gibi, tarayıcınızda dönüştürür ve hiçbir şey yüklemez."
+            "a": "Evet — MakerWorld, Bambu, Printables ve Thingiverse’teki indirme sayfasına doğrudan bir “→ U1” düğmesi ekler. Tarayıcınızda dönüştürür ve hiçbir şey yüklemez."
           }
         ]
       },
@@ -826,10 +826,10 @@
   },
   "features": {
     "title": "Dönüştürücünün yaptığı her şey",
-    "intro": "Çok renkli bir .3mf bırakın, Snapmaker U1’e hazır bir dosya alın — renkler, profil ve prime tower’ın hepsi halledilir. Ücretsiz, tarayıcınızda, hiçbir şey yüklenmez.",
+    "intro": "Çok renkli bir .3mf bırakın, Snapmaker U1’e hazır bir dosya alın — renkler, profil ve prime tower’ın hepsi halledilir. Ücretsiz, tarayıcınızda.",
     "ctaConvert": "Dosya dönüştür — ücretsiz",
     "ctaBrowse": "MakerRun’a göz atın",
-    "note": "Tamamen cihazınızda çalışır. Tarayıcı uzantısı olarak da ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari yakında}}) ve 9 dilde kullanılabilir.",
+    "note": "Cihazınızda çalışır. Tarayıcı uzantısı olarak da ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari yakında}}) ve 9 dilde kullanılabilir.",
     "groups": {
       "slicers": {
         "title": "Her dilimleyiciyle çalışır",
@@ -887,7 +887,7 @@
       "free": {
         "title": "Gizli ve ücretsiz",
         "items": {
-          "inBrowser": "Tamamen tarayıcınızda çalışır — hiçbir şey yüklenmez",
+          "inBrowser": "Tarayıcınızda çalışır — dosyanız yalnızca siz seçerseniz yüklenir",
           "freeLangs": "%100 ücretsiz, 9 dilde",
           "extension": "Tarayıcı uzantısı indirme sayfasında dönüştürür",
           "library": "U1’de basıldığı doğrulanmış profillere sahip dosya kütüphanesi"
@@ -914,7 +914,7 @@
         "colorMatch": "U1’in gerçekte bastığına göre ayarlı renk eşleştirme",
         "swapPauses": "Makara değiştirme duraklamalarını düzeltir",
         "detail": "Yazıları, logoları ve ince boyama ayrıntılarını korur",
-        "browser": "%100 tarayıcınızda — hiçbir şey yüklenmez",
+        "browser": "Tarayıcınızda — yükleme gerekmez",
         "library": "U1’de basıldığı doğrulanmış profillere sahip dosya kütüphanesi"
       },
       "marks": {
@@ -970,9 +970,9 @@
   },
   "meta": {
     "title": "BedReady — Snapmaker U1 için 3MF dönüştürücü",
-    "description": "Bambu Studio, PrusaSlicer, Orca ve MakerWorld 3MF dosyalarını renkleri, boyamayı ve baskı ayarlarını koruyarak tarayıcınızda Snapmaker U1 için dönüştürün. Ücretsiz, hesap gerekmez, hiçbir şey yüklenmez.",
+    "description": "Bambu Studio, PrusaSlicer, Orca ve MakerWorld 3MF dosyalarını renkleri, boyamayı ve baskı ayarlarını koruyarak tarayıcınızda Snapmaker U1 için dönüştürün. Ücretsiz, hesap gerekmez.",
     "ogTitle": "BedReady — her 3MF’i Snapmaker U1’e hazır hale getirin",
-    "ogDescription": "Bambu, Prusa, Orca ve MakerWorld dosyaları tarayıcınızda dönüştürülür, renkler ve boyama korunur. Ücretsiz, hesap gerekmez, hiçbir şey yüklenmez.",
+    "ogDescription": "Bambu, Prusa, Orca ve MakerWorld dosyaları tarayıcınızda dönüştürülür, renkler ve boyama korunur. Ücretsiz, hesap gerekmez.",
     "ogCardKicker": "Snapmaker U1 için",
     "ogCardTagline": "Bambu, Prusa, Orca ve MakerWorld 3MF dosyaları, tarayıcınızda dönüştürülür."
   },
@@ -1469,7 +1469,8 @@
       "reconvertPrusa": "Bir Prusa yazıcı için dosya dönüştürdüyseniz yazdırmadan önce orijinal dosyayı yeniden dönüştürün. Önceki sonuç soğuk tablayla ve yanlış başlangıç G-code'uyla yazdırılabiliyordu.",
       "reconvertServer": "Başka bir yazıcı seçiliyken \"Sunucumuzda dönüştür\" seçeneğini kullandıysanız yazdırmadan önce orijinal dosyayı yeniden dönüştürün.",
       "reconvertServerPauses": "“Sunucumuzda dönüştür” seçeneğini filament değiştirme duraklamalarıyla kullandıysanız, yazdırmadan önce orijinal dosyayı yeniden dönüştürün.",
-      "reconvertBambu": "Birden çok renkli bir dosyayı Bambu Lab yazıcısı için dönüştürdüyseniz ve Bambu Studio onu başka bir yazıcı için ve ayarları olmadan açıyorsa özgün dosyayı yeniden dönüştürün. Dilimleme önizlemesi her şeyi tek filamentle gösteriyorsa yazdırmayın: özgün projeden yeniden dönüştürün. Bu, 2.4'ten eski Bambu Studio sürümleriyle veya OrcaSlicer ile kaydedilmiş projelerde ve U1 için dönüştürülüp geri dönüştürülen Bambu projelerinde oluyordu."
+      "reconvertBambu": "Birden çok renkli bir dosyayı Bambu Lab yazıcısı için dönüştürdüyseniz ve Bambu Studio onu başka bir yazıcı için ve ayarları olmadan açıyorsa özgün dosyayı yeniden dönüştürün. Dilimleme önizlemesi her şeyi tek filamentle gösteriyorsa yazdırmayın: özgün projeden yeniden dönüştürün. Bu, 2.4'ten eski Bambu Studio sürümleriyle veya OrcaSlicer ile kaydedilmiş projelerde ve U1 için dönüştürülüp geri dönüştürülen Bambu projelerinde oluyordu.",
+      "reconvertRows": "Birden fazla filamentli bir Bambu Lab projesini bir Bambu Lab yazıcı için dönüştürdüyseniz, yazdırmadan önce özgün dosyayı yeniden dönüştürün. Bir filament, başka bir filamentin sıcaklığını, akışını veya hız sınırını alabiliyordu."
     },
     "areas": {
       "converter": "Dönüştürücü",

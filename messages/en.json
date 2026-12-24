@@ -14,7 +14,7 @@
     "makerrun": "MakerRun",
     "makerrunHint": "MakerRun — our sister site, where the verified files live",
     "source": "Source on GitHub",
-    "sourceHint": "Read the source on GitHub — the no-upload claim, checkable",
+    "sourceHint": "Read the source on GitHub and check what happens to your file",
     "mixer": "Color mixer",
     "calibrate": "Filament calibration",
     "themeToLight": "Switch to light theme",
@@ -106,7 +106,7 @@
     "readingLocal": "(in your browser — nothing is uploaded)",
     "title": "Make any .3mf U1-ready",
     "promise": "Drop a 3MF from any slicer; get it back for your printer, colors intact.",
-    "intro": "Drop a .3mf from MakerWorld, Bambu Studio, PrusaSlicer, Orca or Creality Print — get back a U1-ready file: the foreign profile swapped for the real Snapmaker U1 profile, painted multicolor mapped to the U1's 4 slots, colors preserved. Runs entirely in your browser — nothing is uploaded.",
+    "intro": "Drop a .3mf from MakerWorld, Bambu Studio, PrusaSlicer, Orca or Creality Print — get back a U1-ready file: the foreign profile swapped for the real Snapmaker U1 profile, painted multicolor mapped to the U1's 4 slots, colors preserved. Runs in your browser — your file is uploaded only if you choose to.",
     "livePreview": "Live colored preview before you download",
     "tip": "Tip: the <link>browser extension</link> does this right on the MakerWorld/Printables download page.",
     "settingsTitle": "U1 print settings",
@@ -333,7 +333,7 @@
     "diffHighFlowNone": "High Flow was on, but no slot's material has a Snapmaker High Flow preset, so the file stays standard.",
     "diffAntiClobber": "Locked the profile name so Orca won't overwrite these settings on import",
     "diffStripped": "Stripped {count, plural, one {# sliced/cache file} other {# sliced/cache files}} from the archive",
-    "diffFooter": "Everything ran in your browser — your file was never uploaded.",
+    "diffFooter": "This conversion ran in your browser, without uploading your file.",
     "convertedCount": "files converted — colors intact",
     "worksWithLabel": "Works with",
     "targetsNote": "Built for the Snapmaker U1 — and it can also retarget your file for other printers (Bambu, Prusa, Creality) or strip it to a clean generic 3MF.",
@@ -343,7 +343,7 @@
     "copySummary": "Copy summary",
     "copied": "Copied!",
     "sharePrompt": "Worked? Help other U1 owners find it:",
-    "shareText": "Free in-browser converter that makes multicolor .3mf files print correctly on the Snapmaker U1 — colors intact, nothing uploaded.",
+    "shareText": "Free in-browser converter that makes multicolor .3mf files print correctly on the Snapmaker U1 — colors intact, no account.",
     "copyLink": "Copy link",
     "convertAnother": "Convert another file",
     "fsTip": "Tip: the mixed color is built by alternating two filaments, so its color transitions ooze slightly. Make your least-visible, flattest color the mixed one — keep mixing off large curved features (e.g. goggles) for the cleanest result.",
@@ -389,13 +389,13 @@
     "reportFailed": "That file wasn't sent. Files over 4 MB can't be sent from here; for a smaller one, check your connection and try again.",
     "sendUsFileFix": "Send us this file to help fix it",
     "reportSendingCap": "Sending…",
-    "sendFileDebugNote": "Only when you click — uploads this one .3mf so we can debug the failure. (Nothing else is ever uploaded.)",
+    "sendFileDebugNote": "Only when you click — uploads this one .3mf so we can debug the failure.",
     "dropHint": ".3mf or .stl · runs in your browser · up to 200 MB",
     "mfAppliedReused": "Loaded {count} — but you own fewer spools than heads, so {reused} had to repeat. Add more filaments for a better mix.",
     "mfDuplicate": "You already have a filament in that color.",
     "mfFull": "That's the maximum of {max} filaments — remove one first.",
     "privacyBadge": "Your file stays on this page",
-    "privacyDetail": "The conversion runs on your own machine: the model, its settings and its file name stay in your browser, so it's safe for paid models and no-redistribution files. We count conversions anonymously and use cookie-free analytics, and neither ever sees the file. A file is uploaded only if you choose to: the optional server fallback, or sending us one that failed to convert.",
+    "privacyDetail": "The conversion runs on your own machine: the model, its settings and its file name stay in your browser, so it's safe for paid models and no-redistribution files. We count conversions anonymously and use cookie-free analytics, and neither ever sees the file. A file is uploaded only if you choose to: the optional server fallback, sending us one that didn't convert well, or sharing it on MakerRun.",
     "warnMixedFilaments": "This file mixes {families} filaments. On the U1’s prime/wipe tower these can fail to bond to each other (e.g. PLA won’t stick to PETG → \"spaghetti\"). In Orca, set the prime tower’s filament to your main material instead of \"Default\".",
     "warnPaintedEdits": "Colors are painted onto the mesh. After converting, don’t use \"Split to objects/parts\" or the Cut tool in Orca — those drop painted colors.",
     "warnOverFourByLayer": "{count, plural, one {# color} other {# colors}} — more than the U1’s 4 slots. Turn on the M600 spool-swap pauses below to keep all {count}; leave them off and the least-used colors merge into their nearest match.",
@@ -601,7 +601,7 @@
         "items": [
           {
             "q": "Is there a browser extension?",
-            "a": "Yes — it adds a “→ U1” button right on the download page at MakerWorld, Bambu, Printables and Thingiverse. Like the site, it converts in your browser and uploads nothing."
+            "a": "Yes — it adds a “→ U1” button right on the download page at MakerWorld, Bambu, Printables and Thingiverse. It converts in your browser and uploads nothing."
           }
         ]
       },
@@ -826,10 +826,10 @@
   },
   "features": {
     "title": "Everything the converter does",
-    "intro": "Drop in a multicolor .3mf and get a Snapmaker U1-ready file — colors, profile, and prime tower all handled. Free, in your browser, nothing uploaded.",
+    "intro": "Drop in a multicolor .3mf and get a Snapmaker U1-ready file — colors, profile, and prime tower all handled. Free, in your browser.",
     "ctaConvert": "Convert a file — free",
     "ctaBrowse": "Browse MakerRun",
-    "note": "Runs entirely on your device. Also available as a browser extension ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari coming soon}}) and in 9 languages.",
+    "note": "Runs on your device. Also available as a browser extension ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari coming soon}}) and in 9 languages.",
     "groups": {
       "slicers": {
         "title": "Works with any slicer",
@@ -887,7 +887,7 @@
       "free": {
         "title": "Private & free",
         "items": {
-          "inBrowser": "Runs entirely in your browser — nothing is uploaded",
+          "inBrowser": "Runs in your browser — your file is uploaded only if you choose to",
           "freeLangs": "100% free, in 9 languages",
           "extension": "Browser extension converts on the download page",
           "library": "Library of files with profiles verified to print on a U1"
@@ -914,7 +914,7 @@
         "colorMatch": "Color match tuned to what the U1 actually prints",
         "swapPauses": "Fixes spool-swap pauses",
         "detail": "Keeps text, logos & fine painted detail",
-        "browser": "100% in your browser — nothing uploaded",
+        "browser": "In your browser — no upload needed",
         "library": "Library of files with profiles verified to print on a U1"
       },
       "marks": {
@@ -970,9 +970,9 @@
   },
   "meta": {
     "title": "BedReady — 3MF converter for the Snapmaker U1",
-    "description": "Convert Bambu Studio, PrusaSlicer, Orca and MakerWorld 3MF files for the Snapmaker U1 in your browser, keeping colors, painting and print settings. Free, no account, nothing uploaded.",
+    "description": "Convert Bambu Studio, PrusaSlicer, Orca and MakerWorld 3MF files for the Snapmaker U1 in your browser, keeping colors, painting and print settings. Free, no account.",
     "ogTitle": "BedReady — make any 3MF ready for the Snapmaker U1",
-    "ogDescription": "Bambu, Prusa, Orca and MakerWorld files converted in your browser, colors and painting kept. Free, no account, nothing uploaded.",
+    "ogDescription": "Bambu, Prusa, Orca and MakerWorld files converted in your browser, colors and painting kept. Free, no account.",
     "ogCardKicker": "for Snapmaker U1",
     "ogCardTagline": "Bambu, Prusa, Orca & MakerWorld 3MF files, converted in your browser."
   },
@@ -1469,7 +1469,8 @@
       "reconvertPrusa": "If you converted a file for a Prusa printer, convert the original file again before you print it. The earlier result could print with a cold bed and the wrong start G-code.",
       "reconvertServer": "If you used \"Convert on our server\" with another printer chosen, convert the original file again before you print it.",
       "reconvertServerPauses": "If you used \"Convert on our server\" with filament-swap pauses, convert the original file again before you print it.",
-      "reconvertBambu": "If you converted a file with several colors for a Bambu Lab printer and Bambu Studio opens it for a different printer, without its own settings, convert the original again. If its sliced preview shows everything in one filament, don't print it: convert again from the original project. That happened with projects saved by Bambu Studio before 2.4 or by OrcaSlicer, and with Bambu projects converted for the U1 and then back."
+      "reconvertBambu": "If you converted a file with several colors for a Bambu Lab printer and Bambu Studio opens it for a different printer, without its own settings, convert the original again. If its sliced preview shows everything in one filament, don't print it: convert again from the original project. That happened with projects saved by Bambu Studio before 2.4 or by OrcaSlicer, and with Bambu projects converted for the U1 and then back.",
+      "reconvertRows": "If you converted a Bambu Lab project with several filaments for a Bambu Lab printer, convert the original again before you print it. A filament could get another filament's temperature, flow or speed limit."
     },
     "areas": {
       "converter": "Converter",

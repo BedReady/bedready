@@ -14,7 +14,7 @@
     "makerrun": "MakerRun",
     "makerrunHint": "MakerRun — nosso site irmão, onde ficam os arquivos verificados",
     "source": "Código no GitHub",
-    "sourceHint": "Leia o código no GitHub — a promessa de não enviar nada, verificável",
+    "sourceHint": "Leia o código no GitHub e confira o que acontece com o seu arquivo",
     "mixer": "Misturador de cores",
     "calibrate": "Calibração de filamento",
     "themeToLight": "Mudar para o tema claro",
@@ -106,7 +106,7 @@
     "readingLocal": "(no seu navegador — nada é enviado)",
     "title": "Deixe qualquer .3mf pronto para a U1",
     "promise": "Solte um 3MF de qualquer fatiador e receba-o pronto para sua impressora, com as cores intactas.",
-    "intro": "Solte um .3mf do MakerWorld, Bambu Studio, PrusaSlicer, Orca ou Creality Print — e receba um arquivo pronto para a U1: o perfil de fora trocado pelo perfil real da Snapmaker U1, a pintura multicolorida mapeada para os 4 slots da U1, cores preservadas. Roda inteiramente no seu navegador — nada é enviado.",
+    "intro": "Solte um .3mf do MakerWorld, Bambu Studio, PrusaSlicer, Orca ou Creality Print — e receba um arquivo pronto para a U1: o perfil de fora trocado pelo perfil real da Snapmaker U1, a pintura multicolorida mapeada para os 4 slots da U1, cores preservadas. Roda no seu navegador — seu arquivo só é enviado se você escolher.",
     "livePreview": "Prévia colorida ao vivo antes de baixar",
     "tip": "Dica: a <link>extensão do navegador</link> faz isso direto na página de download do MakerWorld/Printables.",
     "settingsTitle": "Configurações de impressão da U1",
@@ -333,7 +333,7 @@
     "diffHighFlowNone": "O High Flow estava ativado, mas nenhum material dos slots tem predefinição High Flow da Snapmaker, então o arquivo continua padrão.",
     "diffAntiClobber": "Nome do perfil travado para o Orca não sobrescrever estas configurações ao importar",
     "diffStripped": "{count, plural, one {# arquivo fatiado/de cache removido} other {# arquivos fatiados/de cache removidos}} do pacote",
-    "diffFooter": "Tudo rodou no seu navegador — seu arquivo nunca foi enviado.",
+    "diffFooter": "Esta conversão rodou no seu navegador, sem enviar seu arquivo.",
     "convertedCount": "arquivos convertidos — cores intactas",
     "worksWithLabel": "Funciona com",
     "targetsNote": "Feito para a Snapmaker U1 — e também pode adaptar seu arquivo para outras impressoras (Bambu, Prusa, Creality) ou reduzi-lo a um 3MF genérico limpo.",
@@ -343,7 +343,7 @@
     "copySummary": "Copiar resumo",
     "copied": "Copiado!",
     "sharePrompt": "Funcionou? Ajude outros donos de U1 a encontrá-lo:",
-    "shareText": "Conversor grátis no navegador que faz arquivos .3mf multicoloridos imprimirem certo na Snapmaker U1 — cores intactas, nada enviado.",
+    "shareText": "Conversor grátis no navegador que faz arquivos .3mf multicoloridos imprimirem certo na Snapmaker U1 — cores intactas, sem conta.",
     "copyLink": "Copiar link",
     "convertAnother": "Converter outro arquivo",
     "fsTip": "Dica: a cor misturada é feita alternando dois filamentos, então as transições dela vazam um pouco. Deixe como misturada a sua cor menos visível e mais plana — evite misturar em partes grandes e curvas (ex.: óculos) para o resultado mais limpo.",
@@ -389,13 +389,13 @@
     "reportFailed": "O arquivo não foi enviado. Arquivos com mais de 4 MB não podem ser enviados daqui; se for menor, verifique sua conexão e tente de novo.",
     "sendUsFileFix": "Envie este arquivo para nos ajudar a corrigir",
     "reportSendingCap": "Enviando…",
-    "sendFileDebugNote": "Só quando você clica — envia só este .3mf para depurarmos a falha. (Nada mais é enviado, nunca.)",
+    "sendFileDebugNote": "Só quando você clica — envia só este .3mf para depurarmos a falha.",
     "dropHint": ".3mf ou .stl · roda no seu navegador · até 200 MB",
     "mfAppliedReused": "{count} carregados — mas você tem menos carretéis que cabeçotes, então {reused} tiveram que se repetir. Adicione mais filamentos para uma mistura melhor.",
     "mfDuplicate": "Você já tem um filamento dessa cor.",
     "mfFull": "Esse é o máximo de {max} filamentos — remova um antes.",
     "privacyBadge": "Seu arquivo fica nesta página",
-    "privacyDetail": "A conversão roda na sua própria máquina: o modelo, as configurações e o nome do arquivo ficam no seu navegador, então é seguro para modelos pagos e arquivos que não podem ser redistribuídos. Contamos as conversões de forma anônima e usamos análises sem cookies, e nenhuma das duas vê o arquivo. Um arquivo só é enviado se você escolher: a alternativa opcional no servidor, ou nos enviar um que não converteu.",
+    "privacyDetail": "A conversão roda na sua própria máquina: o modelo, as configurações e o nome do arquivo ficam no seu navegador, então é seguro para modelos pagos e arquivos que não podem ser redistribuídos. Contamos as conversões de forma anônima e usamos análises sem cookies, e nenhuma das duas vê o arquivo. Um arquivo só é enviado se você escolher: a alternativa opcional no servidor, nos enviar um que não converteu bem ou compartilhá-lo no MakerRun.",
     "warnMixedFilaments": "Este arquivo mistura filamentos {families}. Na torre de purga/limpeza da U1, eles podem não aderir uns aos outros (ex.: PLA não gruda em PETG → “espaguete”). No Orca, defina o filamento da torre de purga como o seu material principal em vez de “Padrão”.",
     "warnPaintedEdits": "As cores estão pintadas na malha. Depois de converter, não use “Dividir em objetos/peças” nem a ferramenta Cortar no Orca — elas apagam as cores pintadas.",
     "warnOverFourByLayer": "{count, plural, one {# cor} other {# cores}} — mais que os 4 slots da U1. Ative as pausas M600 de troca de carretel abaixo para manter todas as {count}; se deixar desativadas, as cores menos usadas são mescladas com a cor mais próxima.",
@@ -601,7 +601,7 @@
         "items": [
           {
             "q": "Existe uma extensão do navegador?",
-            "a": "Sim — ela adiciona um botão “→ U1” direto na página de download do MakerWorld, Bambu, Printables e Thingiverse. Como o site, ela converte no seu navegador e não envia nada."
+            "a": "Sim — ela adiciona um botão “→ U1” direto na página de download do MakerWorld, Bambu, Printables e Thingiverse. Ela converte no seu navegador e não envia nada."
           }
         ]
       },
@@ -826,10 +826,10 @@
   },
   "features": {
     "title": "Tudo o que o conversor faz",
-    "intro": "Solte um .3mf multicolorido e receba um arquivo pronto para a Snapmaker U1 — cores, perfil e torre de purga, tudo resolvido. Grátis, no seu navegador, nada é enviado.",
+    "intro": "Solte um .3mf multicolorido e receba um arquivo pronto para a Snapmaker U1 — cores, perfil e torre de purga, tudo resolvido. Grátis, no seu navegador.",
     "ctaConvert": "Converter um arquivo — grátis",
     "ctaBrowse": "Explorar o MakerRun",
-    "note": "Roda inteiramente no seu dispositivo. Também disponível como extensão de navegador ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari em breve}}) e em 9 idiomas.",
+    "note": "Roda no seu dispositivo. Também disponível como extensão de navegador ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari em breve}}) e em 9 idiomas.",
     "groups": {
       "slicers": {
         "title": "Funciona com qualquer fatiador",
@@ -887,7 +887,7 @@
       "free": {
         "title": "Privado e grátis",
         "items": {
-          "inBrowser": "Roda inteiramente no seu navegador — nada é enviado",
+          "inBrowser": "Roda no seu navegador — seu arquivo só é enviado se você escolher",
           "freeLangs": "100% grátis, em 9 idiomas",
           "extension": "A extensão de navegador converte na página de download",
           "library": "Biblioteca de arquivos com perfis verificados para imprimir em uma U1"
@@ -914,7 +914,7 @@
         "colorMatch": "Correspondência de cores ajustada ao que a U1 realmente imprime",
         "swapPauses": "Corrige pausas de troca de carretel",
         "detail": "Mantém textos, logos e detalhes finos pintados",
-        "browser": "100% no seu navegador — nada é enviado",
+        "browser": "No seu navegador — sem precisar enviar",
         "library": "Biblioteca de arquivos com perfis verificados para imprimir em uma U1"
       },
       "marks": {
@@ -970,9 +970,9 @@
   },
   "meta": {
     "title": "BedReady — conversor de 3MF para a Snapmaker U1",
-    "description": "Converta arquivos 3MF do Bambu Studio, PrusaSlicer, Orca e MakerWorld para a Snapmaker U1 no seu navegador, mantendo cores, pintura e configurações de impressão. Grátis, sem conta, nada é enviado.",
+    "description": "Converta arquivos 3MF do Bambu Studio, PrusaSlicer, Orca e MakerWorld para a Snapmaker U1 no seu navegador, mantendo cores, pintura e configurações de impressão. Grátis, sem conta.",
     "ogTitle": "BedReady — deixe qualquer 3MF pronto para a Snapmaker U1",
-    "ogDescription": "Arquivos do Bambu, Prusa, Orca e MakerWorld convertidos no seu navegador, com cores e pintura mantidas. Grátis, sem conta, nada é enviado.",
+    "ogDescription": "Arquivos do Bambu, Prusa, Orca e MakerWorld convertidos no seu navegador, com cores e pintura mantidas. Grátis, sem conta.",
     "ogCardKicker": "para Snapmaker U1",
     "ogCardTagline": "Arquivos 3MF do Bambu, Prusa, Orca e MakerWorld, convertidos no seu navegador."
   },
@@ -1469,7 +1469,8 @@
       "reconvertPrusa": "Se você converteu um arquivo para uma impressora Prusa, converta o arquivo original de novo antes de imprimir. O resultado anterior podia imprimir com a mesa fria e o G-code inicial errado.",
       "reconvertServer": "Se você usou \"Converter no nosso servidor\" com outra impressora escolhida, converta o arquivo original de novo antes de imprimir.",
       "reconvertServerPauses": "Se você usou “Converter no nosso servidor” com pausas de troca de filamento, converta o arquivo original de novo antes de imprimir.",
-      "reconvertBambu": "Se você converteu um arquivo com várias cores para uma impressora Bambu Lab e o Bambu Studio o abre para outra impressora e sem os ajustes, converta o original de novo. Se a prévia do fatiamento mostra tudo em um só filamento, não o imprima: converta de novo a partir do projeto original. Isso acontecia com projetos salvos no Bambu Studio anterior ao 2.4 ou no OrcaSlicer, e com projetos Bambu convertidos para a U1 e depois de volta."
+      "reconvertBambu": "Se você converteu um arquivo com várias cores para uma impressora Bambu Lab e o Bambu Studio o abre para outra impressora e sem os ajustes, converta o original de novo. Se a prévia do fatiamento mostra tudo em um só filamento, não o imprima: converta de novo a partir do projeto original. Isso acontecia com projetos salvos no Bambu Studio anterior ao 2.4 ou no OrcaSlicer, e com projetos Bambu convertidos para a U1 e depois de volta.",
+      "reconvertRows": "Se você converteu um projeto da Bambu Lab com vários filamentos para uma impressora Bambu Lab, converta o original de novo antes de imprimir. Um filamento podia receber a temperatura, o fluxo ou o limite de velocidade de outro."
     },
     "areas": {
       "converter": "Conversor",
