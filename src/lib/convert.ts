@@ -1,6 +1,6 @@
 // Conversion core — intentionally free of `three` so it bundles small for the browser extension.
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
-import { dropHeightCode, hasStops, withoutHeightCode } from "./height-code";
+import { dropHeightCode, hasStops, heightCodeAt, withoutHeightCode } from "./height-code";
 import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
 import { heightsForKept, ownLayerHeights, profileFirstLayer, profileTops, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
@@ -2819,6 +2819,7 @@ export type Analysis = {
   features?: number[]; // painted: the filaments objects name for walls and infill, and those of supports (bandSpoolsStay)
   swapPauses?: true; // more than four colors, changed by height: pauses can keep them all (U1)
   stops?: true; // the project pauses, or changes color or filament, at a height
+  heightCode?: { heights: number[]; model?: string }; // raw G-code at a height, and the printer model it was written for: any other loses it
   ownStops?: OwnStopsSource; // painted files: pauses and colour changes by height the project has itself
   prusaStale?: boolean; // a PrusaSlicer project whose settings are not the printer's it names (prusaSettings)
 };
@@ -3214,6 +3215,7 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
 
   const prusa = prusaSettings(entries);
   const ownStops = ownStopsOf(entries), features = paintedFeatures(entries);
+  const code = heightCodeAt(entries, strFromU8), model = projectPrinterModel(entries) ?? prusaPrinterModel(entries);
   return {
     colors: colors.map(normalizeHex),
     types,
@@ -3225,7 +3227,8 @@ export async function analyzeThreeMF(file: File): Promise<Analysis> {
     bandPlan,
     fullSpectrumFile,
     flavour: detectFlavour(entries),
-    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}), ...(blocked ? { swapBlock: blocked } : {}), ...(painted && ownStops ? { ownStops } : {}), ...(!painted && byLayer.pauses ? { swapPauses: true as const } : {}), ...(!painted && byLayer.withheld ? { swapsWithheld: true as const } : {}), ...(painted && features.length ? { features } : {}), ...(hasStops(entries, strFromU8) ? { stops: true as const } : {}) };
+    ...(prusa ? (prusa.own ? { prusaModel: prusa.model } : { prusaStale: true }) : {}), ...(blocked ? { swapBlock: blocked } : {}), ...(painted && ownStops ? { ownStops } : {}), ...(!painted && byLayer.pauses ? { swapPauses: true as const } : {}), ...(!painted && byLayer.withheld ? { swapsWithheld: true as const } : {}), ...(painted && features.length ? { features } : {}), ...(hasStops(entries, strFromU8) ? { stops: true as const } : {}),
+    ...(code.length ? { heightCode: { heights: code, ...(model ? { model } : {}) } } : {}) };
 }
 
 /** Coarse material family — used to flag prime/wipe-tower adhesion risk between mixed filaments. */
@@ -4980,7 +4983,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     out["Metadata/custom_gcode_per_layer.xml"] = strToU8(xml);
     const other = made?.layerHeight !== printed.layerHeight || made?.firstLayer !== printed.firstLayer;
     const said: ReturnType<typeof bandNotes> = band ? bandNotes(band, span, printed.layerHeight) : byLayer && uneven && other ? { rough: true } : {};
-    if ((rest.kept && swaps.length) || rest.joined.length || rest.lost.length || rest.close || said.wrong || said.rough) ownStops = { ...rest, ...said };
+    if ((rest.kept && swaps.length) || rest.joined.length || rest.lost.length || rest.close || said.wrong || said.rough || said.tied) ownStops = { ...rest, ...said };
   }
 
   // PrusaSlicer files have no model_settings.config; without it Orca refuses to load

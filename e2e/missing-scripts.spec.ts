@@ -6,6 +6,9 @@ import { openDownload, paintedThreeMF } from "./lib/threemf";
 const FILE = { name: "model.3mf", mimeType: "model/3mf", buffer: paintedThreeMF(["#112233", "#445566", "#778899", "#AABBCC"]) };
 const STALE = /Part of this page didn't load.*Reload the page, then choose your file again/;
 
+// These tests cause the errors the site reports, and /api is the production server: keep them here.
+test.beforeEach(({ page }) => page.route("**/api/client-error", (route) => route.fulfill({ status: 204 })));
+
 /** Scripts asked for once the page is up; `gone` decides which of them the server no longer has. */
 async function open(page: Page, path: string, gone: (nth: number, body: string, url: string) => boolean) {
   let up = false, nth = 0;

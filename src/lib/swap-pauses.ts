@@ -209,7 +209,7 @@ export function buildBandSwapPlan(
   baseState?: number,
   physical = N_PHYSICAL,
   more: { firstLayer?: number; span?: [number, number] | null; strays?: { state: number; z0: number; z1: number }[] } = {},
-): { instructions: SwapInstruction[]; headOf: Map<number, number>; customGcodeXml: string; wrong: string[] } {
+): { instructions: SwapInstruction[]; headOf: Map<number, number>; customGcodeXml: string; wrong: string[]; tied: string[] } {
   // Distinct band colours in order of first appearance up the Z axis. Seed the base colour first so it
   // lands on head 0 (slot 1) — unpainted faces have no paint_color and print on the base extruder, so the
   // base colour must be the one loaded on head 0 or those faces come out wrong.
@@ -230,6 +230,12 @@ export function buildBandSwapPlan(
   const topOf = (z: number) => (high - low > 1e-6
     ? z + low / 2
     : z <= first / 2 + 1e-4 ? first : first + Math.max(1, Math.ceil((z - first + each / 2) / each - 1e-4)) * each);
+  // A band that starts exactly in a layer's middle: the slicers round that height to 32 bits, and take this layer or the
+  // next by which way it falls (Snapmaker Orca 2.4.3, sliced 2026-12-24). This one is never late, so it stays, and is told.
+  const inMiddle = (z: number) => {
+    const n = (z - first + each / 2) / each;
+    return high - low <= 1e-6 && (Math.abs(z - first / 2) <= 1e-4 || (Math.round(n) >= 1 && Math.abs(n - Math.round(n)) <= 1e-4));
+  };
   const tags = bands
     .map((b) => `<layer top_z="${mm6(topOf(b.z0))}" type="2" extruder="${b.state}" color="${colours[b.state - 1] ?? ""}"/>`)
     .join("");
@@ -256,7 +262,8 @@ export function buildBandSwapPlan(
       if (o.slot !== state && from <= to) wrong.add(Math.round(from * 100) / 100);
     });
   }
-  return { instructions, headOf: remap, customGcodeXml, wrong: [...wrong].sort((a, b) => a - b).map(String) };
+  const middles = new Set(bands.filter((b) => inMiddle(b.z0)).map((b) => mm6(topOf(b.z0))));
+  return { instructions, headOf: remap, customGcodeXml, tied: pauseZs.filter((z) => middles.has(mm6(z))).map(String), wrong: [...wrong].sort((a, b) => a - b).map(String) };
 }
 
 /** What a <layer> is, in the slicer's own numbers (CustomGCode::Type); older files say it in `gcode` alone. */
@@ -276,6 +283,8 @@ export type OwnStops = {
   wrong?: string[];
   /** Swaps on uneven layers: a pause can come a layer early. */
   rough?: true;
+  /** Swaps to a color that starts exactly in the middle of a layer (mm): the pause can come a layer early. */
+  tied?: string[];
   /** Stops in a block that names no plate, which no slicer reads: left out. */
   unplaced?: true;
 };
@@ -474,9 +483,9 @@ export function pausesOnChanges(xml: string, swaps: SwapInstruction[], mark: str
 }
 
 /** What a band plan itself has to say. */
-export function bandNotes(plan: { instructions: SwapInstruction[]; wrong: string[] }, span: LayerSpan | null | undefined, layerHeight = 0.2): Pick<OwnStops, "wrong" | "rough"> {
+export function bandNotes(plan: { instructions: SwapInstruction[]; wrong: string[]; tied: string[] }, span: LayerSpan | null | undefined, layerHeight = 0.2): Pick<OwnStops, "wrong" | "rough" | "tied"> {
   if (!plan.instructions.length) return {};
-  return { ...(plan.wrong.length ? { wrong: plan.wrong } : {}), ...(span?.some((h) => Math.abs(h - layerHeight) > 1e-6) ? { rough: true as const } : {}) };
+  return { ...(plan.wrong.length ? { wrong: plan.wrong } : {}), ...(span?.some((h) => Math.abs(h - layerHeight) > 1e-6) ? { rough: true as const } : {}), ...(plan.tied.length ? { tied: plan.tied } : {}) };
 }
 
 // ── One nozzle ────────────────────────────────────────────────────────────────────────────────────

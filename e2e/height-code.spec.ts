@@ -9,6 +9,8 @@ test("moved to another printer: the heights are named, the pause stays, and the 
   const buffer = Buffer.from(zipSync({ ...unzipSync(new Uint8Array(paintedThreeMF())), "Metadata/custom_gcode_per_layer.xml": strToU8(XML) }));
   await page.goto("/convert?to=bambu-a1");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "pa.3mf", mimeType: "model/3mf", buffer });
+  // Said before converting, for the printer chosen on the page.
+  await expect(page.getByText(/Converting for your Bambu Lab A1 removes this project's printer commands \(G-code\) at 0\.25 mm/)).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Bambu Lab A1/ }).first().click()]);
   await expect(page.getByText(/Printer commands \(G-code\) at 0\.25 mm were written for another printer/)).toBeVisible();
   await expect(page.getByText(/Choose your filament again in the slicer/)).toBeVisible();

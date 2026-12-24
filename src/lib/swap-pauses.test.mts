@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { detectColorBands } from "./color-bands.ts";
-import { pausesOnChanges, bandSpoolsStay, buildBandSwapPlan, insertSwapPauses } from "./swap-pauses.ts";
+import { pausesOnChanges, bandSpoolsStay, bandNotes, buildBandSwapPlan, insertSwapPauses } from "./swap-pauses.ts";
 
 const PALETTE = ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff", "#00ffff"]; // states 1..6
 const band = (state: number, z0: number, z1: number) => ({ state, z0, z1 });
@@ -116,4 +116,20 @@ test("color outside its bands is named only when its spool is off the head", () 
   assert.deepEqual(wrong([2, 44, 45]), [], "color 2 still has its spool on head 2");
   assert.deepEqual(wrong([1, 44, 45]), ["44"], "head 1 holds color 5 by then");
   assert.deepEqual(wrong([5, 12, 13]), ["12"], "head 1 holds color 1 until 40 mm");
+});
+
+test("a color that starts in the middle of a layer: the pause stays on that layer, and its height is told", () => {
+  // Sliced: 2.15 and 6.55 start a layer later, 4.35, 8.75 and 10.15 on this one. The pause is never late.
+  const plan = (z: number, firstLayer: number, layerHeight = 0.2, span?: [number, number]) => {
+    const r = buildBandSwapPlan([band(1, 0, 0.6), band(2, 0.6, 1), band(3, 1, 1.4), band(4, 1.4, 1.8), band(5, z, z + 4)], PALETTE, "M600", layerHeight, 1, undefined, { firstLayer, span });
+    return [r.instructions[0].z, r.tied, bandNotes(r, span, layerHeight)];
+  };
+  for (const [z, top] of [[2.15, 2.25], [4.35, 4.45], [6.55, 6.65], [8.75, 8.85], [10.15, 10.25]]) assert.deepEqual(plan(z, 0.25), [top, [`${top}`], { tied: [`${top}`] }], `${z}`);
+  assert.deepEqual(plan(10.1, 0.2), [10.2, ["10.2"], { tied: ["10.2"] }]);
+  assert.deepEqual(plan(10.08, 0.2, 0.08), [10.12, ["10.12"], { tied: ["10.12"] }]);
+  for (const [z, top] of [[10, 10.2], [10.09, 10.2], [10.0999, 10.2], [10.1001, 10.4], [10.11, 10.4]]) assert.deepEqual(plan(z, 0.2), [top, [], {}], `${z}`);
+  // Uneven layers have a note of their own.
+  assert.deepEqual(plan(10.1, 0.2, 0.2, [0.08, 0.2])[1], []);
+  // A color that changes heads without a pause needs none.
+  assert.deepEqual(buildBandSwapPlan([band(1, 0, 10.1), band(2, 10.1, 20)], PALETTE, "M600", 0.2).tied, []);
 });
