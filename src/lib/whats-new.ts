@@ -33,12 +33,18 @@ export type WhatsNewEntry = {
   /** What changed, for the person using it. English. */
   text: string;
   /** What the reader should do about it, translated: a key of `changes.actions`. */
-  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer" | "reconvertServerPauses";
+  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer" | "reconvertServerPauses" | "reconvertBambu";
   /** The pull request on BedReady/bedready, when there is one. */
   pr?: number;
 };
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  {
+    date: "2026-12-24",
+    area: "converter",
+    text: "Projects with several filaments, converted for a Bambu Lab printer, open in Bambu Studio 2.9.2 for the right printer and with their settings again. That version drops a file's settings when a file doesn't list every filament the way it expects, and ours didn't when the original came from Snapmaker Orca or an older Bambu Studio. A Bambu project converted for the U1, and that file then for a Bambu Lab printer, printed everything in one filament; now each part keeps its own. Files converted twice this way need converting again from the original. The image tools' files for Bambu Lab printers are fixed too, and the extension (0.6.45).",
+    action: "reconvertBambu",
+  },
   {
     date: "2026-12-24",
     area: "converter",

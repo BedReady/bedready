@@ -1467,7 +1467,8 @@
       "reconvertMixed": "Yeni bir Bambu Studio sürümünden, farklı malzemeler içeren bir projeyi dönüştürdüyseniz yazdırmadan önce yeniden dönüştürün.",
       "reconvertPrusa": "Bir Prusa yazıcı için dosya dönüştürdüyseniz yazdırmadan önce orijinal dosyayı yeniden dönüştürün. Önceki sonuç soğuk tablayla ve yanlış başlangıç G-code'uyla yazdırılabiliyordu.",
       "reconvertServer": "Başka bir yazıcı seçiliyken \"Sunucumuzda dönüştür\" seçeneğini kullandıysanız yazdırmadan önce orijinal dosyayı yeniden dönüştürün.",
-      "reconvertServerPauses": "“Sunucumuzda dönüştür” seçeneğini filament değiştirme duraklamalarıyla kullandıysanız, yazdırmadan önce orijinal dosyayı yeniden dönüştürün."
+      "reconvertServerPauses": "“Sunucumuzda dönüştür” seçeneğini filament değiştirme duraklamalarıyla kullandıysanız, yazdırmadan önce orijinal dosyayı yeniden dönüştürün.",
+      "reconvertBambu": "Birden çok renkli bir dosyayı Bambu Lab yazıcısı için dönüştürdüyseniz ve Bambu Studio onu başka bir yazıcı için ve ayarları olmadan açıyorsa özgün dosyayı yeniden dönüştürün. Bir Bambu projesini U1 için, ardından o dosyayı bir Bambu Lab yazıcısı için dönüştürdüyseniz yazdırmayın: tek filamentle basılır. Özgün projeden yeniden dönüştürün."
     },
     "areas": {
       "converter": "Dönüştürücü",
