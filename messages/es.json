@@ -294,6 +294,9 @@
     "splitScopePart": "Un .3mf por cada parte individual (cada pieza colocada).",
     "convertSplit": "Convertir y dividir",
     "bigFileNote": "Los archivos grandes pueden ir lentos o quedarse sin memoria en el navegador. Si la conversión en el navegador tiene problemas, conviértelo en nuestro servidor.",
+    "bigFileMemory": "Los archivos grandes pueden ir lentos o quedarse sin memoria en el navegador.",
+    "moreMemory": "Un navegador de escritorio con más memoria puede ayudar.",
+    "moreMemorySwaps": "Puede ayudar un navegador de escritorio con más memoria, o convertir sin pausas de cambio de filamento.",
     "convertOnServer": "Convertir en nuestro servidor",
     "serverOptionalNote": "Opcional — sube tu archivo; no se almacena nada.",
     "swapPlanTitle": "Plan de cambio de bobina ({count, plural, one {# pausa} other {# pausas}})",
@@ -417,7 +420,7 @@
     "verifiedForTitle": "Archivos ya verificados para tu {printer}",
     "verifiedForBody": "En MakerRun, un servidor abrió cada uno y confirmó que lleva un perfil real para esta máquina.",
     "verifiedForAll": "Ver todos los archivos verificados",
-    "privacySource": "Código abierto, así la promesa es comprobable: <link>lee el código de conversión</link>. Lo único que sale de tu equipo es un archivo que tú mismo entregas al respaldo en servidor, pulsando un botón.",
+    "privacySource": "Código abierto, así la promesa es comprobable: <link>lee el código de conversión</link>. Lo único que sale de tu equipo es un archivo que tú mismo nos envías, pulsando un botón.",
     "yourFile": "Tu archivo",
     "downloadAgain": "Descargar de nuevo",
     "openInTitle": "Ábrelo en {slicer}",
@@ -495,7 +498,7 @@
           },
           {
             "q": "¿Se sube mi archivo a algún sitio?",
-            "a": "No. El conversor funciona por completo en tu navegador — tu archivo nunca sale de tu dispositivo. Hay un conversor de servidor opcional para archivos muy grandes; incluso ese procesa en memoria y no guarda nada."
+            "a": "No. El conversor funciona por completo en tu navegador — tu archivo nunca sale de tu dispositivo."
           },
           {
             "q": "¿Qué archivos acepta?",
@@ -1454,7 +1457,8 @@
     "actions": {
       "reconvertMixed": "Si convertiste un proyecto que mezcla materiales de una versión reciente de Bambu Studio, vuelve a convertirlo antes de imprimirlo.",
       "reconvertPrusa": "Si convertiste un archivo para una impresora Prusa, vuelve a convertir el archivo original antes de imprimir. El resultado anterior podía imprimirse con la cama fría y un G-code de inicio incorrecto.",
-      "reconvertServer": "Si usaste «Convertir en nuestro servidor» con otra impresora elegida, vuelve a convertir el archivo original antes de imprimir."
+      "reconvertServer": "Si usaste «Convertir en nuestro servidor» con otra impresora elegida, vuelve a convertir el archivo original antes de imprimir.",
+      "reconvertServerPauses": "Si usaste «Convertir en nuestro servidor» con pausas de cambio de filamento, vuelve a convertir el archivo original antes de imprimirlo."
     },
     "areas": {
       "converter": "Conversor",

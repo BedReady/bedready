@@ -294,6 +294,9 @@
     "splitScopePart": "Eine .3mf pro einzelnem Teil (jedes platzierte Stück).",
     "convertSplit": "Umwandeln & aufteilen",
     "bigFileNote": "Große Dateien können im Browser langsam sein oder den Speicher sprengen. Wenn die Umwandlung im Browser hakt, wandle sie stattdessen auf unserem Server um.",
+    "bigFileMemory": "Große Dateien können im Browser langsam sein oder den Speicher sprengen.",
+    "moreMemory": "Ein Desktop-Browser mit mehr Speicher kann helfen.",
+    "moreMemorySwaps": "Ein Desktop-Browser mit mehr Speicher kann helfen, oder die Umwandlung ohne Filamentwechsel-Pausen.",
     "convertOnServer": "Auf unserem Server umwandeln",
     "serverOptionalNote": "Optional — lädt deine Datei hoch; nichts wird gespeichert.",
     "swapPlanTitle": "Spulenwechsel-Plan ({count, plural, one {# Pause} other {# Pausen}})",
@@ -417,7 +420,7 @@
     "verifiedForTitle": "Bereits verifizierte Dateien für deinen {printer}",
     "verifiedForBody": "Auf MakerRun wurde jede davon von einem Server geöffnet und bestätigt, dass sie ein echtes Profil für diese Maschine enthält.",
     "verifiedForAll": "Alle verifizierten Dateien ansehen",
-    "privacySource": "Quelloffen, damit die Zusage überprüfbar ist — <link>den Konvertierungscode lesen</link>. Das Einzige, was Ihr Gerät je verlässt, ist eine Datei, die Sie per Knopfdruck selbst an die Server-Alternative übergeben.",
+    "privacySource": "Quelloffen, damit die Zusage überprüfbar ist — <link>den Konvertierungscode lesen</link>. Das Einzige, was dein Gerät je verlässt, ist eine Datei, die du uns per Knopfdruck selbst schickst.",
     "yourFile": "Ihre Datei",
     "downloadAgain": "Erneut herunterladen",
     "openInTitle": "Öffne sie in {slicer}",
@@ -495,7 +498,7 @@
           },
           {
             "q": "Wird meine Datei irgendwo hochgeladen?",
-            "a": "Nein. Der Konverter läuft komplett in deinem Browser — deine Datei verlässt nie dein Gerät. Es gibt einen optionalen Server-Konverter für sehr große Dateien; auch dieser verarbeitet im Speicher und speichert nichts."
+            "a": "Nein. Der Konverter läuft komplett in deinem Browser — deine Datei verlässt nie dein Gerät."
           },
           {
             "q": "Welche Dateien werden akzeptiert?",
@@ -1454,7 +1457,8 @@
     "actions": {
       "reconvertMixed": "Wenn du ein Projekt mit verschiedenen Materialien aus einem neueren Bambu Studio konvertiert hast, konvertiere es vor dem Drucken noch einmal.",
       "reconvertPrusa": "Wenn du eine Datei für einen Prusa-Drucker konvertiert hast, konvertiere die Originaldatei vor dem Drucken noch einmal. Das frühere Ergebnis konnte mit kaltem Druckbett und falschem Start-G-Code drucken.",
-      "reconvertServer": "Wenn du „Auf unserem Server umwandeln“ mit einem anderen ausgewählten Drucker benutzt hast, konvertiere die Originaldatei vor dem Drucken noch einmal."
+      "reconvertServer": "Wenn du „Auf unserem Server umwandeln“ mit einem anderen ausgewählten Drucker benutzt hast, konvertiere die Originaldatei vor dem Drucken noch einmal.",
+      "reconvertServerPauses": "Wenn du „Auf unserem Server umwandeln“ mit Filamentwechsel-Pausen benutzt hast, wandle die Originaldatei vor dem Drucken noch einmal um."
     },
     "areas": {
       "converter": "Konverter",
