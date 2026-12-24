@@ -12,10 +12,10 @@ export const SERVER_UPLOAD_MAX_BYTES = 4_400_000;
 /** May this conversion be offered to the server? Never with filament-swap pauses, on or off. */
 export const serverMayTake = (bytes: number, swaps: boolean, on = SERVER_FALLBACK) => on && !swaps && bytes <= SERVER_UPLOAD_MAX_BYTES;
 
-/** A page opened before the button went still asks the server for swap pauses: what it gets instead, and shows as it is. */
-export const staleSwapRequest = (path: string, query: URLSearchParams) =>
-  path === "/api/convert" && query.get("swapPauses") === "1"
-    ? { error: "Please reload this page and convert again. Our server no longer adds filament-swap pauses, and nothing was converted.", code: "swap_pauses_unavailable" }
+/** A page opened before the button went still calls the server: what it gets while that is off, and shows as it is. */
+export const serverOffAnswer = (path: string, on = SERVER_FALLBACK) =>
+  path === "/api/convert" && !on
+    ? { error: "Please reload this page and convert again. Converting on our server is switched off for now, and nothing was converted.", code: "server_convert_off" }
     : undefined;
 
 // Failures of the file itself: the same in any browser.

@@ -4,7 +4,7 @@ import createMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
 import { frontDoorPath } from "./lib/front-door";
 import { crossOriginRedirect } from "./lib/origin";
-import { staleSwapRequest } from "./lib/server-fallback";
+import { serverOffAnswer } from "./lib/server-fallback";
 
 /**
  * Three jobs: the front door, the cross-origin 301s, then locale detection.
@@ -87,8 +87,8 @@ export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // First, and before the intl middleware can touch the path — see `isRouteHandler`.
-  const stale = staleSwapRequest(pathname, request.nextUrl.searchParams);
-  if (stale) return NextResponse.json(stale, { status: 422, headers: { "cache-control": "no-store" } });
+  const off = serverOffAnswer(pathname);
+  if (off) return NextResponse.json(off, { status: 422, headers: { "cache-control": "no-store" } });
   if (isRouteHandler(pathname)) return NextResponse.next();
   if (isShareImage(pathname)) return NextResponse.next();
 

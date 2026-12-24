@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ThreeMFError } from "./convert";
-import { memoryMayHelp, SERVER_FALLBACK, SERVER_UPLOAD_MAX_BYTES, serverMayTake, staleSwapRequest } from "./server-fallback";
+import { memoryMayHelp, SERVER_FALLBACK, SERVER_UPLOAD_MAX_BYTES, serverMayTake, serverOffAnswer } from "./server-fallback";
 
 test("the server is off, with and without swap pauses", () => {
   assert.equal(SERVER_FALLBACK, false);
@@ -28,9 +28,8 @@ test("the page asks this file before it offers the server, and never sends the s
   assert.doesNotMatch(page, /swapPauses: swapPauses \? "1"/);
 });
 
-test("a page opened before the button went is told to reload when it asks for swap pauses, and nothing else is touched", () => {
-  const ask = (path: string, q: string) => staleSwapRequest(path, new URLSearchParams(q));
-  assert.match(ask("/api/convert", "mode=preserve&fullSpectrum=0&swapPauses=1")!.error, /reload this page/);
-  assert.equal(ask("/api/convert", "swapPauses=1")!.code, "swap_pauses_unavailable");
-  for (const [p, q] of [["/api/convert", "swapPauses=0"], ["/api/convert", ""], ["/api/convert-count", "swapPauses=1"], ["/api/v1/designs", "swapPauses=1"], ["/convert", "swapPauses=1"]]) assert.equal(ask(p, q), undefined, p + q);
+test("a page opened before the button went is told to reload, until the server is back on; no other call is touched", () => {
+  assert.match(serverOffAnswer("/api/convert")!.error, /^Please reload this page/);
+  assert.equal(serverOffAnswer("/api/convert", true), undefined);
+  for (const p of ["/api/convert-count", "/api/report-conversion", "/api/waitlist", "/api/v1/designs", "/convert"]) assert.equal(serverOffAnswer(p), undefined, p);
 });
