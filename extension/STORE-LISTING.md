@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.38** (in this repo, not submitted): converted projects stand in the middle of the new bed, each plate with its prime tower; a note when
+  a plate had to move as a whole, or does not fit. **No permission changes.**
 - **0.6.37** (in this repo, not submitted): the converter behind the site makes no filament-swap pauses for files that print object by object
   or on a raft. The extension itself does nothing new. **No permission changes.**
 - **0.6.36** (in this repo, not submitted): "Check fit" no longer says "with spool swaps" when one object turns on supports in a filament

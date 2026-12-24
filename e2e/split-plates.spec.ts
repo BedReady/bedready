@@ -25,24 +25,33 @@ for (const towers of [2, 1]) {
     const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Convert & split" }).click()]);
     const second = unzipSync((await openDownload(dl))["two_plate-2.u1.3mf"]);
     const at = /<item\b[^>]*transform="([^"]+)"/.exec(text(second, "3D/3dmodel.model"))![1].split(/\s+/).map(Number);
-    // 40, 180 on its own plate; the U1's bed starts at 0.5, 1.
-    expect([at[9], at[10]].map((v) => Math.round(v * 10) / 10)).toEqual([40.5, 181]);
+    // 40, 180 on its own plate; from the middle of 256 to the middle of the U1's bed it is 7.5 and 8 more, for the tower too.
+    expect([at[9], at[10]].map((v) => Math.round(v * 10) / 10)).toEqual([47.5, 188]);
     await expect(page.getByText(/Done — 2 files/)).toBeVisible();
     const told = page.getByText(/In two_plate-2\.u1\.3mf, the prime tower may stand on the model\./);
     await expect(told).toHaveCount(towers === 1 ? 1 : 0);
     if (towers === 1) return;
     const settings = json<Record<string, unknown>>(second, "Metadata/project_settings.config");
-    expect([settings.wipe_tower_x, settings.wipe_tower_y].flat().map(Number)).toEqual([150, 30]);
+    expect([settings.wipe_tower_x, settings.wipe_tower_y].flat().map(Number)).toEqual([157.5, 38]);
   });
 }
 
 // The U1's own settings name one corner for the tower. A plate's part can stand there: the maker's place has to win.
-test("with the tested U1 profile, whole project: every plate's tower stays where its maker put it", async ({ page }) => {
+test("with the tested U1 profile, whole project: every plate's tower goes with its parts", async ({ page }) => {
   await page.goto("/convert");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "two.3mf", mimeType: "model/3mf", buffer: twoPlates(2) });
   await page.getByRole("button", { name: /Use tested U1 profile/ }).click();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Clean for U1" }).click()]);
   const settings = json<Record<string, unknown>>(await openDownload(dl), "Metadata/project_settings.config");
-  expect([settings.wipe_tower_x, settings.wipe_tower_y].map((v) => [v].flat().map(Number))).toEqual([[15, 150], [200, 30]]);
+  expect([settings.wipe_tower_x, settings.wipe_tower_y].map((v) => [v].flat().map(Number))).toEqual([[22.5, 157.5], [208, 38]]);
   await expect(page.getByText(/prime tower may stand/)).toHaveCount(0);
+});
+
+test("a plate that has to move as a whole onto a smaller bed: the page says so", async ({ page }) => {
+  const files = unzipSync(new Uint8Array(twoPlates(2)));
+  files["3D/3dmodel.model"] = strToU8(text(files, "3D/3dmodel.model").replace("1 0 0 0 1 0 0 0 1 100 60 0", "1 0 0 0 1 0 0 0 1 235 60 0"));
+  await page.goto("/convert?to=bambu-a1-mini");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "off.3mf", mimeType: "model/3mf", buffer: Buffer.from(zipSync(files)) });
+  await page.getByRole("button", { name: /A1 mini/ }).last().click();
+  await expect(page.getByText(/didn't fit in the middle of the Bambu Lab A1 mini's bed/)).toBeVisible();
 });

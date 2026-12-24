@@ -66,23 +66,23 @@ for (const [how, take] of [
   });
 }
 
-test("converted for the U1, the plate keeps its own tower place", async () => {
+test("converted for the U1, the plate keeps its tower beside its part", async () => {
   const r = await cleanThreeMF(new File([subsetWithTower(project(), new Set([30])).bytes as BlobPart], "p3.3mf"), "u1");
-  assert.deepEqual(at(new Uint8Array(await r.blob.arrayBuffer())), { part: [200.5, 181], tower: [[150], [30]] }); // the U1's bed starts at 0.5, 1
+  assert.deepEqual(at(new Uint8Array(await r.blob.arrayBuffer())), { part: [207.5, 188], tower: [[157.5], [38]] }); // 7.5 and 8 from middle to middle
 });
 
 // The U1's own settings name one place, 13 / 214.5. The parts keep theirs, so a part there ended up under the tower
 // and Snapmaker Orca 2.4.3 refused the plate: "gcode path conflicts found between WipeTower and p2".
 for (const mode of ["preserve", "stamp"] as const)
-  test(`${mode}: every plate's tower stays where its maker put it, in the whole project and in one plate of it`, async () => {
+  test(`${mode}: every plate's tower goes with its parts, in the whole project and in one plate of it`, async () => {
     const convert = async (z: Uint8Array) => {
       const r = await cleanThreeMF(new File([z as BlobPart], "a.3mf"), "u1", { mode });
       return { tower: at(new Uint8Array(await r.blob.arrayBuffer())).tower, notes: r.retargetNotes ?? [] };
     };
-    assert.deepEqual(await convert(project()), { tower: [[15, 20, 150], [200, 150, 30]], notes: [] });
+    assert.deepEqual(await convert(project()), { tower: [[22.5, 27.5, 157.5], [208, 158, 38]], notes: [] });
     assert.deepEqual((await convert(project({ wipe_tower_x: ["15"], wipe_tower_y: ["200"] }))).notes, ["warnTowerCheck"]);
-    assert.deepEqual(await convert(subsetWithTower(project(), new Set([30])).bytes), { tower: [[150], [30]], notes: [] });
-    assert.deepEqual(await convert(extractPlateWithTower(project(), 2).bytes), { tower: [[20], [150]], notes: [] });
+    assert.deepEqual(await convert(subsetWithTower(project(), new Set([30])).bytes), { tower: [[157.5], [38]], notes: [] });
+    assert.deepEqual(await convert(extractPlateWithTower(project(), 2).bytes), { tower: [[27.5], [158]], notes: [] });
   });
 
 test("a project whose own tower is off: the U1's settings put theirs clear of the parts on every plate", async () => {
@@ -99,9 +99,9 @@ test("the brim counted for the tower is the U1 profile's own", () => {
   assert.equal(u1.prime_tower_brim_width, "5");
 });
 
-// A one-plate file from a 350 mm bed, its tower at x 300: off the U1's bed, so it goes to a corner, clear of the parts or not.
+// A one-plate file from a 350 mm bed, its tower at x 300: off the U1's bed. The two move as one block when they fit; else the tower goes to a corner, clear of the parts or not.
 for (const mode of ["preserve", "stamp"] as const)
-  test(`${mode}: a tower moved without its parts is said when no corner is clear of them`, async () => {
+  test(`${mode}: a tower moved without its parts is always said`, async () => {
     const convert = async (size: number) => {
       const e = unzipSync(project({ printable_area: ["0x0", "350x0", "350x320", "0x320"], wipe_tower_x: ["300"], wipe_tower_y: ["150"] }));
       const main = strFromU8(e["3D/3dmodel.model"]);
@@ -110,8 +110,9 @@ for (const mode of ["preserve", "stamp"] as const)
       e["Metadata/model_settings.config"] = strToU8(ms.replace(/<plate>.*<\/plate>/s, /<plate>.*?<\/plate>/s.exec(ms)![0]));
       return (await cleanThreeMF(new File([zipSync(e) as BlobPart], "a.3mf"), "u1", { mode })).retargetNotes ?? [];
     };
-    assert.deepEqual(await convert(19), ["warnTowerCheck"]); // 40 to 230 both ways
-    assert.deepEqual(await convert(4), []); // the back left corner is free
+    assert.deepEqual(await convert(22), ["warnTowerCheck"]); // 25 to 245 both ways: no corner is free
+    assert.deepEqual(await convert(19), ["warnTowerCheck"]); // a corner is free: the tower goes there, and that is said
+    assert.deepEqual(await convert(4), ["warnPlateMoved"]); // together they fit
   });
 
 test("where the tower stands, and when the person should check it", () => {

@@ -152,6 +152,8 @@ import { boundedUnzip, ZIP_BOMB_RATIO, remapPaintCode, dominantState, applyPrusa
 import { toPrusaProject, prusaToPrusa, prusaSettings, planColorMix, type PrusaBlend, type PrusaUntranslated } from "./prusa-project";
 import { detectColorBandsForMesh, type BandPlan, type ColorBand } from "./color-bands";
 import { insertSwapPausesPerPlate, followsChanges, buildBandSwapPlan, bandSpoolsStay, mergeOwnStops, mergeInsertedPauses, pausesOnChanges, bandNotes, N_PHYSICAL, singleNozzleColourChanges, layerReach, type OwnStops, type OwnStopsSource, type SwapInstruction } from "./swap-pauses";
+import { plateColumns } from "./plate-grid";
+import { excludedAreas, planCentring, reachesInto, type Box4, type Excluded } from "./bed-centring";
 import { mixRgb } from "./filament-mixer";
 import { serializeMixedDefs, MIXED_DITHERING_DEFAULTS, type MixedDef } from "./mixed-filament";
 
@@ -1318,6 +1320,7 @@ export type DiffReport = {
   sourceProcess?: string[]; // PrusaSlicer source: the Orca process/temperature keys taken from its Slic3r_PE.config
   libraryFilaments?: number; // brand "source": slots whose foreign preset name became the U1 library's Generic <type>
   editableText?: number; // Bambu text parts given Orca's editable-text config (slic3rpe:text)
+  centred?: boolean; // the plates moved to the middle of the U1's bed
   replated?: number; // build items moved so each keeps its place on its plate on a different-size bed
   recentred?: { dx: number; dy: number }; // a one-plate layout from a bigger bed moved, as one block, onto the U1 bed
 };
@@ -1696,12 +1699,6 @@ export function bedOrigin(area: unknown): [number, number] {
 // "gcode path conflicts found between WipeTower and BCNFC (1).stl" (2026-11-30). Bambu slices it fine.
 // The fix moves each item by how much its plate's origin moves, so it keeps its place on the plate.
 
-/** Orca's column count for n plates (PartPlate.hpp compute_colum_count). */
-export function plateColumns(n: number): number {
-  const v = Math.sqrt(n), r = Math.round(v);
-  return v > r ? r + 1 : r;
-}
-
 /** Width and depth of a printable_area polygon ("0x0", "256x0", …), or null. */
 export function bedSize(area: unknown): [number, number] | null {
   if (!Array.isArray(area) || area.length < 3) return null;
@@ -1734,27 +1731,17 @@ function parsePlates(settingsXml: string): { id: number; inst: string[] }[] {
   return plates;
 }
 
-/**
- * Per build item (objectid + its n-th occurrence), the shift that keeps it on its plate when the bed
- * changes from `src` to `dst` size. Empty for a one-plate file or an unchanged bed.
- */
-function replateShifts(settingsXml: string, src: [number, number] | null, dst: [number, number] | null): Map<string, [number, number]> {
-  const shifts = new Map<string, [number, number]>();
-  if (!src || !dst || (Math.abs(src[0] - dst[0]) < 1e-6 && Math.abs(src[1] - dst[1]) < 1e-6)) return shifts;
-  const plates = parsePlates(settingsXml);
-  if (plates.length < 2) return shifts;
-  const cols = plateColumns(plates.length);
-  for (const p of plates) {
-    const k = p.id - 1, row = Math.floor(k / cols), col = k % cols;
-    if (k <= 0) continue;
-    const d: [number, number] = [col * 1.2 * (dst[0] - src[0]), -row * 1.2 * (dst[1] - src[1])];
-    if (!d[0] && !d[1]) continue;
-    for (const key of p.inst) shifts.set(key, d);
-  }
-  return shifts;
+/** Change a build item's transform in place. An item without one stands at the origin. */
+function moveItem(tag: string, f: (v: string[]) => void): string {
+  const at = /\btransform="/.test(tag) ? tag : tag.replace(/\s*\/?>$/, (end) => ` transform="1 0 0 0 1 0 0 0 1 0 0 0"${end}`);
+  return at.replace(/(\btransform=")([^"]+)(")/, (m, a, t, c) => {
+    const v = t.trim().split(/\s+/);
+    if (v.length < 12) return m;
+    f(v);
+    return `${a}${v.join(" ")}${c}`;
+  });
 }
-
-/** Apply replateShifts to a main model's <build> items (the n-th item of an object is its instance n). */
+/** Move a main model's <build> items by layoutOnBed's shifts (the n-th item of an object is its instance n). */
 function replateBuildItems(xml: string, shifts: Map<string, [number, number]>): { xml: string; moved: number } {
   if (!shifts.size) return { xml, moved: 0 };
   const seen = new Map<string, number>();
@@ -1766,13 +1753,10 @@ function replateBuildItems(xml: string, shifts: Map<string, [number, number]>): 
     seen.set(id, n + 1);
     const d = shifts.get(`${id}#${n}`);
     if (!d) return tag;
-    return tag.replace(/(\btransform=")([^"]+)(")/, (m, a, t, c) => {
-      const v = t.trim().split(/\s+/);
-      if (v.length < 12) return m;
+    return moveItem(tag, (v) => {
       v[9] = fmt(parseFloat(v[9]) + d[0]);
       v[10] = fmt(parseFloat(v[10]) + d[1]);
       moved++;
-      return `${a}${v.join(" ")}${c}`;
     });
   });
   return { xml: out, moved };
@@ -1786,7 +1770,7 @@ function replateBuildItems(xml: string, shifts: Map<string, [number, number]>): 
 // upstream OrcaSlicer 2.5.1 refuses the file (CLI_OBJECTS_PARTLY_INSIDE / CLI_NO_SUITABLE_OBJECTS: the
 // articulated T-rex reached y = 308, the dragon 286; 2026-11-30). When the whole arrangement fits on
 // the bed, it moves as ONE block to the bed's centre, so the parts keep their places relative to each
-// other. One-plate files only: a multi-plate file keeps each part on its plate (replateShifts).
+// other. Only a file that doesn't say which bed it was laid out on: with a known one, see layoutOnBed.
 
 type M12 = number[];
 const IDENTITY: M12 = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
@@ -1812,14 +1796,46 @@ function eachVertex(xml: string, f: (x: number, y: number, z: number) => void): 
     i = close + 1;
   }
 }
-type ItemBox = { key: string; box: [number, number, number, number]; z: [number, number] };
+type ItemBox = { key: string; box: [number, number, number, number]; z: [number, number]; strips?: Box4[] };
+/**
+ * A shape seen from above as boxes side by side: its convex outline in strips of a few mm. They cover all of it, and
+ * leave out the corners of its box that a round or slanted part doesn't reach.
+ */
+export function outlineStrips(points: [number, number][], strips = 64): Box4[] {
+  const pts = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const side = (list: [number, number][]) => {
+    const h: [number, number][] = [];
+    for (const p of list) {
+      while (h.length > 1) {
+        const a = h[h.length - 2], b = h[h.length - 1];
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        h.pop();
+      }
+      h.push(p);
+    }
+    return h.slice(0, -1);
+  };
+  const hull = pts.length > 1 ? [...side(pts), ...side(pts.reverse())] : pts;
+  if (!hull.length) return [];
+  const ys = hull.map((p) => p[1]), y0 = Math.min(...ys), step = (Math.max(...ys) - y0) / strips;
+  return Array.from({ length: step ? strips : 1 }, (_, i): Box4 => {
+    const a = y0 + i * step, b = i === strips - 1 ? Math.max(...ys) : a + step, xs: number[] = [];
+    hull.forEach((p, k) => {
+      const q = hull[(k + 1) % hull.length];
+      if (p[1] >= a && p[1] <= b) xs.push(p[0]);
+      for (const y of [a, b]) if (p[1] !== q[1] && (p[1] - y) * (q[1] - y) <= 0) xs.push(p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]));
+    });
+    return [Math.min(...xs), a, Math.max(...xs), b];
+  });
+}
 /** Per object of a Slic3r_PE_model.config: its volumes' triangle ranges and how many settings it has. */
 type PrusaParts = Map<string, { vols: { first: number; last: number; model: boolean }[]; settings: number }>;
 /**
  * XY box of each printable build item's mesh as placed, components resolved (one level, as Bambu,
- * Orca and PrusaSlicer write them), keyed "objectid#n" like replateShifts.
+ * Orca and PrusaSlicer write them), keyed "objectid#n" like replateBuildItems. `all`: also the items that aren't printed, and an item whose mesh
+ * can't be read whole is left out instead of measured in part. `outline`: with each item's outlineStrips.
  */
-function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?: PrusaParts): ItemBox[] {
+function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?: PrusaParts, all = false, outline = false): ItemBox[] {
   const b = mainXml.indexOf("<build"), e = mainXml.indexOf("</build>", b);
   if (b < 0 || e < 0) return [];
   const files = new Map<string, string>();
@@ -1832,7 +1848,7 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
     return files.get(want) || null;
   };
   // Per object: its vertices in object space (components applied), cached across instances.
-  const local = new Map<string, number[]>();
+  const local = new Map<string, number[]>(), partly = new Set<string>();
   const verticesOf = (id: string): number[] => {
     const hit = local.get(id);
     if (hit) return hit;
@@ -1865,6 +1881,7 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
         const path = a["p:path"] ?? a.path;
         const src = path ? fileText(path) : mainXml;
         const part = src && a.objectid ? elementById(src, "object", a.objectid) : null;
+        if (a.objectid && (!part || part.includes("<component"))) partly.add(id);
         if (!part) continue;
         const m = parseM12(a.transform);
         eachVertex(part, (x, y, z) => out.push(...applyM12(m, x, y, z)));
@@ -1888,14 +1905,17 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
     // Counted like replateBuildItems: the n-th <item> of an object is its instance n, printable or not.
     const n = seen.get(a.objectid) ?? 0;
     seen.set(a.objectid, n + 1);
-    if (a.printable === "0") continue;
+    if (a.printable === "0" && !all) continue;
     const m = parseM12(a.transform), v = verticesOf(a.objectid);
+    if (all && partly.has(a.objectid)) continue;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    const seenFrom: [number, number][] = [];
     for (let k = 0; k < v.length; k += 3) {
       const [x, y, z] = applyM12(m, v[k], v[k + 1], v[k + 2]);
+      if (outline) seenFrom.push([x, y]);
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
     }
-    if (Number.isFinite(x0)) out.push({ key: `${a.objectid}#${n}`, box: [x0, y0, x1, y1], z: [z0, z1] });
+    if (Number.isFinite(x0)) out.push({ key: `${a.objectid}#${n}`, box: [x0, y0, x1, y1], z: [z0, z1], ...(outline ? { strips: outlineStrips(seenFrom) } : {}) });
   }
   return out;
 }
@@ -1995,18 +2015,10 @@ export function recentreShift(bounds: [number, number, number, number] | null, a
   return [ex, ey];
 }
 
-// ---------- a retarget onto a smaller bed ----------
-// Converting between printers of one family keeps every placement, and only multi-plate files had
-// their plate origins moved (replateShifts). Onto a SMALLER bed that is not enough: a part laid out
-// at x = 230 on a 256 mm Bambu A1 plate is off the 180 mm A1 mini's plate, and the slicer either hangs
-// it off the edge or refuses the file ("no objects on the bed"). The same held for an H2D (350 mm)
-// layout sent to an X1C (256 mm). So, per plate (a one-plate file is one plate): after the plate's
-// origin moves, a plate whose parts are off the new bed but fit on it moves as ONE block to the bed's
-// centre, keeping the parts' places relative to each other. A plate whose parts cannot fit (one part
-// too big, or the arrangement wider than the bed) is left where it is and counted in `unfit`: the
-// page's fit warning names the printer and its bed, and the user rearranges or rescales.
-// Only when the target bed is smaller than the source's (or the source's is unknown): a same-size
-// retarget leaves the author's layout alone, as it always has.
+// ---------- a project on another printer's bed ----------
+// Each plate goes to the middle of the new bed with its prime tower, the parts as the maker laid them out
+// (bed-centring.ts, Khayt's rule). One that doesn't fit in the middle and would be off the bed moves onto it as
+// one block when it fits that way; one that doesn't fit at all stays off it, and the page says so.
 
 /** Is a box on a bed of `area` (within 0.01 mm)? */
 function onBed(box: [number, number, number, number], area: unknown): boolean {
@@ -2016,24 +2028,30 @@ function onBed(box: [number, number, number, number], area: unknown): boolean {
   return box[0] >= ox - tol && box[2] <= ox + size[0] + tol && box[1] >= oy - tol && box[3] <= oy + size[1] + tol;
 }
 
-export type BedFit = {
-  /** Per build item ("objectid#n"), the XY move to apply to its transform. */
+export type BedLayout = {
+  /** Per build item ("objectid#n"), the XY move to apply to its transform, in the file's own unit. */
   shifts: Map<string, [number, number]>;
-  /** Plates moved as one block onto the new bed. */
-  recentred: number;
-  /** Plate ids still off the new bed because their parts cannot fit on it. */
-  unfit: number[];
+  /** Plates moved to the middle; onto the bed as one block; left off it; that couldn't be measured. */
+  centred: number[];
+  block: number[];
+  off: number[];
+  unread: number[];
   /** New per-plate prime tower corners (plate-local), when any tower moved; null otherwise. */
   tower: { x: number[]; y: number[] } | null;
+  /** Each plate's parts on the new bed: null when unknown, an endless box for an empty plate. */
+  parts: (Box | null)[];
   /** Plate numbers whose parts and tower no longer stand to each other as the maker had them. */
   apart: Set<number>;
+  /** Whether a tower on a plate that prints went to a free corner of its own: always said. */
+  cornered: boolean;
 };
 
 /**
  * A Bambu/Orca project's prime tower: per-plate left-front corners (wipe_tower_x/_y, plate-local, one
  * per plate) and its width. Null when the tower is off or the keys are missing.
  */
-export type PrimeTower = { x: number[]; y: number[]; width: number };
+/** `known`: how many places the file itself gave, when x and y were filled up since. */
+export type PrimeTower = { x: number[]; y: number[]; width: number; known?: number };
 export function primeTowerOf(o: Record<string, unknown>): PrimeTower | null {
   const on = String(o.enable_prime_tower ?? "1");
   if (on === "0" || on === "false") return null;
@@ -2057,18 +2075,21 @@ const BRIM = 5; // the U1 profile's prime_tower_brim_width, which every U1 file 
  * whose footprint (plus PAD) is clear of `parts` (plate-local), Bambu's own default (back-left) first.
  * The back-left corner when none is clear.
  */
-export function towerCorner(parts: Box | null, area: unknown, width: number): [number, number] {
+export function towerCorner(parts: Box | null, area: unknown, width: number, excluded: Excluded[] = []): [number, number] {
   const size = bedSize(area) ?? [0, 0];
   const [ox, oy] = bedOrigin(area), tw = width + 1;
   const left = ox + PAD, right = ox + size[0] - tw - PAD, front = oy + PAD, back = oy + size[1] - tw - PAD;
   const corners: [number, number][] = [[left, back], [right, back], [left, front], [right, front]];
-  const c = corners.find((at) => towerIsClear(at, parts, width)) ?? corners[0];
+  const c = corners.find((at) => towerIsClear(at, parts, width) && !onExcluded(at, excluded, width)) ?? corners[0];
   return [+c[0].toFixed(3), +c[1].toFixed(3)];
 }
 type Box = [number, number, number, number];
 /** Whether a tower with its corner at `c` stays clear of `parts`, brim and skirt included. */
 const towerIsClear = (c: [number, number], parts: Box | null, width: number) =>
   !parts || c[0] + width + 1 + PAD <= parts[0] || c[0] - PAD >= parts[2] || c[1] + width + 1 + PAD <= parts[1] || c[1] - PAD >= parts[3];
+/** Whether a tower with its corner at `c` reaches into a place the bed can't be printed on. */
+const onExcluded = (c: [number, number], excluded: Excluded[], width: number) =>
+  excluded.some((e) => reachesInto(e, [c[0] - PAD, c[1] - PAD, c[0] + width + 1 + PAD, c[1] + width + 1 + PAD]));
 /**
  * Where the tower that prints stands on each plate, and whether the person should check it. `made`: the project's
  * tower, at the places it has on the new bed; null when it has none of its own (switched off, or no place given),
@@ -2081,7 +2102,7 @@ export function placeTower(prints: PrimeTower, made: PrimeTower | null, parts: (
   let check = false;
   if (made) {
     // Fewer places than plates with parts: where the others' towers stood, nobody can say.
-    if (parts.some((box, i) => i >= made.x.length && (!box || Number.isFinite(box[0])))) check = true;
+    if (parts.some((box, i) => i >= (made.known ?? made.x.length) && (!box || Number.isFinite(box[0])))) check = true;
     made.x.forEach((x, i) => {
       const at: [number, number] = [x, made.y[i]], box = parts[i] ?? null, w = prints.width;
       if (!onBed([x - BRIM, at[1] - BRIM, x + w + BRIM, at[1] + w + BRIM], area)) check = true;
@@ -2101,88 +2122,139 @@ export function placeTower(prints: PrimeTower, made: PrimeTower | null, parts: (
   return { x: spots.map((s) => s[0]), y: spots.map((s) => s[1]), check };
 }
 
-/** Where each build item goes when a file moves from a bed of `srcArea` to one of `dstArea`. */
-export function fitLayoutToBed(
+const UNIT_MM: Record<string, number> = { micron: 0.001, millimeter: 1, centimeter: 10, inch: 25.4, foot: 304.8, meter: 1000 };
+const NOTHING: Box = [Infinity, Infinity, -Infinity, -Infinity];
+
+/**
+ * Where each plate of a project goes on another printer's bed. `cfg`: the settings the new file prints with, its
+ * printable_area the new bed's. `tower`: the project's own places, on its own bed. Null when nothing moves: the same
+ * bed, or one the file doesn't give.
+ */
+export function layoutOnBed(
   entries: Record<string, Uint8Array>,
   mainXml: string,
   settingsXml: string | null,
-  srcArea: unknown,
-  dstArea: unknown,
-  tower: PrimeTower | null = null,
-): BedFit {
-  const shifts = new Map<string, [number, number]>();
-  const out: BedFit = { shifts, recentred: 0, unfit: [], tower: null, apart: new Set() };
-  const src = bedSize(srcArea), dst = bedSize(dstArea);
-  if (!dst) return out;
-  const plates = settingsXml ? parsePlates(settingsXml) : [];
-  const multi = plates.length >= 2;
-  // Plate origins first: each part keeps its place on its plate (unchanged behaviour).
-  const base = multi && settingsXml ? replateShifts(settingsXml, src, dst) : new Map<string, [number, number]>();
-  for (const [k, d] of base) shifts.set(k, d);
-  const smaller = !src || dst[0] < src[0] - 1e-6 || dst[1] < src[1] - 1e-6;
-  if (!smaller || (multi && !src)) return out; // a multi-plate file from an unknown bed: plate origins unknown
-  const boxes = new Map(itemBoxes(entries, mainXml).map((i) => [i.key, i.box] as const));
-  if (!boxes.size) return out;
-  const groups = multi ? plates : [{ id: 1, inst: [...boxes.keys()] }];
-  const tw = tower ? tower.width + 1 : 0;
-  const tx = tower ? tower.x.slice() : [], ty = tower ? tower.y.slice() : [];
-  let towerMoved = false;
-  const cols = plateColumns(Math.max(plates.length, 1));
-  for (const g of groups) {
-    const k = g.id - 1, row = Math.floor(k / cols), col = k % cols;
-    // This plate's origin on the new bed's grid (Orca/Bambu: 1.2 × the bed per column/row; y goes down).
-    const org: [number, number] = multi ? [col * 1.2 * dst[0], -row * 1.2 * dst[1]] : [0, 0];
-    const placed = g.inst
-      .filter((key) => boxes.has(key))
-      .map((key) => {
-        const d = base.get(key) ?? [0, 0];
-        const b = boxes.get(key)!;
-        return { key, d, box: [b[0] + d[0] - org[0], b[1] + d[1] - org[1], b[2] + d[0] - org[0], b[3] + d[1] - org[1]] as [number, number, number, number] };
-      });
-    const u = unionBox(placed.map((p) => p.box));
-    const ti = g.id - 1;
-    const tBox: [number, number, number, number] | null =
-      tower && ti >= 0 && ti < tx.length ? [tx[ti] - PAD, ty[ti] - PAD, tx[ti] + tw + PAD, ty[ti] + tw + PAD] : null;
-    const all = unionBox([...(u ? [u] : []), ...(tBox ? [tBox] : [])]);
-    if (!all || onBed(all, dstArea)) continue;
-    const move = (r: [number, number]) => {
-      for (const p of placed) shifts.set(p.key, [+(p.d[0] + r[0]).toFixed(3), +(p.d[1] + r[1]).toFixed(3)]);
-    };
-    // Parts and tower together, as the author spaced them.
-    const rAll = recentreShift(all, dstArea, 0, 0);
-    if (rAll) {
-      if (u && !onBed(u, dstArea)) out.recentred++;
-      move(rAll);
-      if (tBox) {
-        tx[ti] = +(tx[ti] + rAll[0]).toFixed(3);
-        ty[ti] = +(ty[ti] + rAll[1]).toFixed(3);
-        towerMoved = true;
-      }
-      continue;
+  from: unknown,
+  cfg: Record<string, unknown>,
+  { tower = null, excluded = [], bambu = false }: { tower?: PrimeTower | null; excluded?: Excluded[]; bambu?: boolean } = {},
+): BedLayout | null {
+  const area = cfg.printable_area, src = bedSize(from), dst = bedSize(area), unit = UNIT_MM[(/<model\b[^>]*\bunit="([^"]+)"/i.exec(mainXml)?.[1] ?? "millimeter").toLowerCase()];
+  const set = { ...cfg, ...(tower ? { wipe_tower_x: tower.x.map(String), wipe_tower_y: tower.y.map(String) } : { enable_prime_tower: "0" }) };
+  if (!src || !dst || !planCentring({ cfg: set, from, boxes: [] })) return null;
+  const [ox, oy] = bedOrigin(from);
+
+  const listed = settingsXml ? parsePlates(settingsXml) : [];
+  // One plate is the first, whatever number it carries: the slicer numbers it 1.
+  const plates = listed.length > 1 ? listed.map((p) => ({ k: Math.max(0, p.id - 1), inst: p.inst })) : [{ k: 0, inst: listed[0]?.inst ?? [] }];
+  const count = Math.max(plates.length, ...plates.map((p) => p.k + 1)), cols = plateColumns(count);
+  const origin = (bed: [number, number], k: number) => [(k % cols) * 1.2 * Math.trunc(bed[0]), -Math.floor(k / cols) * 1.2 * Math.trunc(bed[1])];
+  const plateOf = new Map(plates.flatMap((p) => p.inst.map((key) => [key, p.k] as const)));
+
+  // A unit nobody knows: nothing can be placed, and the page says so.
+  if (!unit) return { shifts: new Map(), centred: [], block: [], off: [], unread: plates.map((p) => p.k + 1), tower: null, parts: Array.from({ length: count }, () => null), apart: new Set(), cornered: false };
+  // Every item: its plate, where it stands, and what it takes (measured only when somebody has to know).
+  let sizes: Map<string, Box> | null = null;
+  const sizeOf = (key: string): Box | undefined =>
+    (sizes ??= new Map(itemBoxes(entries, mainXml, undefined, true).map((i) => [i.key, i.box.map((v) => v * unit) as Box]))).get(key);
+  const onABed = (b: Box) => Array.from({ length: count }, (_, k) => origin(src, k))
+    .some(([x, y]) => b[0] <= ox + src[0] + x && b[2] >= ox + x && b[1] <= oy + src[1] + y && b[3] >= oy + y);
+  const seen = new Map<string, number>(), parked: Box4[] = [];
+  const a = mainXml.indexOf("<build"), items = (a < 0 ? "" : mainXml.slice(a)).match(/<item\b[^>]*>/g) ?? [];
+  const all = items.flatMap((tag) => {
+    const t = tagAttrs(tag), id = t.objectid;
+    if (!id) return [];
+    const nth = seen.get(id) ?? 0, key = `${id}#${nth}`, m = parseM12(t.transform), x = m[9] * unit, y = m[10] * unit;
+    seen.set(id, nth + 1);
+    const k = plateOf.get(key)
+      ?? Math.min(count - 1, Math.max(0, Math.min(cols - 1, Math.floor((x - ox) / (1.2 * src[0])))) + cols * Math.max(0, Math.floor((oy + src[1] - y) / (1.2 * src[1]))));
+    // Parked: beside every plate, whatever a list says, because the slicers go by where a part lies. It isn't printed,
+    // so it holds no plate back and stays beside them. One that can't be measured is trusted to its list.
+    let aside = false;
+    if (!plateOf.has(key) || !onABed([x, y, x, y])) {
+      const box = sizeOf(key);
+      aside = !onABed(box ?? [x, y, x, y]) && !(plateOf.has(key) && !box);
+      if (aside) parked.push(box ?? [x - src[0], y - src[1], x + src[0], y + src[1]]);
     }
-    // Not together: the parts alone, then the tower in the first corner clear of them.
-    out.apart.add(g.id);
-    let partsBox = u;
-    if (u && !onBed(u, dstArea)) {
-      const r = recentreShift(u, dstArea, 0, 0);
-      if (r) {
-        move(r);
-        out.recentred++;
-        partsBox = [u[0] + r[0], u[1] + r[1], u[2] + r[0], u[3] + r[1]];
-      } else {
-        out.unfit.push(g.id);
-      }
-    }
-    if (tBox && !onBed(tBox, dstArea)) {
-      const c = towerCorner(partsBox, dstArea, tower!.width);
-      tx[ti] = c[0];
-      ty[ti] = c[1];
-      towerMoved = true;
+    return [{ key, k, aside, off: t.printable === "0" }];
+  });
+  /** Each part's box on its own plate, or null when one can't be measured. */
+  const partsOf = (k: number): Box4[] | null => {
+    const mine = all.filter((i) => i.k === k && !i.off && !i.aside).map((i) => sizeOf(i.key)), [x, y] = origin(src, k);
+    return mine.some((b) => !b) ? null : (mine as Box[]).map((b) => [b[0] - x, b[1] - y, b[2] - x, b[3] - y]);
+  };
+  const ask = (boxes: (Box4 | [] | null)[], pieces?: Box4[][]) => planCentring({ cfg: set, from, excluded, bambu, boxes, parked, block: true, pieces })!;
+  // Measured only when it matters: on a bigger bed every plate fits, whatever is on it.
+  let boxes: (Box4 | [] | null)[] = Array.from({ length: count }, () => null);
+  let plan = ask(boxes);
+  if (plan.why.some(Boolean) || primeTowerOf(cfg)) {
+    const pieces = boxes.map((_, k) => partsOf(k));
+    plan = ask((boxes = pieces.map((p) => p && (unionBox(p) ?? []))), pieces.map((p) => p ?? []));
+    // Off the bed by its parts' boxes: a round or slanted part may still clear a corner that can't be printed on.
+    const off = (k: number) => !!plan.why[k] && !!pieces[k]?.length;
+    if ((excluded.length || (area as unknown[]).length > 4) && pieces.some((_, k) => off(k))) {
+      const strips = new Map(itemBoxes(entries, mainXml, undefined, true, true).map((i) => [i.key, i.strips!]));
+      plan = ask(boxes, pieces.map((p, k) => (!off(k) ? p ?? [] : all.filter((i) => i.k === k && !i.off && !i.aside).flatMap((i) => {
+        const [x, y] = origin(src, k);
+        return strips.get(i.key)!.map((b): Box4 => [b[0] * unit - x, b[1] * unit - y, b[2] * unit - x, b[3] * unit - y]);
+      }))));
     }
   }
-  if (towerMoved) out.tower = { x: tx, y: ty };
-  return out;
+
+  const shifts = new Map<string, [number, number]>();
+  for (const { key, k, aside } of all) {
+    const was = origin(src, k), now = origin(dst, k);
+    const d = [0, 1].map((i) => (aside ? plan.parked![i] : now[i] - was[i] + plan.shifts[k][i]) / unit) as [number, number];
+    if (d[0] || d[1]) shifts.set(key, d);
+  }
+  const parts = boxes.map((b, k): Box | null => (!b ? null : !b.length ? NOTHING : [b[0] + plan.shifts[k][0], b[1] + plan.shifts[k][1], b[2] + plan.shifts[k][0], b[3] + plan.shifts[k][1]]));
+  // A tower that didn't go with its parts: the first corner clear of them, when it stands off the bed now, or where they moved to.
+  const apart = new Set<number>();
+  let at = plan.tower, cornered = false;
+  if (tower) parts.forEach((box, k) => {
+    if (!box || plan.carried![k]) return;
+    if (plan.moved[k]) apart.add(k + 1);
+    const c: [number, number] = [(at ?? tower).x[k] ?? tower.x[0], (at ?? tower).y[k] ?? tower.y[0]], w = tower.width + 1 + PAD;
+    const corner = towerCorner(box, area, tower.width, excluded);
+    if (onBed([c[0] - PAD, c[1] - PAD, c[0] + w, c[1] + w], area) && !onExcluded(c, excluded, tower.width)
+      && !(plan.moved[k] && !towerIsClear(c, box, tower.width) && towerIsClear(corner, box, tower.width) && !onExcluded(corner, excluded, tower.width))) return;
+    at ??= { x: parts.map((_, i) => tower.x[i] ?? tower.x[0]), y: parts.map((_, i) => tower.y[i] ?? tower.y[0]) };
+    [at.x[k], at.y[k]] = corner;
+    apart.add(k + 1);
+    if (Number.isFinite(box[0])) cornered = true;
+  });
+  const used = (f: (k: number) => unknown) => boxes.flatMap((_, k) => (all.some((i) => i.k === k && !i.aside) && f(k) ? [k + 1] : []));
+  return {
+    shifts, tower: at, parts, apart, cornered,
+    centred: used((k) => plan.moved[k] && !plan.block![k]),
+    block: used((k) => plan.block![k]),
+    off: used((k) => ["object", "tower", "beside"].includes(plan.why[k])),
+    unread: used((k) => plan.why[k] === "unread"),
+  };
 }
+
+/**
+ * A one-plate file that doesn't say which bed it was laid out on: its parts, already moving by `by`, go onto the new
+ * bed as one block when they would lie off it (`mayMove`), and a tower whose place is off it to a corner clear of them.
+ */
+function onUnknownBed(bounds: Box | null, area: unknown, tower: PrimeTower | null, by: [number, number], mayMove: boolean) {
+  const r = mayMove ? recentreShift(bounds, area, by[0], by[1]) : null;
+  const shift: [number, number] = r ? [+(by[0] + r[0]).toFixed(3), +(by[1] + r[1]).toFixed(3)] : by;
+  const parts: Box | null = bounds && [bounds[0] + shift[0], bounds[1] + shift[1], bounds[2] + shift[0], bounds[3] + shift[1]];
+  let at: { x: number[]; y: number[] } | null = null;
+  if (tower) {
+    const w = tower.width + 1 + PAD, x = tower.x[0], y = tower.y[0];
+    if (!onBed([x - PAD, y - PAD, x + w, y + w], area)) {
+      const c = towerCorner(parts, area, tower.width);
+      at = { x: [c[0], ...tower.x.slice(1)], y: [c[1], ...tower.y.slice(1)] };
+    }
+  }
+  return { shift, moved: !!r, parts, tower: at };
+}
+
+/** What the page says about a layout. */
+const layoutNotes = (l: BedLayout | null): RetargetNote[] => (!l ? [] : [
+  ...(l.block.length ? ["warnPlateMoved" as const] : []), ...(l.off.length ? ["warnPlateOff" as const] : []), ...(l.unread.length ? ["warnPlateUnread" as const] : []),
+]);
 
 function shiftBuildItems(xml: string, dx: number, dy: number): { xml: string; applied: boolean } {
   if (!dx && !dy) return { xml, applied: false };
@@ -2193,14 +2265,11 @@ function shiftBuildItems(xml: string, dx: number, dy: number): { xml: string; ap
   }
   if (max > 400) return { xml, applied: false }; // looks like a multi-plate arrangement — don't touch
   let applied = false;
-  const out = xml.replace(/(<item\b[^>]*\btransform=")([^"]+)(")/g, (m, a, t, c) => {
-    const v = t.trim().split(/\s+/);
-    if (v.length < 12) return m;
+  const out = xml.replace(/<item\b[^>]*>/g, (tag) => moveItem(tag, (v) => {
     v[9] = String(parseFloat(v[9]) + dx);
     v[10] = String(parseFloat(v[10]) + dy);
     applied = true;
-    return `${a}${v.join(" ")}${c}`;
-  });
+  }));
   return { xml: out, applied };
 }
 
@@ -3122,7 +3191,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -3169,6 +3238,12 @@ export function warningTextEn(w: ConvertWarning): string {
       return "Some slicers drop pauses and color changes from this file. Check the layer slider before you print.";
     case "warnLayersMayGo":
       return "OrcaSlicer may drop this file's uneven layer heights. Open it in Snapmaker Orca to keep them.";
+    case "warnPlateMoved":
+      return `A plate's layout didn't fit in the middle of the ${p.printer}'s bed, so we moved it as a whole to where it fits. Check it before you print.`;
+    case "warnPlateOff":
+      return `We couldn't place a plate on the ${p.printer}'s bed. Check it in your slicer before you print, and rearrange or scale its models.`;
+    case "warnPlateUnread":
+      return `We couldn't measure every model, so a plate may not be in the middle of the ${p.printer}'s bed. Check the plates before you print.`;
     case "warnRespool":
       return "Before you print each plate, put the first four spools back on their heads.";
     case "warnHeightCode":
@@ -3739,12 +3814,13 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   let srcColours: string[] = [];
   let srcTypes: string[] = [];
   let srcArea: unknown = null;
-  let srcTower: PrimeTower | null = null;
+  let srcTower: PrimeTower | null = null, srcSet: Record<string, unknown> = {};
   for (const [path, data] of Object.entries(entries)) {
     if ((path.split("/").pop() ?? "").toLowerCase() === "project_settings.config") {
       try {
         const o = parseProjectConfig(data);
         srcArea = o.printable_area;
+        srcSet = o;
         srcTower = primeTowerOf(o);
         srcColours = (Array.isArray(o.filament_colour) ? o.filament_colour : []) as string[];
         srcTypes = sourceFilamentTypes(o);
@@ -3893,20 +3969,23 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   const nozzleStr = String(machine.nozzle ?? 0.4);
   const printableArea = machine.printableArea ?? bedRect(machine.bed);
   const printableHeight = machine.printableHeight ?? String(machine.bed.z);
-  // Each part keeps its place on its plate on the target's bed size (replateShifts), and onto a smaller
-  // bed a plate whose parts would land off it moves, as one block, to its centre (fitLayoutToBed).
   const retargetMs = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
   const retargetMain = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
   // Was the source saved by Bambu Studio? (Its own feature-filament choices are then kept: bambuCompat.)
   const srcFromBambu = !!retargetMain && /^BambuStudio-/.test(applicationValue(strFromU8(retargetMain[1])) ?? "");
-  const bedFit = retargetMain
-    ? fitLayoutToBed(entries, strFromU8(retargetMain[1]), retargetMs ? strFromU8(retargetMs[1]) : null, srcArea, printableArea, srcTower)
+  // Each plate goes to the middle of the target's bed, as the maker laid it out (layoutOnBed).
+  const onTarget = { ...srcSet, printable_area: printableArea, filament_colour: useColours };
+  const layout = retargetMain
+    ? layoutOnBed(entries, strFromU8(retargetMain[1]), retargetMs ? strFromU8(retargetMs[1]) : null, srcArea, onTarget, { tower: srcTower, excluded: machine.excluded, bambu: machine.flavour === "bambu" })
     : null;
-  const plateShifts = bedFit
-    ? bedFit.shifts
-    : retargetMs
-      ? replateShifts(strFromU8(retargetMs[1]), bedSize(srcArea), bedSize(printableArea))
-      : new Map<string, [number, number]>();
+  const plateShifts = layout?.shifts ?? new Map<string, [number, number]>();
+  let newTower = layout?.tower ?? null;
+  if (retargetMain && !bedSize(srcArea) && (retargetMs ? parsePlates(strFromU8(retargetMs[1])).length : 0) < 2) {
+    const boxes = itemBoxes(entries, strFromU8(retargetMain[1]));
+    const o = onUnknownBed(unionBox(boxes.map((i) => i.box)), printableArea, srcTower, [0, 0], true);
+    if (o.moved) for (const i of boxes) plateShifts.set(i.key, o.shift);
+    newTower = o.tower;
+  }
 
   // Paint-code remap (painted files, only when reducing/reordering): source state → target slot (1-based).
   const stateMap = reduced && map ? (s: number) => (s === 0 ? 0 : s >= 1 && s <= colorsTotal ? map![s - 1] + 1 : s) : null;
@@ -3925,7 +4004,8 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
 
   const out: Record<string, Uint8Array> = {};
   const removed: string[] = [];
-  const retargetNotes: RetargetNote[] = [];
+  const retargetNotes: RetargetNote[] = layoutNotes(layout);
+  if (srcTower && useColours.length > 1 && (layout ? layout.cornered || placeTower(srcTower, { ...srcTower, ...(layout.tower ?? {}), known: srcTower.x.length }, layout.parts, printableArea, (n) => layout.apart.has(n)).check : newTower)) retargetNotes.push("warnTowerCheck");
   const srcModel = projectPrinterModel(entries);
   for (const [path, data] of Object.entries(entries)) {
     const lower = path.toLowerCase();
@@ -3954,9 +4034,9 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       o.nozzle_diameter = Array<string>(nozzles).fill(nozzleStr);
       o.printable_area = printableArea.slice();
       o.printable_height = printableHeight;
-      if (bedFit?.tower) {
-        o.wipe_tower_x = bedFit.tower.x.map(fmt);
-        o.wipe_tower_y = bedFit.tower.y.map(fmt);
+      if (newTower) {
+        o.wipe_tower_x = newTower.x.map(fmt);
+        o.wipe_tower_y = newTower.y.map(fmt);
       }
       if (machine.flavour === "bambu") bambuCompat(o, Number(machine.nozzle ?? 0.4), srcFromBambu);
       let readable = true;
@@ -4528,58 +4608,43 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
           filamentBrand: brand === "source" ? null : brand,
         }
       : null;
-  // Nudge a (0,0)-origin Bambu/Prusa model onto the U1's printable area (origin 0.5,1) so edge-filling
-  // models don't land on the excluded border. Only when the source bed origin differs from the U1's.
-  const u1Org = bedOrigin(machine.profile?.printable_area);
-  const srcOrg = bedOrigin(srcCfg?.printable_area);
-  // Multi-plate files keep each part's place on its plate on the U1's bigger bed (replateShifts).
+  const u1Area = machine.profile?.printable_area, srcArea = srcCfg?.printable_area;
   const msEntry = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
-  // Multi-plate files keep each part's place on its plate on the U1 bed (replateShifts), and from a
-  // BIGGER bed (H2D 350 mm, Prusa XL 360) a plate whose parts would land off the U1's 270 mm plate moves,
-  // as one block, onto it, prime tower included (fitLayoutToBed, as a retarget to a smaller bed does).
-  // Before, only one-plate files were fitted: plate 2 of an H2D project kept a part at local x 220..320.
-  const u1Area = machine.profile?.printable_area;
   const mainEntry = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
   const plateCount = msEntry ? strFromU8(msEntry[1]).split("<plate>").length - 1 : 0;
   const srcTower = srcCfg ? primeTowerOf(srcCfg as Record<string, unknown>) : null;
-  let u1Tower: { x: number[]; y: number[] } | null = null;
+  let layout: BedLayout | null = null; // a project from another bed: set with the finished settings (finishConfig)
+  let u1Tower: { x: number[]; y: number[] } | null = null, cornered = false;
   let apart = new Set<number>();
   let onePlate: Box | null = null; // where a one-plate file's parts end up on the U1's bed
-  let plateShifts = target === "u1" && msEntry
-    ? replateShifts(strFromU8(msEntry[1]), bedSize(srcCfg?.printable_area), bedSize(u1Area))
-    : new Map<string, [number, number]>();
-  if (target === "u1" && msEntry && mainEntry && plateCount >= 2) {
-    const fit = fitLayoutToBed(entries, strFromU8(mainEntry[1]), strFromU8(msEntry[1]), srcCfg?.printable_area, u1Area, srcTower);
-    plateShifts = fit.shifts;
-    u1Tower = fit.tower;
-    apart = fit.apart;
-  }
-  let dx = target === "u1" ? +(u1Org[0] - srcOrg[0]).toFixed(3) : 0;
-  let dy = target === "u1" ? +(u1Org[1] - srcOrg[1]).toFixed(3) : 0;
-  // A one-plate layout from a bigger bed (Prusa XL, H2D) moves as one block onto the U1 bed.
-  if (target === "u1" && !plateShifts.size && plateCount <= 1 && mainEntry) {
-    const bounds = layoutBounds(entries, strFromU8(mainEntry[1]));
-    const r = recentreShift(bounds, u1Area, dx, dy);
-    if (r) {
-      dx = +(dx + r[0]).toFixed(3);
-      dy = +(dy + r[1]).toFixed(3);
-      if (diff) diff.recentred = { dx: r[0], dy: r[1] };
-      apart.add(1);
-    }
-    if (bounds) onePlate = [bounds[0] + dx, bounds[1] + dy, bounds[2] + dx, bounds[3] + dy];
-    // Its tower, when the source's spot is off the U1 bed (a 350 mm H2D's at x 300): the first corner
-    // clear of the parts.
-    if (srcTower && srcTower.x.length) {
-      const tb: [number, number, number, number] = [srcTower.x[0] - PAD, srcTower.y[0] - PAD, srcTower.x[0] + srcTower.width + 1 + PAD, srcTower.y[0] + srcTower.width + 1 + PAD];
-      if (!onBed(tb, u1Area)) {
-        apart.add(1);
-        const c = towerCorner(onePlate, u1Area, srcTower.width);
-        u1Tower = { x: srcTower.x.map((v, i) => (i === 0 ? c[0] : v)), y: srcTower.y.map((v, i) => (i === 0 ? c[1] : v)) };
-      }
+  let plateShifts = new Map<string, [number, number]>();
+  let dx = 0, dy = 0;
+  if (target === "u1" && !(bedSize(srcArea) && planCentring({ cfg: { printable_area: u1Area }, from: srcArea, boxes: [] }))) {
+    // The same bed, or one the file doesn't give. The U1's printable area starts at 0.5,1: a model laid out from 0,0
+    // is nudged by that, so one that fills the bed doesn't land on the excluded border.
+    const u1Org = bedOrigin(u1Area), srcOrg = bedOrigin(srcArea);
+    dx = +(u1Org[0] - srcOrg[0]).toFixed(3);
+    dy = +(u1Org[1] - srcOrg[1]).toFixed(3);
+    if (plateCount <= 1 && mainEntry) {
+      const o = onUnknownBed(layoutBounds(entries, strFromU8(mainEntry[1])), u1Area, srcTower, [dx, dy], !bedSize(srcArea));
+      if (diff && o.moved) diff.recentred = { dx: +(o.shift[0] - dx).toFixed(3), dy: +(o.shift[1] - dy).toFixed(3) };
+      [dx, dy] = o.shift;
+      onePlate = o.parts;
+      u1Tower = o.tower;
+      cornered = !!o.tower;
+      if (o.moved || o.tower) apart.add(1);
     }
   }
+  const placeOnU1 = (cfg: Record<string, unknown>) => {
+    if (target !== "u1" || !mainEntry || !srcArea) return;
+    layout = layoutOnBed(entries, strFromU8(mainEntry[1]), msEntry ? strFromU8(msEntry[1]) : null, srcArea, { ...cfg, printable_area: u1Area }, { tower: srcTower, excluded: excludedAreas(cfg.bed_exclude_area) });
+    if (!layout) return;
+    ({ shifts: plateShifts, tower: u1Tower, apart, cornered } = layout);
+    if (diff && layout.centred.length) diff.centred = true;
+  };
   // Each plate's parts on the U1's bed, by plate number.
   const partsOnPlates = (): (Box | null)[] => {
+    if (layout) return layout.parts;
     if (plateCount < 2 || !msEntry || !mainEntry) return [onePlate];
     const boxes = new Map(itemBoxes(entries, strFromU8(mainEntry[1])).map((i) => [i.key, i.box] as const));
     const plates = parsePlates(strFromU8(msEntry[1])), bed = bedSize(u1Area) ?? [0, 0], cols = plateColumns(plates.length);
@@ -4587,9 +4652,9 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     for (const p of plates) {
       const k = p.id - 1, org = [(k % cols) * 1.2 * bed[0], 0 - Math.floor(k / cols) * 1.2 * bed[1]];
       // An empty plate has nothing to stand clear of.
-      out[k] = !p.inst.length ? [Infinity, Infinity, -Infinity, -Infinity] : unionBox(p.inst.filter((key) => boxes.has(key)).map((key): Box => {
-        const b = boxes.get(key)!, d = plateShifts.get(key) ?? [0, 0];
-        return [b[0] + d[0] - org[0], b[1] + d[1] - org[1], b[2] + d[0] - org[0], b[3] + d[1] - org[1]];
+      out[k] = !p.inst.length ? NOTHING : unionBox(p.inst.filter((key) => boxes.has(key)).map((key): Box => {
+        const b = boxes.get(key)!;
+        return [b[0] - org[0], b[1] - org[1], b[2] - org[0], b[3] - org[1]];
       }));
     }
     return Array.from(out, (b) => b ?? null);
@@ -4670,12 +4735,13 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     const o = JSON.parse(withMixes(cfg)) as Record<string, unknown>;
     // The tower stands where the project had it, or where it was fitted, with the U1's own settings too: those
     // name one corner, and the parts keep their places, so a part there ended up under it (2026-12-23).
+    placeOnU1(o);
     const prints = primeTowerOf(o);
     if (prints) {
-      const place = placeTower(prints, srcTower && { ...srcTower, ...(u1Tower ?? {}) }, partsOnPlates(), u1Area, (n) => apart.has(n));
+      const place = placeTower(prints, srcTower && { ...srcTower, ...(u1Tower ?? {}), known: srcTower.x.length }, partsOnPlates(), u1Area, (n) => apart.has(n));
       o.wipe_tower_x = place.x.map(fmt);
       o.wipe_tower_y = place.y.map(fmt);
-      checkTower = place.check && colorsTotal > 1;
+      checkTower = (place.check || cornered) && colorsTotal > 1;
     }
     if (highFlow) {
       const slots = applyHighFlow(o);
@@ -4701,6 +4767,8 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const removed: string[] = [];
   const out: Record<string, Uint8Array> = {};
   let hadProject = false;
+  // The settings first: they say where the plates go (placeOnU1), whatever order the file's parts come in.
+  const u1Config = target === "u1" && Object.keys(entries).some((p) => (p.split("/").pop() ?? "").toLowerCase() === "project_settings.config") ? makeU1Config() : null;
 
   for (const [path, data] of Object.entries(entries)) {
     const lower = path.toLowerCase();
@@ -4708,7 +4776,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
 
     if (base === "project_settings.config") {
       hadProject = true;
-      if (target === "u1") out[path] = strToU8(makeU1Config());
+      if (u1Config !== null) out[path] = strToU8(u1Config);
       else removed.push(path);
       continue;
     }
@@ -4864,7 +4932,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const firstLayer = target === "u1" ? layersOf(outCfgOf(out)).firstLayer : undefined, wasFirst = layersOf(outCfgOf(entries)).firstLayer;
   const layersMayGo = firstLayer !== undefined && firstLayer !== wasFirst && Object.entries(out).some(([p, d]) => /(^|\/)layer_heights_profile\.txt$/i.test(p)
     && [...strFromU8(d).matchAll(/\|\s*[\d.]+\s*;\s*([\d.]+)/g)].some(([, h]) => Math.abs(Number(h) - firstLayer) > 1e-6));
-  const notes: RetargetNote[] = [...(layersMayGo ? ["warnLayersMayGo" as const] : []), ...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
+  const notes: RetargetNote[] = [...layoutNotes(layout), ...(layersMayGo ? ["warnLayersMayGo" as const] : []), ...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
   const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),
