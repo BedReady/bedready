@@ -446,6 +446,7 @@ export default function ConvertPage() {
     ...(o?.close ? [t("warnSwapsClose", { heights: o.close.join(", ") })] : []),
     ...(o?.wrong ? [t("warnSwapsWrong", { heights: heightList(o.wrong.map(Number)) })] : []),
     ...(o?.rough ? [t("warnSwapsRough")] : []),
+    ...(o?.tied ? [t("warnSwapsTied", { heights: heightList(o.tied.map(Number)) })] : []),
   ];
   /** The same for one of many files, by name; that its other stops were kept goes without saying. */
   const gaveWay = (name: string, o: OwnStops | undefined) => {
