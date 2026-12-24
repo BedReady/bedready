@@ -164,6 +164,8 @@
     "warnStandardFlow": "此文件原本按 High Flow（高流量）喷嘴设置，现已改为标准喷嘴。如果你的 {printer} 装有高流量喷嘴，请在切片软件中选择它。",
     "warnFilamentCode": "你在耗材或工艺设置中自行添加的 G-code 是为另一台打印机编写的，因此已移除。如果你的 {printer} 支持这些代码，请在切片软件中重新添加。",
     "warnPickFilament": "请在切片软件中重新选择耗材，这样风扇和过滤设置才适合这台打印机。",
+    "heightCodeGoes": "为你的 {printer} 转换会移除此项目中 {heights} mm 高度处的打印机指令（G-code），因为它们是为另一台打印机编写的。没有这些指令，压力提前图案等校准测试将无法起作用。请在切片软件中重新生成该测试。",
+    "heightCodeStays": "此项目在 {heights} mm 高度处有打印机指令（G-code）。为你的 {printer} 转换时会保留，为其他型号的打印机转换时会移除。",
     "warnHeightCode": "{heights} mm 高度处的打印机指令（G-code）是为另一台打印机编写的，因此已移除。没有这些指令，压力提前图案等校准测试将无法起作用。请在切片软件中为你的 {printer} 重新生成该测试。",
     "warnHeightCodeCurrent": "{heights} mm 高度处的打印机指令（G-code）已移除，因为它们只能在原本针对的打印机上使用。没有这些指令，压力提前图案等校准测试将无法起作用。请在切片软件中为你的打印机重新生成该测试。",
     "warnStopsMayGo": "有些切片软件会丢掉此文件中的暂停和换色。打印前请查看层滑块。",

@@ -28,6 +28,9 @@ export function withoutHeightCode(xml: string): { xml: string; heights: number[]
   return { xml: out, heights };
 }
 
+/** The heights (mm) a project has raw G-code at, lowest first, each once. */
+export const heightCodeAt = (entries: Record<string, Uint8Array>, dec: (b: Uint8Array) => string) => dropHeightCode({ ...entries }, dec, () => new Uint8Array());
+
 /** Take raw G-code at a height out of a project, in place; the heights it was at, lowest first, each once. */
 export function dropHeightCode(entries: Record<string, Uint8Array>, dec: (b: Uint8Array) => string, enc: (s: string) => Uint8Array): number[] {
   const at = new Set<number>();

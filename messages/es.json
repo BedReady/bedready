@@ -164,6 +164,8 @@
     "warnStandardFlow": "Este archivo estaba configurado para una boquilla High Flow y ahora lo está para una estándar. Si tu {printer} tiene una boquilla High Flow, elígela en tu laminador.",
     "warnFilamentCode": "Tu propio G-code de filamento o de proceso estaba escrito para otra impresora, así que se ha quitado. Vuelve a añadirlo en tu laminador si tu {printer} lo entiende.",
     "warnPickFilament": "Vuelve a elegir tu filamento en el laminador, para que los ajustes de ventilador y filtro sean los correctos para esta impresora.",
+    "heightCodeGoes": "Al convertir para tu {printer} se quitan los comandos de impresora (G-code) de este proyecto a {heights} mm, porque están escritos para otra impresora. Una prueba de calibración, como un patrón de Pressure Advance, no funciona sin ellos. Vuelve a crearla en tu laminador.",
+    "heightCodeStays": "Este proyecto tiene comandos de impresora (G-code) a {heights} mm. Se mantienen para tu {printer}. Para otro modelo de impresora se quitan.",
     "warnHeightCode": "Los comandos de impresora (G-code) a {heights} mm estaban escritos para otra impresora, así que se han quitado. Una prueba de calibración, como un patrón de Pressure Advance, no funciona sin ellos. Vuelve a crearla en tu laminador para tu {printer}.",
     "warnHeightCodeCurrent": "Se han quitado los comandos de impresora (G-code) a {heights} mm, porque solo funcionan en la impresora para la que se escribieron. Una prueba de calibración, como un patrón de Pressure Advance, no funciona sin ellos. Vuelve a crearla en tu laminador para tu impresora.",
     "warnStopsMayGo": "Algunos laminadores omiten las pausas y los cambios de color de este archivo. Comprueba el control deslizante de capas antes de imprimir.",

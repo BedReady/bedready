@@ -164,6 +164,8 @@
     "warnStandardFlow": "This file was set for a High Flow nozzle. It's now set for a standard one. If your {printer} has a High Flow nozzle, choose it in your slicer.",
     "warnFilamentCode": "Your own filament or process G-code was written for another printer, so it was removed. Add it again in your slicer if your {printer} understands it.",
     "warnPickFilament": "Choose your filament again in the slicer, so its fan and filter settings are right for this printer.",
+    "heightCodeGoes": "Converting for your {printer} removes this project's printer commands (G-code) at {heights} mm, because they were written for another printer. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer.",
+    "heightCodeStays": "This project has printer commands (G-code) at {heights} mm. They stay for your {printer}. For another printer model they are removed.",
     "warnHeightCode": "Printer commands (G-code) at {heights} mm were written for another printer, so they were removed. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer for your {printer}.",
     "warnHeightCodeCurrent": "Printer commands (G-code) at {heights} mm were removed, because they only work on the printer they were written for. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer for your printer.",
     "warnStopsMayGo": "Some slicers drop pauses and color changes from this file. Check the layer slider before you print.",

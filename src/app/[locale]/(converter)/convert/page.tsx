@@ -3016,6 +3016,15 @@ export default function ConvertPage() {
       )}
       {usable && (
         <div className="mt-6">
+          {/* Typed G-code goes on the way to another printer model: said before converting, not only after. */}
+          {analysis?.heightCode && MACHINES[targetId] && (() => {
+            const goes = analysis.heightCode.model !== MACHINES[targetId].printerModel; // as cleanThreeMF decides it
+            return (
+              <p className={goes ? "notice notice-warn mb-4" : "mb-4 text-sm text-fg-muted"}>
+                {t(goes ? "heightCodeGoes" : "heightCodeStays", { heights: heightList(analysis.heightCode.heights), printer: MACHINES[targetId].name })}
+              </p>
+            );
+          })()}
           <button
             ref={primaryRef}
             onClick={() => clean(targetId)}
