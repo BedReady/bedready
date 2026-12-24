@@ -80,18 +80,18 @@ test("several files at once: a file skipped for unclear temperatures is named, w
   await expect(page.getByText(/^mixed\.3mf: We can't tell which temperature/)).toBeVisible();
 });
 
-/** The next conversion ends the way a browser that runs out of memory ends it. */
+/** Conversions end the way a browser that runs out of memory ends them, until the page has `enoughMemory`. */
 const runOutOfMemory = (page: Page) => page.addInitScript(() => {
   const Real = window.Worker;
   window.Worker = class extends Real {
     postMessage(msg: unknown, ...rest: unknown[]) {
-      if ((msg as { kind?: string })?.kind === "clean") setTimeout(() => this.onmessage?.(new MessageEvent("message", { data: { ok: false, error: "Array buffer allocation failed" } })));
+      if ((msg as { kind?: string })?.kind === "clean" && !("enoughMemory" in window)) setTimeout(() => this.onmessage?.(new MessageEvent("message", { data: { ok: false, error: "Array buffer allocation failed" } })));
       else (super.postMessage as (...a: unknown[]) => void)(msg, ...rest);
     }
   } as typeof Worker;
 });
 
-for (const swaps of [false, true]) test(`a file this browser has no memory for, ${swaps ? "with" : "without"} swap pauses: says what can help, and offers no upload`, async ({ page }) => {
+for (const swaps of [false, true]) test(`a file this browser has no memory for, ${swaps ? "with" : "without"} swap pauses: ${swaps ? "says what can help, and offers no upload" : "offers our server, and uploads nothing by itself"}`, async ({ page }) => {
   const calls: string[] = [];
   page.on("request", (r) => { if (/\/api\/convert\?/.test(r.url())) calls.push(r.url()); });
   await runOutOfMemory(page);
@@ -102,8 +102,11 @@ for (const swaps of [false, true]) test(`a file this browser has no memory for, 
   await page.locator('input[type="file"]').first().setInputFiles({ name: "big.3mf", mimeType: "model/3mf", buffer: Buffer.from(zipSync(parts)) });
   if (swaps) await page.getByRole("checkbox", { name: /M600 spool-swap pauses/ }).check();
   await page.getByRole("button", { name: /Clean for U1/i }).first().click();
-  await expect(page.getByText(`Big files can be slow or run out of memory in the browser. A desktop browser with more memory can help${swaps ? ", or converting without filament-swap pauses" : ""}.`, { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /on our server/i })).toHaveCount(0);
+  const advice = page.getByText("Big files can be slow or run out of memory in the browser. A desktop browser with more memory can help, or converting without filament-swap pauses.", { exact: true });
+  const offer = page.getByRole("button", { name: /Try converting on our server/i });
+  await expect(swaps ? advice : offer).toBeVisible();
+  await expect(swaps ? offer : advice).toHaveCount(0);
+  await expect(page.getByText(/Too big for the server/)).toHaveCount(0);
   expect(calls).toEqual([]);
 });
 
@@ -117,15 +120,34 @@ test("a file the converter refuses: its own reason, no advice about memory, no u
   await expect(page.getByRole("button", { name: /on our server/i })).toHaveCount(0);
 });
 
+test("converted on our server: the file, and what to check in the visitor's language", async ({ page }) => {
+  let asked = "";
+  await page.route("**/api/convert?*", async (r) => {
+    asked = new URL(r.request().url()).search;
+    await r.fulfill({ status: 200, body: paintedThreeMF(), headers: { "content-type": "model/3mf", "x-bedready-notes": "height_code;mm=0.25/14.2,plate_moved,code_from_next_year" } });
+  });
+  await runOutOfMemory(page);
+  await page.goto("/de/convert");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "big.3mf", mimeType: "model/3mf", buffer: paintedThreeMF() });
+  await page.getByRole("button", { name: /Für U1 aufbereiten/ }).first().click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Server/ }).click()]);
+  expect(dl.suggestedFilename()).toBe("big.u1.3mf");
+  expect(asked).toBe("?mode=preserve&fullSpectrum=0");
+  const note = page.locator(".notice-warn").filter({ hasText: "14.2" }).last();
+  await expect(note).toContainText("0.25");
+  await expect(note).toContainText("Die Anordnung einer Platte");
+  await expect(note).not.toContainText("code_from_next_year");
+});
+
 test("the server is offered for a failed U1 conversion only: it makes nothing but U1 files", async ({ page }) => {
   test.skip(!SERVER_FALLBACK, "the server is off: lib/server-fallback.ts");
-  const unclear = paintedThreeMF(undefined, { nozzle_temperature: Array.from({ length: 10 }, (_, i) => String(200 + i)) });
+  await runOutOfMemory(page);
   await page.goto("/convert?to=creality-k2");
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "mixed.3mf", mimeType: "model/3mf", buffer: unclear });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "big.3mf", mimeType: "model/3mf", buffer: paintedThreeMF() });
   const offer = page.getByRole("button", { name: /Try converting on our server/i });
   const note = page.getByText(/Optional fallback for files the browser can't handle/);
   await page.getByRole("button", { name: "Convert for Creality K2 Plus", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: /We can't tell which temperature/ })).toBeVisible();
+  await expect(page.getByText(/A desktop browser with more memory can help/)).toBeVisible();
   await expect(offer).toHaveCount(0);
   await expect(note).toHaveCount(0);
   // The same page, asked for a U1 file after all.
@@ -146,13 +168,14 @@ test("a server conversion that comes back after another file was picked is dropp
   });
   const downloads: string[] = [];
   page.on("download", (d) => downloads.push(d.suggestedFilename()));
+  await runOutOfMemory(page);
   await page.goto("/convert");
   const input = page.locator('input[type="file"]').first();
-  const unclear = paintedThreeMF(undefined, { nozzle_temperature: Array.from({ length: 10 }, (_, i) => String(200 + i)) });
-  await input.setInputFiles({ name: "first.3mf", mimeType: "model/3mf", buffer: unclear });
+  await input.setInputFiles({ name: "first.3mf", mimeType: "model/3mf", buffer: paintedThreeMF() });
   await page.getByRole("button", { name: /Clean for U1/i }).click();
   await page.getByRole("button", { name: /Try converting on our server/i }).click();
   await expect.poll(() => asked).toBe(true);
+  await page.evaluate(() => { Object.assign(window, { enoughMemory: true }); });
   await input.setInputFiles({ name: "second.3mf", mimeType: "model/3mf", buffer: paintedThreeMF() });
   await expect(page.getByRole("button", { name: /Clean for U1/i })).toBeEnabled();
   const back = page.waitForResponse(/\/api\/convert\?/);

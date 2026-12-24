@@ -181,6 +181,7 @@
     "warnSwapsClose": "Some filament changes are so close together that the printer may stop only once for them. Change all of those filaments at that stop. Heights: {heights} mm.",
     "warnSwapsWrong": "Some parts of the model need a filament that is not on its head at that height, so they print in another color. Height: {heights} mm.",
     "warnSwapsRough": "This model has uneven layer heights, so a filament change may come one layer early. Check the layer slider before you print.",
+    "warnSwapsMerged": "Filament-swap pauses couldn't be planned for this file, so its colors were merged to four.",
     "warnSwapsTied": "{count, plural, one {This filament change may come one layer early, because its color starts exactly in the middle of a layer. Check the layer slider before you print. Height: {heights} mm.} other {These filament changes may come one layer early, because their colors start exactly in the middle of a layer. Check the layer slider before you print. Heights: {heights} mm.}}",
     "warnTowerPlace": "In {files}, the prime tower may stand on the model. Check where it stands in your slicer before you print.",
     "warnTowerCheck": "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.",
@@ -302,6 +303,7 @@
     "moreMemorySwaps": "A desktop browser with more memory can help, or converting without filament-swap pauses.",
     "convertOnServer": "Convert on our server",
     "serverOptionalNote": "Optional — uploads your file; nothing is stored.",
+    "serverOwnColors": "Colors you arranged or mixed by hand on this page aren't passed on.",
     "swapPlanTitle": "Spool-swap plan ({count, plural, one {# pause} other {# pauses}})",
     "swapPlanNote": "The U1 will pause at these heights — swap the spool, then resume. Re-slice in Snapmaker Orca first.",
     "swapPlanNoteOther": "Pauses are written into the file at these heights, so the {printer} should stop there for you to change the filament. This hasn't been confirmed on a real {printer} yet: watch the first pause before leaving a long print.",
@@ -501,7 +503,7 @@
           },
           {
             "q": "Is my file uploaded anywhere?",
-            "a": "No. The converter runs entirely in your browser — your file never leaves your device."
+            "a": "No. The converter runs entirely in your browser — your file never leaves your device. If your browser can't handle a file, you can choose to convert it on our server instead. The file isn't stored there."
           },
           {
             "q": "Which files does it accept?",

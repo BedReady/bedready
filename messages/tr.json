@@ -181,6 +181,7 @@
     "warnSwapsClose": "Bazı filament değişimleri birbirine o kadar yakın ki yazıcı bunlar için yalnızca bir kez durabilir. O duruşta bu filamentlerin hepsini değiştirin. Yükseklikler: {heights} mm.",
     "warnSwapsWrong": "Modelin bazı bölümleri, o yükseklikte kafasında takılı olmayan bir filament gerektirir; bu yüzden başka bir renkte yazdırılır. Yükseklik: {heights} mm.",
     "warnSwapsRough": "Bu modelin katman yükseklikleri eşit değil; bu yüzden bir filament değişimi bir katman erken gelebilir. Yazdırmadan önce katman kaydırıcısını kontrol edin.",
+    "warnSwapsMerged": "Bu dosya için filament değişim duraklatmaları planlanamadı, bu yüzden renkleri dörde indirildi.",
     "warnSwapsTied": "{count, plural, one {Bu filament değişimi bir katman erken gelebilir, çünkü rengi tam bir katmanın ortasında başlıyor. Yazdırmadan önce katman kaydırıcısını kontrol edin. Yükseklik: {heights} mm.} other {Bu filament değişimleri bir katman erken gelebilir, çünkü renkleri tam bir katmanın ortasında başlıyor. Yazdırmadan önce katman kaydırıcısını kontrol edin. Yükseklikler: {heights} mm.}}",
     "warnTowerPlace": "{files} dosyasında temizleme kulesi modelin üzerinde duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
     "warnTowerCheck": "Temizleme kulesi modelin üzerinde veya tablanın dışında duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
@@ -302,6 +303,7 @@
     "moreMemorySwaps": "Belleği daha fazla olan bir masaüstü tarayıcısı ya da filament değiştirme duraklamaları olmadan dönüştürmek işe yarayabilir.",
     "convertOnServer": "Sunucumuzda dönüştür",
     "serverOptionalNote": "İsteğe bağlı — dosyanızı yükler; hiçbir şey saklanmaz.",
+    "serverOwnColors": "Bu sayfada elle düzenlediğiniz veya karıştırdığınız renkler aktarılmaz.",
     "swapPlanTitle": "Makara değişimi planı ({count, plural, one {# duraklama} other {# duraklama}})",
     "swapPlanNote": "U1 bu yüksekliklerde duraklar — makarayı değiştirin, sonra devam ettirin. Önce Snapmaker Orca’da yeniden dilimleyin.",
     "swapPlanNoteOther": "Duraklamalar dosyaya bu yüksekliklerde yazılır, bu yüzden {printer} filamenti değiştirmeniz için orada durmalıdır. Bu henüz gerçek bir {printer} üzerinde doğrulanmadı: uzun bir baskıyı bırakmadan önce ilk duraklamayı izleyin.",
@@ -501,7 +503,7 @@
           },
           {
             "q": "Dosyam herhangi bir yere yükleniyor mu?",
-            "a": "Hayır. Dönüştürücü tamamen tarayıcınızda çalışır — dosyanız cihazınızdan hiç çıkmaz."
+            "a": "Hayır. Dönüştürücü tamamen tarayıcınızda çalışır — dosyanız cihazınızdan hiç çıkmaz. Tarayıcınız bir dosyayı işleyemezse, onu bunun yerine sunucumuzda dönüştürmeyi seçebilirsiniz. Dosya orada saklanmaz."
           },
           {
             "q": "Hangi dosyaları kabul ediyor?",

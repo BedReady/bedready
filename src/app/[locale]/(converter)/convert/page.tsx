@@ -85,6 +85,7 @@ import { errorCode } from "@/lib/error-code";
 import { isChunkLoadError } from "@/lib/chunk-reload";
 import PreviewFailed from "@/components/PreviewFailed";
 import { memoryMayHelp, SERVER_FALLBACK, SERVER_UPLOAD_MAX_BYTES, serverMayTake } from "@/lib/server-fallback";
+import { refusalKey, serverNotes, UNTRANSLATED } from "@/lib/server-notes";
 import VerifiedForYourPrinter from "@/components/VerifiedForYourPrinter";
 import ConvertCapture from "@/components/ConvertCapture";
 import ExtensionDoneCard from "@/components/ExtensionDoneCard";
@@ -1119,7 +1120,6 @@ export default function ConvertPage() {
       bumpConvertCount();
       setStatus("done");
       // A PrusaSlicer project cannot carry everything a Bambu/Orca file holds: say what was left out.
-      const UNTRANSLATED = { per_height_colors: "untranslatedPerHeightColors", height_ranges: "untranslatedHeightRanges", part_settings: "untranslatedPartSettings", part_kinds: "warnPartKinds", prusa_part_settings: "warnPartSettings" } as const;
       setWarn([
         ...(res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])),
         ...(res.retargetNotes ?? []).map((n) => t(n, { printer: (targetMachine ?? MACHINES.u1).name })),
@@ -1369,8 +1369,11 @@ export default function ConvertPage() {
   // Vercel refuses a request body over 4.5 MB before the route runs, so a bigger upload can only
   // fail — after the user agreed to send a model that may be paid or no-redistribution. Offer the
   // server only when it can actually take the file.
-  // Off for now, and never with filament-swap pauses: lib/server-fallback.ts says why.
+  // Never with filament-swap pauses: lib/server-fallback.ts says why.
   const serverCanTake = !!file && serverMayTake(file.size, swapPauses || bandSwap);
+  const serverTooLarge = SERVER_FALLBACK && !!file && file.size > SERVER_UPLOAD_MAX_BYTES;
+  // After a failure: only when it was the browser that gave up. The server runs the same converter and refuses the same files.
+  const serverMayHelp = serverCanTake && memoryHelps && wanted === "u1" && !lostParts;
   const moreMemory = t((swapPauses || bandSwap) && wanted !== "stl" ? "moreMemorySwaps" : "moreMemory");
 
   async function serverConvert() {
@@ -1399,7 +1402,8 @@ export default function ConvertPage() {
       const res = await fetch(`${convertApi("/api/convert")}?${qs}`, { method: "POST", body: fd });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
-        throw new Error(j.error || `Server returned ${res.status}.`);
+        const refused = refusalKey(j.code);
+        throw new Error(refused ? t(refused) : j.error || `Server returned ${res.status}.`);
       }
       const blob = await res.blob();
       if (run !== pickRun.current) return;
@@ -1413,6 +1417,12 @@ export default function ConvertPage() {
       stageConvertedFile(new File([blob], serverName, { type: "model/3mf" }));
       track("convert_success", { ...acquisitionProps(), mode: "u1", profile: "server", colors: 0, reduced: false });
       bumpConvertCount();
+      const notes = serverNotes(res.headers.get("X-BedReady-Notes"));
+      setRespool(notes.some((n) => n.key === "warnRespool"));
+      setSwapPlan([]);
+      setDiff(null);
+      setRemovedCount(0);
+      setWarn(notes.map((n) => t(n.key, { printer: MACHINES.u1.name, ...(n.heights ? { count: n.heights.length, heights: heightList(n.heights) } : {}) })).join(" "));
       setStatus("done");
       setMessage(t("serverDone"));
     } catch (e) {
@@ -3133,9 +3143,9 @@ export default function ConvertPage() {
       {usable && bigFile && targetId === "u1" && status !== "working" && (
         <div className="mt-3 rounded-lg border border-line bg-surface-2 px-5 py-3 text-sm">
           <p className="text-fg-muted">
-            {SERVER_FALLBACK ? t("bigFileNote") : `${t("bigFileMemory")} ${moreMemory}`}
+            {serverCanTake ? t("bigFileNote") : `${t("bigFileMemory")} ${moreMemory}`}
           </p>
-          {!SERVER_FALLBACK ? null : serverCanTake ? (
+          {serverCanTake ? (
             <>
               <button
                 onClick={serverConvert}
@@ -3143,9 +3153,9 @@ export default function ConvertPage() {
               >
                 {t("convertOnServer")}
               </button>
-              <span className="ml-2 text-xs text-fg-subtle">{t("serverOptionalNote")}</span>
+              <span className="ms-2 text-xs text-fg-subtle">{t("serverOptionalNote")} {t("serverOwnColors")}</span>
             </>
-          ) : (
+          ) : serverTooLarge && (
             <p className="mt-2 text-xs text-fg-subtle">{t("serverTooLarge")}</p>
           )}
         </div>
@@ -3356,7 +3366,7 @@ export default function ConvertPage() {
       {status === "error" && analysis && (
         <div className="mt-4">
           <p role="alert" className="text-sm text-red-300">{message}</p>
-          {file && wanted === "u1" && !lostParts && serverCanTake && (
+          {serverMayHelp && (
             <>
               <button
                 onClick={serverConvert}
@@ -3364,11 +3374,11 @@ export default function ConvertPage() {
               >
                 {t("tryServerInstead")}
               </button>
-              <p className="mt-2 text-xs text-fg-subtle">{t("serverFallbackNote")}</p>
+              <p className="mt-2 text-xs text-fg-subtle">{t("serverFallbackNote")} {t("serverOwnColors")}</p>
             </>
           )}
-          {!SERVER_FALLBACK && memoryHelps && <p className="mt-3 text-sm text-fg-muted">{t("bigFileMemory")} {moreMemory}</p>}
-          {SERVER_FALLBACK && file && wanted === "u1" && !lostParts && !serverCanTake && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
+          {memoryHelps && !serverMayHelp && <p className="mt-3 text-sm text-fg-muted">{t("bigFileMemory")} {moreMemory}</p>}
+          {memoryHelps && wanted === "u1" && serverTooLarge && <p className="mt-3 text-xs text-fg-subtle">{t("serverTooLarge")}</p>}
           {file && message !== stale && (
             <div className="mt-3">
               {reportSent === "done" ? (

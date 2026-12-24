@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "\"Convert on our server\" is back for U1 files up to 4.4 MB that your browser runs out of memory on. The server now runs our present converter, also moves the project to the middle of the bed, and the page tells you what to check in your language. It isn't offered with filament-swap pauses.",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "The page you see when part of the site doesn't load now speaks all nine languages. It was in English for everyone.",
   },
   {

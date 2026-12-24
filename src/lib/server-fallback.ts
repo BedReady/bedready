@@ -1,16 +1,16 @@
-// "Convert on our server": the button for files this browser can't handle. The engine behind
-// /api/convert is MakerRun's copy of ours, and it is behind (0.6.29): filament-swap pauses a layer
-// early, no bed centring, none of the later notes. The page can't check what comes back, since it is
-// for files this browser couldn't read. So it is OFF until that engine is current (Dec 24 2026).
+// "Convert on our server": the button for a file this browser has no memory for. /api/convert is
+// MakerRun's copy of our engine: 0.6.41 since Dec 24 2026, compared file by file with ours before it was
+// switched back on. If that copy falls behind in what it writes, switch it off here: the page and the
+// texts follow, and a page still open is told to reload.
 import { isChunkLoadError } from "./chunk-reload";
 import { errorCode } from "./error-code";
 
-export const SERVER_FALLBACK: boolean = false;
+export const SERVER_FALLBACK: boolean = true;
 
 /** The most the server takes: Vercel's request body limit (4.5 MB), less a margin for the form around the file. */
 export const SERVER_UPLOAD_MAX_BYTES = 4_400_000;
 
-/** May this conversion be offered to the server? Never with filament-swap pauses, on or off. */
+/** May this conversion be offered to the server? Never with filament-swap pauses: it can't send back the plan of which spool goes in at which height. */
 export const serverMayTake = (bytes: number, swaps: boolean, on = SERVER_FALLBACK) => on && !swaps && bytes <= SERVER_UPLOAD_MAX_BYTES;
 
 /** A page opened before the button went still calls the server: what it gets while that is off, and shows as it is. */
