@@ -431,6 +431,7 @@
     "openInTitle": "Ouvre-le dans {slicer}",
     "openInStep1": "Fichier → Ouvrir un projet (⌘O / Ctrl+O), ou glisse le .3mf dans la fenêtre.",
     "openInStep2": "S’il te le demande, ouvre-le comme projet pour garder les couleurs et les réglages.",
+    "openInWindow": "Le découpage se fait dans la fenêtre de Bambu Studio, pas en ligne de commande : il y manquerait le code de démarrage de l’imprimante.",
     "otherOutputs": "Autres sorties",
     "beforeCaption": "Ouvert tel quel : profil étranger, la peinture retombe en géométrie brute.",
     "afterCaption": "Après BedReady : vrai profil U1, peinture répartie sur les 4 emplacements.",

@@ -431,6 +431,7 @@
     "openInTitle": "Ábrelo en {slicer}",
     "openInStep1": "Archivo → Abrir proyecto (⌘O / Ctrl+O), o arrastra el .3mf a la ventana.",
     "openInStep2": "Si te pregunta, ábrelo como proyecto para que se mantengan los colores y los ajustes.",
+    "openInWindow": "Lamínalo en la ventana de Bambu Studio, no desde la línea de comandos: ahí faltaría el código de inicio de la impresora.",
     "otherOutputs": "Otras salidas",
     "beforeCaption": "Abierto tal cual: perfil ajeno, la pintura cae a geometría plana.",
     "afterCaption": "Tras BedReady: perfil U1 real, pintura asignada a las 4 ranuras.",

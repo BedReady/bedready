@@ -431,6 +431,7 @@
     "openInTitle": "Abra no {slicer}",
     "openInStep1": "Arquivo → Abrir projeto (⌘O / Ctrl+O), ou arraste o .3mf para a janela.",
     "openInStep2": "Se ele perguntar, abra como projeto, para que as cores e as configurações venham junto.",
+    "openInWindow": "Fatie na janela do Bambu Studio, não pela linha de comando: por ela faltaria o código inicial da impressora.",
     "otherOutputs": "Outras saídas",
     "beforeCaption": "Aberto como está: perfil de fora, pintura reduzida a geometria simples.",
     "afterCaption": "Depois do BedReady: perfil real da U1, pintura mapeada nos 4 slots.",

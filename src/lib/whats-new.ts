@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "After converting for a Bambu Lab printer, the page says to slice in Bambu Studio's window: sliced from the command line, the file would miss the printer's own start code.",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "Older Bambu projects converted for another Bambu Lab printer keep each part's filament. Bambu Studio before 2.4, and OrcaSlicer, save \"filament 1\" for walls and infill when they mean the part's own; Bambu Studio since 2.4 takes it literally and prints everything in one filament. Such files are now translated, and a filament you chose for a single object stays. In the extension with 0.6.46.",
     action: "reconvertBambu",
   },

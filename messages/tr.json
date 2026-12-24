@@ -431,6 +431,7 @@
     "openInTitle": "{slicer} ile açın",
     "openInStep1": "Dosya → Proje Aç (⌘O / Ctrl+O) veya .3mf dosyasını pencereye sürükleyin.",
     "openInStep2": "Sorarsa, renkler ve ayarlar da gelsin diye proje olarak açın.",
+    "openInWindow": "Dosyayı komut satırından değil, Bambu Studio penceresinden dilimleyin: komut satırında yazıcının kendi başlangıç kodu eksik kalır.",
     "otherOutputs": "Diğer çıktılar",
     "beforeCaption": "Olduğu gibi açıldı: yabancı profil, boyama düz geometriye indirgendi.",
     "afterCaption": "BedReady sonrası: gerçek U1 profili, boyama 4 yuvaya eşlendi.",

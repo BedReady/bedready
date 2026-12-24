@@ -431,6 +431,7 @@
     "openInTitle": "Öffne sie in {slicer}",
     "openInStep1": "Datei → Projekt öffnen (⌘O / Strg+O) oder ziehe die .3mf ins Fenster.",
     "openInStep2": "Falls gefragt wird: als Projekt öffnen, damit Farben und Einstellungen mitkommen.",
+    "openInWindow": "Slice die Datei im Fenster von Bambu Studio, nicht über die Kommandozeile: Dort würde der Startcode des Druckers fehlen.",
     "otherOutputs": "Weitere Ausgaben",
     "beforeCaption": "So geöffnet: fremdes Profil, Bemalung fällt auf reine Geometrie zurück.",
     "afterCaption": "Nach BedReady: echtes U1-Profil, Bemalung auf die 4 Slots verteilt.",

@@ -24,6 +24,9 @@ export default function OpenInSlicer({ targetId, notes = [], className = "" }: {
         <>
           <p className="mt-1 text-fg-muted">{t("openInStep1")}</p>
           <p className="mt-1 text-fg-muted">{t("openInStep2")}</p>
+          {/* Our files name Bambu's own printer preset and carry no machine code. The window fills it in; the
+              command line (2.9.2) does not, and slices with a bare default without saying so. */}
+          {MACHINES[targetId]?.flavour === "bambu" && <p className="mt-1 text-fg-muted">{t("openInWindow")}</p>}
         </>
       )}
     </section>
