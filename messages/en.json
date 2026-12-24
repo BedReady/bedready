@@ -1467,7 +1467,8 @@
       "reconvertMixed": "If you converted a project that mixes materials from a newer Bambu Studio, convert it again before you print it.",
       "reconvertPrusa": "If you converted a file for a Prusa printer, convert the original file again before you print it. The earlier result could print with a cold bed and the wrong start G-code.",
       "reconvertServer": "If you used \"Convert on our server\" with another printer chosen, convert the original file again before you print it.",
-      "reconvertServerPauses": "If you used \"Convert on our server\" with filament-swap pauses, convert the original file again before you print it."
+      "reconvertServerPauses": "If you used \"Convert on our server\" with filament-swap pauses, convert the original file again before you print it.",
+      "reconvertBambu": "If you converted a file with several colors for a Bambu Lab printer and Bambu Studio opens it without its colors and settings, or prints it in one color, convert the original again."
     },
     "areas": {
       "converter": "Converter",

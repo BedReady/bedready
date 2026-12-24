@@ -1467,7 +1467,8 @@
       "reconvertMixed": "如果你转换过来自较新版本 Bambu Studio 的混合材料项目，请在打印前重新转换。",
       "reconvertPrusa": "如果你为 Prusa 打印机转换过文件，请在打印前重新转换原始文件。之前的转换结果可能会在热床未加热、起始 G-code 错误的情况下打印。",
       "reconvertServer": "如果你在选择其他打印机时使用了“在我们的服务器上转换”，请在打印前重新转换原始文件。",
-      "reconvertServerPauses": "如果你用过“在我们的服务器上转换”并带有换料暂停，请在打印前重新转换原始文件。"
+      "reconvertServerPauses": "如果你用过“在我们的服务器上转换”并带有换料暂停，请在打印前重新转换原始文件。",
+      "reconvertBambu": "如果您为 Bambu Lab 打印机转换过多色文件，而 Bambu Studio 打开时没有颜色和设置，或只用一种颜色打印，请重新转换原始文件。"
     },
     "areas": {
       "converter": "转换器",

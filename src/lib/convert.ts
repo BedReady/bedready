@@ -2511,6 +2511,26 @@ function collapseFilamentVariants(o: Record<string, unknown>): Record<string, un
   return o;
 }
 
+/**
+ * Whether Bambu Studio takes the settings of a project with these filaments. Since 2.9.2 its window opens one as bare
+ * geometry (no printer, colors or settings) unless `filament_self_index` and `filament_extruder_variant` are equally long and
+ * cover every filament; a list the file leaves out counts as one entry (check_project_config, PresetBundle.cpp at v02.09.02.65).
+ * Projects by Bambu Studio 1.x and Snapmaker Orca have neither. Its command line looks only at files that name `extruder_variant_list`.
+ */
+export function filamentListsCover(o: Record<string, unknown>): boolean {
+  const len = (k: string, without: number) => (Array.isArray(o[k]) ? (o[k] as unknown[]).length : without);
+  const entries = len("filament_extruder_variant", 1);
+  return entries === len("filament_self_index", 1) && entries >= len("filament_colour", 0);
+}
+
+/** Give a project whose lists hold one entry per filament the two that say so, as Bambu Studio 2.x saves them: a standard hot end's. */
+function nameFilamentEntries(o: Record<string, unknown>): void {
+  if (filamentListsCover(o)) return;
+  const n = (o.filament_colour as unknown[]).length;
+  o.filament_extruder_variant = Array<string>(n).fill(DIRECT_STANDARD);
+  o.filament_self_index = Array.from({ length: n }, (_, i) => String(i + 1));
+}
+
 /** Stop a conversion that would have to guess a filament's temperature or flow limit. */
 function assertFilamentLayout(entries: Record<string, Uint8Array>): void {
   const data = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "project_settings.config")?.[1];
@@ -4025,7 +4045,15 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
 
   // Bambu Studio reads its per-variant lists itself, so they stay whole when no filament moves. Reordered
   // or merged, or read by an Orca-based slicer that may go by slot, they become one entry per filament.
-  const keepVariants = machine.flavour === "bambu" && !(reduced && map);
+  // Lists Bambu Studio's window would refuse can't stay as they are either.
+  const settingsOf = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "project_settings.config")?.[1];
+  let covered = true;
+  try {
+    covered = !settingsOf || filamentListsCover(parseProjectConfig(settingsOf, true));
+  } catch {
+    /* not JSON: passed on as it is, below */
+  }
+  const keepVariants = machine.flavour === "bambu" && !(reduced && map) && covered;
   if (!keepVariants) assertFilamentLayout(entries);
 
   const nozzleStr = String(machine.nozzle ?? 0.4);
@@ -4033,8 +4061,9 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   const printableHeight = machine.printableHeight ?? String(machine.bed.z);
   const retargetMs = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
   const retargetMain = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
-  // Was the source saved by Bambu Studio? (Its own feature-filament choices are then kept: bambuCompat.)
-  const srcFromBambu = !!retargetMain && /^BambuStudio-/.test(applicationValue(strFromU8(retargetMain[1])) ?? "");
+  // Was the source saved by Bambu Studio? (Its own feature-filament choices are then kept: bambuCompat.) Not our own U1 file of a
+  // Bambu project, which still names Bambu Studio but has the U1's settings: taken as Bambu's, every wall printed in filament 1.
+  const srcFromBambu = !!retargetMain && /^BambuStudio-/.test(applicationValue(strFromU8(retargetMain[1])) ?? "") && projectPrinterModel(entries) !== U1.printerModel;
   // Each plate goes to the middle of the target's bed, as the maker laid it out (layoutOnBed).
   const onTarget = { ...srcSet, printable_area: printableArea, filament_colour: useColours };
   const layout = retargetMain
@@ -4141,6 +4170,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       if (!readable) retargetNotes.push("warnPurgeReset");
       // Which nozzle prints each filament: a one-nozzle target has only the first.
       if (oneNozzle && Array.isArray(o.filament_map)) o.filament_map = o.filament_map.map(() => "1");
+      if (machine.flavour === "bambu") nameFilamentEntries(o);
       if (newModel) {
         targetFilamentGcode(o, () => null);
         retargetNotes.push("warnPickFilament"); // blank is declared, and we hold no filament presets of theirs
