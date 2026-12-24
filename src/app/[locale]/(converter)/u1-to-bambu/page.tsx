@@ -33,7 +33,7 @@ const faq = [
   },
   {
     q: "Is my file uploaded anywhere?",
-    a: "No. The whole conversion runs inside your browser — the .3mf never leaves your device, there's no upload and no account. It's free.",
+    a: "No. The whole conversion runs inside your browser — the .3mf never leaves your device unless you choose to convert it on our server. There's no account. It's free.",
   },
   {
     q: "Do I still slice it in Bambu Studio?",
@@ -54,7 +54,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         Got a multicolor <code className="text-violet-300">.3mf</code> built for the Snapmaker U1 but want to
         print it on your Bambu Lab X1, P1S or A1? Drop it into BedReady and get a Bambu-ready file back — the
         U1 profile swapped for the Bambu one and your painted colors remapped onto the AMS slots. Free, in your
-        browser, nothing uploaded.
+        browser.
       </p>
 
       <div className="mt-8 flex flex-wrap gap-3">
@@ -68,7 +68,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           Get the browser extension
         </Link>
       </div>
-      <p className="mt-3 text-xs text-fg-subtle">100% in your browser — your file is never uploaded.</p>
+      <p className="mt-3 text-xs text-fg-subtle">Converts in your browser — nothing is uploaded unless you choose it.</p>
 
       <h2 className="mt-12 text-xl font-semibold tracking-tight text-fg">The problem</h2>
       <p className="mt-2 text-fg-muted">
@@ -85,7 +85,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           "Remaps your U1-painted colors onto the AMS slots — text, logos & detail kept exactly",
           "Sets the correct Bambu bed size and build height",
           "Keeps the creator's print settings (layer height, walls, infill, speeds)",
-          "Runs 100% in your browser — nothing uploaded, free, no account",
+          "Runs in your browser, free, no account",
         ].map((s) => (
           <li key={s} className="flex gap-2">
             <span className="mt-0.5 shrink-0 text-violet-400">✓</span>

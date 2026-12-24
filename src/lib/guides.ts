@@ -28,7 +28,7 @@ export const GUIDES: Guide[] = [
         h: "The one-click way",
         p: [
           "Download the .3mf from MakerWorld, then drop it into the free in-browser converter at bedready.io/convert. It swaps the foreign profile for the real Snapmaker U1 profile, maps the painted colors onto the U1's 4 slots, sets the prime tower to U1-safe defaults, and caps anything over the U1's limits.",
-          "Nothing is uploaded — the whole conversion runs on your device. You get back a U1-ready .3mf with a plain-English summary of everything it changed.",
+          "The conversion runs on your device, and your file is uploaded only if you choose to. You get back a U1-ready .3mf with a plain-English summary of everything it changed.",
         ],
       },
       {
@@ -97,7 +97,7 @@ export const GUIDES: Guide[] = [
       {
         h: "Try it",
         p: [
-          "Drop your PrusaSlicer or Creality .3mf into the converter, download the U1-ready file, and open it in Snapmaker Orca. It runs entirely in your browser — nothing is uploaded.",
+          "Drop your PrusaSlicer or Creality .3mf into the converter, download the U1-ready file, and open it in Snapmaker Orca. It runs in your browser, and your file is uploaded only if you choose to.",
         ],
       },
     ],

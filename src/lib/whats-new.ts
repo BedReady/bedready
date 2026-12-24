@@ -47,6 +47,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "Some pages still said that nothing is ever uploaded. Since \"Convert on our server\" is back, that was too strong, so they now say it as it is: converting runs in your browser, and your file is uploaded only if you choose to.",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "After converting for a Bambu Lab printer, the page says to slice in Bambu Studio's window: sliced from the command line, the file would miss the printer's own start code.",
   },
   {
