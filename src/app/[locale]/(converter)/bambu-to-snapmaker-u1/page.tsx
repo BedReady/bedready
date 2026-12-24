@@ -29,7 +29,7 @@ const faq = [
   },
   {
     q: "Is my Bambu file uploaded anywhere?",
-    a: "No. The whole conversion runs inside your browser — the .3mf never leaves your device, there's no upload and no account. It's free.",
+    a: "No. The whole conversion runs inside your browser — the .3mf never leaves your device unless you choose to convert it on our server. It's free, with no account.",
   },
   {
     q: "Do I still slice it in Snapmaker Orca?",
@@ -60,7 +60,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           Get the browser extension
         </Link>
       </div>
-      <p className="mt-3 text-xs text-fg-subtle">100% in your browser — your file is never uploaded.</p>
+      <p className="mt-3 text-xs text-fg-subtle">Converts in your browser — nothing is uploaded unless you choose it.</p>
 
       <h2 className="mt-12 text-xl font-semibold tracking-tight text-fg">The problem</h2>
       <p className="mt-2 text-fg-muted">

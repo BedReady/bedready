@@ -441,7 +441,7 @@
     "spoolsFarPlain": "Bunlar arasında {far, plural, one {# rengin} other {# rengin}} yakın bir makarası yok, bu yüzden {far, plural, one {bu renk en yakın olandan basılır} other {bu renkler en yakın olandan basılır}}.",
     "noWebGL": "Bu tarayıcı 3D önizlemeyi gösteremiyor (WebGL kapalı veya kullanılamıyor). Diğer her şey yine çalışır — dosyanız normal şekilde dönüştürülür ve indirilir.",
     "metaTitle": "Ücretsiz 3MF → U1 dönüştürücü — BedReady",
-    "metaDescription": "Dosyanız tarayıcınızdan hiç çıkmaz — yükleme yok, sunucu yok. Herhangi bir .3mf dosyasını temiz bir Snapmaker U1 dosyasına dönüştürün: yabancı Bambu/Prusa/Creality profillerini kaldırır, gerçek U1 profilini uygular, boyanmış renkleri korur. Ücretsiz.",
+    "metaDescription": "Siz aksini seçmedikçe dosyanız tarayıcınızda kalır. Herhangi bir .3mf dosyasını temiz bir Snapmaker U1 dosyasına dönüştürün: yabancı Bambu/Prusa/Creality profillerini kaldırır, gerçek U1 profilini uygular, boyanmış renkleri korur. Ücretsiz.",
     "slotColorLabel": "Yuva {n} renk seçici",
     "slotHexLabel": "Yuva {n} hex kodu",
     "mix3": "3’lü",
@@ -503,7 +503,7 @@
           },
           {
             "q": "Dosyam herhangi bir yere yükleniyor mu?",
-            "a": "Hayır. Dönüştürücü tamamen tarayıcınızda çalışır — dosyanız cihazınızdan hiç çıkmaz. Tarayıcınız bir dosyayı işleyemezse, onu bunun yerine sunucumuzda dönüştürmeyi seçebilirsiniz. Dosya orada saklanmaz."
+            "a": "Hayır, siz seçmedikçe yüklenmez. Dönüştürücü tarayıcınızda çalışır ve dosyanız cihazınızda kalır. Tarayıcınızın belleği bir dosyaya yetmezse, onu bunun yerine sunucumuzda dönüştürmeyi seçebilirsiniz. Dosya orada saklanmaz."
           },
           {
             "q": "Hangi dosyaları kabul ediyor?",

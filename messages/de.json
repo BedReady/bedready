@@ -441,7 +441,7 @@
     "spoolsFarPlain": "Für {far, plural, one {# Farbe} other {# Farben}} gibt es hier keine ähnliche Spule; gedruckt wird mit der nächstliegenden.",
     "noWebGL": "Dieser Browser kann die 3D-Vorschau nicht anzeigen (WebGL ist deaktiviert oder nicht verfügbar). Alles andere funktioniert weiter – deine Datei wird wie gewohnt konvertiert und heruntergeladen.",
     "metaTitle": "Kostenloser 3MF → U1 Konverter — BedReady",
-    "metaDescription": "Deine Datei verlässt nie deinen Browser – kein Upload, kein Server. Wandle jede .3mf in eine saubere Snapmaker-U1-Datei um: fremde Bambu-/Prusa-/Creality-Profile werden entfernt, das echte U1-Profil wird gesetzt, bemalte Farben bleiben erhalten. Kostenlos.",
+    "metaDescription": "Deine Datei bleibt in deinem Browser, außer du entscheidest dich anders. Wandle jede .3mf in eine saubere Snapmaker-U1-Datei um: fremde Bambu-/Prusa-/Creality-Profile werden entfernt, das echte U1-Profil wird gesetzt, bemalte Farben bleiben erhalten. Kostenlos.",
     "slotColorLabel": "Farbwähler für Slot {n}",
     "slotHexLabel": "Hex-Code für Slot {n}",
     "mix3": "3-fach",
@@ -503,7 +503,7 @@
           },
           {
             "q": "Wird meine Datei irgendwo hochgeladen?",
-            "a": "Nein. Der Konverter läuft komplett in deinem Browser — deine Datei verlässt nie dein Gerät. Wenn dein Browser eine Datei nicht schafft, kannst du sie stattdessen auf unserem Server umwandeln lassen. Dort wird die Datei nicht gespeichert."
+            "a": "Nein, außer du entscheidest dich dafür. Der Konverter läuft in deinem Browser und deine Datei bleibt auf deinem Gerät. Wenn deinem Browser bei einer Datei der Speicher ausgeht, kannst du sie stattdessen auf unserem Server umwandeln lassen. Dort wird die Datei nicht gespeichert."
           },
           {
             "q": "Welche Dateien werden akzeptiert?",

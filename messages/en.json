@@ -441,7 +441,7 @@
     "spoolsFarPlain": "{far, plural, one {# color has} other {# colors have}} no close spool among these, so {far, plural, one {it prints} other {they print}} from the nearest one.",
     "noWebGL": "This browser can't show the 3D preview (WebGL is turned off or unavailable). Everything else still works — your file converts and downloads as normal.",
     "metaTitle": "Free 3MF → U1 converter — BedReady",
-    "metaDescription": "Your file never leaves your browser — no upload, no server. Convert any .3mf to a clean Snapmaker U1 file: strips foreign Bambu/Prusa/Creality profiles, stamps the real U1 profile, preserves painted colors. Free.",
+    "metaDescription": "Your file stays in your browser unless you choose otherwise. Convert any .3mf to a clean Snapmaker U1 file: strips foreign Bambu/Prusa/Creality profiles, stamps the real U1 profile, preserves painted colors. Free.",
     "slotColorLabel": "Slot {n} color picker",
     "slotHexLabel": "Slot {n} hex code",
     "mix3": "3-way",
@@ -503,7 +503,7 @@
           },
           {
             "q": "Is my file uploaded anywhere?",
-            "a": "No. The converter runs entirely in your browser — your file never leaves your device. If your browser can't handle a file, you can choose to convert it on our server instead. The file isn't stored there."
+            "a": "No, not unless you choose to. The converter runs in your browser and your file stays on your device. If your browser runs out of memory on a file, you can choose to convert it on our server instead. The file isn't stored there."
           },
           {
             "q": "Which files does it accept?",

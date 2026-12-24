@@ -441,7 +441,7 @@
     "spoolsFarPlain": "{far, plural, one {# color no tiene} other {# colores no tienen}} una bobina parecida aquí, así que se imprimen con la más cercana.",
     "noWebGL": "Este navegador no puede mostrar la vista previa 3D (WebGL está desactivado o no disponible). Todo lo demás sigue funcionando: tu archivo se convierte y se descarga como siempre.",
     "metaTitle": "Conversor gratuito de 3MF → U1 — BedReady",
-    "metaDescription": "Tu archivo nunca sale de tu navegador: sin subidas, sin servidor. Convierte cualquier .3mf en un archivo limpio para la Snapmaker U1: elimina perfiles ajenos de Bambu/Prusa/Creality, aplica el perfil real de la U1 y conserva los colores pintados. Gratis.",
+    "metaDescription": "Tu archivo se queda en tu navegador, a menos que elijas otra cosa. Convierte cualquier .3mf en un archivo limpio para la Snapmaker U1: elimina perfiles ajenos de Bambu/Prusa/Creality, aplica el perfil real de la U1 y conserva los colores pintados. Gratis.",
     "slotColorLabel": "Selector de color de la ranura {n}",
     "slotHexLabel": "Código hex de la ranura {n}",
     "mix3": "3 vías",
@@ -503,7 +503,7 @@
           },
           {
             "q": "¿Se sube mi archivo a algún sitio?",
-            "a": "No. El conversor funciona por completo en tu navegador — tu archivo nunca sale de tu dispositivo. Si tu navegador no puede con un archivo, puedes elegir convertirlo en nuestro servidor. El archivo no se guarda allí."
+            "a": "No, a menos que tú lo elijas. El conversor funciona en tu navegador y tu archivo se queda en tu dispositivo. Si tu navegador se queda sin memoria con un archivo, puedes elegir convertirlo en nuestro servidor. El archivo no se guarda allí."
           },
           {
             "q": "¿Qué archivos acepta?",

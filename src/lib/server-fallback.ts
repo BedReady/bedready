@@ -1,6 +1,6 @@
 // "Convert on our server": the button for a file this browser has no memory for. /api/convert is
-// MakerRun's copy of our engine: 0.6.41 since Dec 24 2026, compared file by file with ours before it was
-// switched back on. If that copy falls behind in what it writes, switch it off here: the page and the
+// MakerRun's copy of our engine: 0.6.42 since Dec 24 2026, compared file by file with ours (at 0.6.41)
+// before it was switched back on. If that copy falls behind in what it writes, switch it off here: the page and the
 // texts follow, and a page still open is told to reload.
 import { isChunkLoadError } from "./chunk-reload";
 import { errorCode } from "./error-code";
