@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "A project with printer commands (G-code) typed in at a height, such as a calibration test, now tells you before you convert. The page names the heights and says whether the commands stay or are removed for the printer you chose. Until now it said so only afterwards.",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "When a color starts exactly in the middle of a layer, its filament-swap pause can come one layer early. The page now names those heights, so you can check them in the layer slider. The pauses themselves stay where they were.",
   },
   {
