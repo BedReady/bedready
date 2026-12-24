@@ -11,6 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, strToU8 } from "fflate";
 import { extractMeshFromBuffer, encodeSolidPaint } from "./paint.ts";
+import { readFileSync } from "node:fs";
 import { detectColorBands, detectColorBandsForMesh } from "./color-bands.ts";
 import { buildBandSwapPlan } from "./swap-pauses.ts";
 
@@ -207,6 +208,28 @@ test("plates whose changes lie a layer apart get the lowest height, whichever co
   assert.deepEqual([plan(shared, at, lower).banded, plan(shared, lower, at).banded, plan(shared, at, at).banded], [false, false, true]);
   assert.deepEqual(buildBandSwapPlan(plan(shared, at, at).bands, [], "M600", 0.1, 1, 4, { firstLayer: 0.2 }).instructions.map((s) => [s.toolhead, s.z]), [[1, 50.1], [2, 50.1]]);
   // Each plate is compared with the lowest: 0.09 below and 0.09 above the first are too far apart.
-  const [down, up] = [-0.09, 0.09].map((d) => high.map((z, i) => (i && i < 5 ? z + d : z)));
+  const [down, up] = [-0.09, 0.09].map((d) => high.map((z, i) => (i === 4 ? z + d : z)));
   assert.deepEqual([plan([1, 2, 3, 4, 5], high, down, up).banded, plan([1, 2, 3, 4, 5], high, down).banded, plan([1, 2, 3, 4, 5], high, up).banded], [false, true, true]);
+});
+
+test("plates that differ: the cases shared with Khayt", () => {
+  type Case = { name: string; colours?: number[]; heads?: number; plates: number[][]; top: number; starts: number[] | null; firstLayer: number; layerHeight: number; pause: number | null };
+  const { cases } = JSON.parse(readFileSync(new URL("./color-band-plates-vectors.json", import.meta.url), "utf8")) as { cases: Case[] };
+  assert.equal(cases.length, 16);
+  for (const c of cases) {
+    if (c.heads) continue; // known difference: a plan for one extruder, which Bed Ready doesn't make
+    const colors = c.colours ?? [1, 2, 3, 4, 5];
+    const plates = c.plates.map((at) => {
+      const z = [0, ...at, c.top];
+      return {
+        positions: Float32Array.from(colors.flatMap((_, i) => [0, 0, z[i], 9, 0, z[i], 0, 0, z[i + 1], 9, 0, z[i], 9, 0, z[i + 1], 0, 0, z[i + 1]])),
+        faceState: Uint8Array.from(colors.flatMap((s) => [s, s])),
+      };
+    });
+    const r = detectColorBandsForMesh(plated(...plates), 1);
+    assert.equal(r.banded, !!c.starts, c.name);
+    if (!c.starts) continue;
+    assert.ok(r.changeHeights.length === c.starts.length && r.changeHeights.every((h, i) => Math.abs(h - c.starts![i]) <= 1e-3), c.name);
+    assert.equal(buildBandSwapPlan(r.bands, [], "M600", c.layerHeight, 1, 4, { firstLayer: c.firstLayer }).instructions[0]?.z ?? null, c.pause, c.name);
+  }
 });

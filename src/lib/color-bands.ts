@@ -246,13 +246,14 @@ export function detectColorBandsForMesh(
   const first = plans[0].plan;
   const swaps = new Set(plans.flatMap((p) => p.plan.bands.map((b) => b.state))).size > HEADS;
   // Every plate gets the same pauses. The lowest start of a color is late for none; for a plate where it starts higher it can be a
-  // layer early. That harms the color below when the stop takes its spool off its head: there the plates have to agree. A stop can carry
-  // the swap of a later band too, so the planner says which head is swapped where (bands 10 mm apart: the stop at 40.2 is band 4's).
+  // layer early. That harms the color below when a stop there takes its spool off its head, and a stop can carry the swap of a later
+  // band too: so where that head gets another color at the change or anywhere above it, the plates have to agree. A little stricter
+  // than needed. The same rule as Khayt's lib/color-bands.js; color-band-plates-vectors.json is shared with it.
   const other = plans.findIndex((p) => !sameChanges(p.plan, first, swaps));
   const start = other > 0 ? [] : first.bands.map((_, i) => plans.map((p) => p.plan.bands[i].z0));
   const apart = (z: number[], by: number) => Math.max(...z) - Math.min(...z) > by;
-  const { instructions, headOf } = buildBandSwapPlan(first.bands.map((b, i) => ({ ...b, z0: i * 10 })), [], "M600", 0.2, baseState, HEADS, { strays: plans.flatMap((p) => p.plan.strays ?? []) });
-  const tornAt = (i: number) => instructions.some((s) => Math.floor(s.z / 10) === i && s.toolhead - 1 === headOf.get(first.bands[i - 1].state));
+  const { headOf } = buildBandSwapPlan(first.bands, [], "M600", undefined, baseState, HEADS, { strays: plans.flatMap((p) => p.plan.strays ?? []) });
+  const tornAt = (i: number) => first.bands.some((b, j) => j >= i && b.state !== first.bands[i - 1].state && headOf.get(b.state) === headOf.get(first.bands[i - 1].state));
   const off = start.find((z, i) => i > 0 && apart(z, swaps && tornAt(i) ? 1e-3 : tol));
   // The two plates the message names: the first and the one with other changes, or the lowest and the highest at that change.
   const [one, two] = other > 0 ? [0, other] : off ? [off.indexOf(Math.min(...off)), off.indexOf(Math.max(...off))].sort((a, b) => a - b) : [0, 0];
