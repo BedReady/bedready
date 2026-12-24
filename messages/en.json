@@ -1469,7 +1469,8 @@
       "reconvertPrusa": "If you converted a file for a Prusa printer, convert the original file again before you print it. The earlier result could print with a cold bed and the wrong start G-code.",
       "reconvertServer": "If you used \"Convert on our server\" with another printer chosen, convert the original file again before you print it.",
       "reconvertServerPauses": "If you used \"Convert on our server\" with filament-swap pauses, convert the original file again before you print it.",
-      "reconvertBambu": "If you converted a file with several colors for a Bambu Lab printer and Bambu Studio opens it for a different printer, without its own settings, convert the original again. If its sliced preview shows everything in one filament, don't print it: convert again from the original project. That happened with projects saved by Bambu Studio before 2.4 or by OrcaSlicer, and with Bambu projects converted for the U1 and then back."
+      "reconvertBambu": "If you converted a file with several colors for a Bambu Lab printer and Bambu Studio opens it for a different printer, without its own settings, convert the original again. If its sliced preview shows everything in one filament, don't print it: convert again from the original project. That happened with projects saved by Bambu Studio before 2.4 or by OrcaSlicer, and with Bambu projects converted for the U1 and then back.",
+      "reconvertRows": "If you converted a Bambu Lab project with several filaments for a Bambu Lab printer, convert the original again before you print it. A filament could get another filament's temperature, flow or speed limit."
     },
     "areas": {
       "converter": "Converter",
