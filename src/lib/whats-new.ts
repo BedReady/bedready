@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
+    text: "The page now says when a model's variable layer heights don't fit its size, as after scaling it. Bambu Studio, OrcaSlicer and Snapmaker Orca then all print that model with even layers. Set the heights again in your slicer if you want them. Also in the extension (0.6.40).",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
     text: "A project with variable layer heights, converted with the tested U1 profile, now keeps them in OrcaSlicer too. Our file named another first layer than the project had, and OrcaSlicer then printed every layer the same height. The page now also says when a plate still hangs over the edge of the U1's bed. And with filament-swap pauses on several plates whose colors change at slightly different heights, a pause no longer comes one layer late on one of them.",
   },
   {

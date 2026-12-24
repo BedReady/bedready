@@ -15,7 +15,7 @@ for (const v of cases) test(`first layer: ${v.name}`, () => {
   assert.equal(firstLayerFor({ firstLayer: v.own ?? undefined, profileFirst: profileFirstLayer({ [FILE]: strToU8(v.profile) }) }, v.printed, machine), v.expect);
 });
 
-const HEIGHTS = "object_id=1|0.000000;0.200000;4.000000;0.200000;8.000000;0.100000\n";
+const HEIGHTS = "object_id=1|0.000000;0.200000;4.000000;0.200000;9.000000;0.100000\n";
 const project = (cfg: object = {}, profile = HEIGHTS) => new File([zipSync({
   "3D/3dmodel.model": strToU8(`<?xml version="1.0"?><model unit="millimeter"><metadata name="Application">BambuStudio-02.05.00.66</metadata><resources><object id="1" type="model"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="9" y="0" z="0"/><vertex x="0" y="9" z="9"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object></resources><build><item objectid="1"/></build></model>`),
   "Metadata/project_settings.config": strToU8(JSON.stringify({ printer_model: "Bambu Lab P1S", nozzle_diameter: ["0.4"], layer_height: "0.2", initial_layer_print_height: "0.2", filament_colour: ["#FF0000"], filament_type: ["PLA"], ...cfg })),

@@ -2,7 +2,7 @@
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
 import { dropHeightCode, hasStops, withoutHeightCode } from "./height-code";
 import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
-import { heightsForKept, ownLayerHeights, profileFirstLayer, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
+import { heightsForKept, ownLayerHeights, profileFirstLayer, profileTops, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { zipSync, strToU8, strFromU8 } from "fflate";
 import { U1, MACHINES, canTarget, configFamily, firstLayerFor, fitLayerHeight, layersOf, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
@@ -1837,8 +1837,9 @@ type PrusaParts = Map<string, { vols: { first: number; last: number; model: bool
  * XY box of each printable build item's mesh as placed, components resolved (one level, as Bambu,
  * Orca and PrusaSlicer write them), keyed "objectid#n" like replateBuildItems. `all`: also the items that aren't printed, and an item whose mesh
  * can't be read whole is left out instead of measured in part. `outline`: with each item's outlineStrips.
+ * `pick`: only the objects, and of each only the parts, it says yes to.
  */
-function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?: PrusaParts, all = false, outline = false): ItemBox[] {
+function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?: PrusaParts, all = false, outline = false, pick?: (object: string, part?: string) => boolean): ItemBox[] {
   const b = mainXml.indexOf("<build"), e = mainXml.indexOf("</build>", b);
   if (b < 0 || e < 0) return [];
   const files = new Map<string, string>();
@@ -1881,6 +1882,7 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
         if (close < 0) break;
         const a = tagAttrs(obj.slice(i, close + 1));
         i = close + 1;
+        if (pick && a.objectid && !pick(id, a.objectid)) continue;
         const path = a["p:path"] ?? a.path;
         const src = path ? fileText(path) : mainXml;
         const part = src && a.objectid ? elementById(src, "object", a.objectid) : null;
@@ -1908,7 +1910,7 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
     // Counted like replateBuildItems: the n-th <item> of an object is its instance n, printable or not.
     const n = seen.get(a.objectid) ?? 0;
     seen.set(a.objectid, n + 1);
-    if (a.printable === "0" && !all) continue;
+    if ((a.printable === "0" && !all) || (pick && !pick(a.objectid))) continue;
     const m = parseM12(a.transform), v = verticesOf(a.objectid);
     if (all && partly.has(a.objectid)) continue;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -1921,6 +1923,34 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
     if (Number.isFinite(x0)) out.push({ key: `${a.objectid}#${n}`, box: [x0, y0, x1, y1], z: [z0, z1], ...(outline ? { strips: outlineStrips(seenFrom) } : {}) });
   }
   return out;
+}
+
+/**
+ * The objects (by place in the build, 1-based) whose layer-height profile doesn't end at the object's own top. Bambu Studio, OrcaSlicer and
+ * Snapmaker Orca leave such a profile out (update_layer_height_profile, 0.001 mm) and print the project's layers. An object
+ * that can't be measured isn't named.
+ */
+function profilesOffTheTop(entries: Record<string, Uint8Array>): Set<number> {
+  const off = new Set<number>(), tops = profileTops(entries);
+  const main = tops.size ? Object.entries(entries).find(([p, d]) => p.toLowerCase().endsWith(".model") && strFromU8(d).includes("<build")) : undefined;
+  const xml = main ? strFromU8(main[1]) : "";
+  if (!xml || /<model\b[^>]*\bunit="(?!millimeter")/i.test(xml.slice(0, 4096))) return off;
+  const order = [...new Set([...xml.slice(xml.indexOf("<build")).matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)].map((m) => m[1]))];
+  // Modifiers, negative volumes and support blockers don't count towards an object's height there.
+  const other = new Set<string>(), settings = Object.entries(entries).find(([p]) => /(^|\/)model_settings\.config$/i.test(p));
+  for (const [, id, body] of (settings ? strFromU8(settings[1]) : "").matchAll(/<object\b[^>]*\bid="(\d+)"[^>]*>([\s\S]*?)<\/object>/g))
+    for (const [tag] of body.matchAll(/<part\b[^>]*>/g)) {
+      const a = tagAttrs(tag);
+      if (a.subtype && a.subtype !== "normal_part") other.add(`${id}/${a.id}`);
+    }
+  const ids = new Set([...tops.keys()].map((place) => order[place - 1]));
+  const boxes = new Map(itemBoxes(entries, xml, undefined, true, false, (id, part) => (part ? !other.has(`${id}/${part}`) : ids.has(id))).map((b) => [b.key, b.z]));
+  for (const [place, top] of tops) {
+    const z = boxes.get(`${order[place - 1]}#0`);
+    // One above the bed is put on it; one that reaches below stays there.
+    if (z && Math.abs(z[1] - Math.max(z[0], 0) - top) > 1e-3) off.add(place);
+  }
+  return off;
 }
 
 /** The XY box around a set of boxes, or null. */
@@ -3202,7 +3232,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnLayersGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -3249,6 +3279,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return "Some slicers drop pauses and color changes from this file. Check the layer slider before you print.";
     case "warnLayersMayGo":
       return "OrcaSlicer may drop this file's uneven layer heights. Open it in Snapmaker Orca to keep them.";
+    case "warnLayersGo":
+      return "The uneven layer heights of at least one model don't fit its size, so your slicer prints it with even layers. Set them again in your slicer if you want them.";
     case "warnPlateMoved":
       return `A plate's layout didn't fit in the middle of the ${p.printer}'s bed, so we moved it as a whole to where it fits. Check it before you print.`;
     case "warnPlateOff":
@@ -4953,9 +4985,10 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // OrcaSlicer 2.5.4 prints even layers when the first layer in the settings isn't the height profile's; Snapmaker Orca 2.4.3 follows
   // the profile (sliced 2026-12-24).
   const firstLayer = target === "u1" ? layersOf(outCfgOf(out)).firstLayer : undefined, wasFirst = layersOf(outCfgOf(entries)).firstLayer;
+  const offTop = target === "u1" ? profilesOffTheTop(out) : new Set<number>(); // these go in every slicer
   const layersMayGo = firstLayer !== undefined && firstLayer !== wasFirst && Object.entries(out).some(([p, d]) => /(^|\/)layer_heights_profile\.txt$/i.test(p)
-    && [...strFromU8(d).matchAll(/\|\s*[\d.]+\s*;\s*([\d.]+)/g)].some(([, h]) => Math.abs(Number(h) - firstLayer) > 1e-6));
-  const notes: RetargetNote[] = [...layoutNotes(layout), ...(offBed ? ["warnPlateOff" as const] : []), ...(layersMayGo ? ["warnLayersMayGo" as const] : []), ...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
+    && [...strFromU8(d).matchAll(/^object_id=(\d+)\|\s*[\d.]+\s*;\s*([\d.]+)/gm)].some(([, place, h]) => !offTop.has(Number(place)) && Math.abs(Number(h) - firstLayer) > 1e-6));
+  const notes: RetargetNote[] = [...layoutNotes(layout), ...(offBed ? ["warnPlateOff" as const] : []), ...(offTop.size ? ["warnLayersGo" as const] : []), ...(layersMayGo ? ["warnLayersMayGo" as const] : []), ...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
   const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),

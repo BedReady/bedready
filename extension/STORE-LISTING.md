@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.40** (in this repo, not submitted): a note when a model's uneven layer heights don't fit its size, so slicers leave them out.
+  **No permission changes.**
 - **0.6.39** (in this repo, not submitted): a note when a plate still hangs over the edge of the new bed in a file that names no bed, or in a U1
   project. The converter behind the site also keeps variable layer heights in OrcaSlicer with the U1's own settings. **No permission changes.**
 - **0.6.38** (in this repo, not submitted): converted projects stand in the middle of the new bed, each plate with its prime tower; a note when
