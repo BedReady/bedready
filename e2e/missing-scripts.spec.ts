@@ -50,3 +50,23 @@ test("scripts gone halfway through a batch: what is done is handed over, with th
   expect(Object.keys(await openDownload(dl))).toHaveLength(1);
   await expect(page.getByText(/1 converted, 2 skipped \(two\.3mf, three\.3mf\).*Reload the page/)).toBeVisible();
 });
+
+test("a page whose script is gone on the way there: said in the visitor's language, and the button reloads", async ({ page }) => {
+  let gone = true;
+  await page.route(/\/_next\/static\/chunks\/app\/.*lithophane.*\.js/, (route) => (gone ? route.fulfill({ status: 404, body: "" }) : route.continue()));
+  await page.goto("/ar/convert");
+  await page.waitForLoadState("networkidle");
+  // The one automatic reload counts as used, so the page itself has to help.
+  await page.evaluate(() => {
+    const real = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (k: string) {
+      return k === "chunk-reload-at" ? JSON.stringify({ url: location.href, at: Date.now() }) : real.call(this, k);
+    };
+  });
+  await page.locator('a[href$="/image/lithophane"]:visible').first().click();
+  await expect(page.getByText(/لم يُحمَّل جزء من هذه الصفحة/)).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  gone = false;
+  await page.getByRole("button", { name: "إعادة تحميل الصفحة" }).click();
+  await expect(page.locator('input[type="file"]').first()).toBeAttached();
+});
