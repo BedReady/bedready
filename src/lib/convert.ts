@@ -1466,23 +1466,19 @@ export function lineWidthsToMm(o: Record<string, unknown>, nozzle: number): stri
 }
 /** Patterns Bambu Studio accepts at 100% sparse infill (its top_surface_pattern list, PrintConfig.cpp 2.9.2). */
 const BAMBU_SOLID_PATTERNS = new Set(["concentric", "zig-zag", "monotonic", "monotonicline", "globalmonotonicline", "alignedrectilinear", "hilbertcurve", "archimedeanchords", "octagramspiral"]);
-/** Orca writes these as 1 (its default); Bambu Studio 2.9 reads 1 as "print every wall/infill with filament 1". */
+/** Bambu Studio 2.4 and later print every wall/infill in the filament the PROJECT names here; 0 is each object's own. */
 const BAMBU_FEATURE_FILAMENT_KEYS = ["wall_filament", "sparse_infill_filament", "solid_infill_filament"];
 /**
  * What an Orca-family config needs to mean the same thing in Bambu Studio (U1 or Orca files retargeted
  * for a Bambu printer; each found by Bambu Studio 2.9.2's CLI refusing or misreading a real file,
- * 2026-12-03): percentage line widths → mm; the per-feature filament keys back to Bambu's 0 ("follow
- * the part": a 4-colour HueForge printed in one filament); the U1's ooze prevention off (a single nozzle
+ * 2026-12-03): percentage line widths → mm; the U1's ooze prevention off (a single nozzle
  * refuses it with a prime tower); a 100% infill pattern Bambu rejects
  * ("cubic doesn't work at 100% density": lithophanes, full colour) → zig-zag, its rectilinear.
- * `fromBambu`: the source was a Bambu Studio file, so its own feature-filament choices are kept.
+ * `fromBambu`: the source is Bambu Studio's own (namesFeatureFilaments).
  */
 export function bambuCompat(o: Record<string, unknown>, nozzle: number, fromBambu: boolean): string[] {
   const changed = lineWidthsToMm(o, nozzle);
   if (!fromBambu) {
-    for (const k of BAMBU_FEATURE_FILAMENT_KEYS) {
-      if (k in o && String(o[k]) !== "0") { o[k] = "0"; changed.push(k); }
-    }
     // The U1 keeps its idle heads warm (ooze_prevention 1); a single-nozzle Bambu refuses it with a
     // prime tower: "Ooze prevention is currently not supported with the prime tower enabled".
     if (o.ooze_prevention != null && !/^(0|false)$/i.test(String(o.ooze_prevention))) { o.ooze_prevention = "0"; changed.push("ooze_prevention"); }
@@ -1492,6 +1488,19 @@ export function bambuCompat(o: Record<string, unknown>, nozzle: number, fromBamb
     changed.push("sparse_infill_pattern");
   }
   return changed;
+}
+/**
+ * Does a filament this PROJECT names for walls or infill count? Only in Bambu Studio 2.4.0 and later. Before that, and in
+ * Snapmaker Orca (2.4.3 sliced) and OrcaSlicer up to 2.3, the object's own filament goes first and the project's is not
+ * used: it says 1 by default, or whatever slot filament 1 was moved to. Kept, Bambu Studio 2.9 printed all in one filament.
+ * An object or part that names one is a choice in all of them, 1 included (sliced), so those are never touched.
+ *
+ * OrcaSlicer signs "BambuStudio-…" too: with its own three-part version (2.3.0) up to 2.3.1 at least, then with an OrcaSlicer
+ * tag beside it. And a file we converted for another make keeps the signature, so the printer has to be a Bambu as well.
+ */
+export function namesFeatureFilaments(mainXml: string, printerModel: string | undefined): boolean {
+  const v = /^BambuStudio-(\d\d)\.(\d\d)\.\d\d\.\d\d$/.exec(applicationValue(mainXml) ?? "");
+  return !!v && (+v[1] > 2 || (+v[1] === 2 && +v[2] >= 4)) && /^Bambu Lab/.test(printerModel ?? "") && !/<metadata\s+name="OrcaSlicer"/.test(mainXml);
 }
 /** bambuCompat for model_settings.config's per-object/per-part <metadata key value> overrides. */
 function bambuCompatSettingsXml(xml: string, nozzle: number, fromBambu: boolean): string {
@@ -2526,7 +2535,8 @@ export function filamentListsCover(o: Record<string, unknown>): boolean {
 /** Give a project whose lists hold one entry per filament the two that say so, as Bambu Studio 2.x saves them: a standard hot end's. */
 function nameFilamentEntries(o: Record<string, unknown>): void {
   if (filamentListsCover(o)) return;
-  const n = (o.filament_colour as unknown[]).length;
+  // A project that names no colors: as many as it has names, or types, for.
+  const n = Math.max(1, ...["filament_colour", "filament_type", "filament_settings_id"].map((k) => (Array.isArray(o[k]) ? (o[k] as unknown[]).length : 0)));
   o.filament_extruder_variant = Array<string>(n).fill(DIRECT_STANDARD);
   o.filament_self_index = Array.from({ length: n }, (_, i) => String(i + 1));
 }
@@ -4061,9 +4071,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   const printableHeight = machine.printableHeight ?? String(machine.bed.z);
   const retargetMs = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
   const retargetMain = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
-  // Was the source saved by Bambu Studio? (Its own feature-filament choices are then kept: bambuCompat.) Not our own U1 file of a
-  // Bambu project, which still names Bambu Studio but has the U1's settings: taken as Bambu's, every wall printed in filament 1.
-  const srcFromBambu = !!retargetMain && /^BambuStudio-/.test(applicationValue(strFromU8(retargetMain[1])) ?? "") && projectPrinterModel(entries) !== U1.printerModel;
+  const srcFromBambu = !!retargetMain && namesFeatureFilaments(strFromU8(retargetMain[1]), projectPrinterModel(entries));
   // Each plate goes to the middle of the target's bed, as the maker laid it out (layoutOnBed).
   const onTarget = { ...srcSet, printable_area: printableArea, filament_colour: useColours };
   const layout = retargetMain
@@ -4130,7 +4138,11 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
         o.wipe_tower_x = newTower.x.map(fmt);
         o.wipe_tower_y = newTower.y.map(fmt);
       }
-      if (machine.flavour === "bambu") bambuCompat(o, Number(machine.nozzle ?? 0.4), srcFromBambu);
+      if (machine.flavour === "bambu") {
+        bambuCompat(o, Number(machine.nozzle ?? 0.4), srcFromBambu);
+        // Before the slots move below: a 1 nobody chose must not follow filament 1.
+        if (!srcFromBambu) for (const k of BAMBU_FEATURE_FILAMENT_KEYS) if (k in o) o[k] = "0";
+      }
       let readable = true;
       if (reduced && map) {
         const from = sources!.slice(0, useColours.length);

@@ -42,8 +42,13 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-24",
     area: "converter",
-    text: "Projects with several filaments, converted for a Bambu Lab printer, open in Bambu Studio 2.9.2 for the right printer and with their settings again. That version drops a file's settings when a file doesn't list every filament the way it expects, and ours didn't when the original came from Snapmaker Orca or an older Bambu Studio. A Bambu project converted for the U1, and that file then for a Bambu Lab printer, printed everything in one filament; now each part keeps its own. Files converted twice this way need converting again from the original. The image tools' files for Bambu Lab printers are fixed too, and the extension (0.6.45).",
+    text: "Older Bambu projects converted for another Bambu Lab printer keep each part's filament. Bambu Studio before 2.4, and OrcaSlicer, save \"filament 1\" for walls and infill when they mean the part's own; Bambu Studio since 2.4 takes it literally and prints everything in one filament. Such files are now translated, and a filament you chose for a single object stays. In the extension with 0.6.46.",
     action: "reconvertBambu",
+  },
+  {
+    date: "2026-12-24",
+    area: "converter",
+    text: "Projects with several filaments, converted for a Bambu Lab printer, open in Bambu Studio 2.9.2 for the right printer and with their settings again. That version drops a file's settings when a file doesn't list every filament the way it expects, and ours didn't when the original came from Snapmaker Orca or an older Bambu Studio. A Bambu project converted for the U1, and that file then for a Bambu Lab printer, printed everything in one filament; now each part keeps its own. Files converted twice this way need converting again from the original. The image tools' files for Bambu Lab printers are fixed too, and the extension (0.6.45).",
   },
   {
     date: "2026-12-24",

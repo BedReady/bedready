@@ -2016,12 +2016,12 @@ test("U1: a tower already on the bed is left where the creator put it", async ()
 // A U1 file (and so every image-tool output) retargeted for a Bambu printer: Bambu Studio 2.9.2 ignored
 // its settings (producer "OrcaSlicer-2.1.1"), then refused "100%" line widths and cubic infill at 100%,
 // and printed a 4-colour HueForge in one filament (wall/sparse/solid_infill_filament = 1). 2026-12-03.
-test("bambuCompat: % line widths → mm of the nozzle; feature filaments → 0; 100% cubic → zig-zag", () => {
-  const o: Record<string, unknown> = { skeleton_infill_line_width: "100%", skin_infill_line_width: "100%", line_width: "0.42", wall_filament: "1", sparse_infill_filament: "1", solid_infill_filament: "1", sparse_infill_density: "100%", sparse_infill_pattern: "cubic", ooze_prevention: "1" };
+test("bambuCompat: % line widths → mm of the nozzle; 100% cubic → zig-zag", () => {
+  const o: Record<string, unknown> = { skeleton_infill_line_width: "100%", skin_infill_line_width: "100%", line_width: "0.42", sparse_infill_density: "100%", sparse_infill_pattern: "cubic", ooze_prevention: "1" };
   bambuCompat(o, 0.4, false);
-  assert.deepEqual([o.skeleton_infill_line_width, o.line_width, o.wall_filament, o.sparse_infill_filament, o.sparse_infill_pattern, o.ooze_prevention], ["0.4", "0.42", "0", "0", "zig-zag", "0"]);
+  assert.deepEqual([o.skeleton_infill_line_width, o.line_width, o.sparse_infill_pattern, o.ooze_prevention], ["0.4", "0.42", "zig-zag", "0"]);
 });
-test("bambuCompat: a Bambu Studio source keeps its own feature filaments; a pattern Bambu accepts at 100% stays", () => {
+test("bambuCompat: feature filaments aren't its business (namesFeatureFilaments); a pattern Bambu accepts at 100% stays", () => {
   const o: Record<string, unknown> = { wall_filament: "2", sparse_infill_density: "100%", sparse_infill_pattern: "monotonic" };
   bambuCompat(o, 0.4, true);
   assert.deepEqual([o.wall_filament, o.sparse_infill_pattern], ["2", "monotonic"]);

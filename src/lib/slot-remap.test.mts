@@ -105,7 +105,7 @@ test("slot remap: a same-family retarget merge remaps the feature keys, per-obje
   const { cfg, ms } = await read(r.blob);
   const slotOf = objectSlots(ms);
   assert.equal(cfg.support_filament, String(slotOf[5]));
-  assert.equal(cfg.wall_filament, String(slotOf[4]));
+  assert.equal(cfg.wall_filament, "0", "Bambu Studio 2.1 did not use the project's: see namesFeatureFilaments");
   assert.match(ms, new RegExp(`key="wall_filament" value="${slotOf[5]}"`));
   (cfg.filament_colour as string[]).forEach((col, s) => assert.equal((cfg.nozzle_temperature as string[])[s], String(200 + SIX.indexOf(col))));
 });
