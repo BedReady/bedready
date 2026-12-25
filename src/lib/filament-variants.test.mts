@@ -244,18 +244,22 @@ test("a Bambu Studio project that went to the U1 and back prints each object in 
 });
 
 // Shared with Khayt's converter: the same file, the same results.
-type Case = { name: string; application?: string; orcaTag?: string; object?: Record<string, string>; config: Record<string, unknown>; target: "bambu-p1s"; opts?: { slots: string[]; assign: number[] }; expect: Record<string, unknown> };
+type Case = { name: string; application?: string; orcaTag?: string; object?: Record<string, string>; part?: Record<string, string>; config: Record<string, unknown>; target: "bambu-p1s"; opts?: { slots: string[]; assign: number[] }; expect: Record<string, unknown> };
 for (const c of (JSON.parse(readFileSync(new URL("./bambu-filament-lists-vectors.json", import.meta.url), "utf8")) as { cases: Case[] }).cases)
   test(`Bambu filament lists: ${c.name}`, async () => {
     const tag = (name: string, v?: string) => (v ? `<metadata name="${name}">${v}</metadata>` : "");
     const model = MODEL.replace("<model>", `<model>${tag("Application", c.application)}${tag("OrcaSlicer", c.orcaTag)}`);
-    const own = c.object && `<config><object id="1">${Object.entries(c.object).map(([k, v]) => `<metadata key="${k}" value="${v}"/>`).join("")}</object></config>`;
+    const lines = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `<metadata key="${k}" value="${v}"/>`).join("");
+    const own = c.object && `<config><object id="1">${lines(c.object)}${c.part ? `<part id="1" subtype="normal_part">${lines(c.part)}</part>` : ""}</object></config>`;
     const src = new File([zipSync({ "Metadata/project_settings.config": strToU8(JSON.stringify(c.config)), "3D/3dmodel.model": strToU8(model), ...(own ? { "Metadata/model_settings.config": strToU8(own) } : {}) }) as BlobPart], "t.3mf");
     if (c.expect.error) return assert.rejects(cleanThreeMF(src, c.target, c.opts), (e: unknown) => e instanceof ThreeMFError && e.code === c.expect.error);
     const { blob } = await cleanThreeMF(src, c.target, c.opts);
     const o = (await cfgOf(blob)) as Record<string, unknown>;
-    const { object, ...expect } = c.expect;
+    const { object, part, ...expect } = c.expect;
     assert.deepEqual(Object.fromEntries(Object.keys(expect).map((k) => [k, o[k] ?? null])), expect);
-    if (object) assert.deepEqual(Object.fromEntries([...strFromU8(unzipSync(new Uint8Array(await blob.arrayBuffer()))["Metadata/model_settings.config"]).matchAll(/key="([^"]+)" value="([^"]*)"/g)].map((m) => [m[1], m[2]])), object);
+    const said = object ? strFromU8(unzipSync(new Uint8Array(await blob.arrayBuffer()))["Metadata/model_settings.config"]).split("<part") : [];
+    const read = (xml: string) => Object.fromEntries([...xml.matchAll(/key="([^"]+)" value="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+    if (object) assert.deepEqual(read(said[0]), object);
+    if (part) assert.deepEqual(read(said[1]), part);
     if (c.target.startsWith("bambu")) assert.ok(filamentListsCover(o));
   });

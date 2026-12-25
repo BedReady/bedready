@@ -20,6 +20,7 @@ const PLAIN = {
   plate_unread: "warnPlateUnread",
   layers_even: "warnLayersGo",
   layers_may_go: "warnLayersMayGo",
+  closest: "warnClosest",
   respool: "warnRespool",
   swaps_merged: "warnSwapsMerged",
   swaps_rough: "warnSwapsRough",

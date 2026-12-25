@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.54** (in this repo, not submitted): settings that OrcaSlicer and Snapmaker Orca call by another name are written in Bambu
+  Studio's words, so a file for a Bambu Lab printer keeps them. Where Studio has nothing alike, the closest is set and said. **No permission changes.**
 - **0.6.53** (in this repo, not submitted): when colors had to be merged, the message after a one-click conversion says so
   ("Converted with 4 of 6 colors") instead of "ready to slice", and it names the prime tower, capped speeds and untested
   nozzle sizes as the popup does. **No permission changes.**

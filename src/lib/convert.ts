@@ -591,7 +591,13 @@ const FEATURE_FILAMENT_KEYS = [
   "wall_filament", "sparse_infill_filament", "solid_infill_filament", "support_filament",
   "support_interface_filament", "wipe_tower_filament",
 ];
-const SLOT_REF_XML = new RegExp(`(key="(extruder|${FEATURE_FILAMENT_KEYS.join("|")})"\\s+value=")(\\d+)(")`, "g");
+/** OrcaSlicer 2.5's names for them: one for each kind of wall and surface. 0 is the object's own, 1 is a choice. */
+const ORCA_FEATURE_FILAMENT_KEYS = [
+  "outer_wall_filament_id", "inner_wall_filament_id", "sparse_infill_filament_id", "internal_solid_filament_id",
+  "top_surface_filament_id", "bottom_surface_filament_id", "brim_filament_id",
+];
+const SLOT_KEYS = [...FEATURE_FILAMENT_KEYS, ...ORCA_FEATURE_FILAMENT_KEYS];
+const SLOT_REF_XML = new RegExp(`(key="(extruder|${SLOT_KEYS.join("|")})"\\s+value=")(\\d+)(")`, "g");
 
 /**
  * Old → new slot map. `slot[i]` is the new 0-based slot of source filament i, for object/part
@@ -623,7 +629,7 @@ function remapSlotRefs(target: string | Record<string, unknown>, r: SlotRemap): 
   if (typeof target === "string") {
     return target.replace(SLOT_REF_XML, (_m, a, key, n, c) => `${a}${remapSlotNumber(parseInt(n, 10), key === "extruder" ? r.slot : feature, r.mixes)}${c}`);
   }
-  for (const k of FEATURE_FILAMENT_KEYS) {
+  for (const k of SLOT_KEYS) {
     if (!(k in target)) continue;
     target[k] = mapVal(target[k], null, (v) => {
       if (!/^\s*\d+\s*$/.test(String(v))) return v;
@@ -655,7 +661,7 @@ function remapToolChanges(xml: string, r: SlotRemap, colours?: string[]): string
   });
 }
 
-const RANGE_SLOT_REF = new RegExp(`(<option\\s+opt_key="(extruder|${FEATURE_FILAMENT_KEYS.join("|")})"\\s*>\\s*)(\\d+)`, "g");
+const RANGE_SLOT_REF = new RegExp(`(<option\\s+opt_key="(extruder|${SLOT_KEYS.join("|")})"\\s*>\\s*)(\\d+)`, "g");
 
 /** The same move for layer_config_ranges.xml, whose height ranges can each name their own filament. */
 function remapRangeSlots(xml: string, r: SlotRemap): string {
@@ -1467,6 +1473,88 @@ export function lineWidthsToMm(o: Record<string, unknown>, nozzle: number): stri
   }
   return changed;
 }
+/**
+ * OrcaSlicer's words for settings Bambu Studio has too (s_keys_map_* in both PrintConfig.cpp: OrcaSlicer 2.5.4, Bambu
+ * Studio 2.9.2). Studio puts its default in the place of a word it doesn't know, and says so in a notice.
+ */
+const ORCA_WORDS: Record<string, Record<string, string>> = (() => {
+  const pattern = { rectilinear: "zig-zag", "lateral-lattice": "2dlattice" }; // the same pattern under another name
+  return {
+    sparse_infill_pattern: pattern, top_surface_pattern: pattern, bottom_surface_pattern: pattern,
+    internal_solid_infill_pattern: pattern, ironing_pattern: pattern, support_ironing_pattern: pattern,
+    // Both read the on/off setting this once was as 1 = ensure_all = enabled and 0 = ensure_moderate = partial.
+    ensure_vertical_shell_thickness: { none: "disabled", ensure_moderate: "partial", ensure_all: "enabled" },
+    support_style: { organic: "tree_organic" },
+    brim_type: { painted: "brim_ears" },
+  };
+})();
+/** And those Studio has nothing for, with the nearest it has. The person is told (warnClosest). */
+const ORCA_CLOSEST: Record<string, Record<string, string>> = (() => {
+  const solid = { contourconcentric: "concentric", spiralinset: "concentric", onewayrectilinear: "zig-zag", wave: "zig-zag", wavezigzag: "zig-zag", auto: "zig-zag", same: "zig-zag" };
+  return {
+    sparse_infill_pattern: { ...solid, quartercubic: "cubic", "lateral-honeycomb": "2dlattice", tpmsd: "gyroid", tpmsfk: "gyroid" },
+    top_surface_pattern: solid, bottom_surface_pattern: solid, internal_solid_infill_pattern: solid, ironing_pattern: solid, support_ironing_pattern: solid,
+    ensure_vertical_shell_thickness: { ensure_critical_only: "partial" },
+    support_interface_pattern: { spiralinset: "concentric" },
+    seam_position: { aligned_back: "back" },
+    fuzzy_skin: { hole: "none" }, // Studio's others would roughen the outside too
+    fuzzy_skin_noise_type: { ripple: "classic" },
+    brim_type: { leading_edge_only: "outer_only" },
+  };
+})();
+/** Settings with another name. Studio has one filament for all walls and one for all solid layers: the side that shows decides. */
+const ORCA_NAMES: Record<string, string> = {
+  outer_wall_filament_id: "wall_filament", sparse_infill_filament_id: "sparse_infill_filament", top_surface_filament_id: "solid_infill_filament",
+  lateral_lattice_angle_1: "sparse_infill_lattice_angle_1", lateral_lattice_angle_2: "sparse_infill_lattice_angle_2",
+};
+/** The hidden sides, and the visible one each follows from then on. */
+const ORCA_HIDDEN: Record<string, string> = {
+  inner_wall_filament_id: "outer_wall_filament_id", internal_solid_filament_id: "top_surface_filament_id", bottom_surface_filament_id: "top_surface_filament_id",
+};
+const orcaNamesDiffer = (get: (k: string) => unknown): boolean =>
+  Object.entries(ORCA_HIDDEN).some(([k, shown]) => get(k) != null && Number(get(k)) !== Number(get(shown) ?? 0));
+
+/** One value in Studio's words. `ears`: in OrcaSlicer "brim_ears" places them itself; in Studio they are the painted ones. */
+function bambuWord(key: string, value: string, ears: boolean): { value: string; closest: boolean } {
+  const near = ears && key === "brim_type" && value === "brim_ears" ? "auto_brim" : ORCA_CLOSEST[key]?.[value];
+  return near ? { value: near, closest: true } : { value: ORCA_WORDS[key]?.[value] ?? value, closest: false };
+}
+
+/** A parsed project config in Studio's words, in place. Returns whether something only has a near match. */
+function bambuWords(o: Record<string, unknown>, ears: boolean): boolean {
+  let closest = orcaNamesDiffer((k) => o[k]);
+  for (const k of new Set([...Object.keys(ORCA_WORDS), ...Object.keys(ORCA_CLOSEST)]))
+    if (o[k] != null) o[k] = mapVal(o[k], null, (v) => {
+      const w = bambuWord(k, String(v), ears);
+      closest ||= w.closest;
+      return w.value === String(v) ? v : w.value;
+    });
+  for (const [from, to] of Object.entries(ORCA_NAMES)) if (o[from] != null) { o[to] = o[from]; delete o[from]; }
+  for (const k of Object.keys(ORCA_HIDDEN)) delete o[k];
+  if (Array.isArray(o.different_settings_to_system))
+    o.different_settings_to_system = o.different_settings_to_system.map((v) => [...new Set(String(v ?? "").split(";").filter((k) => !(k in ORCA_HIDDEN)).map((k) => ORCA_NAMES[k] ?? k))].join(";"));
+  return closest;
+}
+
+/** The same for the settings of objects, parts and height ranges: <metadata key value/> and <option opt_key>value</option>. */
+function bambuWordsXml(xml: string, ears: boolean): { xml: string; closest: boolean } {
+  let closest = false;
+  const one = (whole: string, a: string, key: string, b: string, value: string, c: string) => {
+    if (key in ORCA_HIDDEN) return "";
+    const w = bambuWord(key, value, ears);
+    closest ||= w.closest;
+    return w.value === value && !(key in ORCA_NAMES) ? whole : `${a}${ORCA_NAMES[key] ?? key}${b}${w.value}${c}`;
+  };
+  const out = xml.replace(/<(object|part|range)\b[^>]*>[\s\S]*?(?=<\/(?:object|part|range)>|<part\b)/g, (block) => {
+    const at = new Map([...block.matchAll(/key="([^"]+)"(?:\s+value="|\s*>\s*)([^"<]*)/g)].map((m) => [m[1], m[2]]));
+    closest ||= orcaNamesDiffer((k) => at.get(k));
+    return block
+      .replace(/(<metadata key=")([^"]+)(" value=")([^"]*)("\/>)/g, one)
+      .replace(/(<option\s+opt_key=")([^"]+)("\s*>)([^<]*)(<\/option>)/g, one);
+  });
+  return { xml: out, closest };
+}
+
 /** Patterns Bambu Studio accepts at 100% sparse infill (its top_surface_pattern list, PrintConfig.cpp 2.9.2). */
 const BAMBU_SOLID_PATTERNS = new Set(["concentric", "zig-zag", "monotonic", "monotonicline", "globalmonotonicline", "alignedrectilinear", "hilbertcurve", "archimedeanchords", "octagramspiral"]);
 /** Bambu Studio 2.4 and later print every wall/infill in the filament the PROJECT names here; 0 is each object's own. */
@@ -1492,6 +1580,8 @@ export function bambuCompat(o: Record<string, unknown>, nozzle: number, fromBamb
   }
   return changed;
 }
+/** OrcaSlicer's own mark, however its attributes are quoted or ordered. */
+const ORCA_TAG = /<metadata\b[^>]*?\sname\s*=\s*["']OrcaSlicer["']/;
 /**
  * Does a filament this PROJECT names for walls or infill count? Only in Bambu Studio 2.4.0 and later. Before that, and in
  * Snapmaker Orca (2.4.3 sliced) and OrcaSlicer up to 2.3, the object's own filament goes first and the project's is not
@@ -1503,7 +1593,7 @@ export function bambuCompat(o: Record<string, unknown>, nozzle: number, fromBamb
  */
 export function namesFeatureFilaments(mainXml: string, printerModel: string | undefined): boolean {
   const v = /^BambuStudio-(\d\d)\.(\d\d)\.\d\d\.\d\d$/.exec(applicationValue(mainXml) ?? "");
-  return !!v && (+v[1] > 2 || (+v[1] === 2 && +v[2] >= 4)) && /^Bambu Lab/.test(printerModel ?? "") && !/<metadata\s+name="OrcaSlicer"/.test(mainXml);
+  return !!v && (+v[1] > 2 || (+v[1] === 2 && +v[2] >= 4)) && /^Bambu Lab/.test(printerModel ?? "") && !ORCA_TAG.test(mainXml);
 }
 /** bambuCompat for model_settings.config's per-object/per-part <metadata key value> overrides. */
 function bambuCompatSettingsXml(xml: string, nozzle: number, fromBambu: boolean): string {
@@ -3291,7 +3381,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnLayersGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnLayersGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread" | "warnClosest";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -3346,6 +3436,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return `We couldn't place a plate on the ${p.printer}'s bed. Check it in your slicer before you print, and rearrange or scale its models.`;
     case "warnPlateUnread":
       return `We couldn't measure every model, so a plate may not be in the middle of the ${p.printer}'s bed. Check the plates before you print.`;
+    case "warnClosest":
+      return "Your slicer doesn't have every setting this file uses, such as an infill pattern or a seam, so the closest one is set. Check them before you slice.";
     case "warnRespool":
       return "Before you print each plate, put the first four spools back on their heads.";
     case "warnHeightCode":
@@ -4078,6 +4170,9 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   const retargetMs = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
   const retargetMain = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
   const srcFromBambu = !!retargetMain && namesFeatureFilaments(strFromU8(retargetMain[1]), projectPrinterModel(entries));
+  // "BambuStudio-" with its four-part version and no OrcaSlicer mark: whatever saved it, not OrcaSlicer.
+  const ears = !!retargetMain && (ORCA_TAG.test(strFromU8(retargetMain[1])) || !/^BambuStudio-\d\d\.\d\d\.\d\d\.\d\d$/.test(applicationValue(strFromU8(retargetMain[1])) ?? ""));
+  let closest = false;
   // Each plate goes to the middle of the target's bed, as the maker laid it out (layoutOnBed).
   const onTarget = { ...srcSet, printable_area: printableArea, filament_colour: useColours };
   const layout = retargetMain
@@ -4145,9 +4240,12 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
         o.wipe_tower_y = newTower.y.map(fmt);
       }
       if (machine.flavour === "bambu") {
-        bambuCompat(o, Number(machine.nozzle ?? 0.4), srcFromBambu);
-        // Before the slots move below: a 1 nobody chose must not follow filament 1.
+        // Before the slots move below: a 1 nobody chose must not follow filament 1. OrcaSlicer 2.5's own names are a choice.
         if (!srcFromBambu) for (const k of BAMBU_FEATURE_FILAMENT_KEYS) if (k in o) o[k] = "0";
+        if (bambuWords(o, ears)) closest = true;
+        bambuCompat(o, Number(machine.nozzle ?? 0.4), srcFromBambu);
+        // Another make's process name says "@" and its printer.
+        if (!/^Bambu Lab/.test(srcModel ?? "") && typeof o.print_settings_id === "string" && !/@BBL\b/.test(o.print_settings_id)) o.print_settings_id = o.print_settings_id.replace(/(\S)\s*@.*$/s, "$1");
       }
       let readable = true;
       if (reduced && map) {
@@ -4163,7 +4261,8 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
         // [process, one per filament, printer]: which values the slicer keeps over each slot's named preset.
         for (const k of ["different_settings_to_system", "inherits_group"]) {
           const v = o[k];
-          if (Array.isArray(v) && v.length === colorsTotal + 2) o[k] = [v[0], ...from.map((oi) => (oi >= 0 ? v[oi + 1] : "")), v[v.length - 1]];
+          // The printer's is blank (retargetPrinterIdentity). A shorter list is read as if blanks followed.
+          if (Array.isArray(v) && v.length) o[k] = [v[0], ...from.map((oi) => (oi >= 0 ? (v[oi + 1] ?? "") : "")), ""];
         }
         // Reindexed with the rest just above; it numbers the slots, so it starts over.
         if (Array.isArray(o.filament_self_index)) o.filament_self_index = useColours.map((_, i) => String(i + 1));
@@ -4244,8 +4343,11 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       continue;
     }
 
-    if (reduced && map && base === "layer_config_ranges.xml") {
-      out[path] = strToU8(remapRangeSlots(strFromU8(data), { slot: map }));
+    if (base === "layer_config_ranges.xml" && ((reduced && map) || machine.flavour === "bambu")) {
+      const src = strFromU8(data), moved = reduced && map ? remapRangeSlots(src, { slot: map }) : src;
+      const words = machine.flavour === "bambu" ? bambuWordsXml(moved, ears) : { xml: moved, closest: false };
+      closest ||= words.closest;
+      out[path] = words.xml === src ? data : strToU8(words.xml);
       continue;
     }
 
@@ -4253,7 +4355,9 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       // Per-object/per-part overrides need the same Bambu meaning as the project config (bambuCompat).
       let xml = plateNozzles(strFromU8(data));
       if (reduced && map) xml = remapSlotRefs(xml, { slot: map });
-      out[path] = strToU8(bambuCompatSettingsXml(xml, Number(machine.nozzle ?? 0.4), srcFromBambu));
+      const words = bambuWordsXml(xml, ears);
+      closest ||= words.closest;
+      out[path] = strToU8(bambuCompatSettingsXml(words.xml, Number(machine.nozzle ?? 0.4), srcFromBambu));
       continue;
     }
 
@@ -4266,6 +4370,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
     out[path] = data;
   }
 
+  if (closest) retargetNotes.push("warnClosest");
   const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),
