@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     area: "converter",
+    text: "On small phones, the lithophane fields and the slot buttons in the converter's preview fit the screen. Buttons that were still in English now follow your language.",
+  },
+  {
+    date: "2026-12-25",
+    area: "converter",
     text: "Files that move from one Bambu Lab printer to another use the new printer's own filament settings, with its fan commands, and its own speeds. The fan commands used to be missing. What the creator changed is kept. (0.6.60)",
     action: "reconvertFan",
   },

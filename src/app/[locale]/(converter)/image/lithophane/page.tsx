@@ -415,7 +415,7 @@ export default function LithophanePage() {
       {/* Size */}
       <section className="mt-4 rounded-lg border border-line bg-surface-2 p-4">
         <h2 className="text-sm font-medium text-fg">{t("size")}</h2>
-        <div className="mt-2 grid grid-cols-2 gap-3">
+        <div className="mt-2 grid grid-cols-1 gap-3 min-[24rem]:grid-cols-2">
           <MmField label={t("width")} unit={unit} value={widthMm} min={LITHO_SIZE_MM.min} max={maxSize} step={1} onCommit={(v) => setWidthMm(clampSizeMm(v, LITHO_DEFAULTS.widthMm, maxSize))} />
           <MmField label={t("height")} unit={unit} value={heightMm} min={LITHO_SIZE_MM.min} max={maxSize} step={1} onCommit={(v) => setHeightMm(clampSizeMm(v, LITHO_DEFAULTS.heightMm, maxSize))} />
         </div>
@@ -435,7 +435,7 @@ export default function LithophanePage() {
         </div>
         <div>
           <h3 className="text-sm font-medium text-fg">{t("thickness")}</h3>
-          <div className="mt-2 grid grid-cols-2 gap-3">
+          <div className="mt-2 grid grid-cols-1 gap-3 min-[24rem]:grid-cols-2">
             <MmField label={t("thinnest")} unit={unit} value={minMm} min={0.4} max={5} step={0.1} decimals={1} onCommit={setMinMm} />
             <MmField label={t("thickest")} unit={unit} value={maxMm} min={0.8} max={10} step={0.1} decimals={1} onCommit={setMaxMm} />
           </div>

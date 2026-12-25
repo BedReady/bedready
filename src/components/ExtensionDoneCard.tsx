@@ -94,7 +94,7 @@ export default function ExtensionDoneCard({ fromExtension }: { fromExtension: bo
           }
           setShow(false);
         }}
-        className="text-sm text-fg-subtle hover:text-fg"
+        className="min-h-6 text-sm text-fg-subtle hover:text-fg"
       >
         {t("extCardDismiss")}
       </button>

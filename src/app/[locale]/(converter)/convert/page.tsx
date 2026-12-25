@@ -1608,7 +1608,7 @@ export default function ConvertPage() {
   }, [mesh, sel]);
   const partLabel = (i: number) => {
     const n = mesh?.parts[i]?.name;
-    return n ? `Part ${i + 1} — ${n}` : `Part ${i + 1}`;
+    return n ? `${t("partN", { n: i + 1 })} — ${n}` : t("partN", { n: i + 1 });
   };
   // ← / → step within the active grouping (plates or parts); disabled on "all".
   const cycle = (delta: number) => {
@@ -2147,7 +2147,7 @@ export default function ConvertPage() {
                 onClick={() => cycle(-1)}
                 disabled={selKind === "all"}
                 className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-sm text-fg transition hover:bg-surface-3 disabled:opacity-40"
-                aria-label="Previous"
+                aria-label={t("viewPrev")}
               >
                 ←
               </button>
@@ -2157,13 +2157,13 @@ export default function ConvertPage() {
                 className="min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-sm text-fg"
               >
                 <option value="all" className="bg-surface">
-                  All {mesh.parts.length} parts{mesh.plates.length > 1 ? ` · ${mesh.plates.length} plates` : ""}
+                  {t("viewAll", { count: mesh.parts.length })}{mesh.plates.length > 1 ? ` · ${t("platesCount", { count: mesh.plates.length })}` : ""}
                 </option>
                 {mesh.plates.length > 1 && (
                   <optgroup label={t("byPlate")}>
                     {mesh.plates.map((pl, i) => (
                       <option key={i} value={`plate:${i}`} className="bg-surface">
-                        Plate {i + 1}{pl.name ? ` — ${pl.name}` : ""} ({pl.partIndices.length} part{pl.partIndices.length > 1 ? "s" : ""})
+                        {t("plateN", { index: i + 1 })}{pl.name ? ` — ${pl.name}` : ""} ({t("partsCount", { count: pl.partIndices.length })})
                       </option>
                     ))}
                   </optgroup>
@@ -2180,22 +2180,22 @@ export default function ConvertPage() {
                 onClick={() => cycle(1)}
                 disabled={selKind === "all"}
                 className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-sm text-fg transition hover:bg-surface-3 disabled:opacity-40"
-                aria-label="Next"
+                aria-label={t("viewNext")}
               >
                 →
               </button>
               <span className="text-xs text-fg-subtle">
                 {selKind === "plate"
-                  ? `Plate ${selIdx + 1} of ${mesh.plates.length}`
+                  ? t("viewPlate", { n: selIdx + 1, total: mesh.plates.length })
                   : selKind === "part"
-                    ? `${selIdx + 1} of ${mesh.parts.length}`
-                    : `${mesh.parts.length} parts`}
+                    ? t("viewPart", { n: selIdx + 1, total: mesh.parts.length })
+                    : t("partsCount", { count: mesh.parts.length })}
               </span>
             </div>
           )}
 
           <div className="mt-4">
-            <label className="mb-2 inline-flex cursor-pointer items-center gap-2 text-xs text-fg-muted">
+            <label className="mb-2 inline-flex min-h-6 cursor-pointer items-center gap-2 text-xs text-fg-muted">
               <input
                 type="checkbox"
                 checked={compareView}
@@ -2233,17 +2233,17 @@ export default function ConvertPage() {
             // columns on mobile so the pickers/buttons stay tappable instead of cramming 5 across a phone.
             const cols = fullSpectrum ? 4 : slotCount;
             // 8 (CORE One INDX 8T): one row of eight from sm up, two rows of four on a phone.
-            const gridColsClass = cols >= 8 ? "grid-cols-4 sm:grid-cols-8" : cols >= 5 ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-4";
+            const gridColsClass = cols >= 8 ? "grid-cols-4 sm:grid-cols-8" : cols >= 5 ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-2 min-[24rem]:grid-cols-4"; // under 384 px four columns are narrower than their two arrows
             const move = (i: number, dir: -1 | 1) => (fullSpectrum ? movePhysical(i, dir) : moveSlot(i, dir));
             return (
               <>
                 <div className={`mt-5 grid ${gridColsClass} gap-3`}>
                   {view.map((c, i) => (
                     <label key={i} className="flex flex-col items-center gap-1 text-xs text-fg-muted">
-                      Slot {i + 1}
+                      {t("slot", { n: i + 1 })}
                       {slotPlates[i]?.length > 0 && (
                         <span className="text-xs font-normal leading-tight text-violet-300">
-                          {slotPlates[i].length === 1 ? `Plate ${slotPlates[i][0]}` : `Plates ${slotPlates[i].join(", ")}`}
+                          {t("slotPlates", { count: slotPlates[i].length, list: slotPlates[i].join(", ") })}
                         </span>
                       )}
                       {/* A slot no colour maps to is padded to #FFFFFF, which on screen is a white
@@ -2659,7 +2659,7 @@ export default function ConvertPage() {
                                 }}
                                 spellCheck={false}
                                 maxLength={7}
-                                aria-label="Filament hex loaded on this head"
+                                aria-label={t("headHex")}
                                 title={t("slotOverrideHint")}
                                 className="w-[4.5rem] rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-fg"
                               />
