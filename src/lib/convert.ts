@@ -2751,6 +2751,34 @@ function nameFilamentEntries(o: Record<string, unknown>): void {
   o.filament_self_index = Array.from({ length: n }, (_, i) => String(i + 1));
 }
 
+// Read by filament number and without a look at the length (Bambu Studio 2.9.2.65: _make_wipe_tower, set_toolchange and
+// is_enable_overhang_speed), with its own defaults. Its window fills them from its default filament; its command line doesn't, and
+// from filament 2 on works out the purge tower with whatever is in memory: refused, or never done, and not every time. The last two
+// say whether a filament slows down on overhangs by its own numbers: no, unless the file says so.
+const LISTS_PER_FILAMENT: Record<string, string> = {
+  filament_prime_volume: "45", filament_prime_volume_nc: "60", filament_change_length: "10", filament_change_length_nc: "10",
+  filament_adhesiveness_category: "0", override_process_overhang_speed: "0", filament_enable_overhang_speed: "1",
+};
+// The old names of lists with one entry per filament, all that handle_legacy renames as a file loads. The names are read in the
+// order of the alphabet: the one value of prime_volume or wiping_volume then stands where the whole list was.
+const OLD_LIST_NAMES: Record<string, string> = {
+  prime_volume: "filament_prime_volume", wiping_volume: "filament_prime_volume", bridge_fan_speed: "overhang_fan_speed", cooling: "slow_down_for_layer_cooling",
+};
+
+/** Give each filament one entry in those: what is there stays, and a missing one is what the window takes for a filament of your own. */
+function fillFilamentLists(o: Record<string, unknown>): void {
+  const n = Array.isArray(o.filament_colour) ? o.filament_colour.length : 0;
+  const fill = (k: string, none: string) => {
+    const v = o[k], list = (Array.isArray(v) ? v : [v]).slice(0, n).map((x) => x ?? null), first = list.find((x) => x !== null) ?? none;
+    if (n > 1) o[k] = Array.from({ length: n }, (_, i) => list[i] ?? first);
+  };
+  for (const [old, k] of Object.entries(OLD_LIST_NAMES)) {
+    if (o[old] != null && o[k] == null) { o[k] = o[old]; fill(k, ""); }
+    delete o[old];
+  }
+  for (const [k, none] of Object.entries(LISTS_PER_FILAMENT)) fill(k, none);
+}
+
 /** Stop a conversion that would have to guess a filament's temperature or flow limit. */
 function assertFilamentLayout(entries: Record<string, Uint8Array>): void {
   const data = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "project_settings.config")?.[1];
@@ -4425,6 +4453,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
         if (differs || process) retargetNotes.push("warnPresetValues");
         if (!own.length || !own.every(Boolean)) retargetNotes.push("warnPickFilament");
       }
+      if (machine.flavour === "bambu") fillFilamentLists(o);
       out[path] = strToU8(JSON.stringify(o));
       continue;
     }

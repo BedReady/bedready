@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.62** (in this repo, not submitted): a file for a Bambu Lab printer holds the purge tower's settings once per
+  filament, so Bambu Studio's command line works the tower out the same way each time.
 - **0.6.61** (in this repo, not submitted): a sliced file without a model in it is refused with a reason in the reader's
   language. **No permission changes.**
 - **0.6.60** (in this repo, not submitted): files that move between Bambu Lab printers name the new printer's own filament presets, so Bambu Studio adds their start code with the fan commands. **No permission changes.**
