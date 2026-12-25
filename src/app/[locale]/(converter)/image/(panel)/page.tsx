@@ -453,9 +453,18 @@ export default function ImagePage() {
         <span className="-mt-4 text-sm text-[#d2cec5]">{t("dropzoneHint")}</span>
       </label>
 
-      {message && (
-        <p className={`notice mt-4 ${status === "error" ? "notice-warn" : status === "done" ? "notice-ok" : "notice-info"}`}>
-          <NoticeIcon level={status === "error" ? "warn" : status === "done" ? "ok" : "info"} />
+      {/* Always there: a screen reader only speaks what changes inside a status region it already knows. */}
+      <div role="status">
+        {message && status !== "error" && (
+          <p className={`notice mt-4 ${status === "done" ? "notice-ok" : "notice-info"}`}>
+            <NoticeIcon level={status === "done" ? "ok" : "info"} />
+            <span>{message}</span>
+          </p>
+        )}
+      </div>
+      {message && status === "error" && (
+        <p role="alert" className="notice notice-warn mt-4">
+          <NoticeIcon level="warn" />
           <span>{message}</span>
         </p>
       )}

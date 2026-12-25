@@ -745,7 +745,7 @@ test("sliced-gcode reject: plate gcode + no mesh throws a clear error", async ()
     "3D/3dmodel.model": `<?xml version="1.0"?><model></model>`, // no <vertex>
     "Metadata/plate_1.gcode": "G1 X0 Y0\n",
   });
-  await assert.rejects(() => cleanThreeMF(f, "u1", { mode: "preserve" }), /already-sliced/);
+  await assert.rejects(() => cleanThreeMF(f, "u1", { mode: "preserve" }), (e: unknown) => e instanceof ThreeMFError && e.code === "already_sliced");
 });
 test("Prusa-MMU translation: slic3rpe:* paint attrs renamed to paint_*, values verbatim", async () => {
   // A Prusa-style model: paint stored under slic3rpe:mmu_segmentation, value "5C0D".

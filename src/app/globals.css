@@ -766,3 +766,12 @@ h1 {
   .plate[data-over] .plate-head { transform: none; }
 }
 
+
+/* Phones: a text field under 16px makes iOS zoom the page in when it is tapped, and it stays zoomed. Outside a
+   layer on purpose, so it wins over the text-sm / text-xs on the fields themselves. */
+@media (pointer: coarse) and (max-width: 47.99rem) {
+  input:is([type="text"], [type="number"], [type="email"], [type="url"], [type="search"], :not([type])),
+  textarea {
+    font-size: max(1rem, 16px);
+  }
+}

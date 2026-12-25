@@ -474,6 +474,8 @@ export default function LithophanePage() {
         </div>
       </section>
 
+      {/* Always there, so a screen reader speaks what changes: the button's own text isn't announced. */}
+      <p role="status" className="sr-only">{status === "building" ? t("building") : made && status === "ready" ? t("done") : ""}</p>
       {error && (
         <p className="notice notice-warn mt-4" role="alert">
           <NoticeIcon level="warn" />
