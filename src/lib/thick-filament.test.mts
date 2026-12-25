@@ -63,7 +63,7 @@ test("a short project that only names the preset, an embedded preset, and a Prus
 });
 
 test("1.75 mm projects are left alone, and nobody is told", async () => {
-  const thin = { ...H3C, filament_diameter: ["1.75", "1.75"], filament_settings_id: ["Bambu PLA Basic @BBL H3C", "Bambu TPU 95A @BBL H3C"] };
+  const thin = { ...H3C, filament_diameter: ["1.75", "1.75"], filament_settings_id: ["Bambu PLA Basic @BBL H3C", "My TPU"] };
   for (const target of ["u1", "bambu-p1s", "creality-k2"] as const) {
     const { o, told } = await run(thin, target);
     assert.equal(told, false);

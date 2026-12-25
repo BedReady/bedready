@@ -22,7 +22,7 @@ function source(variants: string[][], extra: Record<string, unknown> = {}) {
     printer_model: "Bambu Lab X1 Carbon", printer_settings_id: "Bambu Lab X1 Carbon 0.4 nozzle",
     printable_area: ["0x0", "256x0", "256x256", "0x256"],
     filament_colour: ["#000000", "#FFFFFF", "#FF0000", "#00FF00"], filament_type: TYPES,
-    filament_settings_id: ["Bambu PLA Basic @BBL X1C", "Bambu PETG HF @BBL X1C", "Bambu TPU 95A @BBL X1C", "Bambu PLA Matte @BBL X1C"],
+    filament_settings_id: ["My PLA", "My PETG", "My TPU", "My matte PLA"], // a name of Bambu's own would get its preset's values
     filament_self_index: variants.flatMap((vs, f) => vs.map(() => String(f + 1))),
     filament_extruder_variant: variants.flat(),
     nozzle_temperature: each(TEMPS, (i) => String(261 + i)),

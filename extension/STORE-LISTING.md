@@ -4,6 +4,7 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.60** (in this repo, not submitted): files that move between Bambu Lab printers name the new printer's own filament presets, so Bambu Studio adds their start code with the fan commands. **No permission changes.**
 - **0.6.59** (in this repo, not submitted): the model page's address is no longer stored, and Firefox stores nothing; in a private window the page there saves the converted file and no notification names it; links that open the editor without the file say so. **No permission changes.**
 - **0.6.58** (in this repo, not submitted): projects with thousands of objects convert faster. **No permission changes.**
 - **0.6.57** (in this repo, not submitted): the check for damaged files covers the file as a whole. **No permission changes.**

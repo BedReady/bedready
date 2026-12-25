@@ -17,7 +17,7 @@ function source(model: string, n: number, declared: string, extra: Record<string
   const colours = COLOURS.slice(0, n), perFilament = (k: string) => k.startsWith("filament_");
   const cfg = {
     printer_model: model, printer_settings_id: `${model} 0.4 nozzle`, nozzle_diameter: ["0.4"], printable_area: ["0x0", "256x0", "256x256", "0x256"], layer_height: "0.2",
-    filament_colour: colours, filament_type: colours.map(() => "PLA"), filament_settings_id: colours.map(() => "Bambu PLA Basic @BBL P1S"), nozzle_temperature: colours.map(() => "220"),
+    filament_colour: colours, filament_type: colours.map(() => "PLA"), filament_settings_id: colours.map(() => "My PLA"), nozzle_temperature: colours.map(() => "220"),
     prime_tower_brim_width: "-1",
     ...Object.fromEntries(KEYS.map((k) => [k, perFilament(k) ? colours.map(() => CODE) : `G1 X-48.2\n${CODE}`])),
     different_settings_to_system: ["", ...colours.map(() => declared), ""],

@@ -164,6 +164,7 @@
     "warnStandardFlow": "Este archivo estaba configurado para una boquilla High Flow y ahora lo está para una estándar. Si tu {printer} tiene una boquilla High Flow, elígela en tu laminador.",
     "warnFilamentCode": "Tu propio G-code de filamento o de proceso estaba escrito para otra impresora, así que se ha quitado. Vuelve a añadirlo en tu laminador si tu {printer} lo entiende.",
     "warnPickFilament": "Vuelve a elegir tu filamento en el laminador, para que los ajustes de ventilador y filtro sean los correctos para esta impresora.",
+    "warnPresetValues": "En los ajustes que el creador no había cambiado, el archivo usa ahora las temperaturas de boquilla y cama, el flujo y las velocidades propios de Bambu para la {printer}. Pueden ser distintos a los del original.",
     "heightCodeGoes": "Al convertir para tu {printer} se quitan los comandos de impresora (G-code) de este proyecto a {heights} mm, porque están escritos para otra impresora. Una prueba de calibración, como un patrón de Pressure Advance, no funciona sin ellos. Vuelve a crearla en tu laminador.",
     "heightCodeStays": "Este proyecto tiene comandos de impresora (G-code) a {heights} mm. Se mantienen para tu {printer}. Para otro modelo de impresora se quitan.",
     "warnHeightCode": "Los comandos de impresora (G-code) a {heights} mm estaban escritos para otra impresora, así que se han quitado. Una prueba de calibración, como un patrón de Pressure Advance, no funciona sin ellos. Vuelve a crearla en tu laminador para tu {printer}.",
@@ -1310,7 +1311,7 @@
     "openEmpty": "Abrir BedReady y soltar allí el archivo →",
     "privateNotSaved": "No se pudo guardar el archivo convertido desde esta ventana privada. Tu propia descarga no ha cambiado. Ábrela en bedready.io/convert.",
     "notSaved": "El archivo convertido no se guardó. Inténtalo de nuevo o conviértelo en bedready.io/convert.",
-    "maybeSaved": "Busca el archivo convertido en tu carpeta de descargas. Si no está, inténtalo de nuevo.",
+    "maybeSaved": "Busca el archivo convertido donde lo guardaste. Si no está, inténtalo de nuevo o conviértelo en bedready.io/convert.",
     "fitOk": "{count, plural, one {# color} other {# colores}} · cabe en la {printer}",
     "fitOkSlotsOnly": "{count, plural, one {# color} other {# colores}} · encaja en las ranuras de la {printer} (cama sin comprobar)",
     "fitFullSpectrum": "{count, plural, one {# color} other {# colores}} → cabe en la {printer} con Full Spectrum",
@@ -1483,7 +1484,8 @@
       "reconvertServer": "Si usaste «Convertir en nuestro servidor» con otra impresora elegida, vuelve a convertir el archivo original antes de imprimir.",
       "reconvertServerPauses": "Si usaste «Convertir en nuestro servidor» con pausas de cambio de filamento, vuelve a convertir el archivo original antes de imprimirlo.",
       "reconvertBambu": "Si convertiste un archivo con varios colores para una impresora Bambu Lab y Bambu Studio lo abre para otra impresora y sin sus ajustes, vuelve a convertir el original. Si la vista previa del laminado muestra todo en un solo filamento, no lo imprimas: vuelve a convertir desde el proyecto original. Ocurría con proyectos guardados con Bambu Studio anterior a 2.4 o con OrcaSlicer, y con proyectos de Bambu convertidos para la U1 y luego de vuelta.",
-      "reconvertRows": "Si convertiste un proyecto de Bambu Lab con varios filamentos para una impresora Bambu Lab, vuelve a convertir el original antes de imprimirlo. Un filamento podía recibir la temperatura, el flujo o el límite de velocidad de otro."
+      "reconvertRows": "Si convertiste un proyecto de Bambu Lab con varios filamentos para una impresora Bambu Lab, vuelve a convertir el original antes de imprimirlo. Un filamento podía recibir la temperatura, el flujo o el límite de velocidad de otro.",
+      "reconvertFan": "Si convertiste un archivo de una impresora Bambu Lab para otra, convierte de nuevo el original. En Bambu Studio, el G-code inicial del filamento debería tener entonces las líneas que empiezan por M106 P3, el ajuste del ventilador, si Bambu las incluye para ese filamento."
     },
     "areas": {
       "converter": "Conversor",
