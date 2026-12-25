@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     area: "extension",
+    text: "After a one-click conversion the extension says when colors had to be merged (\"Converted with 4 of 6 colors\"), and what to check about the prime tower and untested nozzle sizes. Before, it only said the file was ready to slice. (0.6.53)",
+  },
+  {
+    date: "2026-12-25",
+    area: "extension",
     text: "When the extension opens the editor, the model page's address stays in your browser. It used to be part of the address our server was asked for. And the extension no longer keeps a file from a private window: there, drop it into the editor yourself. (0.6.52)",
   },
   {

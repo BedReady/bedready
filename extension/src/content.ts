@@ -6,9 +6,10 @@
 // JS/buttons rather than plain anchors — those need per-site selector tuning (see README). The popup
 // (drag-drop a downloaded file) is the always-works fallback.
 import { ThreeMFError, cleanThreeMF, download } from "../../src/lib/convert";
-import { t, dir, stopReason, fileNotes } from "./i18n";
+import { t, dir, stopReason } from "./i18n";
+import { mergedText, savedNotes } from "./saved-text";
 import { toastCard } from "./toast";
-import { DEFAULTS, loadSettings, machineOf, notOnOffer, onSettingsChanged, quickOpts, shortName, suffixOf, type Settings } from "./settings";
+import { DEFAULTS, loadSettings, notOnOffer, onSettingsChanged, quickOpts, shortName, suffixOf, type Settings } from "./settings";
 import { editorUrl } from "./handoff";
 import { fitTone, parseFitLine } from "../../src/lib/fit-check";
 // import { initMakerWorldColors } from "./makerworld-colors"; // paused — see note at the call site below
@@ -81,7 +82,8 @@ async function convertUrl(url: string, name: string): Promise<void> {
   // files with >4 colours, no-op otherwise), matching the download-interception path.
   const out = await cleanThreeMF(file, settings.target, quickOpts(settings));
   download(out.blob, fname.replace(/\.3mf$/i, "") + suffixOf(settings.target));
-  const notes = fileNotes(out, machineOf(settings)?.name ?? shortName(settings));
+  const merged = mergedText(out);
+  const notes = [...(merged ? [merged] : []), ...savedNotes(out, settings, new Uint8Array(await out.blob.arrayBuffer()))];
   if (notes.length) showToast("done", notes.join(" "));
 }
 
