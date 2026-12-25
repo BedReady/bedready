@@ -16,12 +16,12 @@ test("every code has a sentence in every language", () => {
   for (const l of LOCALES) {
     const { convert } = JSON.parse(readFileSync(new URL(`../../messages/${l}.json`, import.meta.url), "utf8")) as { convert: Record<string, string> };
     for (const n of notes) assert.equal(typeof convert[n.key], "string", `${l}.${n.key}`);
-    for (const c of ["unclear_filaments", "unclear_heights", "lost_parts"]) assert.equal(typeof convert[refusalKey(c)!], "string", `${l}.${c}`);
+    for (const c of ["unclear_filaments", "unclear_heights", "lost_parts", "too_slow", "too_large", "busy", "unavailable"]) assert.equal(typeof convert[refusalKey(c)!], "string", `${l}.${c}`);
   }
 });
 
 test("nothing, unknown codes and heights that aren't numbers", () => {
   assert.deepEqual([null, "", "new_code,constructor,new_at;mm=2", "height_code", "height_code;mm=x/<b>"].flatMap(serverNotes), []);
   assert.deepEqual(serverNotes("new_code, plate_moved,height_code;mm=1/x"), [{ key: "warnPlateMoved" }, { key: "warnHeightCode", heights: [1] }]);
-  assert.deepEqual([undefined, 3, "too_large", "toString"].map(refusalKey), [undefined, undefined, undefined, undefined]);
+  assert.deepEqual([undefined, 3, "new_code", "toString"].map(refusalKey), [undefined, undefined, undefined, undefined]);
 });

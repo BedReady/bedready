@@ -139,6 +139,33 @@ test("converted on our server: the file, and what to check in the visitor's lang
   await expect(note).not.toContainText("code_from_next_year");
 });
 
+test("the server is busy: asked once more by itself, then said in the visitor's language", async ({ page }) => {
+  test.skip(!SERVER_FALLBACK, "the server is off: lib/server-fallback.ts");
+  let asked = 0;
+  let busyFor = 1;
+  await page.route("**/api/convert?*", async (r) => {
+    if (++asked > busyFor) return r.fulfill({ status: 200, body: paintedThreeMF(), headers: { "content-type": "model/3mf" } });
+    await r.fulfill({ status: 503, body: JSON.stringify({ error: "Busy.", code: "busy" }), headers: { "content-type": "application/json", "retry-after": "5" } });
+  });
+  await runOutOfMemory(page);
+  await page.goto("/de/convert");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "big.3mf", mimeType: "model/3mf", buffer: paintedThreeMF() });
+  await page.getByRole("button", { name: /Für U1 aufbereiten/ }).first().click();
+  const server = page.getByRole("button", { name: /Server/ });
+  await Promise.all([page.waitForEvent("download"), server.click()]);
+  expect(asked).toBe(2);
+
+  // Busy both times: no third try.
+  await page.reload();
+  asked = 0;
+  busyFor = 9;
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "big.3mf", mimeType: "model/3mf", buffer: paintedThreeMF() });
+  await page.getByRole("button", { name: /Für U1 aufbereiten/ }).first().click();
+  await server.click();
+  await expect(page.getByText("Unser Server wandelt gerade eine andere Datei um")).toBeVisible({ timeout: 15_000 });
+  expect(asked).toBe(2);
+});
+
 test("the server is offered for a failed U1 conversion only: it makes nothing but U1 files", async ({ page }) => {
   test.skip(!SERVER_FALLBACK, "the server is off: lib/server-fallback.ts");
   await runOutOfMemory(page);

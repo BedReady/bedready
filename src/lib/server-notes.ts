@@ -50,7 +50,7 @@ export function serverNotes(header: string | null): ServerNote[] {
   });
 }
 
-const REFUSED = { unclear_filaments: "msgUnclearFilaments", unclear_heights: "msgUnclearHeights", lost_parts: "msgLostParts" } as const;
+const REFUSED = { unclear_filaments: "msgUnclearFilaments", unclear_heights: "msgUnclearHeights", lost_parts: "msgLostParts", too_slow: "msgTooSlow", too_large: "msgServerTooLarge", busy: "msgServerBusy", unavailable: "msgServerUnavailable" } as const;
 
 /** The sentence for a file the server refused, when it is one the page has. */
 export const refusalKey = (code: unknown) => (typeof code === "string" && has(REFUSED, code) ? REFUSED[code] : undefined);

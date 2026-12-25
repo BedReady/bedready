@@ -1399,9 +1399,18 @@ export default function ConvertPage() {
         ...(filamentBrand !== "source" ? { filamentBrand: String(filamentBrand) } : {}),
         ...(highFlow && nozzle === U1_TESTED_NOZZLE ? { highFlow: "1" } : {}),
       });
-      const res = await fetch(`${convertApi("/api/convert")}?${qs}`, { method: "POST", body: fd });
+      const send = async () => {
+        const r = await fetch(`${convertApi("/api/convert")}?${qs}`, { method: "POST", body: fd });
+        return { res: r, j: r.ok ? {} : ((await r.json().catch(() => null)) ?? {}) };
+      };
+      let { res, j } = await send();
+      // The server converts one file at a time, and this one didn't get its turn. Once more by itself, then the person decides.
+      if (j.code === "busy") {
+        await new Promise((r) => setTimeout(r, 5000));
+        if (run !== pickRun.current) return;
+        ({ res, j } = await send());
+      }
       if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
         const refused = refusalKey(j.code);
         throw new Error(refused ? t(refused) : j.error || `Server returned ${res.status}.`);
       }
