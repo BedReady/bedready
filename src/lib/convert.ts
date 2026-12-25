@@ -1557,7 +1557,7 @@ function bambuWordsXml(xml: string, ears: boolean): { xml: string; closest: bool
  */
 const PATTERN_KEYS = ["sparse_infill_pattern", "top_surface_pattern", "bottom_surface_pattern", "internal_solid_infill_pattern", "ironing_pattern", "support_ironing_pattern"];
 const STUDIO_WORDS: Record<string, Record<string, string>> = {
-  ...Object.fromEntries(PATTERN_KEYS.map((k) => [k, { "2dlattice": "lateral-lattice", globalmonotonicline: "monotonicline" }])),
+  ...Object.fromEntries(PATTERN_KEYS.map((k) => [k, { "2dlattice": "lateral-lattice", globalmonotonicline: "monotonicline", ironingarchimedeanspiral: "concentric" }])),
   ensure_vertical_shell_thickness: { disabled: "none", partial: "ensure_moderate", enabled: "ensure_all" },
   support_style: { tree_organic: "organic" },
 };
@@ -5569,7 +5569,8 @@ export function isWebKit(): boolean {
   return /\bsafari\b/i.test(ua) && !/\b(crios|fxios|edgios|chrome|chromium|android|edg|opr|firefox)\b/i.test(ua);
 }
 
-export function download(blob: Blob, filename: string) {
+/** Returns the file's address, by which the browser lists the download. */
+export function download(blob: Blob, filename: string): string {
   // Safari ignores the download-filename attribute for blob: URLs (WebKit bug 167341) and saves the file
   // named after the blob's UUID with NO extension — so the U1 file lands as an unopenable "unknown file".
   // Safari DOES honor the filename for data: URLs, so on WebKit read the blob into a data: URL first.
@@ -5582,4 +5583,5 @@ export function download(blob: Blob, filename: string) {
   const dl = isWebKit() && blob.type !== "application/octet-stream" ? new Blob([blob], { type: "application/octet-stream" }) : blob;
   const url = URL.createObjectURL(dl);
   saveViaAnchor(url, filename, () => URL.revokeObjectURL(url));
+  return url;
 }

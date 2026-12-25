@@ -32,7 +32,7 @@ export const TTL_MS = 30 * 60 * 1000;
 // Extension messages are JSON in Chrome (64 MB cap); base64 is 4/3 of the bytes. Stay well under it.
 export const MAX_HANDOFF_BYTES = 40 * 1024 * 1024;
 
-type Entry = { name: string; blob: Blob | null; at: number; src?: string | null };
+type Entry = { name: string; blob: Blob; at: number };
 
 // Only the editor tab the extension itself just opened may take the file (privacy review, Dec 2026).
 // `externally_connectable` lets any bedready.io/convert page ask, and before 0.6.16 one opened by hand
@@ -76,16 +76,15 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
 export const SWEEP_ALARM = "bedready-handoff-sweep";
 
 /**
- * Keep `file` for the editor, with the model page it came from (kept only if `sourcePage` accepts it).
- * Returns false when it is too large to hand over by message. Where the page can't ask for the file (Firefox),
- * the file isn't kept, only the model page's address, which the editor's link carries.
- * From a private window nothing is kept, not even the address: this store is the normal profile's, on disk, and
- * closing the private window wouldn't empty it. The button then isn't offered, as for a file that is too large.
+ * Keep `file` for the editor. Returns whether it was kept: not when it is too large to hand over by message, and not
+ * where the page can't ask for it (Firefox). From a private window nothing is kept: this store is the normal profile's,
+ * on disk, and closing the private window wouldn't empty it. The model page's address is never kept: the open
+ * page remembers it until the click (content.ts).
  */
-export async function stash(file: Blob, name: string, src: string | null | undefined, privateWindow: boolean): Promise<boolean> {
-  if (privateWindow || file.size > MAX_HANDOFF_BYTES) return false;
+export async function stash(file: Blob, name: string, privateWindow: boolean): Promise<boolean> {
   const ext = (globalThis as any).browser ?? (globalThis as any).chrome;
-  await run("readwrite", (s) => s.put({ name, blob: canHandOff(ext) ? file : null, at: Date.now(), src: sourcePage(src) } satisfies Entry, KEY));
+  if (privateWindow || file.size > MAX_HANDOFF_BYTES || !canHandOff(ext)) return false;
+  await run("readwrite", (s) => s.put({ name, blob: file, at: Date.now() } satisfies Entry, KEY));
   try {
     // Re-creating an alarm with the same name replaces it, so the newest stash sets the deadline.
     ext?.alarms?.create?.(SWEEP_ALARM, { delayInMinutes: TTL_MS / 60_000 });
@@ -95,18 +94,23 @@ export async function stash(file: Blob, name: string, src: string | null | undef
   return true;
 }
 
-/** Delete the kept file once it is older than TTL_MS. Returns whether anything was deleted. */
+/** Delete the kept file once it is older than TTL_MS. Returns whether anything was deleted. One transaction: a file kept meanwhile stays. */
 export async function sweep(now = Date.now()): Promise<boolean> {
-  const e = (await run<Entry | undefined>("readonly", (s) => s.get(KEY))) ?? null;
-  if (!e || now - e.at < TTL_MS) return false;
-  await run("readwrite", (s) => s.delete(KEY));
-  return true;
-}
-
-/** The model page of the kept file, without taking it (for the editor link), if it is fresh. */
-export async function keptSource(now = Date.now()): Promise<string | null> {
-  const e = (await run<Entry | undefined>("readonly", (s) => s.get(KEY))) ?? null;
-  return e && now - e.at <= TTL_MS ? sourcePage(e.src) : null;
+  const db = await open();
+  try {
+    return await new Promise<boolean>((resolve, reject) => {
+      const store = db.transaction(STORE, "readwrite").objectStore(STORE), got = store.get(KEY) as IDBRequest<Entry | undefined>;
+      got.onerror = () => reject(got.error);
+      got.onsuccess = () => {
+        if (!got.result || now - got.result.at < TTL_MS) return resolve(false);
+        const gone = store.delete(KEY);
+        gone.onsuccess = () => resolve(true);
+        gone.onerror = () => reject(gone.error);
+      };
+    });
+  } finally {
+    db.close();
+  }
 }
 
 /**
@@ -119,7 +123,7 @@ export async function take(now = Date.now(), tab?: number | null): Promise<{ nam
   await run("readwrite", (s) => s.delete(GRANT_KEY));
   const e = (await run<Entry | undefined>("readonly", (s) => s.get(KEY))) ?? null;
   await run("readwrite", (s) => s.delete(KEY));
-  if (!e || !(e.blob instanceof Blob) || now - e.at > TTL_MS) return null;
+  if (!e || !(e.blob instanceof Blob) || now - e.at >= TTL_MS) return null;
   return { name: e.name, blob: e.blob };
 }
 

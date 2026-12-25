@@ -11,6 +11,7 @@ import { mergedText, savedNotes } from "./saved-text";
 import { toastCard } from "./toast";
 import { DEFAULTS, loadSettings, notOnOffer, onSettingsChanged, quickOpts, shortName, suffixOf, type Settings } from "./settings";
 import { editorUrl } from "./handoff";
+import { pageDownload } from "./page-download";
 import { fitTone, parseFitLine } from "../../src/lib/fit-check";
 // import { initMakerWorldColors } from "./makerworld-colors"; // paused — see note at the call site below
 
@@ -25,7 +26,7 @@ const HOSTS = /makerworld\.com(\.cn)?|printables\.com|thingiverse\.com/;
 // The background worker messages us on intercept start/done/fail; we render it right on the page in a
 // shadow root so the host site's CSS can't touch it.
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-function showToast(state: "working" | "done" | "error", text: string, action?: "edit") {
+function showToast(state: "working" | "done" | "error", text: string, action?: "edit" | "open", src?: string) {
   let hostEl = document.getElementById("bedready-toast");
   if (!hostEl) {
     hostEl = document.createElement("div");
@@ -36,13 +37,13 @@ function showToast(state: "working" | "done" | "error", text: string, action?: "
   if (!root) root = (hostEl as unknown as { _r?: ShadowRoot })._r = hostEl.attachShadow({ mode: "open" });
   const card = toastCard(state, text, dir);
   root.replaceChildren(card);
-  if (action === "edit") {
+  if (action) {
     // The one-click result used the defaults; this opens the full editor with the original file.
     const b = document.createElement("button");
-    b.textContent = t("editColors");
+    b.textContent = t(action === "edit" ? "editColors" : "openEmpty");
     b.setAttribute("style", "margin-top:8px;padding:4px 10px;border:0;border-radius:8px;background:#f4f2ec;color:#1d1b17;font:600 12px/1.4 inherit;cursor:pointer");
     b.addEventListener("click", () => {
-      api.runtime.sendMessage({ type: "bedready-open-editor" }).catch?.(() => {});
+      api.runtime.sendMessage({ type: "bedready-open-editor", src }).catch?.(() => {});
       hostEl?.remove();
     });
     card.appendChild(b);
@@ -52,11 +53,12 @@ function showToast(state: "working" | "done" | "error", text: string, action?: "
   if (state !== "working") toastTimer = setTimeout(() => hostEl?.remove(), Math.max(action ? 12000 : 5000, Math.min(30000, text.length * 60)));
 }
 try {
-  api.runtime?.onMessage?.addListener((msg: { type?: string; state?: "working" | "done" | "error"; text?: string; action?: string }) => {
+  api.runtime?.onMessage?.addListener((msg: { type?: string; state?: "working" | "done" | "error"; text?: string; action?: string; src?: unknown; name?: unknown; b64?: unknown }, _sender: unknown, sendResponse: (r: unknown) => void) => {
+    if (msg?.type === "bedready-save" && typeof msg.name === "string" && typeof msg.b64 === "string") return sendResponse({ url: pageDownload(msg.b64, msg.name, false) });
     // Validate state against the known set before it indexes the colour/icon maps (defensive — messages
     // only come from our own background worker, but never trust a message field blindly).
     if (msg?.type === "bedready-toast" && (msg.state === "working" || msg.state === "done" || msg.state === "error"))
-      showToast(msg.state, msg.text || "", msg.action === "edit" ? "edit" : undefined);
+      showToast(msg.state, msg.text || "", msg.action === "edit" || msg.action === "open" ? msg.action : undefined, typeof msg.src === "string" ? msg.src : undefined);
   });
 } catch { /* not in an extension context (e.g. the smoke-test page) */ }
 
@@ -226,12 +228,13 @@ function fitRow(): HTMLElement {
   open.rel = "noopener";
   open.textContent = t("fitOpen");
   Object.assign(open.style, { padding: "3px 8px", borderRadius: "6px", background: "#1d1b17", color: "#c9a86a", textDecoration: "underline", fontWeight: "600" });
+  let page = ""; // the model page that was checked; MakerWorld changes pages without loading them anew
   open.addEventListener("click", (e) => {
     // Kept file → the background opens the editor with our id so the page can take it (handoff.ts).
-    // Not kept (too big to hand over): the plain link opens the editor empty, as it always could.
+    // Not kept (too big to hand over, a private window, Firefox): the plain link opens the editor empty, and says so.
     if (open.dataset.kept !== "1") return;
     e.preventDefault();
-    api.runtime.sendMessage({ type: "bedready-open-editor" }).catch?.(() => {});
+    api.runtime.sendMessage({ type: "bedready-open-editor", src: page }).catch?.(() => {});
   });
 
   btn.addEventListener("click", async () => {
@@ -240,6 +243,7 @@ function fitRow(): HTMLElement {
     btn.textContent = t("fitChecking");
     verdict.hidden = true;
     open.hidden = true;
+    page = location.href;
     try {
       const link = await makerWorldFileLink();
       if (link === "signin") {
@@ -252,7 +256,8 @@ function fitRow(): HTMLElement {
       if (!line) throw new Error("no answer");
       verdict.textContent = t(line.key, line.params);
       verdict.style.borderColor = TONE[fitTone(line.key)];
-      open.href = editorUrl(api, settings.target, false, location.href);
+      open.href = editorUrl(api, settings.target, false, page);
+      open.textContent = t(r?.kept ? "fitOpen" : "openEmpty");
       open.dataset.kept = r?.kept ? "1" : "";
       open.hidden = false;
       wrap.dataset.instance = link.id;

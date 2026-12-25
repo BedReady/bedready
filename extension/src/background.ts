@@ -10,10 +10,11 @@
 import { cleanThreeMF, detectProfile } from "../../src/lib/convert";
 import { loadSettings, machineOf, quickOpts, shortName, suffixOf, isOurOutput, isFreshDownload, filenameFromDisposition, looksMachineNamed, alreadyFor, notOnOffer, tellNotOnOffer, type Settings } from "./settings";
 import { checkFit } from "../../src/lib/fit-check";
-import { stash, take, grant, sweep, keptSource, SWEEP_ALARM, editorUrl, bytesToBase64 } from "./handoff";
+import { stash, take, grant, sweep, canHandOff, SWEEP_ALARM, editorUrl, bytesToBase64 } from "./handoff";
 import { sourcePage } from "../../src/lib/source-page";
 import { t, stopReason } from "./i18n";
 import { savedText } from "./saved-text";
+import { arrives, isFirefox } from "./arrives";
 
 // Cross-browser API handle: Firefox exposes `browser` (promise-based); Chrome MV3's `chrome` is also
 // promise-based. `browser ?? chrome` yields a promise-returning API in both, so `await`/`.catch()` work.
@@ -43,11 +44,11 @@ function bytesToDataUrl(u8: Uint8Array): string {
   return "data:model/3mf;base64," + btoa(bin);
 }
 // Primary feedback: an in-page toast rendered by the content script — works on any OS, no permission.
-async function toast(state: "working" | "done" | "error", text: string, action?: "edit") {
+// `inPrivate`: only ever in that window's tab, never in a normal window that happens to be in front.
+async function toast(state: "working" | "done" | "error", text: string, inPrivate?: { tab?: number } | null, action?: "edit" | "open", src?: string | null) {
   try {
-    const tabs = await api.tabs.query({ active: true, currentWindow: true });
-    const id = tabs?.[0]?.id;
-    if (id != null) api.tabs.sendMessage(id, { type: "bedready-toast", state, text, action }).catch(() => {});
+    const id = inPrivate ? inPrivate.tab : (await api.tabs.query({ active: true, currentWindow: true }))?.[0]?.id;
+    if (id != null) api.tabs.sendMessage(id, { type: "bedready-toast", state, text, action, src: sourcePage(src) }).catch(() => {});
   } catch { /* no active tab / no content script */ }
 }
 // The active tab's address. Readable only for sites in host_permissions (no `tabs` permission), which
@@ -67,6 +68,19 @@ function notify(title: string, message: string) {
     api.notifications.create(`bedready-${notifId++}`, { type: "basic", iconUrl: api.runtime.getURL("icon128.png"), title, message });
   } catch { /* notifications permission/OS may be off */ }
 }
+
+/** The active tab of a private window on one of the model sites (the only tabs whose address we can read). */
+async function privateTab(): Promise<number | undefined> {
+  const tabs: { id?: number; url?: string; incognito?: boolean; lastAccessed?: number }[] = await api.tabs.query({ active: true }).catch(() => []);
+  return tabs.filter((x) => x.incognito && x.url).sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0]?.id;
+}
+/** Let the page in that tab save the file (content.ts), and wait for it. */
+const saveInPage = (tab: number | undefined, bytes: Uint8Array, name: string) =>
+  arrives(api, async () => {
+    if (tab == null) return null;
+    const r = await api.tabs.sendMessage(tab, { type: "bedready-save", name, b64: bytesToBase64(bytes) });
+    return typeof r?.url === "string" ? { url: r.url } : null;
+  });
 
 let badgeTimer: ReturnType<typeof setTimeout> | undefined;
 function setBadge(text: string, color: string, clearAfter = 0) {
@@ -113,7 +127,7 @@ api?.downloads?.onCreated?.addListener?.(async (item: { id: number; url?: string
   const settings = await loadSettings();
   if (!settings.autoConvert) return; // the popup's "Convert downloads automatically" switch is off
   if (notOnOffer(settings)) { // their download goes on as it is, and is not fetched a second time
-    if (await tellNotOnOffer(settings)) refuse(base);
+    if (await tellNotOnOffer(settings)) refuse(base, item.incognito === true ? { tab: await privateTab() } : null);
     return;
   }
 
@@ -135,7 +149,7 @@ api?.downloads?.onCreated?.addListener?.(async (item: { id: number; url?: string
     const named = looksMachineNamed(base) ? await chromeFilename(item.id) : null;
     await convertRemote(url, named ?? base, settings, async () => {
       if (!settings.keepOriginal) await api.downloads.cancel(item.id).catch(() => {});
-    }, src, item.incognito === true);
+    }, src, item.incognito === true ? { tab: await privateTab() } : null);
   } finally {
     inFlight.delete(key);
   }
@@ -158,30 +172,32 @@ async function chromeFilename(id: number): Promise<string | null> {
 }
 
 /** Say that the saved printer is not one we convert for (settings.ts, notOnOffer). */
-function refuse(base: string): void {
+function refuse(base: string, inPrivate: { tab?: number } | null): void {
   const why = `${base}: ${t("errorNoTarget")}`;
   setBadge("!", "#dc2626", 8000);
-  toast("error", why);
-  notify(t("notifyFailedTitle"), why);
+  toast("error", why, inPrivate);
+  if (!inPrivate) notify(t("notifyFailedTitle"), why);
 }
 
 /**
  * Fetch a model file, convert it for the chosen printer and save the result, with the badge, toast and
  * notification along the way. Shared by download interception and the in-page MakerWorld button.
- * `beforeSave` runs only once the conversion has succeeded (interception cancels the original there).
+ * `afterSave` runs only once the converted file has arrived (interception cancels the original there).
+ * `inPrivate`: from a private window. This worker and its downloads belong to the normal profile, so the page there
+ * saves the file, the original isn't put in the browser's cache, and no notification names it.
  */
-async function convertRemote(url: string, base: string, settings: Settings, beforeSave: (() => Promise<void>) | undefined, src: string | null | undefined, privateWindow: boolean): Promise<void> {
-  if (notOnOffer(settings)) return refuse(base);
+async function convertRemote(url: string, base: string, settings: Settings, afterSave: (() => Promise<void>) | undefined, src: string | null | undefined, inPrivate: { tab?: number } | null): Promise<void> {
+  if (notOnOffer(settings)) return refuse(base, inPrivate);
   const who = shortName(settings);
   setBadge("…", "#f97316"); // instant feedback: we caught the file and are working on it
-  toast("working", t("toastWorking", { file: base, printer: who }));
-  notify(t("notifyWorkingTitle"), t("notifyWorking", { file: base, printer: who }));
+  toast("working", t("toastWorking", { file: base, printer: who }), inPrivate);
+  if (!inPrivate) notify(t("notifyWorkingTitle"), t("notifyWorking", { file: base, printer: who }));
   try {
     // SW fetch bypasses CORS for hosts in host_permissions — if this blocks, the download host (often a
     // CDN like *.bblmw.com / files.printables.com) isn't covered; the logged URL says which to add.
     // No credentials: these are public presigned URLs (auth is in the query string), and sending
     // credentials breaks against a wildcard ACAO response.
-    const res = await fetch(url);
+    const res = await fetch(url, inPrivate ? { cache: "no-store" } : undefined);
     if (!res.ok) throw new Error("download fetch " + res.status);
     // An intercepted download often only has the CDN's object key for a name. The server's own
     // Content-Disposition (what Chrome named the original) is the title the user saw; prefer it.
@@ -190,13 +206,13 @@ async function convertRemote(url: string, base: string, settings: Settings, befo
     const file = new File([await res.arrayBuffer()], name);
     // Keep the ORIGINAL for the toast's "Edit colours" link: the editor should start from the
     // creator's file, not from our one-click result. Best-effort — a full disk only loses the link.
-    const kept = await stash(file, name, src, privateWindow).catch(() => false);
+    const kept = await stash(file, name, !!inPrivate).catch(() => false);
     // Already set up for this printer (a creator who published a U1 profile, say) → converting again
     // would only rewrite what is there. Leave the user's own download untouched and say so.
     const info = await detectProfile(file).catch(() => null);
     if (info && alreadyFor(settings, info)) {
       setBadge("✓", "#16a34a", 6000);
-      toast("done", t("toastAlready", { file: base, printer: who }));
+      toast("done", t("toastAlready", { file: base, printer: who }), inPrivate);
       console.log("[BedReady] already for target, left alone:", base, info.printer);
       return;
     }
@@ -209,17 +225,26 @@ async function convertRemote(url: string, base: string, settings: Settings, befo
     // memory-heavy save. Leave the original download in place and point to the popup.
     if (outBytes.length > MAX_OUTPUT_BYTES) {
       setBadge("!", "#dc2626", 8000);
-      toast("error", t("toastTooLarge", { file: base }));
-      notify(t("notifyTooLargeTitle"), t("notifyTooLarge", { file: base }));
+      toast("error", t("toastTooLarge", { file: base }), inPrivate);
+      if (!inPrivate) notify(t("notifyTooLargeTitle"), t("notifyTooLarge", { file: base }));
       return;
     }
-    // Success — now replace the original with the converted file.
-    await beforeSave?.();
+    // Ours first, then the original goes: a person must never end up with neither.
     const outName = name.replace(/\.3mf$/i, "") + suffixOf(settings.target);
-    await api.downloads.download({ url: bytesToDataUrl(outBytes), filename: outName, saveAs: false });
+    const there = inPrivate
+      ? await saveInPage(inPrivate.tab, outBytes, outName)
+      : await arrives(api, async () => ({ id: await api.downloads.download({ url: bytesToDataUrl(outBytes), filename: outName, saveAs: false }) }));
+    if (there !== "saved") {
+      const why = t(there === "unseen" ? "maybeSaved" : inPrivate ? "privateNotSaved" : "notSaved");
+      setBadge("!", "#dc2626", 8000);
+      toast("error", why, inPrivate);
+      if (!inPrivate || !isFirefox(api)) notify(t("notifyFailedTitle"), why); // names no file
+      return;
+    }
+    await afterSave?.();
     setBadge("✓", "#16a34a", 6000);
-    toast("done", savedText(out, settings, outBytes, outName, "toastDone"), kept ? "edit" : undefined);
-    notify(t("notifyDoneTitle"), savedText(out, settings, outBytes, outName, "notifyDone"));
+    toast("done", savedText(out, settings, outBytes, outName, "toastDone"), inPrivate, kept ? "edit" : !inPrivate && !canHandOff(api) ? "open" : undefined, src);
+    if (!inPrivate) notify(t("notifyDoneTitle"), savedText(out, settings, outBytes, outName, "notifyDone"));
     console.log("[BedReady] converted →", outName);
   } catch (e) {
     // The original was never cancelled, so the user still has their real .3mf — point to the popup.
@@ -227,8 +252,8 @@ async function convertRemote(url: string, base: string, settings: Settings, befo
     setBadge("!", "#dc2626", 8000);
     const stopped = stopReason(e);
     const why = stopped ? `${base}: ${stopped}` : t("toastFailed", { file: base });
-    toast("error", why);
-    notify(t("notifyFailedTitle"), why);
+    toast("error", why, inPrivate);
+    if (!inPrivate) notify(t("notifyFailedTitle"), why);
   }
 }
 
@@ -237,7 +262,7 @@ async function convertRemote(url: string, base: string, settings: Settings, befo
 // session, so it runs in the page) and hands the link here: the bytes live on Bambu's CDN, which only
 // the extension's host permission can fetch without CORS. Only a MakerWorld tab may ask, and only for
 // a CDN or MakerWorld URL, so a message can never point this at some other host.
-api?.runtime?.onMessage?.addListener((msg: { type?: string; url?: string; name?: string }, sender: { tab?: { url?: string; incognito?: boolean } }) => {
+api?.runtime?.onMessage?.addListener((msg: { type?: string; url?: string; name?: string }, sender: { tab?: { id?: number; url?: string; incognito?: boolean } }) => {
   if (msg?.type !== "bedready-convert-url" || typeof msg.url !== "string") return;
   if (!MAKERWORLD_RE.test(host(sender?.tab?.url || ""))) return;
   const h = host(msg.url);
@@ -248,7 +273,7 @@ api?.runtime?.onMessage?.addListener((msg: { type?: string; url?: string; name?:
   inFlight.add(key);
   void (async () => {
     try {
-      await convertRemote(msg.url!, base, await loadSettings(), undefined, sender?.tab?.url, sender?.tab?.incognito === true);
+      await convertRemote(msg.url!, base, await loadSettings(), undefined, sender?.tab?.url, sender?.tab?.incognito === true ? { tab: sender.tab.id } : null);
     } finally {
       inFlight.delete(key);
     }
@@ -271,10 +296,11 @@ api?.runtime?.onMessage?.addListener(
     const name = base.toLowerCase().endsWith(".3mf") ? base : base + ".3mf";
     void (async () => {
       try {
-        const res = await fetch(msg.url!);
+        const inPrivate = sender?.tab?.incognito === true;
+        const res = await fetch(msg.url!, inPrivate ? { cache: "no-store" } : undefined);
         if (!res.ok) throw new Error("download fetch " + res.status);
         const file = new File([await res.arrayBuffer()], name);
-        const kept = await stash(file, name, sender?.tab?.url, sender?.tab?.incognito === true).catch(() => false);
+        const kept = await stash(file, name, inPrivate).catch(() => false);
         const s = await loadSettings();
         const line = await checkFit(file, { machine: machineOf(s), isU1: s.target === "u1", printer: shortName(s) });
         sendResponse(line ? { ok: true, line, kept } : { ok: false });
@@ -294,13 +320,13 @@ api?.runtime?.onMessage?.addListener(
 // Only our own content script may ask (privacy review, Dec 2026): a message from any other sender is
 // ignored. Opening the tab grants it the kept file (handoff.ts grant), so the page that opens is the only
 // one that can take it.
-api?.runtime?.onMessage?.addListener((msg: { type?: string }, sender: { id?: string; tab?: { id?: number } }) => {
+api?.runtime?.onMessage?.addListener((msg: { type?: string; src?: unknown }, sender: { id?: string; tab?: { id?: number } }) => {
   if (msg?.type !== "bedready-open-editor") return;
   if (sender?.id !== api?.runtime?.id || !sender?.tab) return;
   void (async () => {
     const s = await loadSettings();
     await grant(null).catch(() => {});
-    const tab = await api.tabs.create({ url: editorUrl(api, s.target, true, await keptSource().catch(() => null)) });
+    const tab = await api.tabs.create({ url: editorUrl(api, s.target, true, typeof msg.src === "string" ? msg.src : null) });
     await grant(tab?.id).catch(() => {});
   })();
 });
