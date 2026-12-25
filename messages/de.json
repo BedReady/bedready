@@ -173,6 +173,7 @@
     "warnLayersMayGo": "OrcaSlicer lässt die ungleichen Schichthöhen dieser Datei eventuell weg. Öffne sie in Snapmaker Orca, damit sie erhalten bleiben.",
     "warnLayersGo": "Die ungleichen Schichthöhen passen bei mindestens einem Modell nicht zu seiner Größe, deshalb druckt dein Slicer es mit gleichmäßigen Schichten. Stell sie im Slicer neu ein, wenn du sie behalten willst.",
     "warnClosest": "Dein Slicer kennt nicht jede Einstellung dieser Datei, etwa ein Füllmuster oder eine Nahtposition. Deshalb ist jeweils die ähnlichste gesetzt. Prüfe sie vor dem Slicen.",
+    "warnThickFilament": "Diese Datei ist für Filament mit 2,85 mm gemacht, der {printer} nimmt 1,75 mm. Wir haben 1,75 mm eingestellt und die Fluss- und Tempowerte des dicken Filaments entfernt. Wähle vor dem Slicen dein eigenes Filament im Slicer aus.",
     "warnPlateMoved": "Die Anordnung einer Platte passte nicht in die Mitte des Betts ({printer}). Wir haben sie als Ganzes dorthin verschoben, wo sie passt. Prüfe sie vor dem Druck.",
     "warnPlateOff": "Wir konnten eine Platte nicht auf dem Bett ({printer}) unterbringen. Prüfe sie vor dem Druck im Slicer und ordne ihre Modelle neu an oder skaliere sie.",
     "warnPlateUnread": "Wir konnten nicht jedes Modell messen. Eine Platte liegt daher vielleicht nicht in der Mitte des Betts ({printer}). Prüfe die Platten vor dem Druck.",

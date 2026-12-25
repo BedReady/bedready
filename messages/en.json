@@ -173,6 +173,7 @@
     "warnLayersMayGo": "OrcaSlicer may drop this file's uneven layer heights. Open it in Snapmaker Orca to keep them.",
     "warnLayersGo": "The uneven layer heights of at least one model don't fit its size, so your slicer prints it with even layers. Set them again in your slicer if you want them.",
     "warnClosest": "Your slicer doesn't have every setting this file uses, such as an infill pattern or a seam, so the closest one is set. Check them before you slice.",
+    "warnThickFilament": "This file was made for 2.85 mm filament, and the {printer} takes 1.75 mm. We set 1.75 mm and removed the flow and speed values tuned for the thick one. Choose your own filament in your slicer before you slice.",
     "warnPlateMoved": "A plate's layout didn't fit in the middle of the {printer}'s bed, so we moved it as a whole to where it fits. Check it before you print.",
     "warnPlateOff": "We couldn't place a plate on the {printer}'s bed. Check it in your slicer before you print, and rearrange or scale its models.",
     "warnPlateUnread": "We couldn't measure every model, so a plate may not be in the middle of the {printer}'s bed. Check the plates before you print.",
