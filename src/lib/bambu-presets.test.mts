@@ -62,9 +62,9 @@ test("the purge tower keeps the size it was placed with", async () => {
   assert.deepEqual((await convert("bambu-p1s", { prime_tower_width: "35" })).cfg.different_settings_to_system[0], "wall_loops", "same process: nothing to hold on to");
 });
 
-test("every Bambu printer we convert for is in the table, but the H2D, which isn't on offer", () => {
+test("every Bambu printer we convert for is in the table", () => {
   const missing = Object.values(MACHINES).filter((m) => m.flavour === "bambu" && !((`${m.printerModel} ${m.nozzle ?? "0.4"} nozzle`) in table)).map((m) => m.printerModel);
-  assert.deepEqual(missing, ["Bambu Lab H2D"]);
+  assert.deepEqual(missing, []);
 });
 
 test("a preset of the person's own keeps its name and its changes, and gets the target's parent", async () => {

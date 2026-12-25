@@ -5,6 +5,7 @@ import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
 import { heightsForKept, ownLayerHeights, profileFirstLayer, profileTops, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { readableEntries } from "./text-guard";
 import { zipSync, strToU8, strFromU8 } from "fflate";
+import { forTwoNozzles, hasFlexible, withoutPlateNozzles } from "./two-nozzles";
 import { U1, MACHINES, canTarget, configFamily, firstLayerFor, fitLayerHeight, layersOf, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
 import { bambuPresetName, nameBambuFilaments, nameBambuProcess } from "./bambu-presets";
@@ -25,7 +26,7 @@ const MAX_ZIP_INFLATED = 800 * 1024 * 1024; // 800 MB decompressed (sum of entri
  * discarded, so a legitimate 228 MB multi-plate model just produced "Couldn't read that 3MF." The
  * numbers travel with the error now so the page can say what actually happened and what to do.
  */
-export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments" | "lost_parts" | "no_target" | "unclear_heights";
+export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments" | "lost_parts" | "no_target" | "unclear_heights" | "tpu_two_nozzles";
 
 export class ThreeMFError extends Error {
   constructor(
@@ -34,7 +35,7 @@ export class ThreeMFError extends Error {
     readonly sizeMB: number,
     readonly capMB: number,
   ) {
-    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : code === "unclear_filaments" ? "unclear_filaments: cannot tell which temperature belongs to which filament" : code === "lost_parts" ? "lost_parts: the converted file would hold fewer objects than the original" : code === "no_target" ? "no_target: cannot convert for this printer yet" : code === "unclear_heights" ? "unclear_heights: cannot tell which layer heights belong to which object" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
+    super(code === "not_3mf" ? "not_3mf: no 3D model in this file" : code === "unclear_filaments" ? "unclear_filaments: cannot tell which temperature belongs to which filament" : code === "lost_parts" ? "lost_parts: the converted file would hold fewer objects than the original" : code === "no_target" ? "no_target: cannot convert for this printer yet" : code === "tpu_two_nozzles" ? "tpu_two_nozzles: cannot place TPU on a two-nozzle printer yet" : code === "unclear_heights" ? "unclear_heights: cannot tell which layer heights belong to which object" : `${code}: ${sizeMB}MB exceeds ${capMB}MB`);
     this.name = "ThreeMFError";
   }
 }
@@ -2521,15 +2522,15 @@ function onUnknownBed(bounds: Box | null, area: unknown, tower: PrimeTower | nul
 }
 
 /** Whether a part, moved by dx and dy, lies over the bed's edge in a project that keeps its layout: one made for this bed, or for one it doesn't
- *  name (then as one plate). A part wholly beside its plate is parked, or on another of PrusaSlicer's beds. */
-function overTheEdge(boxes: ItemBox[], settingsXml: string | null, area: unknown, [dx, dy]: [number, number]): boolean {
+ *  name (then as one plate), or in a place the bed can't be printed on. A part wholly beside its plate is parked, or on another of PrusaSlicer's beds. */
+function overTheEdge(boxes: ItemBox[], settingsXml: string | null, area: unknown, [dx, dy]: [number, number], excluded: Excluded[] = []): boolean {
   const [w, d] = bedSize(area) ?? [0, 0], [ox, oy] = bedOrigin(area), listed = settingsXml ? parsePlates(settingsXml) : [];
   const count = Math.max(1, ...(listed.length > 1 ? listed.map((p) => p.id) : [])), cols = plateColumns(count);
   const plateOf = new Map(listed.length > 1 ? listed.flatMap((p) => p.inst.map((key) => [key, Math.max(0, p.id - 1)] as const)) : []);
   return boxes.some(({ key, box: b }) => {
     const k = plateOf.get(key) ?? 0, x = dx - (k % cols) * 1.2 * Math.trunc(w), y = dy + Math.floor(k / cols) * 1.2 * Math.trunc(d);
     const at: Box = [b[0] + x, b[1] + y, b[2] + x, b[3] + y];
-    return !onBed(at, area) && at[0] < ox + w && at[2] > ox && at[1] < oy + d && at[3] > oy;
+    return (!onBed(at, area) || excluded.some((e) => reachesInto(e, at))) && at[0] < ox + w && at[2] > ox && at[1] < oy + d && at[3] > oy;
   });
 }
 
@@ -4304,12 +4305,17 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
     : null;
   const plateShifts = layout?.shifts ?? new Map<string, [number, number]>();
   let newTower = layout?.tower ?? null, offBed = false;
+  // Two nozzles, and another printer's file: the slicer decides which prints a part, so both have to reach it.
+  const bothReach = machine.eachNozzle && projectPrinterModel(entries) !== machine.printerModel ? machine.excluded ?? [] : [];
   if (retargetMain && !bedSize(srcArea) && (retargetMs ? parsePlates(strFromU8(retargetMs[1])).length : 0) < 2) {
     const boxes = itemBoxes(entries, strFromU8(retargetMain[1]));
     const o = onUnknownBed(unionBox(boxes.map((i) => i.box)), printableArea, srcTower, [0, 0], true);
     if (o.moved) for (const i of boxes) plateShifts.set(i.key, o.shift);
     newTower = o.tower;
-    offBed = overTheEdge(boxes, null, printableArea, o.shift);
+    offBed = overTheEdge(boxes, null, printableArea, o.shift, bothReach);
+  } else if (bothReach.length && !layout && retargetMain && !/<model\b[^>]*\bunit="(?!millimeter")/i.test(strFromU8(retargetMain[1].subarray(0, 4096)))) {
+    // A bed of the same size: nothing moves, and what stands where one nozzle can't go is said.
+    offBed = overTheEdge(itemBoxes(entries, strFromU8(retargetMain[1])), retargetMs ? strFromU8(retargetMs[1]) : null, printableArea, [0, 0], bothReach);
   }
 
   // Paint-code remap (painted files, only when reducing/reordering): source state → target slot (1-based).
@@ -4319,7 +4325,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   // nozzle, and moved with the filaments otherwise.
   const nozzles = machine.nozzles ?? 1;
   const oneNozzle = nozzles === 1;
-  const plateNozzles = (xml: string) =>
+  const plateNozzles = (xml: string) => !oneNozzle && srcModel !== machine.printerModel ? withoutPlateNozzles(xml) :
     xml.replace(/[ \t]*<metadata key="filament_maps" value="([^"]*)"\s*\/>[ \t]*\r?\n?/g, (line, v: string) => {
       const list = v.trim().split(/\s+/);
       if (oneNozzle) return list.some((x) => x !== "1") ? "" : line;
@@ -4330,7 +4336,8 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   const out: Record<string, Uint8Array> = {};
   const removed: string[] = [];
   const retargetNotes: RetargetNote[] = [...layoutNotes(layout), ...(offBed ? ["warnPlateOff" as const] : [])];
-  if (srcTower && useColours.length > 1 && (layout ? layout.cornered || placeTower(srcTower, { ...srcTower, ...(layout.tower ?? {}), known: srcTower.x.length }, layout.parts, printableArea, (n) => layout.apart.has(n)).check : newTower)) retargetNotes.push("warnTowerCheck");
+  if ((srcTower && useColours.length > 1 && (layout ? layout.cornered || placeTower(srcTower, { ...srcTower, ...(layout.tower ?? {}), known: srcTower.x.length }, layout.parts, printableArea, (n) => layout.apart.has(n)).check : newTower))
+    || (srcTower && useColours.length > 1 && bothReach.length && (newTower ?? srcTower).x.some((x, i) => onExcluded([x, (newTower ?? srcTower).y[i]], bothReach, srcTower.width)))) retargetNotes.push("warnTowerCheck");
   const srcModel = projectPrinterModel(entries);
   const bambuMachine = `${machine.printerModel} ${machine.nozzle ?? "0.4"} nozzle`;
   const fromBambuPrinter = machine.flavour === "bambu" && /^Bambu Lab/.test(srcModel ?? "");
@@ -4417,6 +4424,11 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       // Which nozzle prints each filament: a one-nozzle target has only the first.
       if (oneNozzle && Array.isArray(o.filament_map)) o.filament_map = o.filament_map.map(() => "1");
       if (machine.flavour === "bambu") nameFilamentEntries(o);
+      if (machine.eachNozzle) {
+        if (hasFlexible(o)) throw new ThreeMFError("tpu_two_nozzles", 0, 0);
+        for (const [k, v] of Object.entries(machine.eachNozzle)) o[k] = v.slice(); // its own went with the printer's keys
+        if (newModel) forTwoNozzles(o);
+      }
       if (newModel) {
         // A Bambu printer's file for another one: its own filament presets, by name. Any other: blank, and declared.
         const { own, differs } = fromBambuPrinter ? nameBambuFilaments(o, bambuMachine, BAMBU_PLATE_TEMP_KEY[String(o.curr_bed_type)], { listed, nozzle: srcNozzle }) : { own: [], differs: false };

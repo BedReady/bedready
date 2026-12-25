@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     area: "converter",
+    text: "The Bambu Lab H2D is back as a target. Bambu Studio opens the file with its settings and decides which nozzle prints which filament. Models and purge tower stand where both nozzles reach. Files with flexible filament (TPU) are not converted for it yet, and the page says why. (0.6.61)",
+  },
+  {
+    date: "2026-12-25",
+    area: "converter",
     text: "Files that move from one Bambu Lab printer to another use the new printer's own filament settings, with its fan commands, and its own speeds. The fan commands used to be missing. What the creator changed is kept. (0.6.60)",
     action: "reconvertFan",
   },

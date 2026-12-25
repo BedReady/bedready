@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const root = process.argv[2];
-const PRINTERS = ["Bambu Lab P1S", "Bambu Lab P2S", "Bambu Lab X1 Carbon", "Bambu Lab A1", "Bambu Lab A1 mini"];
+const PRINTERS = ["Bambu Lab P1S", "Bambu Lab P2S", "Bambu Lab X1 Carbon", "Bambu Lab A1", "Bambu Lab A1 mini", "Bambu Lab H2D"];
 const kinds = Object.fromEntries(["filament", "process"].map((kind) => [kind, new Map(
   readdirSync(`${root}/${kind}`, { recursive: true }).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`${root}/${kind}/${f}`, "utf8"))).map((j) => [j.name, j]),
 )]));
