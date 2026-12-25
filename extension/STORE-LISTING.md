@@ -4,6 +4,7 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.63** (in this repo, not submitted): for a file from another make's printer, the prime volume its slicer went by.
 - **0.6.62** (in this repo, not submitted): a file for a Bambu Lab printer holds the purge tower's settings once per
   filament, so Bambu Studio's command line works the tower out the same way each time.
 - **0.6.61** (in this repo, not submitted): a sliced file without a model in it is refused with a reason in the reader's

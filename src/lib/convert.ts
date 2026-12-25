@@ -705,6 +705,7 @@ const PER_FILAMENT_KEYS = new Set([
   "supertack_plate_temp_initial_layer", "support_material_interface_fan_speed", "temperature_vitrification",
   "textured_cool_plate_temp", "textured_cool_plate_temp_initial_layer", "textured_plate_temp",
   "textured_plate_temp_initial_layer", "volumetric_speed_coefficients",
+  "bridge_fan_speed", "cooling", // the old names of two of them: see OLD_LIST_NAMES
 ]);
 const isPerFilament = (k: string) => k.startsWith("filament_") || PER_FILAMENT_KEYS.has(k);
 
@@ -2760,23 +2761,31 @@ const LISTS_PER_FILAMENT: Record<string, string> = {
   filament_adhesiveness_category: "0", override_process_overhang_speed: "0", filament_enable_overhang_speed: "1",
 };
 // The old names of lists with one entry per filament, all that handle_legacy renames as a file loads. The names are read in the
-// order of the alphabet: the one value of prime_volume or wiping_volume then stands where the whole list was.
-const OLD_LIST_NAMES: Record<string, string> = {
-  prime_volume: "filament_prime_volume", wiping_volume: "filament_prime_volume", bridge_fan_speed: "overhang_fan_speed", cooling: "slow_down_for_layer_cooling",
-};
+// order of the alphabet: the one value of prime_volume, then of wiping_volume, stands where the whole list was. The new names win
+// for the other two.
+const OLD_LIST_NAMES: [old: string, now: string][] = [
+  ["wiping_volume", "filament_prime_volume"], ["prime_volume", "filament_prime_volume"], ["bridge_fan_speed", "overhang_fan_speed"], ["cooling", "slow_down_for_layer_cooling"],
+];
 
-/** Give each filament one entry in those: what is there stays, and a missing one is what the window takes for a filament of your own. */
-function fillFilamentLists(o: Record<string, unknown>): void {
-  const n = Array.isArray(o.filament_colour) ? o.filament_colour.length : 0;
-  const fill = (k: string, none: string) => {
-    const v = o[k], list = (Array.isArray(v) ? v : [v]).slice(0, n).map((x) => x ?? null), first = list.find((x) => x !== null) ?? none;
-    if (n > 1) o[k] = Array.from({ length: n }, (_, i) => list[i] ?? first);
+/**
+ * Give each filament one entry in those: what is there stays, and a missing one is what the window takes for a filament of your
+ * own. Written as text, the only kind Studio takes from a list. `ofBambu`: the file is a Bambu Lab printer's.
+ */
+function fillFilamentLists(o: Record<string, unknown>, ofBambu: boolean): void {
+  const n = Math.max(1, Array.isArray(o.filament_colour) ? o.filament_colour.length : 0);
+  const entries = (k: string) => (Array.isArray(o[k]) ? (o[k] as unknown[]) : [o[k]]).slice(0, n).map((x) => (x == null || x === "" ? null : typeof x === "boolean" ? (x ? "1" : "0") : String(x)));
+  const fill = (k: string, from = k, none?: string) => {
+    const list = entries(from), first = list.find((x) => x !== null) ?? none;
+    if (first !== undefined) o[k] = Array.from({ length: n }, (_, i) => list[i] ?? first);
   };
-  for (const [old, k] of Object.entries(OLD_LIST_NAMES)) {
-    if (o[old] != null && o[k] == null) { o[k] = o[old]; fill(k, ""); }
+  // OrcaSlicer 2.5 writes both prime volumes, and for another make's printer goes by the old one: the list is then its default.
+  let chosen = ofBambu;
+  for (const [old, now] of OLD_LIST_NAMES) {
+    const wins = now === "filament_prime_volume" && !chosen;
+    if (entries(old).some((x) => x !== null) && (wins || entries(now).every((x) => x === null))) { fill(now, old); if (wins) chosen = true; }
     delete o[old];
   }
-  for (const [k, none] of Object.entries(LISTS_PER_FILAMENT)) fill(k, none);
+  if (n > 1) for (const [k, none] of Object.entries(LISTS_PER_FILAMENT)) fill(k, k, none);
 }
 
 /** Stop a conversion that would have to guess a filament's temperature or flow limit. */
@@ -4453,7 +4462,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
         if (differs || process) retargetNotes.push("warnPresetValues");
         if (!own.length || !own.every(Boolean)) retargetNotes.push("warnPickFilament");
       }
-      if (machine.flavour === "bambu") fillFilamentLists(o);
+      if (machine.flavour === "bambu") fillFilamentLists(o, fromBambuPrinter);
       out[path] = strToU8(JSON.stringify(o));
       continue;
     }
