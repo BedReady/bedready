@@ -26,7 +26,7 @@ test("TPU for the H2D: the reason, nothing saved, and no server offer; another p
   await page.goto("/convert?to=bambu-h2d");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "soft.3mf", mimeType: "model/3mf", buffer: bambuThreeMF(["PLA", "TPU"]) });
   await page.getByRole("button", { name: /Bambu Lab H2D/ }).first().click();
-  await expect(page.getByText(/This file has flexible filament \(TPU\)/)).toBeVisible();
+  await expect(page.getByText(/This file has flexible filament, such as TPU/)).toBeVisible();
   await expect(page.getByRole("button", { name: /on our server/i })).toHaveCount(0);
   expect(saved).toBe(0);
   await page.locator("#target-printer").selectOption("bambu-p1s");
