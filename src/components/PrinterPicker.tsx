@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { imageTarget, printerLabel, targetGroups } from "@/lib/image-targets";
-import { MACHINES, canTarget, type Machine } from "@/lib/targets";
+import { MACHINES, type Machine } from "@/lib/targets";
 
 const KEY = "bedready:imageTarget";
 
@@ -28,7 +28,7 @@ export default function PrinterPicker({
   useEffect(() => {
     try {
       const m = MACHINES[localStorage.getItem(KEY) ?? ""];
-      if (m && !canTarget(m)) setGone(m.name);
+      if (m && imageTarget(m.id).id !== m.id) setGone(m.name);
     } catch {
       /* storage unavailable: nothing was saved */
     }

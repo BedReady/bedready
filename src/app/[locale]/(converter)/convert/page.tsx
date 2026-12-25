@@ -1149,9 +1149,10 @@ export default function ConvertPage() {
       const msg = e instanceof Error ? e.message : "";
       const lost = e instanceof ThreeMFError && e.code === "lost_parts";
       const noTarget = e instanceof ThreeMFError && e.code === "no_target";
+      const tpu = e instanceof ThreeMFError && e.code === "tpu_two_nozzles";
       setMemoryHelps(memoryMayHelp(e));
-      setLostParts(lost || noTarget || (e instanceof ThreeMFError && e.code === "unclear_heights")); // the server has no such check and converts for the U1, so it is not offered then
-      setMessage(isChunkLoadError(e as Error) ? stale : noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : e instanceof ThreeMFError && e.code === "unclear_heights" ? t("msgUnclearHeights") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
+      setLostParts(lost || noTarget || tpu || (e instanceof ThreeMFError && e.code === "unclear_heights")); // the server has no such check and converts for the U1, so it is not offered then
+      setMessage(isChunkLoadError(e as Error) ? stale : noTarget ? t("msgNoTarget") : tpu ? t("msgTpuTwoNozzles") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : e instanceof ThreeMFError && e.code === "unclear_heights" ? t("msgUnclearHeights") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
     }
   }
 
@@ -1307,6 +1308,7 @@ export default function ConvertPage() {
     const unclear: string[] = []; // of the failed: files whose fix the person can make themselves
     const unclearHeights: string[] = [];
     const lost: string[] = []; // of the failed: files whose converted copy would have missed an object
+    const tpu: string[] = []; // of the failed: flexible filament for a printer with two nozzles
     let cut = false; // a script of this page is gone: the rest wasn't tried
     for (let i = 0; i < list.length; i++) {
       setBatchProgress(i / list.length);
@@ -1334,13 +1336,14 @@ export default function ConvertPage() {
         if (e instanceof ThreeMFError && e.code === "unclear_filaments") unclear.push(list[i].name);
         if (e instanceof ThreeMFError && e.code === "unclear_heights") unclearHeights.push(list[i].name);
         if (e instanceof ThreeMFError && e.code === "lost_parts") lost.push(list[i].name);
+        if (e instanceof ThreeMFError && e.code === "tpu_two_nozzles") tpu.push(list[i].name);
       }
     }
-    const why = [[unclear, "msgUnclearFilaments"] as const, [unclearHeights, "msgUnclearHeights"] as const, [lost, "msgLostParts"] as const]
+    const why = [[unclear, "msgUnclearFilaments"] as const, [unclearHeights, "msgUnclearHeights"] as const, [lost, "msgLostParts"] as const, [tpu, "msgTpuTwoNozzles"] as const]
       .flatMap(([names, key]) => (names.length ? [`${names.join(", ")}: ${t(key)}`] : [])).concat(cut ? stale : []).join(" ");
     if (out.length === 0) {
       setBatchState("error");
-      setBatchMsg(cut || unclear.length + unclearHeights.length + lost.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
+      setBatchMsg(cut || unclear.length + unclearHeights.length + lost.length + tpu.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
       return;
     }
     setBatchProgress(1);

@@ -23,6 +23,7 @@ export type Machine = {
   bed: { x: number; y: number; z: number }; // build volume (mm)
   nozzle: number; // default nozzle diameter (mm)
   nozzles?: number; // hotends on a Bambu/Orca target when not 1 (an H2D has two); an AMS adds none
+  eachNozzle?: Record<string, string[]> & { extruder_type: string[] }; // with more than one: what each nozzle is and reaches, left first
   printerModel?: string; // vendor printer_model written into project settings on a retarget
   printerSettingsId?: string; // exact library preset name (printer_settings_id); falls back to printerModel
   printerVariant?: string; // PrusaSlicer printer_variant (the nozzle variant the preset name carries)
@@ -324,10 +325,21 @@ const RETARGET: Machine[] = [
   // Bambu's dual-nozzle H2D (two hotends; Bambu Studio maps each filament to a nozzle itself, "Auto For
   // Flush"). Identity from Bambu Studio 2.09.02.62 machine/"Bambu Lab H2D 0.4 nozzle.json": printer_model
   // "Bambu Lab H2D", variant 0.4, printable_area 350×320, height 325 (fdm_bbl_3dp_002_common), two 0.4
-  // nozzles. Four filaments: one AMS, as most H2Ds ship. NOT ON OFFER for now: see canTarget.
+  // nozzles. Four filaments: one AMS, as most H2Ds ship. `bed` is what BOTH nozzles reach, because the slicer
+  // decides which one prints a part: x 25 to 325, height 320, and clear of the strip at the back where the printer
+  // looks for clumps (wrapping_exclude_area, x 145 to 256 from y 310). Files opened and sliced in Bambu Studio's
+  // window on 2026-12-24, without TPU: two-nozzles.ts refuses that.
   {
     id: "bambu-h2d", name: "Bambu Lab H2D", vendor: "Bambu Lab", flavour: "bambu", nozzles: 2,
-    toolheads: 4, buildMM: 350, buildZMM: 325, bed: { x: 350, y: 320, z: 325 }, nozzle: 0.4,
+    toolheads: 4, buildMM: 300, buildZMM: 320, bed: { x: 300, y: 310, z: 320 }, nozzle: 0.4,
+    eachNozzle: {
+      extruder_type: ["Direct Drive", "Direct Drive"],
+      extruder_printable_area: ["0x0,325x0,325x320,0x320", "25x0,350x0,350x320,25x320"], extruder_printable_height: ["320", "325"],
+      printer_extruder_id: ["1", "2"], printer_extruder_variant: ["Direct Drive Standard", "Direct Drive Standard"],
+      extruder_max_nozzle_count: ["1", "1"], // without it Bambu Studio's command line prints everything on the left
+    },
+    printableArea: ["0x0", "350x0", "350x320", "0x320"], printableHeight: "325",
+    excluded: [[0, 0, 25, 320], [325, 0, 350, 320], [145, 310, 256, 320]],
     printerModel: "Bambu Lab H2D",
     printerSettingsId: "Bambu Lab H2D 0.4 nozzle", printerVariant: "0.4",
   },
@@ -367,13 +379,12 @@ const RETARGET: Machine[] = [
 ];
 
 /**
- * Whether BedReady may convert FOR this printer. Not a Bambu/Orca printer with more than one nozzle: Bambu
- * Studio takes such a project's settings only when they name each nozzle's extruder (`extruder_type`, one entry
- * per `nozzle_diameter`: PresetBundle.cpp, check_project_config). We leave the printer's own lists to its
- * preset, so its window opened an H2D file as bare geometry with default settings, while its command line
- * sliced it (2026-12-22). Files FROM such a printer convert as before.
+ * Whether BedReady may convert FOR this printer. A Bambu/Orca printer with more than one nozzle only when we know what
+ * feeds each: Bambu Studio takes such a project's settings only when they say so (`extruder_type`, one entry per
+ * `nozzle_diameter`: PresetBundle.cpp, check_project_config). Without it its window opened an H2D file as bare
+ * geometry with default settings, while its command line sliced it (2026-12-22).
  */
-export const canTarget = (m: Machine): boolean => configFamily(m.flavour) !== "bbl" || (m.nozzles ?? 1) === 1;
+export const canTarget = (m: Machine): boolean => configFamily(m.flavour) !== "bbl" || (m.nozzles ?? 1) === 1 || m.eachNozzle?.extruder_type.length === m.nozzles;
 
 /** The non-U1 printers on offer, in menu order. MACHINES also knows the ones that are not. */
 export const RETARGET_MACHINES: Machine[] = RETARGET.filter(canTarget);

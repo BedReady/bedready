@@ -290,8 +290,11 @@ test("one nozzle's purge volumes are written for both nozzles of an H2D", async 
 test("a one-nozzle file on a one-nozzle printer keeps its purge settings as they are", async () => {
   const c = (await out(source(3, {}, { flush_volumes_matrix: purge(3), flush_multiplier: "0.3" }), "bambu-p1s")).cfg;
   assert.deepEqual([c.flush_volumes_matrix, c.flush_multiplier], [purge(3), "0.3"]);
-  const none = (await out(source(3), "bambu-h2d")).cfg;
+  const none = (await out(source(3), "bambu-p1s")).cfg;
   assert.deepEqual([none.flush_volumes_matrix, none.flush_multiplier], [undefined, undefined]);
+  // Two nozzles need a table each: with none in the file, the slicer's own is for a single one.
+  const two = (await out(source(3), "bambu-h2d")).cfg;
+  assert.deepEqual([two.flush_volumes_matrix.length, two.flush_multiplier], [18, ["1", "1"]]);
 });
 
 // Real files hold such tables: every U1 project (four heads, one table), and older BedReady ones (7 × 7 for four filaments).
@@ -340,7 +343,7 @@ test("a file that names no filaments gets no purge table at all", async () => {
   assert.ok(!("flush_volumes_matrix" in c));
 });
 
-test("an H2D project on one nozzle names only that nozzle; on an H2D the plate's list moves", async () => {
+test("an H2D project on one nozzle names only that nozzle; on an H2D another printer's list goes, so the slicer decides", async () => {
   const f = () => source(4, settings(`<metadata key="filament_maps" value="1 2 1 1"/>\n`), { filament_map: ["1", "2", "1", "1"], nozzle_diameter: ["0.4", "0.4"] });
   for (const target of ["bambu-p1s", "creality-k2"] as CleanTarget[]) {
     const one = await out(f(), target);
@@ -349,8 +352,8 @@ test("an H2D project on one nozzle names only that nozzle; on an H2D the plate's
     assert.match(one.ms, /plater_id/);
   }
   const two = await out(f(), "bambu-h2d", SWAP);
-  assert.deepEqual(two.cfg.filament_map, ["2", "1", "1", "1"]);
-  assert.match(two.ms, /key="filament_maps" value="2 1 1 1"/);
+  assert.deepEqual([two.cfg.filament_map_mode, two.cfg.filament_map], ["Auto For Flush", ["1", "1", "1", "1"]]);
+  assert.doesNotMatch(two.ms, /filament_maps/);
 });
 
 test("U1: a number past the palette stays when it is one of the file's own mixes", async () => {

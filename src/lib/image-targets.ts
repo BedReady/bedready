@@ -8,16 +8,17 @@ import { MACHINES, RETARGET_MACHINES, U1, canTarget, type Machine } from "./targ
 /**
  * The printers the image tools offer: the U1 first, then the converter's targets in their order. Only
  * printers with four filaments or more: HueForge, full colour and the colour lithophane print in four,
- * and the retarget would merge colours on fewer (the Prusa XL 2T).
+ * and the retarget would merge colours on fewer (the Prusa XL 2T). No two-nozzle Bambu printer yet: nobody has opened
+ * one of these tools' files for it in Bambu Studio.
  */
-export const IMAGE_TARGETS: readonly Machine[] = [U1, ...RETARGET_MACHINES.filter((m) => m.toolheads >= 4)];
+export const IMAGE_TARGETS: readonly Machine[] = [U1, ...RETARGET_MACHINES.filter((m) => m.toolheads >= 4 && !m.eachNozzle)];
 
 export type ImageTargetId = string;
 
 /** A target on offer, or the U1. */
 export function imageTarget(id: string | null | undefined): Machine {
   const m = id ? MACHINES[id] : undefined;
-  return m && canTarget(m) ? m : U1;
+  return m && canTarget(m) && !m.eachNozzle ? m : U1;
 }
 
 /**
