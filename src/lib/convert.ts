@@ -1749,15 +1749,29 @@ const fromFirst = (xml: string, mark: string): string => {
   return i < 0 ? "" : xml.slice(i);
 };
 
-/** The text between `<tag … id="id"` and its `</tag>`, by indexOf. */
-function elementById(xml: string, tag: string, id: string): string | null {
-  for (const q of ['"', "'"]) {
-    const start = xml.indexOf(`<${tag} id=${q}${id}${q}`);
-    if (start < 0) continue;
-    const end = xml.indexOf(`</${tag}>`, start);
-    return xml.slice(start, end < 0 ? undefined : end);
+/** Where each `<object id=…>` of a text begins, looked up once: a plate of 10,000 objects asks for every one. Forgotten when this run ends. */
+const objectIndexes = new Map<string, Map<string, number>>();
+function objectIndex(xml: string): Map<string, number> {
+  let at = objectIndexes.get(xml);
+  if (!at) {
+    if (!objectIndexes.size) queueMicrotask(() => objectIndexes.clear());
+    at = new Map();
+    for (let i = xml.indexOf("<object id="); i >= 0; i = xml.indexOf("<object id=", i + 1)) {
+      const q = xml[i + 11], end = xml.indexOf(q, i + 12);
+      if ((q !== '"' && q !== "'") || end < 0) continue;
+      const key = xml.slice(i + 11, end);
+      if (!at.has(key)) at.set(key, i);
+    }
+    objectIndexes.set(xml, at);
   }
-  return null;
+  return at;
+}
+/** The text between `<object id="id"` and its `</object>`. */
+function objectById(xml: string, id: string): string | null {
+  const at = objectIndex(xml), start = at.get(`"${id}`) ?? at.get(`'${id}`);
+  if (start === undefined) return null;
+  const end = xml.indexOf("</object>", start);
+  return xml.slice(start, end < 0 ? undefined : end);
 }
 
 /** Centre of a mesh's bounding box, scanning `<vertex x= y= z=` with indexOf. */
@@ -1782,7 +1796,7 @@ function meshCentre(objectXml: string): [number, number, number] | null {
 
 /** Where a model_settings object's part keeps its mesh: the component's object file, else the main model. */
 function partMeshXml(entries: Record<string, Uint8Array>, mainXml: string, objectId: string, partId: string): string | null {
-  const obj = elementById(mainXml, "object", objectId);
+  const obj = objectById(mainXml, objectId);
   let file = mainXml;
   if (obj) {
     const j = obj.indexOf(`objectid="${partId}"`);
@@ -1796,7 +1810,7 @@ function partMeshXml(entries: Record<string, Uint8Array>, mainXml: string, objec
       }
     }
   }
-  return elementById(file, "object", partId);
+  return objectById(file, partId);
 }
 
 const fmt = (x: number) => String(Math.round(x * 1e6) / 1e6);
@@ -2065,7 +2079,7 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
     const hit = local.get(id);
     if (hit) return hit;
     const out: number[] = [];
-    const obj = elementById(mainXml, "object", id);
+    const obj = objectById(mainXml, id);
     if (obj) {
       if (obj.includes("<mesh")) {
         // A hole, modifier or support blocker prints nothing: only the model parts' corners count.
@@ -2093,7 +2107,7 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
         if (pick && a.objectid && !pick(id, a.objectid)) continue;
         const path = a["p:path"] ?? a.path;
         const src = path ? fileText(path) : mainXml;
-        const part = src && a.objectid ? elementById(src, "object", a.objectid) : null;
+        const part = src && a.objectid ? objectById(src, a.objectid) : null;
         if (a.objectid && (!part || part.includes("<component"))) partly.add(id);
         if (!part) continue;
         const m = parseM12(a.transform);
@@ -2227,7 +2241,7 @@ function placeForPrusa(out: Record<string, Uint8Array>, machine: Machine, plates
   const objects = [...new Map(items.map((i) => [i.key.split("#")[0], i] as const).reverse()).entries()].reverse();
   for (const [n, [id, i]] of objects.entries()) {
     const p = parts?.get(id);
-    const volumes = p?.vols.length || (elementById(xml, "object", id)?.match(/<component\b/g)?.length ?? 1);
+    const volumes = p?.vols.length || (objectById(xml, id)?.match(/<component\b/g)?.length ?? 1);
     if (objects.length < 2 || volumes > 1 || (p?.settings ?? 0) > 1) break;
     const f = objects[0][1], eps = 1e-4;
     if (n && i.box[0] <= f.box[2] + eps && i.box[2] >= f.box[0] - eps && i.box[1] <= f.box[3] + eps && i.box[3] >= f.box[1] - eps && i.z[0] <= f.z[1] + eps && i.z[1] >= f.z[0] - eps) {
