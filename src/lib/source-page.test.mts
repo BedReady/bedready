@@ -2,7 +2,7 @@
 // Run: `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sourcePage } from "./source-page.ts";
+import { sourcePage, takeSource } from "./source-page.ts";
 import { editorUrl } from "../../extension/src/handoff.ts";
 
 test("model pages pass, with the query and hash stripped", () => {
@@ -44,8 +44,18 @@ test("anything else is refused", () => {
 test("the editor link carries src only through that filter", () => {
   const api = { runtime: { id: "abc", getManifest: () => ({ externally_connectable: {} }) } };
   const withSrc = new URL(editorUrl(api, "u1", true, "https://makerworld.com/en/models/1-a?x=1#profileId-42"));
-  assert.equal(withSrc.searchParams.get("src"), "https://makerworld.com/en/models/1-a#profileId-42");
+  assert.equal(takeSource(withSrc.href).src, "https://makerworld.com/en/models/1-a#profileId-42");
+  // What a browser sends to the server is the address up to the "#".
+  assert.equal(withSrc.href.split("#")[0], "https://bedready.io/convert?to=u1&ext=abc");
   assert.equal(withSrc.searchParams.get("ext"), "abc");
-  assert.equal(new URL(editorUrl(api, "u1", true, "https://example.com/x")).searchParams.has("src"), false);
-  assert.equal(new URL(editorUrl(api, "u1", false)).searchParams.has("src"), false);
+  assert.equal(editorUrl(api, "u1", true, "https://example.com/x"), "https://bedready.io/convert?to=u1&ext=abc");
+  assert.equal(editorUrl(api, "u1", false), "https://bedready.io/convert?to=u1");
+});
+
+test("the page reads both forms and leaves the rest of the address alone", () => {
+  const model = "https://www.printables.com/model/1-a", enc = encodeURIComponent(model);
+  assert.deepEqual(takeSource(`https://bedready.io/convert?to=u1&ext=abc#src=${enc}`), { src: model, rest: "https://bedready.io/convert?to=u1&ext=abc" });
+  assert.deepEqual(takeSource(`https://bedready.io/de/convert?to=u1&src=${enc}&ext=abc`), { src: model, rest: "https://bedready.io/de/convert?to=u1&ext=abc" }); // up to 0.6.46
+  assert.deepEqual(takeSource("https://bedready.io/convert?to=u1#faq"), { src: null, rest: "https://bedready.io/convert?to=u1#faq" });
+  assert.equal(takeSource("https://bedready.io/convert#src=").src, null);
 });

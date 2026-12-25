@@ -56,9 +56,10 @@ user's existing MakerWorld session) for the signed file link, then converts that
 (never on page load): the f3mf endpoint for the signed link, then the file from MakerWorld's CDN in
 `background.ts`. Instead of saving a converted copy it reads the file locally with
 `src/lib/fit-check.ts` (the converter's own analysis) and shows one line of text; nothing is sent
-anywhere. The file is kept for "Open in BedReady" by the same `handoff.ts` store (30 minutes at most).
-The bedready.io/convert link it opens (like the toast's "Edit colours") carries `src=`, the model page
-the file came from, so the site can suggest a profile for that model. `src/lib/source-page.ts` admits
+anywhere. The file is kept for "Open in BedReady" by the same `handoff.ts` store (30 minutes at most; not in Firefox).
+The bedready.io/convert link it opens (like the toast's "Edit colours") carries `#src=`, the model
+page the file came from, so the site can suggest a profile for that model. A browser sends nothing after the
+`#` to the server, so that address stays in the browser. `src/lib/source-page.ts` admits
 only https MakerWorld / Printables / Thingiverse model pages, with the query and hash removed (except
 MakerWorld's `#profileId-<id>`); any other address is left out.
 
@@ -68,5 +69,7 @@ granted, `background.ts` registers the bundled `dist/content.js` on makerworld.c
 (`scripting.registerContentScripts`) and removes it when they are revoked. No remote code.
 
 `alarms` (0.6.5) is one timer: when the extension keeps the original file for "Edit colours on
-bedready.io" (`handoff.ts`, IndexedDB), it schedules a sweep 31 minutes later that deletes the file if
-the editor never took it, so nothing is kept past the 30 minutes the privacy policy states.
+bedready.io" (`handoff.ts`, IndexedDB), it schedules a sweep 30 minutes later that deletes the file if
+the editor never took it, so nothing is kept past the 30 minutes the privacy policy states (if the browser is
+closed then, it is deleted when the browser starts again). From a private window nothing is kept. In Firefox, which has no `externally_connectable`, the
+file itself is not kept, only the model page's address for the editor link.

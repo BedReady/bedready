@@ -84,7 +84,8 @@ let current: File | null = null; // the file last chosen, for "Edit colours on b
 editBtn.addEventListener("click", () => {
   void (async () => {
     if (!current) return;
-    const handed = canHandOff(api) && (await stash(current, current.name).catch(() => false));
+    const privateWindow = await api.windows.getCurrent().then((w: { incognito?: boolean }) => w.incognito === true, () => true);
+    const handed = canHandOff(api) && (await stash(current, current.name, null, privateWindow).catch(() => false));
     // The tab opened here is the only one that may take the file (handoff.ts grant).
     if (handed) await grant(null).catch(() => {});
     const tab = await api.tabs.create({ url: editorUrl(api, settings.target, handed) });

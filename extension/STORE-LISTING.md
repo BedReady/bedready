@@ -4,6 +4,10 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.52** (in this repo, not submitted): "Edit colors" and "Open in BedReady" pass the model page's address after a `#`, so the
+  browser never sends it to bedready.io. The kept original is deleted at 30 minutes (it was 31), and Firefox, where the page
+  can't receive it, no longer keeps it. If the browser was closed at that moment, it is deleted when the browser starts. Nothing from
+  a private window is kept. **No permission changes.**
 - **0.6.51** (in this repo, not submitted): a project whose filament values can't be told apart is refused, whichever value it is, instead of
   only for temperature, flow and speed limit. **No permission changes.**
 - **0.6.50** (in this repo, not submitted): a damaged 3MF is refused right away. **No permission changes.**

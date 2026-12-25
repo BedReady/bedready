@@ -32,7 +32,7 @@ export const TTL_MS = 30 * 60 * 1000;
 // Extension messages are JSON in Chrome (64 MB cap); base64 is 4/3 of the bytes. Stay well under it.
 export const MAX_HANDOFF_BYTES = 40 * 1024 * 1024;
 
-type Entry = { name: string; blob: Blob; at: number; src?: string | null };
+type Entry = { name: string; blob: Blob | null; at: number; src?: string | null };
 
 // Only the editor tab the extension itself just opened may take the file (privacy review, Dec 2026).
 // `externally_connectable` lets any bedready.io/convert page ask, and before 0.6.16 one opened by hand
@@ -77,15 +77,18 @@ export const SWEEP_ALARM = "bedready-handoff-sweep";
 
 /**
  * Keep `file` for the editor, with the model page it came from (kept only if `sourcePage` accepts it).
- * Returns false when it is too large to hand over by message.
+ * Returns false when it is too large to hand over by message. Where the page can't ask for the file (Firefox),
+ * the file isn't kept, only the model page's address, which the editor's link carries.
+ * From a private window nothing is kept, not even the address: this store is the normal profile's, on disk, and
+ * closing the private window wouldn't empty it. The button then isn't offered, as for a file that is too large.
  */
-export async function stash(file: Blob, name: string, src?: string | null): Promise<boolean> {
-  if (file.size > MAX_HANDOFF_BYTES) return false;
-  await run("readwrite", (s) => s.put({ name, blob: file, at: Date.now(), src: sourcePage(src) } satisfies Entry, KEY));
+export async function stash(file: Blob, name: string, src: string | null | undefined, privateWindow: boolean): Promise<boolean> {
+  if (privateWindow || file.size > MAX_HANDOFF_BYTES) return false;
+  const ext = (globalThis as any).browser ?? (globalThis as any).chrome;
+  await run("readwrite", (s) => s.put({ name, blob: canHandOff(ext) ? file : null, at: Date.now(), src: sourcePage(src) } satisfies Entry, KEY));
   try {
-    const ext = (globalThis as any).browser ?? (globalThis as any).chrome;
     // Re-creating an alarm with the same name replaces it, so the newest stash sets the deadline.
-    ext?.alarms?.create?.(SWEEP_ALARM, { delayInMinutes: TTL_MS / 60_000 + 1 });
+    ext?.alarms?.create?.(SWEEP_ALARM, { delayInMinutes: TTL_MS / 60_000 });
   } catch {
     // No alarms (an old build without the permission): the wake-up sweep still covers it.
   }
@@ -95,7 +98,7 @@ export async function stash(file: Blob, name: string, src?: string | null): Prom
 /** Delete the kept file once it is older than TTL_MS. Returns whether anything was deleted. */
 export async function sweep(now = Date.now()): Promise<boolean> {
   const e = (await run<Entry | undefined>("readonly", (s) => s.get(KEY))) ?? null;
-  if (!e || now - e.at <= TTL_MS) return false;
+  if (!e || now - e.at < TTL_MS) return false;
   await run("readwrite", (s) => s.delete(KEY));
   return true;
 }
@@ -131,7 +134,8 @@ export function canHandOff(api: any): boolean {
 
 /**
  * The editor's address: the chosen printer, plus our id when the page can fetch the file from us, plus
- * `src`, the model page the file came from, when one is known. `src` passes through `sourcePage` here,
+ * `#src`, the model page the file came from, when one is known: after the `#`, so it stays in the browser and
+ * never reaches bedready.io's server. It passes through `sourcePage` here,
  * so no caller can hand the editor anything but a cleaned MakerWorld / Printables / Thingiverse model
  * page (the done screen uses it to look up a verified MakerRun profile for that model).
  */
@@ -140,7 +144,7 @@ export function editorUrl(api: any, target: string, withFile: boolean, src?: str
   u.searchParams.set("to", target);
   if (withFile && canHandOff(api) && api?.runtime?.id) u.searchParams.set("ext", api.runtime.id);
   const page = sourcePage(src);
-  if (page) u.searchParams.set("src", page);
+  if (page) u.hash = new URLSearchParams({ src: page }).toString();
   return u.toString();
 }
 

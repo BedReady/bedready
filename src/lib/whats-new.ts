@@ -40,6 +40,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-25",
+    area: "extension",
+    text: "When the extension opens the editor, the model page's address stays in your browser. It used to be part of the address our server was asked for. And the extension no longer keeps a file from a private window: there, drop it into the editor yourself. (0.6.52)",
+  },
+  {
     date: "2026-12-24",
     area: "converter",
     text: "Files converted from Bambu Studio projects with several filaments, for a Bambu Lab printer, could get another filament's temperature, flow or speed limit in Bambu Studio's window. This happened with filaments of your own, or values the project's maker changed. Now every filament keeps its own. (0.6.49)",

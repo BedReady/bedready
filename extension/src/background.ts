@@ -88,7 +88,7 @@ const inFlight = new Set<string>();
 if (!api?.downloads?.onCreated) {
   console.log("[BedReady] downloads API unavailable (e.g. Safari) — auto-conversion on download is off; use the popup or the in-page button.");
 }
-api?.downloads?.onCreated?.addListener?.(async (item: { id: number; url?: string; finalUrl?: string; filename?: string; referrer?: string; state?: string; startTime?: string; byExtensionId?: string }) => {
+api?.downloads?.onCreated?.addListener?.(async (item: { id: number; url?: string; finalUrl?: string; filename?: string; referrer?: string; state?: string; startTime?: string; byExtensionId?: string; incognito?: boolean }) => {
   // First: Chrome replays onCreated for every download in its history when it starts. See isFreshDownload.
   if (!isFreshDownload(item, api.runtime?.id)) return;
   const url = item.finalUrl || item.url || "";
@@ -134,7 +134,7 @@ api?.downloads?.onCreated?.addListener?.(async (item: { id: number; url?: string
     const named = looksMachineNamed(base) ? await chromeFilename(item.id) : null;
     await convertRemote(url, named ?? base, settings, async () => {
       if (!settings.keepOriginal) await api.downloads.cancel(item.id).catch(() => {});
-    }, src);
+    }, src, item.incognito === true);
   } finally {
     inFlight.delete(key);
   }
@@ -169,7 +169,7 @@ function refuse(base: string): void {
  * notification along the way. Shared by download interception and the in-page MakerWorld button.
  * `beforeSave` runs only once the conversion has succeeded (interception cancels the original there).
  */
-async function convertRemote(url: string, base: string, settings: Settings, beforeSave?: () => Promise<void>, src?: string | null): Promise<void> {
+async function convertRemote(url: string, base: string, settings: Settings, beforeSave: (() => Promise<void>) | undefined, src: string | null | undefined, privateWindow: boolean): Promise<void> {
   if (notOnOffer(settings)) return refuse(base);
   const who = shortName(settings);
   setBadge("…", "#f97316"); // instant feedback: we caught the file and are working on it
@@ -189,7 +189,7 @@ async function convertRemote(url: string, base: string, settings: Settings, befo
     const file = new File([await res.arrayBuffer()], name);
     // Keep the ORIGINAL for the toast's "Edit colours" link: the editor should start from the
     // creator's file, not from our one-click result. Best-effort — a full disk only loses the link.
-    const kept = await stash(file, name, src).catch(() => false);
+    const kept = await stash(file, name, src, privateWindow).catch(() => false);
     // Already set up for this printer (a creator who published a U1 profile, say) → converting again
     // would only rewrite what is there. Leave the user's own download untouched and say so.
     const info = await detectProfile(file).catch(() => null);
@@ -239,7 +239,7 @@ async function convertRemote(url: string, base: string, settings: Settings, befo
 // session, so it runs in the page) and hands the link here: the bytes live on Bambu's CDN, which only
 // the extension's host permission can fetch without CORS. Only a MakerWorld tab may ask, and only for
 // a CDN or MakerWorld URL, so a message can never point this at some other host.
-api?.runtime?.onMessage?.addListener((msg: { type?: string; url?: string; name?: string }, sender: { tab?: { url?: string } }) => {
+api?.runtime?.onMessage?.addListener((msg: { type?: string; url?: string; name?: string }, sender: { tab?: { url?: string; incognito?: boolean } }) => {
   if (msg?.type !== "bedready-convert-url" || typeof msg.url !== "string") return;
   if (!MAKERWORLD_RE.test(host(sender?.tab?.url || ""))) return;
   const h = host(msg.url);
@@ -250,7 +250,7 @@ api?.runtime?.onMessage?.addListener((msg: { type?: string; url?: string; name?:
   inFlight.add(key);
   void (async () => {
     try {
-      await convertRemote(msg.url!, base, await loadSettings(), undefined, sender?.tab?.url);
+      await convertRemote(msg.url!, base, await loadSettings(), undefined, sender?.tab?.url, sender?.tab?.incognito === true);
     } finally {
       inFlight.delete(key);
     }
@@ -264,7 +264,7 @@ api?.runtime?.onMessage?.addListener((msg: { type?: string; url?: string; name?:
 // kept for "Open in BedReady" exactly as the toast's "Edit colours" keeps them (handoff.ts: one file,
 // 30 minutes at most).
 api?.runtime?.onMessage?.addListener(
-  (msg: { type?: string; url?: string; name?: string }, sender: { tab?: { url?: string } }, sendResponse: (r: unknown) => void) => {
+  (msg: { type?: string; url?: string; name?: string }, sender: { tab?: { url?: string; incognito?: boolean } }, sendResponse: (r: unknown) => void) => {
     if (msg?.type !== "bedready-check-fit" || typeof msg.url !== "string") return;
     if (!MAKERWORLD_RE.test(host(sender?.tab?.url || ""))) return;
     const h = host(msg.url);
@@ -276,7 +276,7 @@ api?.runtime?.onMessage?.addListener(
         const res = await fetch(msg.url!);
         if (!res.ok) throw new Error("download fetch " + res.status);
         const file = new File([await res.arrayBuffer()], name);
-        const kept = await stash(file, name, sender?.tab?.url).catch(() => false);
+        const kept = await stash(file, name, sender?.tab?.url, sender?.tab?.incognito === true).catch(() => false);
         const s = await loadSettings();
         const line = await checkFit(file, { machine: machineOf(s), isU1: s.target === "u1", printer: shortName(s) });
         sendResponse(line ? { ok: true, line, kept } : { ok: false });
@@ -350,9 +350,12 @@ async function syncCnScript(): Promise<void> {
 }
 void syncCnScript();
 // The kept original never outlives TTL_MS (see handoff.ts): on the alarm each stash sets, and on
-// every wake of this worker in case the browser was closed when the alarm was due.
+// every wake of this worker in case the browser was closed when the alarm was due. The browser's start is
+// one of them: this listener is there so that the browser wakes the worker for it.
+api?.runtime?.onStartup?.addListener?.(() => void sweep().catch(() => {}));
 api?.alarms?.onAlarm?.addListener?.((a: { name?: string }) => {
-  if (a?.name === SWEEP_ALARM) void sweep().catch(() => {});
+  // The second allows for a timer that rings a moment early.
+  if (a?.name === SWEEP_ALARM) void sweep(Date.now() + 1000).catch(() => {});
 });
 void sweep().catch(() => {});
 
