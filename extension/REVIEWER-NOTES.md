@@ -45,8 +45,8 @@ A clean `npm ci && node extension/build.mjs` reproduces the shipped `dist/*.js` 
 ## What the code does
 Everything runs locally in the browser: it reads a `.3mf` the user downloads from
 MakerWorld/Printables/Thingiverse, rewrites the slicer profile and colour assignments so the file prints
-on a Snapmaker U1, and saves the result. **No servers, no network calls with user data, no telemetry,
-no data collection** — matching the `data_collection_permissions: ["none"]` declaration.
+on a Snapmaker U1, and saves the result. **It has no server of its own, sends no user file anywhere,
+and has no telemetry or data collection** — matching the `data_collection_permissions: ["none"]` declaration.
 
 On a MakerWorld model page the "Download for U1" button asks MakerWorld's own download endpoint
 (`/api/v1/design-service/instance/<id>/f3mf`, the same one MakerWorld's Download button calls, with the

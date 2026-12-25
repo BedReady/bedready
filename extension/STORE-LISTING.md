@@ -235,26 +235,29 @@ dashboard offers a per-language listing; the English description is used whereve
 > that redirects to another origin is worth neither the review risk nor the argument. The converter
 > deliberately doesn't render its own copy; makerrun.com is where the policy actually lives.
 
-**Detailed description:**
+**Detailed description** (Chrome and Edge; Firefox has the same text, except that people add the file to the editor themselves)**:**
 ```
 Make multicolor 3D-print files work on YOUR printer: Snapmaker U1, Bambu Lab, Prusa or Creality.
 
-When you download a .3mf from MakerWorld, Printables, Thingiverse or a creator's site, it's set up
-for the printer its creator used. Open it on a different printer and you get the wrong profile,
+When you download a .3mf from MakerWorld, Printables or Thingiverse, it's set up for the printer its
+creator used. Open it on a different printer and you get the wrong profile,
 scrambled color slots, parts off the bed and broken filament-change pauses. BedReady fixes that in
 one click, right on the download page:
 
 • Converts for the Snapmaker U1 and for Bambu Lab, Prusa, Creality, Anycubic and Elegoo printers
   (pick yours in the toolbar button), or as a plain 3MF for any slicer
 • Bambu and Orca files for Prusa printers become real PrusaSlicer projects, each color on its tool
-• Maps painted multicolor onto your printer's slots: colors kept exactly, including text & logos
-• KEEPS the creator's print settings (layer height, walls, infill, speeds), not just the colors
+• Maps painted multicolor onto your printer's slots, including painted text and logos, and says so
+  when colors had to be merged
+• Carries over the creator's print settings (layer height, walls, infill, speeds), within your
+  printer's limits
 • Fits layouts made for a bigger bed onto yours, plate by plate, prime tower included
 • MORE COLORS THAN SLOTS: on the U1, Full Spectrum reproduces extra colors by mixing 2-3 filaments,
   from your own filaments (CMYK or any 4), with color matching tuned to what the U1 really prints
-• Fixes the spool-swap pauses and the prime tower (the #1 cause of failed multicolor prints)
+• Fixes the spool-swap pauses and the prime tower
 • Detects height-banded models and tells you the exact filament-swap heights; on a one-nozzle
-  printer, the file pauses at each one so you can change the filament
+  printer without an automatic filament changer, the file pauses at each one so you can change the
+  filament
 • On MakerWorld, a "Download for <your printer>" button right under "Open in Bambu Studio"
 
 Choose your printer (and, on a U1, your nozzle size) in the toolbar button. Files already set up for
@@ -262,15 +265,16 @@ your printer are left exactly as downloaded, and you can switch automatic conver
 original too.
 
 Want to choose which color goes in which slot? "Edit colors on bedready.io" opens the full editor —
-3D preview, slot mapping, Full Spectrum — with your file already loaded. It is handed over inside your
-browser; it still never touches a server.
+3D preview, slot mapping, Full Spectrum — with your file already loaded. In Chrome and Edge the file is
+handed over inside your browser, not through a server.
 
-It runs ENTIRELY in your browser: your file is never uploaded to a server. Free, no account.
+The extension converts in your browser and never uploads your file. Free, no account.
 
-Works on MakerWorld, Bambu Lab, Printables, and Thingiverse.
+Works on MakerWorld, Printables, and Thingiverse. For a .3mf from anywhere else, click the toolbar
+button and drop the file there.
 
-Prefer not to install? The same converter is free at bedready.io, and a library of files with
-profiles tested to print is at makerrun.com.
+Prefer not to install? The same converter is free at bedready.io, and a library of print files
+is at makerrun.com.
 
 Not affiliated with, endorsed by, or sponsored by Snapmaker, Bambu Lab, Prusa Research, Creality or
 MakerWorld. Product names are trademarks of their respective owners.
@@ -291,12 +295,11 @@ Convert .3mf 3D-print files downloaded from model sites so they print correctly 
 - **notifications** — to tell the user when a conversion finishes.
 - **alarms** — to delete the file kept for "Edit colours on bedready.io" 30 minutes after it was kept,
   if the user never opened the editor. One timer, set when a file is kept; it only deletes.
-- **storage** — to remember the user's choices in the toolbar popup (which printer and nozzle to
-  convert for, whether to convert downloads automatically, whether to keep the original). Stored only
-  in this browser; nothing else is stored and nothing leaves the device.
+- **storage** — to remember the user's choices in the toolbar popup (which printer and nozzle to convert for, whether to convert downloads automatically, whether to keep the original). Stored only in this browser. Apart from these choices, the extension keeps only the original of the last file it converted, checked, or was asked to open in the editor, in IndexedDB, for up to 30 minutes, so that "Edit colors" and "Open in BedReady" can open it. If the browser is closed then, it is deleted when the browser starts again. Nothing from a private window is kept, and the model page's address is not stored.
 - *(not a permission, but reviewers ask)* **externally_connectable: https://bedready.io** — lets the
   BedReady converter page, and only it, ask for the one file the user just chose to "Edit colours on
-  bedready.io". The file goes from the extension to that tab inside the browser; nothing is uploaded.
+  bedready.io". The file goes from the extension to that tab inside the browser; the
+  extension uploads nothing.
 - **scripting** — registers the in-page converter on makerworld.com.cn, and only after the user turns
   on "Also work on makerworld.com.cn" in the popup and grants that site. It runs the extension's own
   bundled content script; no remote code, and nothing on any other site.
@@ -307,7 +310,7 @@ Convert .3mf 3D-print files downloaded from model sites so they print correctly 
   extension does nothing on any other site.
 
 **Data usage — declare ALL of these as "No":** the extension collects/transmits **no** user data.
-Conversion is 100% local (in the browser); nothing is sent to any server. Check the certification
+The extension converts in the browser and sends the user's file and settings to no server. To get a file the user asks for, it requests it from the model site itself. Check the certification
 boxes: not sold to third parties, not used/transferred for purposes unrelated to the single purpose,
 not used to determine creditworthiness/lending.
 
