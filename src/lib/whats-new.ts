@@ -41,6 +41,16 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
+    area: "extension",
+    text: "The extension says a file is saved only once it has really arrived, and tells you when it hasn't. Your original download is cancelled only after that. (0.6.59)",
+  },
+  {
+    date: "2026-12-25",
+    area: "extension",
+    text: "In a private window, the page itself now saves the converted file, so it's listed with that window's downloads. A link that opens BedReady without your file now says so. (0.6.59)",
+  },
+  {
+    date: "2026-12-25",
     area: "converter",
     text: "Projects with thousands of separate objects convert much faster: 10,000 objects take less than a second instead of about seven. (0.6.58)",
   },

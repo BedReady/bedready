@@ -7,59 +7,49 @@
 // Simple files (≤4 colours or unpainted) stay drop-and-go: analyse, convert, done.
 import { analyzeThreeMF, cleanThreeMF, convertWarnings, detectProfile, download, isWebKit, OVER_FOUR_KEYS, type Analysis, type ConvertWarning } from "../../src/lib/convert";
 import { MACHINES, canTarget, configFamily, prusaPickFirst, U1_NOZZLES, U1_TESTED_NOZZLE } from "../../src/lib/targets";
-import { stash, grant, canHandOff, editorUrl, bytesToBase64 } from "./handoff";
+import { stash, grant, editorUrl, bytesToBase64 } from "./handoff";
 import { t, warningText, fileNotes, localizeDocument, stopReason } from "./i18n";
 import { mergedText } from "./saved-text";
+import { pageDownload } from "./page-download";
+import { arrives } from "./arrives";
 import { TARGETS, loadSettings, saveSettings, machineOf, quickOpts, shortName, suffixOf, alreadyFor, DEFAULTS, type Settings } from "./settings";
 
 declare const browser: any;
 declare const chrome: any;
 const api: any = typeof browser !== "undefined" ? browser : chrome;
 
-// This function is injected into the ACTIVE TAB and runs in the page's origin. Safari honors the
-// <a download> filename on a normal https page (unlike the extension-origin popup, where it saves a
-// nameless blob), so this is how we get a correctly-named .u1.3mf on Safari.
-function pageDownload(b64: string, name: string): boolean {
-  try {
-    const bin = atob(b64);
-    const u8 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const url = URL.createObjectURL(new Blob([u8], { type: "application/octet-stream" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    a.style.display = "none";
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      a.remove();
-      URL.revokeObjectURL(url);
-    }, 1500);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 // Save the converted file. Everywhere except Safari's extension popup, the shared download() names the
 // file correctly. Safari's popup (extension origin) ignores the download-filename for blob AND won't
 // download a data: URL, so there's NO way to save a named file from the popup itself — we inject the save
 // into the active tab (page origin), where Safari names it. Falls back to the in-popup blob (nameless but
 // saves something) if the tab can't be scripted (a restricted page, or older Safari without scripting).
+// In a private window the page saves it too, so that it is listed there and not among the normal downloads; where the
+// page can't (scripting needs one of the model sites), nothing is saved and the message says where to go instead.
+// "Saved" is said only when the file is there. Safari's extensions can't watch downloads, so there it is said as before.
 async function saveResult(blob: Blob, filename: string): Promise<void> {
-  if (!isWebKit()) {
-    download(blob, filename);
+  const safari = !api.downloads?.onCreated; // by what it can do, not by its name: a page may only see the link where there's no other way
+  const inPage = async () => {
+    const tabId = (await api.tabs.query({ active: true, currentWindow: true }))?.[0]?.id;
+    if (tabId == null) return null;
+    const b64 = bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
+    const [res] = await api.scripting.executeScript({ target: { tabId }, func: pageDownload, args: [b64, filename, safari] });
+    return typeof res?.result === "string" ? { url: res.result as string } : null;
+  };
+  if (safari) {
+    if (!(await inPage().catch(() => null))) download(blob, filename); // restricted page / no scripting → save nameless in the popup rather than nothing
     return;
   }
+  const inPrivate = await inPrivateWindow();
+  const there = await arrives(api, inPrivate ? inPage : async () => ({ url: download(blob, filename) }));
+  if (there !== "saved") throw Object.assign(new Error("not saved"), { code: there === "unseen" ? "maybe_saved" : inPrivate ? "private_not_saved" : "not_saved" });
+}
+
+/** Unknown counts as private: then nothing is kept. */
+async function inPrivateWindow(): Promise<boolean> {
   try {
-    const tabs = await api.tabs.query({ active: true, currentWindow: true });
-    const tabId = tabs?.[0]?.id;
-    if (tabId == null) throw new Error("no active tab");
-    const b64 = bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
-    const [res] = await api.scripting.executeScript({ target: { tabId }, func: pageDownload, args: [b64, filename] });
-    if (!res?.result) throw new Error("injection returned false");
+    return (await api.windows.getCurrent()).incognito === true;
   } catch {
-    download(blob, filename); // restricted page / no scripting → save nameless in the popup rather than nothing
+    return true;
   }
 }
 
@@ -73,6 +63,7 @@ const prusaNote = document.getElementById("prusa-note") as HTMLElement;
 const nozzleNote = document.getElementById("nozzle-note") as HTMLElement;
 const autoBox = document.getElementById("auto") as HTMLInputElement;
 const keepBox = document.getElementById("keep") as HTMLInputElement;
+const keepNote = document.getElementById("keep-note") as HTMLElement;
 const prefs = document.getElementById("prefs") as HTMLElement;
 const title = document.getElementById("title") as HTMLElement;
 const siteLink = document.getElementById("site") as HTMLAnchorElement;
@@ -85,8 +76,7 @@ let current: File | null = null; // the file last chosen, for "Edit colours on b
 editBtn.addEventListener("click", () => {
   void (async () => {
     if (!current) return;
-    const privateWindow = await api.windows.getCurrent().then((w: { incognito?: boolean }) => w.incognito === true, () => true);
-    const handed = canHandOff(api) && (await stash(current, current.name, null, privateWindow).catch(() => false));
+    const handed = await stash(current, current.name, await inPrivateWindow()).catch(() => false);
     // The tab opened here is the only one that may take the file (handoff.ts grant).
     if (handed) await grant(null).catch(() => {});
     const tab = await api.tabs.create({ url: editorUrl(api, settings.target, handed) });
@@ -121,6 +111,7 @@ function reflect(): void {
   nozzleSel.value = String(settings.nozzle);
   autoBox.checked = settings.autoConvert;
   keepBox.checked = settings.keepOriginal;
+  keepNote.hidden = settings.keepOriginal;
   nozzleField.hidden = settings.target !== "u1";
   // Say which nozzle values are arithmetic rather than a real export — the site's rule (targets.ts).
   nozzleNote.hidden = settings.nozzle === U1_TESTED_NOZZLE;

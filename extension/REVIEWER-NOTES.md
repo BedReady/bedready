@@ -71,5 +71,7 @@ granted, `background.ts` registers the bundled `dist/content.js` on makerworld.c
 `alarms` (0.6.5) is one timer: when the extension keeps the original file for "Edit colours on
 bedready.io" (`handoff.ts`, IndexedDB), it schedules a sweep 30 minutes later that deletes the file if
 the editor never took it, so nothing is kept past the 30 minutes the privacy policy states (if the browser is
-closed then, it is deleted when the browser starts again). From a private window nothing is kept. In Firefox, which has no `externally_connectable`, the
-file itself is not kept, only the model page's address for the editor link.
+closed then, it is deleted when the browser starts again). From a private window nothing is kept, and in Firefox, which has no `externally_connectable`, nothing
+either. The model page's address is never stored: the open page passes it along when the editor link is clicked.
+In a private window the page saves the converted file (`page-download.ts`), so the browser lists it with that window's
+downloads; the original is fetched with `cache: "no-store"` and no notification names the file.

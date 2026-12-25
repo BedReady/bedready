@@ -109,10 +109,10 @@ const STUDIO = '<metadata name="Application">BambuStudio-02.09.02.65</metadata>'
 const studio = { meta: STUDIO, printer: "Bambu Lab X1 Carbon" };
 test("the other way round: Bambu Studio's words in a file for an OrcaSlicer-based slicer", async () => {
   const cfg = {
-    sparse_infill_pattern: "2dlattice", sparse_infill_lattice_angle_1: "-40", support_style: "tree_organic", brim_type: "brim_ears", top_surface_pattern: "globalmonotonicline", seam_position: "back",
+    sparse_infill_pattern: "2dlattice", sparse_infill_lattice_angle_1: "-40", ironing_pattern: "ironingarchimedeanspiral", support_style: "tree_organic", brim_type: "brim_ears", top_surface_pattern: "globalmonotonicline", seam_position: "back",
     different_settings_to_system: ["sparse_infill_lattice_angle_1;support_style", "", "", ""],
   };
-  const want = { sparse_infill_pattern: "lateral-lattice", lateral_lattice_angle_1: "-40", support_style: "organic", brim_type: "painted", top_surface_pattern: "monotonicline", seam_position: "back" };
+  const want = { sparse_infill_pattern: "lateral-lattice", ironing_pattern: "concentric", lateral_lattice_angle_1: "-40", support_style: "organic", brim_type: "painted", top_surface_pattern: "monotonicline", seam_position: "back" };
   const ranges = '<option opt_key="support_style">tree_organic</option>', object = '<metadata key="ensure_vertical_shell_thickness" value="partial"/>';
   for (const target of ["u1", "creality-k2", "anycubic-kobra-s1", "elegoo-centauri-carbon-canvas"] as const) {
     for (const [from, to] of [["partial", "ensure_moderate"], ["enabled", "ensure_all"], ["disabled", "none"]]) {
