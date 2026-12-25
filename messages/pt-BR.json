@@ -188,6 +188,7 @@
     "warnSwapsTied": "{count, plural, one {Esta troca de filamento pode vir uma camada antes, porque a cor dela começa exatamente no meio de uma camada. Confira o controle deslizante de camadas antes de imprimir. Altura: {heights} mm.} other {Estas trocas de filamento podem vir uma camada antes, porque as cores delas começam exatamente no meio de uma camada. Confira o controle deslizante de camadas antes de imprimir. Alturas: {heights} mm.}}",
     "warnTowerPlace": "Em {files}, a torre de purga pode estar sobre o modelo. Confira onde ela está no seu fatiador antes de imprimir.",
     "warnTowerCheck": "A torre de purga pode estar sobre o modelo ou fora da placa. Confira onde ela está no seu fatiador antes de imprimir.",
+    "warnTowerNoRoom": "Em pelo menos uma placa não há espaço livre para a torre de purga. Se ela for impressa com vários filamentos, mova a torre de purga ou os modelos no seu fatiador antes de fatiar.",
     "donePrusaProject": "Pronto — salvo como projeto do PrusaSlicer para {name}.",
     "colorMixLabel": "Misturar cores sem carretel parecido (ColorMix)",
     "colorMixHint": "Uma cor sem carretel parecido é impressa como mistura de dois ou três carretéis carregados, alternados camada a camada, no formato FullSpectrum do próprio PrusaSlicer. Mais trocas de ferramenta, então compare a prévia antes.",
