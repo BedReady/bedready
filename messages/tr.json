@@ -172,6 +172,7 @@
     "warnRespool": "Her tablayı yazdırmadan önce ilk dört makarayı yeniden kendi kafalarına takın.",
     "warnLayersMayGo": "OrcaSlicer bu dosyanın eşit olmayan katman yüksekliklerini yok sayabilir. Korumak için dosyayı Snapmaker Orca'da açın.",
     "warnLayersGo": "En az bir modelin eşit olmayan katman yükseklikleri boyutuna uymuyor, bu yüzden dilimleyiciniz onu eşit katmanlarla basar. İsterseniz bunları dilimleyicinizde yeniden ayarlayın.",
+    "warnClosest": "Dilimleyicinizde bu dosyanın kullandığı her ayar (örneğin bir dolgu deseni veya dikiş konumu) yok, bu yüzden en yakını ayarlandı. Dilimlemeden önce kontrol edin.",
     "warnPlateMoved": "Bir plakanın yerleşimi tablanın ({printer}) ortasına sığmadı; bütün olarak sığdığı yere taşıdık. Yazdırmadan önce kontrol edin.",
     "warnPlateOff": "Bir plakayı tablaya ({printer}) yerleştiremedik. Yazdırmadan önce dilimleyicinizde kontrol edin, modellerini yeniden düzenleyin veya ölçeklendirin.",
     "warnPlateUnread": "Bütün modelleri ölçemedik; bir plaka tablanın ({printer}) ortasında olmayabilir. Yazdırmadan önce plakaları kontrol edin.",

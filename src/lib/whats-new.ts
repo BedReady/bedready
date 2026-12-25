@@ -41,6 +41,11 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
+    area: "converter",
+    text: "Files from OrcaSlicer or a Snapmaker U1, converted for a Bambu Lab printer, keep settings the two slicers name differently: infill patterns, organic tree supports, painted brims, the shell thickness. Bambu Studio used to put its own defaults there. If it has nothing alike, the closest is set and we say so. (0.6.54)",
+  },
+  {
+    date: "2026-12-25",
     area: "extension",
     text: "After a one-click conversion the extension says when colors had to be merged (\"Converted with 4 of 6 colors\"), and what to check about the prime tower and untested nozzle sizes. Before, it only said the file was ready to slice. (0.6.53)",
   },
