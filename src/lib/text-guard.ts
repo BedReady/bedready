@@ -12,7 +12,7 @@ const BLOCKS = ["object", "plate", "part", "assemble", "model_instance", "volume
 const MESH = 6;
 /** Tags in a row without an end. Real files (535 read) have one at most, and slice_info.config's `<object …/>` lists. */
 export const MAX_UNCLOSED = 32;
-/** A pattern that begins with blanks tries each place in a run, so a run costs its length squared. All runs of a text together. */
+/** A pattern that begins with blanks tries each place in a run, so a run costs its length squared. All runs of a file together. */
 export const MAX_BLANK_COST = 20_000 ** 2;
 /** Runs shorter than this cost nothing worth counting. */
 const SHORT_RUN = 32;
@@ -99,15 +99,20 @@ export function measureText(text: Uint8Array, lists = false, xml = true): TextMe
 /** Entries the readers decode as text. */
 const TEXT = /\.(model|config|xml|rels)$/i;
 /** Of these, the ones that are JSON or an .ini, by name: the readers go by the name too, whatever the text begins with. */
-const NOT_XML = /(^|\/)(project_settings|(filament|process|machine|printer|print)_settings(_\d+)?|Slic3r_PE|plate_\d+)\.config$/i;
+const NOT_XML = /(^|\/)(project_settings|(filament|process|machine|printer|print)_settings?(_\d+)?|print_profile|Slic3r_PE|Slic3r|PrusaSlicer|SuperSlicer|plate_\d+)\.config$/i;
 
-/** Is the text of these entries whole? */
+const measure = (path: string, text: Uint8Array) => measureText(text, /(^|\/)slice_info\.config$/i.test(path), !NOT_XML.test(path));
+const whole = (m: TextMeasure) => m.unclosed <= MAX_UNCLOSED && m.blanks <= MAX_BLANK_COST && m.tag <= MAX_TAG && m.ids <= MAX_IDS;
+
+/** Is the text of these entries whole? The blanks of all of them count together: the readers take every entry with the right name, in any folder. */
 export function readableEntries(entries: Record<string, Uint8Array>): boolean {
-  return Object.entries(entries).every(([path, data]) => !TEXT.test(path) || readableText(path, data));
+  let blanks = 0;
+  return Object.entries(entries).every(([path, data]) => {
+    if (!TEXT.test(path)) return true;
+    const m = measure(path, data);
+    return whole(m) && (blanks += m.blanks) <= MAX_BLANK_COST;
+  });
 }
 
 /** The same for one of them. */
-export function readableText(path: string, text: Uint8Array): boolean {
-  const m = measureText(text, /(^|\/)slice_info\.config$/i.test(path), !NOT_XML.test(path));
-  return m.unclosed <= MAX_UNCLOSED && m.blanks <= MAX_BLANK_COST && m.tag <= MAX_TAG && m.ids <= MAX_IDS;
-}
+export const readableText = (path: string, text: Uint8Array): boolean => whole(measure(path, text));

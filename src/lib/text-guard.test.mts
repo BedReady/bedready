@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { zipSync, strToU8 } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { analyzeThreeMF, cleanThreeMF, ThreeMFError } from "./convert.ts";
 import { extractMeshFromBuffer } from "./paint.ts";
 import { measureText, readableText, MAX_BLANK_COST, MAX_IDS, MAX_TAG, MAX_UNCLOSED } from "./text-guard.ts";
@@ -33,6 +33,7 @@ const broken: Record<string, File> = {
   "many runs of blank lines in an .ini": file(`${OK}</config>`, root(), { "Metadata/Slic3r_PE.config": `${"\n".repeat(19_990)}x = 1`.repeat(100) }),
   "a layer with one attribute over and over": file(`${OK}</config>`, root(), { "Metadata/custom_gcode_per_layer.xml": `<custom_gcodes_per_layer><plate><layer ${'type="1" '.repeat(N)}/></plate></custom_gcodes_per_layer>` }),
   "an object with its id over and over": file(`${OK}<object ${'id="2" '.repeat(N / 8)}></config>`),
+  "many entries of the same name, each within the limit": file(`${OK}</config>`, root(), Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`Metadata/d${i}/model_settings.config`, `${OK}${`${" ".repeat(19_990)}<x/>`}</config>`]))),
   "blank lines in an .ini": file(`${OK}</config>`, root(), { "Metadata/Slic3r_PE.config": `; a${"\n".repeat(20 * N)}x = 1` }),
 };
 for (const [name, f] of Object.entries(broken))
@@ -88,3 +89,17 @@ for (const [name, f] of Object.entries(odd))
     extractMeshFromBuffer(new Uint8Array(await f.arrayBuffer()));
     assert.ok(performance.now() - t < 5000, `${Math.round(performance.now() - t)} ms`);
   });
+
+test("settings of any slicer may hold \"<\"", () => {
+  const ini = strToU8("; start_gcode = {if layer_z < 5}\n".repeat(40));
+  for (const n of ["Slic3r_PE", "SuperSlicer", "PrusaSlicer", "print_profile", "print_setting_1", "process_settings_2"]) assert.ok(readableText(`Metadata/${n}.config`, ini), n);
+  assert.ok(!readableText("Metadata/model_settings.config", ini));
+});
+
+test("a layer change is read whole, also when a value before its type holds \">\"", async () => {
+  const stop = (extra: string) => file(`${OK}</config>`, root(), layers(`<layer top_z="1" ${extra}type="1" gcode="M400 U1"/>`));
+  for (const extra of ["", 'extra="a>b" ']) {
+    const z = unzipSync(new Uint8Array(await (await cleanThreeMF(stop(extra), "u1")).blob.arrayBuffer()));
+    assert.match(strFromU8(z["Metadata/custom_gcode_per_layer.xml"]), /gcode="M600"/, extra);
+  }
+});
