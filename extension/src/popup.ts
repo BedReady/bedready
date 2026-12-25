@@ -9,6 +9,7 @@ import { analyzeThreeMF, cleanThreeMF, convertWarnings, detectProfile, download,
 import { MACHINES, canTarget, configFamily, prusaPickFirst, U1_NOZZLES, U1_TESTED_NOZZLE } from "../../src/lib/targets";
 import { stash, grant, canHandOff, editorUrl, bytesToBase64 } from "./handoff";
 import { t, warningText, fileNotes, localizeDocument, stopReason } from "./i18n";
+import { mergedText } from "./saved-text";
 import { TARGETS, loadSettings, saveSettings, machineOf, quickOpts, shortName, suffixOf, alreadyFor, DEFAULTS, type Settings } from "./settings";
 
 declare const browser: any;
@@ -226,7 +227,9 @@ function retargetText(r: CleanResult, a: Analysis | undefined, warns: ConvertWar
   else lines.push(t("doneOtherSlicer", { printer: m.name }));
   lines.push(...fileNotes(r, m?.name ?? shortName(settings)));
   if (already) lines.push(t("alreadySetUp", { printer: m?.name ?? shortName(settings) }));
-  if (m && n > m.toolheads) lines.push("⚠ " + t("tooManyColors", { count: n, printer: m.name, heads: m.toolheads }));
+  const merged = mergedText(r);
+  if (merged) lines.push("⚠ " + merged);
+  else if (m && n > m.toolheads) lines.push("⚠ " + t("tooManyColors", { count: n, printer: m.name, heads: m.toolheads }));
   // The over-four advisories are U1 sentences (4 heads); everything else applies to any printer.
   lines.push(...warns.filter((w) => !OVER_FOUR_KEYS.includes(w.key)).map((w) => `⚠ ${warningText(w)}`));
   return lines.join("\n");

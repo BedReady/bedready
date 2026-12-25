@@ -4,6 +4,9 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.53** (in this repo, not submitted): when colors had to be merged, the message after a one-click conversion says so
+  ("Converted with 4 of 6 colors") instead of "ready to slice", and it names the prime tower, capped speeds and untested
+  nozzle sizes as the popup does. **No permission changes.**
 - **0.6.52** (in this repo, not submitted): "Edit colors" and "Open in BedReady" pass the model page's address after a `#`, so the
   browser never sends it to bedready.io. The kept original is deleted at 30 minutes (it was 31), and Firefox, where the page
   can't receive it, no longer keeps it. If the browser was closed at that moment, it is deleted when the browser starts. Nothing from
