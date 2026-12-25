@@ -104,3 +104,32 @@ test("OrcaSlicer's mark counts however its attributes are written", async () => 
     assert.equal(r.o.wall_filament, "0", mark);
   }
 });
+
+const STUDIO = '<metadata name="Application">BambuStudio-02.09.02.65</metadata>';
+const studio = { meta: STUDIO, printer: "Bambu Lab X1 Carbon" };
+test("the other way round: Bambu Studio's words in a file for an OrcaSlicer-based slicer", async () => {
+  const cfg = {
+    sparse_infill_pattern: "2dlattice", sparse_infill_lattice_angle_1: "-40", support_style: "tree_organic", brim_type: "brim_ears", top_surface_pattern: "globalmonotonicline", seam_position: "back",
+    different_settings_to_system: ["sparse_infill_lattice_angle_1;support_style", "", "", ""],
+  };
+  const want = { sparse_infill_pattern: "lateral-lattice", lateral_lattice_angle_1: "-40", support_style: "organic", brim_type: "painted", top_surface_pattern: "monotonicline", seam_position: "back" };
+  const ranges = '<option opt_key="support_style">tree_organic</option>', object = '<metadata key="ensure_vertical_shell_thickness" value="partial"/>';
+  for (const target of ["u1", "creality-k2", "anycubic-kobra-s1", "elegoo-centauri-carbon-canvas"] as const) {
+    for (const [from, to] of [["partial", "ensure_moderate"], ["enabled", "ensure_all"], ["disabled", "none"]]) {
+      const r = await run({ ...cfg, ensure_vertical_shell_thickness: from }, target, { ...studio, object, ranges });
+      for (const [k, v] of Object.entries({ ...want, ensure_vertical_shell_thickness: to })) assert.equal(r.o[k], v, `${target} ${k}`);
+      assert.ok(!("sparse_infill_lattice_angle_1" in r.o));
+      assert.doesNotMatch(String(r.o.different_settings_to_system), /sparse_infill_lattice/);
+      assert.match(r.xml, /key="ensure_vertical_shell_thickness" value="ensure_moderate"/);
+      if (r.ranges) assert.match(r.ranges, />organic</);
+    }
+  }
+});
+
+test("OrcaSlicer's own ears stay its own; Creality Print gets the word it knows for rectilinear", async () => {
+  const cfg = { brim_type: "brim_ears", internal_solid_infill_pattern: "rectilinear", ensure_vertical_shell_thickness: "ensure_moderate" };
+  for (const [target, pattern] of [["u1", "rectilinear"], ["anycubic-kobra-s1", "rectilinear"], ["creality-k2", "zig-zag"]] as const) {
+    const { o } = await run(cfg, target);
+    assert.deepEqual([o.brim_type, o.internal_solid_infill_pattern, o.ensure_vertical_shell_thickness], ["brim_ears", pattern, "ensure_moderate"], target);
+  }
+});

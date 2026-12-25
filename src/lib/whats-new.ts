@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     area: "converter",
+    text: "Bambu Studio projects keep more of their settings on the U1 and on Creality, Anycubic and Elegoo printers: 2D lattice infill, organic tree supports, painted brim ears and the vertical shell setting. The slicer used to put its own default there. On the U1, \"partial\" vertical shells are now moderate, as chosen, and no longer \"all\". (0.6.55)",
+  },
+  {
+    date: "2026-12-25",
+    area: "converter",
     text: "Files from OrcaSlicer or a Snapmaker U1, converted for a Bambu Lab printer, keep settings the two slicers name differently: infill patterns, organic tree supports, painted brims, the shell thickness. Bambu Studio used to put its own defaults there. If it has nothing alike, the closest is set and we say so. (0.6.54)",
   },
   {

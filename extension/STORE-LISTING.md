@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.55** (in this repo, not submitted): Bambu Studio's words for infill patterns, vertical shells, organic supports and painted brim
+  ears are translated for the U1 and the other OrcaSlicer-based slicers. **No permission changes.**
 - **0.6.54** (in this repo, not submitted): settings that OrcaSlicer and Snapmaker Orca call by another name are written in Bambu
   Studio's words, so a file for a Bambu Lab printer keeps them. Where Studio has nothing alike, the closest is set and said. **No permission changes.**
 - **0.6.53** (in this repo, not submitted): when colors had to be merged, the message after a one-click conversion says so
