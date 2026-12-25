@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import CopyrightYear from "@/components/CopyrightYear";
 import Link from "@/components/SiteLink";
 import FeedbackLink from "@/components/FeedbackLink";
 import { SOURCE_REPO_URL, REDDIT_URL, SPONSOR_URL, KHAYT_URL } from "@/lib/links";
@@ -129,7 +130,7 @@ export default function SiteFooter() {
             <Link href="/terms" className="py-1 hover:text-fg">{t("terms")}</Link>
             <Link href="/privacy" className="py-1 hover:text-fg">{t("privacy")}</Link>
           </div>
-          <p className="text-xs">{t("copyright")}</p>
+          <p className="text-xs">{t.rich("copyright", { year: () => <CopyrightYear built={new Date().getFullYear()} /> })}</p>
           <p className="max-w-md text-xs text-fg-muted">{t("independent")}</p>
           {/* The promise that replaced "or sponsored by" in the line above — a manufacturer may now
               buy the slot, so the claim had to change from one about money not existing to one about
