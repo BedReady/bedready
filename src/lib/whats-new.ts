@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     area: "converter",
+    text: "Easier on a phone: the strip at the top gives each name its own line, number fields and sliders are bigger to touch, and \"Send us the file\" after a conversion is now a button.",
+  },
+  {
+    date: "2026-12-25",
+    area: "converter",
     text: "On small phones, the lithophane fields and the slot buttons in the converter's preview fit the screen. Buttons that were still in English now follow your language. The same goes for error messages, and a sliced file without a model now says what to use instead. Screen readers are told what is chosen, and when an image tool is working or done.",
   },
   {

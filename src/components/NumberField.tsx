@@ -36,7 +36,7 @@ export default function NumberField({
       }}
       onBlur={commit}
       onKeyDown={(e) => { if (e.key === "Enter") commit(); }}
-      className={`${className ?? ""} user-invalid:border-red-400`}
+      className={`${className ?? ""} max-md:min-h-11 user-invalid:border-red-400`}
     />
   );
 }
