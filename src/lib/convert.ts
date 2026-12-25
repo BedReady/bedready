@@ -1280,11 +1280,6 @@ const U1_FILAMENT_SLOT_SENTINEL_KEYS = new Set(FEATURE_FILAMENT_KEYS);
 const U1_NEGATIVE_SENTINEL_KEYS = new Set([
   "raft_first_layer_expansion", "tree_support_wall_count", "prime_tower_lift_height",
 ]);
-// Bambu enum strings Orca doesn't recognise.
-const U1_VALUE_REMAP: Record<string, Record<string, string>> = {
-  ensure_vertical_shell_thickness: { disabled: "none", enabled: "ensure_all", partial: "ensure_all" },
-  support_style: { tree_organic: "default" },
-};
 // Prime/wipe-tower stability: always take these from the tested U1 reference (e.g. rib wall type)
 // even in preserve mode — tower shift/collapse is the #1 officially-documented U1 multicolour failure.
 const U1_TOWER_SAFETY_KEYS = new Set(["wipe_tower_wall_type", "prime_tower_brim_width"]);
@@ -1555,6 +1550,46 @@ function bambuWordsXml(xml: string, ears: boolean): { xml: string; closest: bool
   return { xml: out, closest };
 }
 
+/**
+ * The other way round: Bambu Studio's words for OrcaSlicer and what is built on it (the same lists in Snapmaker Orca 2.4.3,
+ * Creality Print 7.3.3 and ElegooSlicer 1.5.3). They read "zig-zag" themselves. Creality Print still says "zig-zag" and
+ * doesn't know "rectilinear".
+ */
+const PATTERN_KEYS = ["sparse_infill_pattern", "top_surface_pattern", "bottom_surface_pattern", "internal_solid_infill_pattern", "ironing_pattern", "support_ironing_pattern"];
+const STUDIO_WORDS: Record<string, Record<string, string>> = {
+  ...Object.fromEntries(PATTERN_KEYS.map((k) => [k, { "2dlattice": "lateral-lattice", globalmonotonicline: "monotonicline" }])),
+  ensure_vertical_shell_thickness: { disabled: "none", partial: "ensure_moderate", enabled: "ensure_all" },
+  support_style: { tree_organic: "organic" },
+};
+const STUDIO_NAMES: Record<string, string> = { sparse_infill_lattice_angle_1: "lateral_lattice_angle_1", sparse_infill_lattice_angle_2: "lateral_lattice_angle_2" };
+/** The file's settings in those words, project and objects alike. A file without any keeps its bytes. */
+function orcaWords(entries: Record<string, Uint8Array>, machine: Machine | undefined): Record<string, Uint8Array> {
+  const main = Object.entries(entries).find(([p]) => /^\/?3D\/3dmodel\.model$/i.test(p))?.[1];
+  const ears = !!main && orcaEars(strFromU8(main)), creality = machine?.vendor === "Creality";
+  const word = (k: string, v: string) => (k === "brim_type" && v === "brim_ears" && !ears ? "painted" : creality && v === "rectilinear" && PATTERN_KEYS.includes(k) ? "zig-zag" : STUDIO_WORDS[k]?.[v] ?? v);
+  const out = { ...entries };
+  for (const [path, data] of Object.entries(entries)) {
+    const base = (path.split("/").pop() ?? "").toLowerCase();
+    if (base === "project_settings.config") {
+      let o: Record<string, unknown>;
+      try { o = parseProjectConfig(data); } catch { continue; }
+      const before = JSON.stringify(o);
+      for (const k of [...Object.keys(STUDIO_WORDS), "brim_type"]) if (o[k] != null) o[k] = mapVal(o[k], null, (v) => (typeof v === "string" ? word(k, v) : v));
+      for (const [from, to] of Object.entries(STUDIO_NAMES)) if (o[from] != null) { o[to] ??= o[from]; delete o[from]; }
+      if (Array.isArray(o.different_settings_to_system))
+        o.different_settings_to_system = o.different_settings_to_system.map((v) => (typeof v === "string" ? v.split(";").map((k) => STUDIO_NAMES[k] ?? k).join(";") : v));
+      if (JSON.stringify(o) !== before) out[path] = strToU8(JSON.stringify(o, null, 4));
+    } else if (base === "model_settings.config" || base === "layer_config_ranges.xml") {
+      const src = strFromU8(data), one = (_: string, a: string, k: string, b: string, v: string, c: string) => `${a}${STUDIO_NAMES[k] ?? k}${b}${word(k, v)}${c}`;
+      const xml = src
+        .replace(/(<metadata key=")([^"]+)(" value=")([^"]*)(")/g, one)
+        .replace(/(<option\s+opt_key=")([^"]+)("\s*>)([^<]*)(<\/option>)/g, one);
+      if (xml !== src) out[path] = strToU8(xml);
+    }
+  }
+  return out;
+}
+
 /** Patterns Bambu Studio accepts at 100% sparse infill (its top_surface_pattern list, PrintConfig.cpp 2.9.2). */
 const BAMBU_SOLID_PATTERNS = new Set(["concentric", "zig-zag", "monotonic", "monotonicline", "globalmonotonicline", "alignedrectilinear", "hilbertcurve", "archimedeanchords", "octagramspiral"]);
 /** Bambu Studio 2.4 and later print every wall/infill in the filament the PROJECT names here; 0 is each object's own. */
@@ -1582,6 +1617,8 @@ export function bambuCompat(o: Record<string, unknown>, nozzle: number, fromBamb
 }
 /** OrcaSlicer's own mark, however its attributes are quoted or ordered. */
 const ORCA_TAG = /<metadata\b[^>]*?\sname\s*=\s*["']OrcaSlicer["']/;
+/** Does "brim_ears" mean OrcaSlicer's own here? Not after "BambuStudio-" with its four-part version and no OrcaSlicer mark. */
+const orcaEars = (mainXml: string): boolean => ORCA_TAG.test(mainXml) || !/^BambuStudio-\d\d\.\d\d\.\d\d\.\d\d$/.test(applicationValue(mainXml) ?? "");
 /**
  * Does a filament this PROJECT names for walls or infill count? Only in Bambu Studio 2.4.0 and later. Before that, and in
  * Snapmaker Orca (2.4.3 sliced) and OrcaSlicer up to 2.3, the object's own filament goes first and the project's is not
@@ -2508,13 +2545,6 @@ function applyU1Safety(out: Record<string, unknown>, u1: Record<string, unknown>
     if (!(k in out) || !(k in u1)) continue;
     const prev = JSON.stringify(out[k]);
     out[k] = mapVal(out[k], u1[k], (val, r) => (parseFloat(String(val)) === -1 ? r : val));
-    if (diff && changed(prev, k)) diff.sentinelFixed.push(k);
-  }
-  // Bambu enum strings Orca doesn't know.
-  for (const k of Object.keys(U1_VALUE_REMAP)) {
-    if (!(k in out)) continue;
-    const m = U1_VALUE_REMAP[k], prev = JSON.stringify(out[k]);
-    out[k] = mapVal(out[k], null, (val) => (typeof val === "string" && val in m ? m[val] : val));
     if (diff && changed(prev, k)) diff.sentinelFixed.push(k);
   }
   // Clamp speeds/accels/temps to U1 ceilings. Most keys cap against the reference's value for the
@@ -4170,8 +4200,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   const retargetMs = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
   const retargetMain = Object.entries(entries).find(([p]) => p.replace(/^\//, "").toLowerCase() === "3d/3dmodel.model");
   const srcFromBambu = !!retargetMain && namesFeatureFilaments(strFromU8(retargetMain[1]), projectPrinterModel(entries));
-  // "BambuStudio-" with its four-part version and no OrcaSlicer mark: whatever saved it, not OrcaSlicer.
-  const ears = !!retargetMain && (ORCA_TAG.test(strFromU8(retargetMain[1])) || !/^BambuStudio-\d\d\.\d\d\.\d\d\.\d\d$/.test(applicationValue(strFromU8(retargetMain[1])) ?? ""));
+  const ears = !!retargetMain && orcaEars(strFromU8(retargetMain[1]));
   let closest = false;
   // Each plate goes to the middle of the target's bed, as the maker laid it out (layoutOnBed).
   const onTarget = { ...srcSet, printable_area: printableArea, filament_colour: useColours };
@@ -4415,7 +4444,8 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     else delete raw[path]; // an empty one is an error to the slicers
   }
   // Prusa multi-volume → paint, then process. Only a U1 project has a place for holes and modifiers.
-  const entries = applyPrusaVolumePaint(raw, target === "u1" ? orcaPartSettings : undefined);
+  const painted3mf = applyPrusaVolumePaint(raw, target === "u1" ? orcaPartSettings : undefined);
+  const entries = target === "u1" || chosen?.flavour === "orca" ? orcaWords(painted3mf, chosen) : painted3mf;
 
   // Generic "strip vendor lock": produce a clean core-spec 3MF — keep geometry (.model + rels),
   // [Content_Types].xml and thumbnails/images; drop every vendor slicer config (Metadata/*.config,
