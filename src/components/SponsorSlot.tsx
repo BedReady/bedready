@@ -64,7 +64,7 @@ export function SponsorStripView({ sponsor, copy = ENGLISH }: { sponsor: Sponsor
       <div className="page-read flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
         <Label text={copy.label} />
         <Logo sponsor={sponsor} size={40} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(12rem,100%)] flex-1">
           <p className="text-sm font-medium text-fg">{sponsor.name}</p>
           {sponsor.tagline ? <p className="mt-0.5 text-xs text-fg-muted">{sponsor.tagline}</p> : null}
         </div>

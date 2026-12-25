@@ -67,7 +67,7 @@ export default function MyFilaments({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 text-fg-muted hover:text-fg"
+        className="flex min-h-6 w-full items-center justify-between gap-2 text-fg-muted hover:text-fg"
       >
         <span className="font-medium">
           {t("mfTitle")}{list.length ? ` (${list.length})` : ""}

@@ -399,7 +399,7 @@ export default function ImagePage() {
       const base = (fileName.replace(/\.[^.]+$/, "") || "image");
       if (!u1) {
         deliver(new Blob([bytes as BlobPart], { type: "model/3mf" }), `${base}.painted.3mf`);
-        setStatus("done"); setMessage("Downloaded a painted .3mf — opens in any slicer with the colors intact.");
+        setStatus("done"); setMessage(t("donePainted"));
         return;
       }
       // Hand the painted panel to the same engine the converter uses → stamp the tested U1 profile.
@@ -469,7 +469,7 @@ export default function ImagePage() {
           width is the image grid (360 px), so on a 390 px phone the card pushed the page 20 px
           past the screen (Dec 2026 review). Now the canvas scales down; h-auto keeps its shape. */}
       {q && (
-        <div className="tool-aside mt-6 grid gap-5 sm:grid-cols-[1fr_auto] lg:grid-cols-1">
+        <div role="region" aria-label={t("previewRegion")} tabIndex={0} className="tool-aside mt-6 grid gap-5 sm:grid-cols-[1fr_auto] lg:grid-cols-1">
           <div className="min-w-0 rounded-lg border border-line bg-surface-2 p-3">
             <canvas ref={previewCanvas} role="img" aria-label={t("preview2dLabel", { colors })} className="mx-auto h-auto max-h-[360px] w-auto max-w-full rounded-lg [image-rendering:pixelated]" />
           </div>
