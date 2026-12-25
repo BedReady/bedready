@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     area: "converter",
+    text: "Files made for 2.85 mm filament are now set to 1.75 mm when your printer takes that, without the flow and speed values tuned for the thick filament. The page asks you to choose your own filament before you slice. (0.6.56)",
+  },
+  {
+    date: "2026-12-25",
+    area: "converter",
     text: "Bambu Studio projects keep more of their settings on the U1 and on Creality, Anycubic and Elegoo printers: 2D lattice infill, organic tree supports, painted brim ears and the vertical shell setting. The slicer used to put its own default there. On the U1, \"partial\" vertical shells are now moderate, as chosen, and no longer \"all\". (0.6.55)",
   },
   {

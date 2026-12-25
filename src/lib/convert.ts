@@ -1590,6 +1590,67 @@ function orcaWords(entries: Record<string, Uint8Array>, machine: Machine | undef
   return out;
 }
 
+/** Every target takes this, in mm. A project can name 2.85 mm filament (Bambu's TPU for the H3C, older printers). */
+const FILAMENT_DIAMETER = "1.75";
+const isThick = (mm: unknown): boolean => Number(mm) > 2.4;
+/**
+ * What was measured or tuned with the thick filament, with OrcaSlicer's and Bambu Studio's own defaults. Its numbers don't hold
+ * for thin filament: too much plastic, or faster than it melts.
+ */
+const THICK_TUNED: Record<string, string> = {
+  filament_diameter: FILAMENT_DIAMETER, filament_flow_ratio: "1", filament_max_volumetric_speed: "2", filament_adaptive_volumetric_speed: "0",
+  enable_pressure_advance: "0", pressure_advance: "0.02", adaptive_pressure_advance: "0", adaptive_pressure_advance_overhangs: "0", adaptive_pressure_advance_bridges: "0",
+  filament_multitool_ramming_flow: "2", filament_multitool_ramming_volume: "0", filament_ramming_volumetric_speed: "-1", filament_flush_volumetric_speed: "0",
+};
+/**
+ * The project with 1.75 mm filament in the slots that name a thicker one: for the U1 with Snapmaker's values for that
+ * material, for others with the slicer's defaults. The person is told (warnThickFilament). `thick`: was there any?
+ */
+function thinFilaments(entries: Record<string, Uint8Array>, machine: Machine): { entries: Record<string, Uint8Array>; thick: boolean } {
+  const out = { ...entries };
+  let thick = false;
+  for (const [path, data] of Object.entries(entries)) {
+    const base = (path.split("/").pop() ?? "").toLowerCase();
+    if (base === "slic3r_pe.config") { // its filament settings aren't carried over
+      const mm = /^;?\s*filament_diameter\s*=\s*(.+)$/m.exec(strFromU8(data))?.[1];
+      if (mm?.split(",").some(isThick)) thick = true;
+    }
+    if (base !== "project_settings.config" && !/^filament_settings_\d+\.config$/.test(base)) continue;
+    let o: Record<string, unknown>;
+    try { o = JSON.parse(strFromU8(data)) as Record<string, unknown>; } catch { continue; }
+    const mm = Array.isArray(o.filament_diameter) ? o.filament_diameter : o.filament_diameter == null ? [] : [o.filament_diameter];
+    const names = Array.isArray(o.filament_settings_id) ? o.filament_settings_id.map(String) : [];
+    if (base !== "project_settings.config") {
+      if (mm.some(isThick)) { delete out[path]; thick = true; } // the maker's own preset for it
+      continue;
+    }
+    const types = Array.isArray(o.filament_type) ? o.filament_type.map(String) : [];
+    const n = Math.max(Array.isArray(o.filament_colour) ? o.filament_colour.length : 0, names.length, types.length, 1);
+    const self = Array.isArray(o.filament_self_index) ? o.filament_self_index.map((v) => Number(v) - 1) : [];
+    // Which filament an entry of a list belongs to; -1 when that can't be told.
+    const owner = (i: number, len: number) => (len === n ? i : len === self.length ? self[i] : len % n === 0 ? Math.floor(i / (len / n)) : -1);
+    // A short project may name the preset only: "Bambu TPU 75A(2.85mm) @BBL H3C".
+    const slots = new Set(mm.length ? mm.flatMap((v, i) => (isThick(v) ? [owner(i, mm.length)] : [])) : names.flatMap((v, i) => (/\b2\.85\s*mm\b/i.test(v) ? [i] : [])));
+    if (!slots.size) continue;
+    thick = true;
+    const value = (k: string, slot: number) => (isU1Reference(machine) ? u1FilamentPreset(types[slot])?.[k] ?? [machine.profile?.[k]].flat()[0] : undefined) ?? THICK_TUNED[k];
+    const changed: string[] = [];
+    for (const k of Object.keys(THICK_TUNED)) {
+      const v = o[k];
+      if (v == null) continue;
+      changed.push(k);
+      o[k] = Array.isArray(v) ? v.map((x, i) => { const s = owner(i, v.length); return s < 0 || slots.has(-1) || slots.has(s) ? value(k, Math.max(s, 0)) : x; }) : value(k, 0);
+    }
+    // The H3C's hotend for it: no printer that takes 1.75 mm has one.
+    if (Array.isArray(o.filament_extruder_variant)) o.filament_extruder_variant = o.filament_extruder_variant.map((v) => String(v).replace(/\bTPU285$/, "Standard"));
+    // [process, one per filament, printer]: what the slicer must keep over a preset of the same name.
+    const diffs = o.different_settings_to_system;
+    if (Array.isArray(diffs)) o.different_settings_to_system = diffs.map((v, i) => (i > 0 && i <= n && slots.has(i - 1) ? [...new Set([...String(v ?? "").split(";"), ...changed])].filter(Boolean).join(";") : v));
+    out[path] = strToU8(JSON.stringify(o, null, 4));
+  }
+  return { entries: out, thick };
+}
+
 /** Patterns Bambu Studio accepts at 100% sparse infill (its top_surface_pattern list, PrintConfig.cpp 2.9.2). */
 const BAMBU_SOLID_PATTERNS = new Set(["concentric", "zig-zag", "monotonic", "monotonicline", "globalmonotonicline", "alignedrectilinear", "hilbertcurve", "archimedeanchords", "octagramspiral"]);
 /** Bambu Studio 2.4 and later print every wall/infill in the filament the PROJECT names here; 0 is each object's own. */
@@ -3411,7 +3472,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnLayersGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread" | "warnClosest";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnLayersGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread" | "warnClosest" | "warnThickFilament";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -3468,6 +3529,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return `We couldn't measure every model, so a plate may not be in the middle of the ${p.printer}'s bed. Check the plates before you print.`;
     case "warnClosest":
       return "Your slicer doesn't have every setting this file uses, such as an infill pattern or a seam, so the closest one is set. Check them before you slice.";
+    case "warnThickFilament":
+      return `This file was made for 2.85 mm filament, and the ${p.printer} takes 1.75 mm. We set 1.75 mm and removed the flow and speed values tuned for the thick one. Choose your own filament in your slicer before you slice.`;
     case "warnRespool":
       return "Before you print each plate, put the first four spools back on their heads.";
     case "warnHeightCode":
@@ -4445,7 +4508,8 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   }
   // Prusa multi-volume → paint, then process. Only a U1 project has a place for holes and modifiers.
   const painted3mf = applyPrusaVolumePaint(raw, target === "u1" ? orcaPartSettings : undefined);
-  const entries = target === "u1" || chosen?.flavour === "orca" ? orcaWords(painted3mf, chosen) : painted3mf;
+  const thin = chosen ? thinFilaments(painted3mf, chosen) : { entries: painted3mf, thick: false };
+  const entries = target === "u1" || chosen?.flavour === "orca" ? orcaWords(thin.entries, chosen) : thin.entries;
 
   // Generic "strip vendor lock": produce a clean core-spec 3MF — keep geometry (.model + rels),
   // [Content_Types].xml and thumbnails/images; drop every vendor slicer config (Metadata/*.config,
@@ -4457,7 +4521,10 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // config for that printer; cross family → clean Generic 3MF. The U1 branch below is untouched (the U1
   // stays the default and only it gets Full Spectrum / M600 / band-swap — U1 hardware features).
   const targetMachine = target !== "u1" && target !== "current" ? MACHINES[target] : undefined;
-  if (targetMachine && targetMachine.id !== "u1") return { ...retargetThreeMF(entries, raw, targetMachine, opts), ...told };
+  if (targetMachine && targetMachine.id !== "u1") {
+    const res = retargetThreeMF(entries, raw, targetMachine, opts);
+    return { ...res, ...told, ...(thin.thick ? { retargetNotes: ["warnThickFilament", ...(res.retargetNotes ?? [])] } : {}) };
+  }
 
   // PrusaSlicer stores paint under slic3rpe:* attrs (byte-identical values, just a different name).
   // Rename to Orca's paint_* up front so the entire painted pipeline below — detection, usage tally,
@@ -5190,7 +5257,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   const offTop = target === "u1" ? profilesOffTheTop(out) : new Set<number>(); // these go in every slicer
   const layersMayGo = firstLayer !== undefined && firstLayer !== wasFirst && Object.entries(out).some(([p, d]) => /(^|\/)layer_heights_profile\.txt$/i.test(p)
     && [...strFromU8(d).matchAll(/^object_id=(\d+)\|\s*[\d.]+\s*;\s*([\d.]+)/gm)].some(([, place, h]) => !offTop.has(Number(place)) && Math.abs(Number(h) - firstLayer) > 1e-6));
-  const notes: RetargetNote[] = [...layoutNotes(layout), ...(offBed ? ["warnPlateOff" as const] : []), ...(offTop.size ? ["warnLayersGo" as const] : []), ...(layersMayGo ? ["warnLayersMayGo" as const] : []), ...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
+  const notes: RetargetNote[] = [...(thin.thick ? ["warnThickFilament" as const] : []), ...layoutNotes(layout), ...(offBed ? ["warnPlateOff" as const] : []), ...(offTop.size ? ["warnLayersGo" as const] : []), ...(layersMayGo ? ["warnLayersMayGo" as const] : []), ...(stopsMayGo ? ["warnStopsMayGo" as const] : []), ...(respool ? ["warnRespool" as const] : []), ...(newModel && hasOwnGcode(srcCfg) ? ["warnFilamentCode" as const] : []), ...(checkTower ? ["warnTowerCheck" as const] : [])];
   const zipped = packThreeMF(out, raw);
   return {
     blob: new Blob([zipped.buffer as ArrayBuffer], { type: "model/3mf" }),

@@ -173,6 +173,7 @@
     "warnLayersMayGo": "Es posible que OrcaSlicer descarte las alturas de capa desiguales de este archivo. Ábrelo en Snapmaker Orca para conservarlas.",
     "warnLayersGo": "Las alturas de capa desiguales de al menos un modelo no corresponden a su tamaño, así que tu laminador lo imprime con capas iguales. Vuelve a ajustarlas en el laminador si las quieres.",
     "warnClosest": "Tu laminador no tiene todos los ajustes que usa este archivo, como un patrón de relleno o una costura, así que se ha puesto el más parecido. Revísalos antes de laminar.",
+    "warnThickFilament": "Este archivo se hizo para filamento de 2,85 mm y la {printer} usa 1,75 mm. Hemos puesto 1,75 mm y quitado los valores de flujo y velocidad ajustados para el grueso. Elige tu propio filamento en el laminador antes de laminar.",
     "warnPlateMoved": "La disposición de una placa no cabía en el centro de la cama ({printer}), así que la movimos entera a donde cabe. Revísala antes de imprimir.",
     "warnPlateOff": "No pudimos colocar una placa en la cama ({printer}). Revísala en tu laminador antes de imprimir y reordena o escala sus modelos.",
     "warnPlateUnread": "No pudimos medir todos los modelos, así que una placa puede no estar en el centro de la cama ({printer}). Revisa las placas antes de imprimir.",
