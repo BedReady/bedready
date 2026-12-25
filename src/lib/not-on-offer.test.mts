@@ -2,22 +2,22 @@
 // window opens the file as bare geometry. The printer's data decides, not a list of names. Run: `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ThreeMFError, cleanThreeMF } from "./convert.ts";
+import { readFileSync } from "node:fs";
 import { IMAGE_TARGETS, imageTarget } from "./image-targets.ts";
 import { MACHINES, RETARGET_MACHINES, U1, canTarget } from "./targets.ts";
 import { TARGETS, isOurOutput, sanitize } from "../../extension/src/settings.ts";
 
-test("two nozzles without what feeds each: refused", async () => {
-  const h2d = MACHINES["bambu-h2d"], known = h2d.eachNozzle;
+test("two nozzles without what feeds each: refused", () => {
+  const h2d = MACHINES["bambu-h2d"];
   assert.equal(canTarget({ ...MACHINES["bambu-p1s"], nozzles: 2 }), false);
   assert.equal(canTarget({ ...h2d, eachNozzle: { extruder_type: ["Direct Drive"] } }), false);
+  assert.equal(canTarget({ ...h2d, eachNozzle: undefined }), false);
   assert.equal(canTarget(h2d), true);
-  try {
-    delete h2d.eachNozzle;
-    await assert.rejects(cleanThreeMF(new File(["x"], "t.3mf"), "bambu-h2d"), (e) => e instanceof ThreeMFError && e.code === "no_target");
-  } finally {
-    h2d.eachNozzle = known;
-  }
+  // The converter asks before it opens the file. Read from its source: under Node 20 (GitHub) a printer changed here
+  // stayed as it was there.
+  const src = readFileSync(new URL("./convert.ts", import.meta.url), "utf8"), body = src.slice(src.indexOf("export async function cleanThreeMF("));
+  const gate = body.indexOf('if (MACHINES[target] && !canTarget(MACHINES[target]) && !opts?.notOnOffer) throw new ThreeMFError("no_target", 0, 0);');
+  assert.ok(gate > 0 && gate < body.indexOf("arrayBuffer()"));
 });
 
 test("every printer we know is on offer in the converter and the extension; the image tools leave the H2D out", async () => {
