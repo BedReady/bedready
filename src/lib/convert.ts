@@ -3,6 +3,7 @@
 import { dropHeightCode, hasStops, heightCodeAt, withoutHeightCode } from "./height-code";
 import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
 import { heightsForKept, ownLayerHeights, profileFirstLayer, profileTops, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
+import { readableEntries } from "./text-guard";
 import { zipSync, strToU8, strFromU8 } from "fflate";
 import { U1, MACHINES, canTarget, configFamily, firstLayerFor, fitLayerHeight, layersOf, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
@@ -136,6 +137,8 @@ export function boundedUnzipOrThrow(buf: Uint8Array, keep?: (name: string) => bo
       throw new ThreeMFError("expands_too_large", Math.round(data.byteLength / MB), Math.round(MAX_TEXT_ENTRY / MB));
     }
   }
+  // Damaged text is refused here, before any reader sees it (text-guard.ts).
+  if (!readableEntries(out)) throw new ThreeMFError("not_3mf", Math.round(buf.length / MB), 0);
   return out;
 }
 // Cap the attacker-controlled filament-palette size before the mix-search paths (bestPhysicalSet / mix
@@ -1550,6 +1553,12 @@ function tagAttrs(tag: string): Record<string, string> {
   return out;
 }
 
+/** The text from the first place `mark` stands. */
+const fromFirst = (xml: string, mark: string): string => {
+  const i = xml.indexOf(mark);
+  return i < 0 ? "" : xml.slice(i);
+};
+
 /** The text between `<tag … id="id"` and its `</tag>`, by indexOf. */
 function elementById(xml: string, tag: string, id: string): string | null {
   for (const q of ['"', "'"]) {
@@ -1875,8 +1884,8 @@ function itemBoxes(entries: Record<string, Uint8Array>, mainXml: string, prusa?:
         if (vols.some((v) => !v.model)) {
           keep = new Set();
           let t = 0;
-          for (const m of obj.matchAll(/<triangle\b[^>]*?\bv1="(\d+)"[^>]*?\bv2="(\d+)"[^>]*?\bv3="(\d+)"/g)) {
-            if (vols.some((v) => v.model && t >= v.first && t <= v.last)) keep.add(+m[1]).add(+m[2]).add(+m[3]);
+          for (const m of obj.matchAll(/<triangle\b[^>]*>/g)) {
+            if (vols.some((v) => v.model && t >= v.first && t <= v.last)) for (const v of m[0].matchAll(/\bv[123]="(\d+)"/g)) keep.add(+v[1]);
             t++;
           }
         }
@@ -3044,8 +3053,9 @@ function heightSlots(entries: Record<string, Uint8Array>): { changes: Set<number
     if (base === "custom_gcode_per_layer.xml") {
       const xml = strFromU8(data), blocks = xml.match(/<plate>[\s\S]*?<\/plate>/g) ?? [xml];
       for (const block of blocks)
-        for (const m of block.matchAll(/type="2"[^>]*extruder="(\d+)"|extruder="(\d+)"[^>]*type="2"/g)) {
-          const slot = parseInt(m[1] ?? m[2], 10);
+        for (const [tag] of block.matchAll(/<layer\b[^>]*>/g)) {
+          const slot = /\btype="2"/.test(tag) ? parseInt(/\bextruder="(\d+)"/.exec(tag)?.[1] ?? "", 10) : NaN;
+          if (Number.isNaN(slot)) continue;
           changes.add(slot);
           if (followsChanges(block)) followed.add(slot);
         }
@@ -3960,7 +3970,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   let singleXml: string | null = null;
   if (byHeight && perLayer) {
     const ms = Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "model_settings.config");
-    const first = ms ? parseInt(/<object\b[\s\S]*?key="extruder"\s+value="(\d+)"/.exec(strFromU8(ms[1]))?.[1] ?? "1", 10) : 1;
+    const first = ms ? parseInt(/key="extruder"\s+value="(\d+)"/.exec(fromFirst(strFromU8(ms[1]), "<object"))?.[1] ?? "1", 10) : 1;
     const firstSlot = first >= 1 && first <= colorsTotal ? first : 1;
     const r = singleNozzleColourChanges(strFromU8(perLayer[1]), srcColours.map(normalizeHex), firstSlot);
     singleXml = r.xml;
@@ -4896,8 +4906,8 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     // batched M600 spool-swap pauses so >4 colours print without merging.
     if (target === "u1" && base === "custom_gcode_per_layer.xml") {
       let xml = strFromU8(data).replace(
-        /(<layer\b[^>]*\btype="1"[^>]*\bgcode=")[^"]*(")/g,
-        "$1M600$2",
+        /<layer\b[^>]*>/g,
+        (tag) => (/\btype="1"/.test(tag) ? tag.replace(/(\bgcode=")[^"]*(")/, "$1M600$2") : tag),
       );
       if (useSwap && swapRemap) {
         const r = insertSwapPausesPerPlate(xml, swapRemap, srcColours, SWAP_MARK, [1, 2, 3, 4]);
@@ -5005,7 +5015,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     const printed = layersOf(cfg && parseProjectConfig(cfg)), made = ownStopsOf(entries);
     const span = ownLayerHeights(withFittingHeights(entries), dropVlh);
     // By layer, the color changes are in the file's own list too, and they are no stops.
-    const stops = [...(ownXml ?? "").matchAll(/<layer\b(?:"[^"]*"|[^">])*>/g)].some(([tag]) => !byLayer || !(/\btype="2"/.test(tag) || tag.includes(SWAP_MARK)));
+    const stops = [...(ownXml ?? "").matchAll(/<layer\b(?:"[^"]*"|[^"<>])*>/g)].some(([tag]) => !byLayer || !(/\btype="2"/.test(tag) || tag.includes(SWAP_MARK)));
     if (span === null && (stops || swaps.length)) throw new ThreeMFError("unclear_heights", 0, 0);
     const reach = layerReach(made, printed, span);
     const band = bandSwapXml && bandDetect ? buildBandSwapPlan(bandDetect.bands, srcColours, "M600", printed.layerHeight, bandDetect.baseState, N_PHYSICAL, { firstLayer: printed.firstLayer, span, strays: bandDetect.strays }) : undefined;
@@ -5141,7 +5151,7 @@ export function subsetWithTower(bytes: Uint8Array, keep: Set<number>, translateX
     if (!path.toLowerCase().endsWith(".model")) continue;
     const xml = strFromU8(data);
     // Every .model carries a <build> (the spec requires one); only the ROOT has build <item>s.
-    if (/<build\b[^>]*>[\s\S]*?<item\b/.test(xml)) mainPath = normPath(path);
+    if (/<item\b/.test(fromFirst(xml, "<build"))) mainPath = normPath(path);
     const objs = new Map<number, { comps: { path: string; id: number }[] }>();
     for (const om of xml.matchAll(/<object\b([^>]*)>([\s\S]*?)<\/object>/g)) {
       const id = parseInt(/id="(\d+)"/.exec(om[1])?.[1] ?? "-1", 10);

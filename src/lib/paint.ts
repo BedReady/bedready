@@ -1,5 +1,6 @@
 // Bambu/OrcaSlicer "paint_color" triangle-paint codec + mesh extraction.
 // Codec verified by round-tripping all distinct codes in real files (0 failures).
+import { readableEntries } from "./text-guard";
 import { Inflate, Unzip, UnzipInflate, strFromU8, strToU8 } from "fflate";
 
 /**
@@ -607,8 +608,8 @@ export function recipesFromFullSpectrum(entries: Record<string, Uint8Array>): Ma
 
 export function extractMeshFromBuffer(buf: Uint8Array, maxFaces = PREVIEW_BUDGET, hardCap = HARD_CAP): MeshData {
   const unzipped = boundedUnzip(buf, MAX_PREVIEW_INFLATED, () => Infinity, () => true, ZIP_BOMB_RATIO);
-  if (unzipped.overflow || unzipped.ratioOverflow) {
-    // Too big to inflate is too big to preview: the same "skipped" answer as past hardCap.
+  if (unzipped.overflow || unzipped.ratioOverflow || !readableEntries(unzipped.out)) {
+    // Too big to inflate, or refused by the converter as broken, is nothing to preview: the same "skipped" answer as past hardCap.
     return { positions: new Float32Array(0), mmPerUnit: 1, faceState: new Uint8Array(0), palette: [], usage: [], statesPresent: [], baseState: 1, triangleCount: 0, skipped: true, sampled: false, parts: [], plates: [] };
   }
   const entries = applyPrusaVolumePaint(unzipped.out); // translate Prusa multi-volume → paint

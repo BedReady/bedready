@@ -45,7 +45,8 @@ function realPlate(): string {
   // parallel load one test swung from 6 seconds to over three minutes. The bytes are what this
   // fixture needs; the geometry is not. Trailing bytes past </model> are what the existing unit-test
   // fixture in plates.test.mts uses for the same purpose.
-  const pad = " ".repeat(2 * 1024 * 1024);
+  // Words in a comment, not blanks: the converter refuses megabytes of blanks in a row (text-guard.ts).
+  const pad = `<!--${" pad".repeat(512 * 1024)} -->`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
  <resources>

@@ -4,6 +4,7 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.50** (in this repo, not submitted): a damaged 3MF is refused right away. **No permission changes.**
 - **0.6.49** (in this repo, not submitted): each filament of a Bambu Studio project with several filaments keeps its own temperature, flow
   and speed limit when converted for a Bambu Lab printer. Some could get another filament's. **No permission changes.**
 - **0.6.48** (in this repo, not submitted): "Check fit" says so when a model is taller than the 250 mm that Bambu Studio allows on

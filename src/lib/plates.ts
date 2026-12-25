@@ -237,8 +237,9 @@ function reseatOnBed(
   const asIs = { xml: rootXml, onGrid: false };
   if (!centre || !start) return asIs;
 
-  const items = [...rootXml.matchAll(/<item\b[^>]*\bobjectid="(\d+)"[^>]*\/>/g)]
-    .filter((m) => keepIds.has(Number(m[1])));
+  const items = [...rootXml.matchAll(/<item\b[^>]*\/>/g)]
+    .map(([tag]) => ({ 0: tag, 1: /\bobjectid="(\d+)"/.exec(tag)?.[1] }))
+    .filter((m) => m[1] !== undefined && keepIds.has(Number(m[1])));
   if (!items.length) return asIs;
   if (standsOnGrid(items.map((m) => m[0]), area, start)) return { xml: shiftItems(rootXml, keepIds, 0 - start[0], 0 - start[1]), onGrid: true };
 
