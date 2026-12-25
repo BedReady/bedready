@@ -103,3 +103,12 @@ test("a layer change is read whole, also when a value before its type holds \">\
     assert.match(strFromU8(z["Metadata/custom_gcode_per_layer.xml"]), /gcode="M600"/, extra);
   }
 });
+
+test("a whole project with 20,000 objects converts in a moment", async () => {
+  const ids = Array.from({ length: 20_000 }, (_, i) => i + 1), mesh = `<mesh>${T}</mesh>`;
+  const f = file(`<config>${ids.map((i) => `<object id="${i}"><metadata key="extruder" value="1"/></object>`).join("")}</config>`,
+    `<?xml version="1.0"?><model><resources>${ids.map((i) => `<object id="${i}">${mesh}</object>`).join("")}</resources><build>${ids.map((i) => `<item objectid="${i}" transform="1 0 0 0 1 0 0 0 1 ${i % 200} ${i / 200} 0"/>`).join("")}</build></model>`);
+  const t = performance.now();
+  await cleanThreeMF(f, "u1");
+  assert.ok(performance.now() - t < 5000, `${Math.round(performance.now() - t)} ms`); // 30 s and more when each was searched for from the start
+});

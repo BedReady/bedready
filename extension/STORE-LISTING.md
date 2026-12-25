@@ -4,6 +4,7 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.58** (in this repo, not submitted): projects with thousands of objects convert faster. **No permission changes.**
 - **0.6.57** (in this repo, not submitted): the check for damaged files covers the file as a whole. **No permission changes.**
 - **0.6.56** (in this repo, not submitted): a file made for 2.85 mm filament gets 1.75 mm for printers that take it, without the flow and
   speed values tuned for the thick one, and the person is told. **No permission changes.**

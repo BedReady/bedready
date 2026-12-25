@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     area: "converter",
+    text: "Projects with thousands of separate objects convert much faster: 10,000 objects take less than a second instead of about seven. (0.6.58)",
+  },
+  {
+    date: "2026-12-25",
+    area: "converter",
     text: "Files made for 2.85 mm filament are now set to 1.75 mm when your printer takes that, without the flow and speed values tuned for the thick filament. The page asks you to choose your own filament before you slice. (0.6.56)",
   },
   {
