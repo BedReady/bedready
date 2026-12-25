@@ -164,6 +164,7 @@
     "warnStandardFlow": "Este arquivo estava configurado para um bico High Flow e agora está para um bico padrão. Se a sua {printer} tem um bico High Flow, escolha-o no fatiador.",
     "warnFilamentCode": "Seu próprio G-code de filamento ou de processo foi escrito para outra impressora, por isso foi removido. Adicione-o de novo no fatiador se a sua {printer} o entender.",
     "warnPickFilament": "Escolha seu filamento de novo no fatiador, para que os ajustes de ventoinha e filtro fiquem certos para esta impressora.",
+    "warnPresetValues": "Nas configurações que o criador não tinha alterado, o arquivo agora usa as temperaturas do bico e da mesa, o fluxo e as velocidades da própria Bambu para a {printer}. Podem ser diferentes do original.",
     "heightCodeGoes": "Converter para a sua {printer} remove os comandos de impressora (G-code) deste projeto em {heights} mm, porque foram escritos para outra impressora. Um teste de calibração, como um padrão de Pressure Advance, não funciona sem eles. Crie-o de novo no fatiador.",
     "heightCodeStays": "Este projeto tem comandos de impressora (G-code) em {heights} mm. Eles permanecem para a sua {printer}. Para outro modelo de impressora, são removidos.",
     "warnHeightCode": "Os comandos de impressora (G-code) em {heights} mm foram escritos para outra impressora, por isso foram removidos. Um teste de calibração, como um padrão de Pressure Advance, não funciona sem eles. Crie-o de novo no fatiador para a sua {printer}.",
@@ -1310,7 +1311,7 @@
     "openEmpty": "Abrir o BedReady e soltar o arquivo lá →",
     "privateNotSaved": "Não foi possível salvar o arquivo convertido a partir desta janela privada. Seu próprio download não mudou. Abra-o em bedready.io/convert.",
     "notSaved": "O arquivo convertido não foi salvo. Tente de novo ou converta-o em bedready.io/convert.",
-    "maybeSaved": "Procure o arquivo convertido na pasta Downloads. Se ele não estiver lá, tente de novo.",
+    "maybeSaved": "Procure o arquivo convertido onde você o salvou. Se ele não estiver lá, tente de novo ou converta-o em bedready.io/convert.",
     "fitOk": "{count, plural, one {# cor} other {# cores}} · cabe na {printer}",
     "fitOkSlotsOnly": "{count, plural, one {# cor} other {# cores}} · cabe nos slots da {printer} (mesa não verificada)",
     "fitFullSpectrum": "{count, plural, one {# cor} other {# cores}} → cabe na {printer} com Full Spectrum",
@@ -1483,7 +1484,8 @@
       "reconvertServer": "Se você usou \"Converter no nosso servidor\" com outra impressora escolhida, converta o arquivo original de novo antes de imprimir.",
       "reconvertServerPauses": "Se você usou “Converter no nosso servidor” com pausas de troca de filamento, converta o arquivo original de novo antes de imprimir.",
       "reconvertBambu": "Se você converteu um arquivo com várias cores para uma impressora Bambu Lab e o Bambu Studio o abre para outra impressora e sem os ajustes, converta o original de novo. Se a prévia do fatiamento mostra tudo em um só filamento, não o imprima: converta de novo a partir do projeto original. Isso acontecia com projetos salvos no Bambu Studio anterior ao 2.4 ou no OrcaSlicer, e com projetos Bambu convertidos para a U1 e depois de volta.",
-      "reconvertRows": "Se você converteu um projeto da Bambu Lab com vários filamentos para uma impressora Bambu Lab, converta o original de novo antes de imprimir. Um filamento podia receber a temperatura, o fluxo ou o limite de velocidade de outro."
+      "reconvertRows": "Se você converteu um projeto da Bambu Lab com vários filamentos para uma impressora Bambu Lab, converta o original de novo antes de imprimir. Um filamento podia receber a temperatura, o fluxo ou o limite de velocidade de outro.",
+      "reconvertFan": "Se você converteu um arquivo de uma impressora Bambu Lab para outra, converta o original de novo. No Bambu Studio, o G-code inicial do filamento deve então ter as linhas que começam com M106 P3, o ajuste da ventoinha, se a Bambu as incluir para esse filamento."
     },
     "areas": {
       "converter": "Conversor",

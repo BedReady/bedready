@@ -33,12 +33,18 @@ export type WhatsNewEntry = {
   /** What changed, for the person using it. English. */
   text: string;
   /** What the reader should do about it, translated: a key of `changes.actions`. */
-  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer" | "reconvertServerPauses" | "reconvertBambu" | "reconvertRows";
+  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer" | "reconvertServerPauses" | "reconvertBambu" | "reconvertRows" | "reconvertFan";
   /** The pull request on BedReady/bedready, when there is one. */
   pr?: number;
 };
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  {
+    date: "2026-12-25",
+    area: "converter",
+    text: "Files that move from one Bambu Lab printer to another use the new printer's own filament settings, with its fan commands, and its own speeds. The fan commands used to be missing. What the creator changed is kept. (0.6.60)",
+    action: "reconvertFan",
+  },
   {
     date: "2026-12-25",
     area: "extension",

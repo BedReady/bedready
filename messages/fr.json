@@ -164,6 +164,7 @@
     "warnStandardFlow": "Ce fichier était réglé pour une buse High Flow ; il l’est maintenant pour une buse standard. Si votre {printer} a une buse High Flow, choisissez-la dans votre slicer.",
     "warnFilamentCode": "Votre propre G-code de filament ou de traitement était écrit pour une autre imprimante : il a été retiré. Ajoutez-le à nouveau dans votre slicer si votre {printer} le comprend.",
     "warnPickFilament": "Choisissez à nouveau votre filament dans le slicer, pour que les réglages de ventilateur et de filtre conviennent à cette imprimante.",
+    "warnPresetValues": "Pour les réglages que le créateur n’avait pas modifiés, le fichier utilise désormais les températures de buse et de plateau, le débit et les vitesses de Bambu pour la {printer}. Ils peuvent différer de l’original.",
     "heightCodeGoes": "La conversion pour votre {printer} retire les commandes d’imprimante (G-code) de ce projet à {heights} mm, car elles ont été écrites pour une autre imprimante. Un test de calibration, comme un motif de Pressure Advance, ne fonctionne pas sans elles. Recréez-le dans votre trancheur.",
     "heightCodeStays": "Ce projet contient des commandes d’imprimante (G-code) à {heights} mm. Elles restent pour votre {printer}. Pour un autre modèle d’imprimante, elles sont retirées.",
     "warnHeightCode": "Des commandes d’imprimante (G-code) à {heights} mm étaient écrites pour une autre imprimante : elles ont été retirées. Un test de calibration, comme un motif de Pressure Advance, ne fonctionne pas sans elles. Recréez-le dans votre slicer pour votre {printer}.",
@@ -1310,7 +1311,7 @@
     "openEmpty": "Ouvrir BedReady, puis y déposer le fichier →",
     "privateNotSaved": "Impossible d’enregistrer le fichier converti depuis cette fenêtre privée. Votre téléchargement n’a pas changé. Ouvrez-le plutôt sur bedready.io/convert.",
     "notSaved": "Le fichier converti n’a pas été enregistré. Réessayez, ou convertissez-le sur bedready.io/convert.",
-    "maybeSaved": "Cherchez le fichier converti dans votre dossier Téléchargements. S’il n’y est pas, réessayez.",
+    "maybeSaved": "Cherchez le fichier converti là où vous l’avez enregistré. S’il n’y est pas, réessayez, ou convertissez-le sur bedready.io/convert.",
     "fitOk": "{count, plural, one {# couleur} other {# couleurs}} · tient sur la {printer}",
     "fitOkSlotsOnly": "{count, plural, one {# couleur} other {# couleurs}} · tient dans les emplacements de la {printer} (plateau non vérifié)",
     "fitFullSpectrum": "{count, plural, one {# couleur} other {# couleurs}} → tient sur la {printer} avec Full Spectrum",
@@ -1483,7 +1484,8 @@
       "reconvertServer": "Si vous avez utilisé « Convertir sur notre serveur » avec une autre imprimante sélectionnée, convertissez à nouveau le fichier d'origine avant d'imprimer.",
       "reconvertServerPauses": "Si vous avez utilisé « Convertir sur notre serveur » avec des pauses de changement de filament, convertissez à nouveau le fichier d’origine avant de l’imprimer.",
       "reconvertBambu": "Si vous avez converti un fichier à plusieurs couleurs pour une imprimante Bambu Lab et que Bambu Studio l'ouvre pour une autre imprimante et sans ses réglages, convertissez à nouveau l'original. Si l'aperçu après découpage montre tout en un seul filament, ne l'imprimez pas : repartez du projet d'origine et convertissez-le à nouveau. Cela concernait les projets enregistrés avec Bambu Studio avant la version 2.4 ou avec OrcaSlicer, et les projets Bambu convertis pour la U1 puis dans l'autre sens.",
-      "reconvertRows": "Si vous avez converti un projet Bambu Lab à plusieurs filaments pour une imprimante Bambu Lab, convertissez à nouveau l’original avant de l’imprimer. Un filament pouvait recevoir la température, le débit ou la limite de vitesse d’un autre."
+      "reconvertRows": "Si vous avez converti un projet Bambu Lab à plusieurs filaments pour une imprimante Bambu Lab, convertissez à nouveau l’original avant de l’imprimer. Un filament pouvait recevoir la température, le débit ou la limite de vitesse d’un autre.",
+      "reconvertFan": "Si vous avez converti un fichier d’une imprimante Bambu Lab pour une autre, convertissez de nouveau l’original. Dans Bambu Studio, le G-code de début du filament devrait alors contenir les lignes commençant par M106 P3, le réglage du ventilateur, si Bambu les prévoit pour ce filament."
     },
     "areas": {
       "converter": "Convertisseur",

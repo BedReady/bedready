@@ -164,6 +164,7 @@
     "warnStandardFlow": "Diese Datei war für eine High-Flow-Düse eingestellt und ist jetzt für eine Standarddüse eingestellt. Hat dein {printer} eine High-Flow-Düse, wähle sie im Slicer aus.",
     "warnFilamentCode": "Dein eigener G-Code in den Filament- oder Prozesseinstellungen war für einen anderen Drucker geschrieben und wurde entfernt. Füge ihn im Slicer wieder hinzu, wenn dein {printer} ihn versteht.",
     "warnPickFilament": "Wähle dein Filament im Slicer erneut aus, damit Lüfter- und Filtereinstellungen zu diesem Drucker passen.",
+    "warnPresetValues": "Bei Einstellungen, die der Ersteller nicht geändert hatte, nutzt die Datei jetzt Bambus eigene Düsen- und Betttemperaturen, Fluss und Geschwindigkeiten für den {printer}. Sie können vom Original abweichen.",
     "heightCodeGoes": "Beim Umwandeln für deinen {printer} werden die Druckerbefehle (G-Code) dieses Projekts bei {heights} mm entfernt, weil sie für einen anderen Drucker geschrieben sind. Ein Kalibriertest, etwa ein Pressure-Advance-Muster, funktioniert ohne sie nicht. Erstelle ihn im Slicer neu.",
     "heightCodeStays": "Dieses Projekt enthält Druckerbefehle (G-Code) bei {heights} mm. Für deinen {printer} bleiben sie erhalten. Für ein anderes Druckermodell werden sie entfernt.",
     "warnHeightCode": "Druckerbefehle (G-Code) bei {heights} mm waren für einen anderen Drucker geschrieben und wurden entfernt. Ein Kalibriertest, etwa ein Pressure-Advance-Muster, funktioniert ohne sie nicht. Erstelle ihn im Slicer neu für deinen {printer}.",
@@ -1310,7 +1311,7 @@
     "openEmpty": "BedReady öffnen und die Datei dort ablegen →",
     "privateNotSaved": "Die umgewandelte Datei ließ sich aus diesem privaten Fenster nicht speichern. Dein eigener Download ist unverändert. Öffne ihn stattdessen auf bedready.io/convert.",
     "notSaved": "Die umgewandelte Datei wurde nicht gespeichert. Versuch es noch einmal oder wandle sie auf bedready.io/convert um.",
-    "maybeSaved": "Schau in deinem Downloads-Ordner nach der umgewandelten Datei. Ist sie nicht da, versuch es noch einmal.",
+    "maybeSaved": "Schau dort nach der umgewandelten Datei, wo du sie gespeichert hast. Ist sie nicht da, versuch es noch einmal oder wandle sie auf bedready.io/convert um.",
     "fitOk": "{count, plural, one {# Farbe} other {# Farben}} · passt auf den {printer}",
     "fitOkSlotsOnly": "{count, plural, one {# Farbe} other {# Farben}} · passt in die Slots des {printer} (Bett nicht geprüft)",
     "fitFullSpectrum": "{count, plural, one {# Farbe} other {# Farben}} → passt auf den {printer} mit Full Spectrum",
@@ -1483,7 +1484,8 @@
       "reconvertServer": "Wenn du „Auf unserem Server umwandeln“ mit einem anderen ausgewählten Drucker benutzt hast, konvertiere die Originaldatei vor dem Drucken noch einmal.",
       "reconvertServerPauses": "Wenn du „Auf unserem Server umwandeln“ mit Filamentwechsel-Pausen benutzt hast, wandle die Originaldatei vor dem Drucken noch einmal um.",
       "reconvertBambu": "Wenn du eine Datei mit mehreren Farben für einen Drucker von Bambu Lab umgewandelt hast und Bambu Studio sie für einen anderen Drucker und ohne ihre Einstellungen öffnet, wandle das Original noch einmal um. Wenn die Vorschau nach dem Slicen alles in einem Filament zeigt, drucke sie nicht, sondern wandle das ursprüngliche Projekt noch einmal um. Das betraf Projekte, die mit Bambu Studio vor 2.4 oder mit OrcaSlicer gespeichert wurden, und Bambu-Projekte, die für den U1 und dann wieder zurück umgewandelt wurden.",
-      "reconvertRows": "Wenn du ein Bambu-Lab-Projekt mit mehreren Filamenten für einen Bambu-Lab-Drucker konvertiert hast, konvertiere das Original vor dem Drucken noch einmal. Ein Filament konnte die Temperatur, den Fluss oder die Geschwindigkeitsgrenze eines anderen bekommen."
+      "reconvertRows": "Wenn du ein Bambu-Lab-Projekt mit mehreren Filamenten für einen Bambu-Lab-Drucker konvertiert hast, konvertiere das Original vor dem Drucken noch einmal. Ein Filament konnte die Temperatur, den Fluss oder die Geschwindigkeitsgrenze eines anderen bekommen.",
+      "reconvertFan": "Wenn du eine Datei von einem Bambu-Lab-Drucker für einen anderen umgewandelt hast, wandle das Original noch einmal um. In Bambu Studio sollten im Start-G-Code des Filaments dann die Zeilen mit M106 P3 stehen, die Lüftereinstellung, sofern Bambu sie für dieses Filament vorsieht."
     },
     "areas": {
       "converter": "Konverter",

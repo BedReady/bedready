@@ -164,6 +164,7 @@
     "warnStandardFlow": "此文件原本按 High Flow（高流量）喷嘴设置，现已改为标准喷嘴。如果你的 {printer} 装有高流量喷嘴，请在切片软件中选择它。",
     "warnFilamentCode": "你在耗材或工艺设置中自行添加的 G-code 是为另一台打印机编写的，因此已移除。如果你的 {printer} 支持这些代码，请在切片软件中重新添加。",
     "warnPickFilament": "请在切片软件中重新选择耗材，这样风扇和过滤设置才适合这台打印机。",
+    "warnPresetValues": "对于作者没有修改过的设置，文件现在使用 Bambu 为 {printer} 设定的喷嘴温度、热床温度、流量和速度，可能与原文件不同。",
     "heightCodeGoes": "为你的 {printer} 转换会移除此项目中 {heights} mm 高度处的打印机指令（G-code），因为它们是为另一台打印机编写的。没有这些指令，压力提前图案等校准测试将无法起作用。请在切片软件中重新生成该测试。",
     "heightCodeStays": "此项目在 {heights} mm 高度处有打印机指令（G-code）。为你的 {printer} 转换时会保留，为其他型号的打印机转换时会移除。",
     "warnHeightCode": "{heights} mm 高度处的打印机指令（G-code）是为另一台打印机编写的，因此已移除。没有这些指令，压力提前图案等校准测试将无法起作用。请在切片软件中为你的 {printer} 重新生成该测试。",
@@ -1310,7 +1311,7 @@
     "openEmpty": "打开 BedReady，然后把文件拖到那里 →",
     "privateNotSaved": "无法从此隐私窗口保存转换后的文件。你自己的下载文件没有变化。请改在 bedready.io/convert 中打开它。",
     "notSaved": "转换后的文件未保存。请重试，或在 bedready.io/convert 中转换。",
-    "maybeSaved": "请在“下载”文件夹中查找转换后的文件。如果没有，请重试。",
+    "maybeSaved": "请在你保存的位置查找转换后的文件。如果没有，请重试，或在 bedready.io/convert 中转换。",
     "fitOk": "{count} 种颜色 · 适合 {printer}",
     "fitOkSlotsOnly": "{count} 种颜色 · {printer} 的料槽够用（未检查热床）",
     "fitFullSpectrum": "{count} 种颜色 → 用 Full Spectrum 可适合 {printer}",
@@ -1483,7 +1484,8 @@
       "reconvertServer": "如果你在选择其他打印机时使用了“在我们的服务器上转换”，请在打印前重新转换原始文件。",
       "reconvertServerPauses": "如果你用过“在我们的服务器上转换”并带有换料暂停，请在打印前重新转换原始文件。",
       "reconvertBambu": "如果您为 Bambu Lab 打印机转换过多色文件，而 Bambu Studio 打开时显示为另一台打印机且没有原来的设置，请重新转换原始文件。如果切片预览显示全部只用一种耗材，请不要打印，请从原始项目重新转换。用 2.4 之前的 Bambu Studio 或 OrcaSlicer 保存的项目，以及转换为 U1 文件后又转换回来的 Bambu 项目，都出现过这种情况。",
-      "reconvertRows": "如果你曾把使用多种耗材的 Bambu Lab 项目转换给 Bambu Lab 打印机使用，请在打印前重新转换原始文件。某种耗材可能得到了另一种耗材的温度、流量或速度上限。"
+      "reconvertRows": "如果你曾把使用多种耗材的 Bambu Lab 项目转换给 Bambu Lab 打印机使用，请在打印前重新转换原始文件。某种耗材可能得到了另一种耗材的温度、流量或速度上限。",
+      "reconvertFan": "如果你把一台 Bambu Lab 打印机的文件转换给另一台使用，请重新转换原始文件。之后在 Bambu Studio 中，如果 Bambu 为该耗材提供了风扇设置，耗材的起始 G-code 里应有以 M106 P3 开头的行。"
     },
     "areas": {
       "converter": "转换器",

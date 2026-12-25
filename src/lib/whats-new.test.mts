@@ -44,7 +44,7 @@ test("what's new: an action the reader must take is translated in every language
     for (const e of WHATS_NEW) if (e.action) assert.ok(changes.actions[e.action]?.trim(), `${f}: ${e.action}`);
     for (const a of Object.values(changes.actions)) seen.add(a);
   }
-  assert.equal(seen.size, 54); // six actions, nine languages
+  assert.equal(seen.size, 63); // seven actions, nine languages
 });
 
 test("whatsNewByDay groups consecutive entries of one day, keeping their order", () => {

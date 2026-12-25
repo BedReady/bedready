@@ -22,6 +22,7 @@ const PLAIN = {
   layers_may_go: "warnLayersMayGo",
   closest: "warnClosest",
   thick_filament: "warnThickFilament",
+  preset_values: "warnPresetValues",
   respool: "warnRespool",
   swaps_merged: "warnSwapsMerged",
   swaps_rough: "warnSwapsRough",

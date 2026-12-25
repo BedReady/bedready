@@ -164,6 +164,7 @@
     "warnStandardFlow": "Bu dosya High Flow nozul için ayarlanmıştı, şimdi standart nozul için ayarlı. {printer} yazıcınızda High Flow nozul varsa dilimleyicinizde onu seçin.",
     "warnFilamentCode": "Filament veya işlem ayarlarına eklediğiniz kendi G-code'unuz başka bir yazıcı için yazılmıştı, bu yüzden kaldırıldı. {printer} yazıcınız bunu anlıyorsa dilimleyicinizde yeniden ekleyin.",
     "warnPickFilament": "Fan ve filtre ayarlarının bu yazıcıya uygun olması için dilimleyicide filamentinizi yeniden seçin.",
+    "warnPresetValues": "Tasarımcının değiştirmediği ayarlarda dosya artık {printer} için Bambu'nun kendi nozül ve tabla sıcaklıklarını, akışını ve hızlarını kullanıyor. Bunlar orijinalden farklı olabilir.",
     "heightCodeGoes": "{printer} yazıcınız için dönüştürme, bu projedeki {heights} mm yüksekliğindeki yazıcı komutlarını (G-code) kaldırır, çünkü bunlar başka bir yazıcı için yazılmış. Pressure Advance deseni gibi bir kalibrasyon testi bunlar olmadan çalışmaz. Testi dilimleyicinizde yeniden oluşturun.",
     "heightCodeStays": "Bu projede {heights} mm yüksekliğinde yazıcı komutları (G-code) var. {printer} yazıcınız için korunurlar. Başka bir yazıcı modeli için kaldırılırlar.",
     "warnHeightCode": "{heights} mm yüksekliğindeki yazıcı komutları (G-code) başka bir yazıcı için yazılmıştı, bu yüzden kaldırıldı. Pressure Advance deseni gibi bir kalibrasyon testi bunlar olmadan çalışmaz. Testi {printer} yazıcınız için dilimleyicinizde yeniden oluşturun.",
@@ -1310,7 +1311,7 @@
     "openEmpty": "BedReady’yi açın, dosyayı oraya bırakın →",
     "privateNotSaved": "Dönüştürülen dosya bu gizli pencereden kaydedilemedi. Kendi indirdiğiniz dosya değişmedi. Onu bedready.io/convert adresinde açın.",
     "notSaved": "Dönüştürülen dosya kaydedilmedi. Yeniden deneyin veya bedready.io/convert adresinde dönüştürün.",
-    "maybeSaved": "Dönüştürülen dosyayı İndirilenler klasörünüzde arayın. Orada değilse yeniden deneyin.",
+    "maybeSaved": "Dönüştürülen dosyayı kaydettiğiniz yerde arayın. Orada değilse yeniden deneyin veya bedready.io/convert adresinde dönüştürün.",
     "fitOk": "{count, plural, one {# renk} other {# renk}} · {printer} için uygun",
     "fitOkSlotsOnly": "{count, plural, one {# renk} other {# renk}} · {printer} yuvalarına uygun (tabla kontrol edilmedi)",
     "fitFullSpectrum": "{count, plural, one {# renk} other {# renk}} → Full Spectrum ile {printer} için uygun",
@@ -1483,7 +1484,8 @@
       "reconvertServer": "Başka bir yazıcı seçiliyken \"Sunucumuzda dönüştür\" seçeneğini kullandıysanız yazdırmadan önce orijinal dosyayı yeniden dönüştürün.",
       "reconvertServerPauses": "“Sunucumuzda dönüştür” seçeneğini filament değiştirme duraklamalarıyla kullandıysanız, yazdırmadan önce orijinal dosyayı yeniden dönüştürün.",
       "reconvertBambu": "Birden çok renkli bir dosyayı Bambu Lab yazıcısı için dönüştürdüyseniz ve Bambu Studio onu başka bir yazıcı için ve ayarları olmadan açıyorsa özgün dosyayı yeniden dönüştürün. Dilimleme önizlemesi her şeyi tek filamentle gösteriyorsa yazdırmayın: özgün projeden yeniden dönüştürün. Bu, 2.4'ten eski Bambu Studio sürümleriyle veya OrcaSlicer ile kaydedilmiş projelerde ve U1 için dönüştürülüp geri dönüştürülen Bambu projelerinde oluyordu.",
-      "reconvertRows": "Birden fazla filamentli bir Bambu Lab projesini bir Bambu Lab yazıcı için dönüştürdüyseniz, yazdırmadan önce özgün dosyayı yeniden dönüştürün. Bir filament, başka bir filamentin sıcaklığını, akışını veya hız sınırını alabiliyordu."
+      "reconvertRows": "Birden fazla filamentli bir Bambu Lab projesini bir Bambu Lab yazıcı için dönüştürdüyseniz, yazdırmadan önce özgün dosyayı yeniden dönüştürün. Bir filament, başka bir filamentin sıcaklığını, akışını veya hız sınırını alabiliyordu.",
+      "reconvertFan": "Bir Bambu Lab yazıcısının dosyasını başka bir Bambu Lab yazıcısı için dönüştürdüyseniz, özgün dosyayı yeniden dönüştürün. Bambu o filament için sunuyorsa, Bambu Studio’da filamentin başlangıç G-code’unda fan ayarı olan M106 P3 ile başlayan satırlar bulunmalıdır."
     },
     "areas": {
       "converter": "Dönüştürücü",

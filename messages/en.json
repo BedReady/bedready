@@ -164,6 +164,7 @@
     "warnStandardFlow": "This file was set for a High Flow nozzle. It's now set for a standard one. If your {printer} has a High Flow nozzle, choose it in your slicer.",
     "warnFilamentCode": "Your own filament or process G-code was written for another printer, so it was removed. Add it again in your slicer if your {printer} understands it.",
     "warnPickFilament": "Choose your filament again in the slicer, so its fan and filter settings are right for this printer.",
+    "warnPresetValues": "For settings the creator hadn't changed, the file now uses Bambu's own nozzle and bed temperatures, flow and speeds for the {printer}. They can differ from the original.",
     "heightCodeGoes": "Converting for your {printer} removes this project's printer commands (G-code) at {heights} mm, because they were written for another printer. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer.",
     "heightCodeStays": "This project has printer commands (G-code) at {heights} mm. They stay for your {printer}. For another printer model they are removed.",
     "warnHeightCode": "Printer commands (G-code) at {heights} mm were written for another printer, so they were removed. A calibration test, such as a pressure advance pattern, doesn't work without them. Make it again in your slicer for your {printer}.",
@@ -1310,7 +1311,7 @@
     "openEmpty": "Open BedReady, then drop the file there →",
     "privateNotSaved": "The converted file couldn't be saved from this private window. Your own download is unchanged. Open it at bedready.io/convert instead.",
     "notSaved": "The converted file wasn't saved. Try again, or convert it at bedready.io/convert.",
-    "maybeSaved": "Look in your Downloads folder for the converted file. If it isn't there, try again.",
+    "maybeSaved": "Look for the converted file where you saved it. If it isn't there, try again, or convert it at bedready.io/convert.",
     "fitOk": "{count, plural, one {# color} other {# colors}} · fits the {printer}",
     "fitOkSlotsOnly": "{count, plural, one {# color} other {# colors}} · fits the {printer}'s slots (bed not checked)",
     "fitFullSpectrum": "{count, plural, one {# color} other {# colors}} → fits the {printer} with Full Spectrum",
@@ -1483,7 +1484,8 @@
       "reconvertServer": "If you used \"Convert on our server\" with another printer chosen, convert the original file again before you print it.",
       "reconvertServerPauses": "If you used \"Convert on our server\" with filament-swap pauses, convert the original file again before you print it.",
       "reconvertBambu": "If you converted a file with several colors for a Bambu Lab printer and Bambu Studio opens it for a different printer, without its own settings, convert the original again. If its sliced preview shows everything in one filament, don't print it: convert again from the original project. That happened with projects saved by Bambu Studio before 2.4 or by OrcaSlicer, and with Bambu projects converted for the U1 and then back.",
-      "reconvertRows": "If you converted a Bambu Lab project with several filaments for a Bambu Lab printer, convert the original again before you print it. A filament could get another filament's temperature, flow or speed limit."
+      "reconvertRows": "If you converted a Bambu Lab project with several filaments for a Bambu Lab printer, convert the original again before you print it. A filament could get another filament's temperature, flow or speed limit.",
+      "reconvertFan": "If you converted a file from one Bambu Lab printer for another, convert the original again. In Bambu Studio, the filament's start G-code should then have the lines that begin with M106 P3, the fan setting, if Bambu has them for that filament."
     },
     "areas": {
       "converter": "Converter",

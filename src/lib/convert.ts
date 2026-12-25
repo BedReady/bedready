@@ -7,6 +7,7 @@ import { readableEntries } from "./text-guard";
 import { zipSync, strToU8, strFromU8 } from "fflate";
 import { U1, MACHINES, canTarget, configFamily, firstLayerFor, fitLayerHeight, layersOf, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
+import { bambuPresetName, nameBambuFilaments, nameBambuProcess } from "./bambu-presets";
 import { applyHighFlow, type HighFlowSlot } from "./u1-high-flow";
 
 // A .3mf is an untrusted zip. Guard against decompression bombs / oversized input BEFORE inflating it
@@ -781,11 +782,13 @@ const PRUSA_SURFACE: Record<string, string> = {
   concentric: "concentric", hilbertcurve: "hilbertcurve", archimedeanchords: "archimedeanchords", octagramspiral: "octagramspiral",
 };
 const PRUSA_SEAM: Record<string, string> = { aligned: "aligned", nearest: "nearest", random: "random", rear: "back" };
-// Which plate-temperature keys the U1's current plate reads.
+// Which plate-temperature keys the current plate reads.
 const PLATE_TEMP_KEY: Record<string, string> = {
   "Textured PEI Plate": "textured_plate_temp", "Cool Plate": "cool_plate_temp", "Engineering Plate": "eng_plate_temp",
   "High Temp Plate": "hot_plate_temp", "Smooth PEI Plate": "hot_plate_temp", "Graphic Effect Plate": "textured_plate_temp",
 };
+// The same in Bambu Studio, which has one more.
+const BAMBU_PLATE_TEMP_KEY: Record<string, string> = { ...PLATE_TEMP_KEY, "Supertack Plate": "supertack_plate_temp" };
 
 /** A PrusaSlicer part's or modifier's own settings, in Orca's names. Settings Orca keeps per object
  *  (layer height, skirts, supports) are not a part's to set. Feature filaments: 0 means the default. */
@@ -3488,7 +3491,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnLayersGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread" | "warnClosest" | "warnThickFilament";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnPresetValues" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnLayersGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread" | "warnClosest" | "warnThickFilament";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -3529,6 +3532,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return `Your own filament or process G-code was written for another printer, so it was removed. Add it again in your slicer if your ${p.printer} understands it.`;
     case "warnPickFilament":
       return "Choose your filament again in the slicer, so its fan and filter settings are right for this printer.";
+    case "warnPresetValues":
+      return `For settings the creator hadn't changed, the file now uses Bambu's own nozzle and bed temperatures, flow and speeds for the ${p.printer}. They can differ from the original.`;
     case "warnTowerCheck":
       return "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.";
     case "warnStopsMayGo":
@@ -3989,8 +3994,9 @@ function undeclareGcode(cfg: Record<string, unknown>): void {
 
 /** Have the slicer keep filament start and end code as written here, per filament; other G-code keys come off the list. */
 const FILAMENT_CODE = ["filament_start_gcode", "filament_end_gcode"];
-function declareFilamentGcode(cfg: Record<string, unknown>): void {
+function declareFilamentGcode(cfg: Record<string, unknown>, named: boolean[] = []): void {
   undeclareGcode(cfg);
+  if (named.length && named.every(Boolean)) return;
   const n = [cfg.filament_colour, cfg.filament_settings_id, cfg.filament_type].reduce<number>((m, v) => m || (Array.isArray(v) ? v.length : 0), 0);
   if (!n) return; // the list goes by filament: without a count there is no place to write it
   const list = Array.isArray(cfg.different_settings_to_system) ? cfg.different_settings_to_system.map((x) => String(x ?? "")) : [];
@@ -3998,28 +4004,38 @@ function declareFilamentGcode(cfg: Record<string, unknown>): void {
   const printer = list.length > 2 && list.length < n + 2 ? list.pop()! : "";
   while (list.length < n + 2) list.push("");
   if (printer) list[n + 1] = printer;
-  for (let i = 1; i <= n; i++) list[i] = [list[i], ...FILAMENT_CODE].filter(Boolean).join(";");
+  for (let i = 1; i <= n; i++) if (!named[i - 1]) list[i] = [list[i], ...FILAMENT_CODE].filter(Boolean).join(";");
   cfg.different_settings_to_system = list;
 }
 
-/** Filament G-code from the target's own preset for that slot, or blank; other filament and process code goes. */
-function targetFilamentGcode(cfg: Record<string, unknown>, own: (slot: number) => Record<string, unknown> | null): void {
+/**
+ * Filament G-code from the target's own preset for that slot, or blank; other filament and process code goes.
+ * `named`: the file names the target's own preset for that slot, so its slicer fills the code in, if it isn't declared.
+ */
+function targetFilamentGcode(cfg: Record<string, unknown>, own: (slot: number) => Record<string, unknown> | null, named: boolean[] = []): void {
   for (const k of new Set([...FILAMENT_CODE, ...Object.keys(cfg).filter(isGcodeKey)])) {
     const list = Array.isArray(cfg.filament_colour) ? cfg.filament_colour : cfg[k]; // some projects name no colour
     if (FILAMENT_CODE.includes(k)) {
       if (list !== undefined) cfg[k] = Array.from({ length: Array.isArray(list) ? list.length : 1 }, (_, i) => String(own(i)?.[k] ?? ""));
     } else if (/^(filament|process)_/.test(k)) delete cfg[k];
   }
-  declareFilamentGcode(cfg);
+  declareFilamentGcode(cfg, named);
+  if (named.length && named.every(Boolean)) for (const k of FILAMENT_CODE) delete cfg[k];
 }
 
 /** A preset saved inside the project (Metadata/filament_settings_1.config …) for another model: null = leave it out. */
 const EMBEDDED_PRESET = /^(filament|process|machine)_settings_\d+\.config$/;
-function embeddedPresetForTarget(base: string, data: Uint8Array): Uint8Array | null {
+function embeddedPresetForTarget(base: string, data: Uint8Array, bambu?: string): Uint8Array | null {
   if (base.startsWith("machine_")) return null; // the source printer itself
   try {
     const o = JSON.parse(strFromU8(data)) as Record<string, unknown>;
     const keys = Object.keys(o).filter(isGcodeKey);
+    const parent = bambu && bambuPresetName(base.startsWith("filament_") ? "filament" : "process", o.inherits, bambu);
+    if (parent) {
+      o.inherits = parent; // and that one's code
+      for (const k of keys) delete o[k];
+      return strToU8(JSON.stringify(o));
+    }
     if (!keys.length) return data;
     for (const k of keys) o[k] = Array.isArray(o[k]) ? (o[k] as unknown[]).map(() => "") : "";
     return strToU8(JSON.stringify(o));
@@ -4316,6 +4332,8 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   const retargetNotes: RetargetNote[] = [...layoutNotes(layout), ...(offBed ? ["warnPlateOff" as const] : [])];
   if (srcTower && useColours.length > 1 && (layout ? layout.cornered || placeTower(srcTower, { ...srcTower, ...(layout.tower ?? {}), known: srcTower.x.length }, layout.parts, printableArea, (n) => layout.apart.has(n)).check : newTower)) retargetNotes.push("warnTowerCheck");
   const srcModel = projectPrinterModel(entries);
+  const bambuMachine = `${machine.printerModel} ${machine.nozzle ?? "0.4"} nozzle`;
+  const fromBambuPrinter = machine.flavour === "bambu" && /^Bambu Lab/.test(srcModel ?? "");
   for (const [path, data] of Object.entries(entries)) {
     const lower = path.toLowerCase();
     const base = lower.split("/").pop() ?? "";
@@ -4332,6 +4350,9 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       // parseProjectConfig has already put the standard hot end's name here.
       const flow = (JSON.parse(strFromU8(data)) as Record<string, unknown>).nozzle_volume_type;
       const newModel = srcModel !== machine.printerModel;
+      // As the file has them, before the list is padded and the nozzle is the target's.
+      const changes = o.different_settings_to_system, listed = Array.isArray(changes) && Array.isArray(o.filament_settings_id) && changes.length === o.filament_settings_id.length + 2;
+      const srcNozzle = Array.isArray(o.nozzle_diameter) ? Number(o.nozzle_diameter[0]) || undefined : undefined;
       if (Array.isArray(flow) && flow.some((v) => /high.?flow/i.test(String(v)))) retargetNotes.push("warnStandardFlow");
       const purge = { colours: srcColours, types: Array.isArray(o.filament_type) ? o.filament_type.map(String) : [], nozzles: Array.isArray(o.nozzle_diameter) ? o.nozzle_diameter.length : 1 };
       if (newModel && hasOwnGcode(o)) retargetNotes.push("warnFilamentCode");
@@ -4397,8 +4418,12 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
       if (oneNozzle && Array.isArray(o.filament_map)) o.filament_map = o.filament_map.map(() => "1");
       if (machine.flavour === "bambu") nameFilamentEntries(o);
       if (newModel) {
-        targetFilamentGcode(o, () => null);
-        retargetNotes.push("warnPickFilament"); // blank is declared, and we hold no filament presets of theirs
+        // A Bambu printer's file for another one: its own filament presets, by name. Any other: blank, and declared.
+        const { own, differs } = fromBambuPrinter ? nameBambuFilaments(o, bambuMachine, BAMBU_PLATE_TEMP_KEY[String(o.curr_bed_type)], { listed, nozzle: srcNozzle }) : { own: [], differs: false };
+        const process = fromBambuPrinter && nameBambuProcess(o, bambuMachine);
+        targetFilamentGcode(o, () => null, own);
+        if (differs || process) retargetNotes.push("warnPresetValues");
+        if (!own.length || !own.every(Boolean)) retargetNotes.push("warnPickFilament");
       }
       out[path] = strToU8(JSON.stringify(o));
       continue;
@@ -4411,7 +4436,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
     }
 
     if (EMBEDDED_PRESET.test(base) && srcModel !== machine.printerModel) {
-      const preset = embeddedPresetForTarget(base, data);
+      const preset = embeddedPresetForTarget(base, data, fromBambuPrinter ? bambuMachine : undefined);
       if (preset) out[path] = preset;
       else removed.push(path);
       continue;
