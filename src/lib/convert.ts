@@ -25,7 +25,7 @@ const MAX_ZIP_INFLATED = 800 * 1024 * 1024; // 800 MB decompressed (sum of entri
  * discarded, so a legitimate 228 MB multi-plate model just produced "Couldn't read that 3MF." The
  * numbers travel with the error now so the page can say what actually happened and what to do.
  */
-export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments" | "lost_parts" | "no_target" | "unclear_heights";
+export type ThreeMFErrorCode = "too_large" | "expands_too_large" | "not_3mf" | "looks_like_zip_bomb" | "unclear_filaments" | "lost_parts" | "no_target" | "unclear_heights" | "already_sliced";
 
 export class ThreeMFError extends Error {
   constructor(
@@ -4624,9 +4624,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
   // An already-sliced export (plate G-code, no editable mesh) can't be re-targeted — converting it
   // would silently emit a near-empty model. Reject with a clear message instead.
   if (!hasGeometry && hasPlateGcode) {
-    throw new Error(
-      "This looks like an already-sliced G-code file, not an editable 3D model. Open the original model file (the one you slice from) and convert that instead.",
-    );
+    throw new ThreeMFError("already_sliced", 0, 0);
   }
 
   // Prusa files have no project_settings.config → no palette from the scan. Pull it from Slic3r_PE.config

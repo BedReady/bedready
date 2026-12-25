@@ -36,14 +36,6 @@ import { execFileSync } from "node:child_process";
  */
 const NOT_ALERTS: { file: string; needle: string; why: string }[] = [
   {
-    file: "src/app/[locale]/(converter)/image/(panel)/page.tsx",
-    needle: 'notice-warn" : status === "done"',
-    why:
-      "One element for three states — info, done and error — so its className is computed. Marking " +
-      "it assertive would announce every success as an alert. It wants a polite live region, which " +
-      "is a separate change and a different decision from this one.",
-  },
-  {
     file: "src/app/[locale]/(converter)/convert/page.tsx",
     needle: '<p className="notice notice-warn mt-3"><NoticeIcon level="warn" />{warn}</p>',
     why:
@@ -74,7 +66,7 @@ function tsxFiles(): string[] {
  * What actually separates them is the CONTENT. A failure message is a state variable and nothing
  * else — `{message}`, `{error}`, `{batchMsg}`, `{err}` — optionally behind an icon. Advisory prose
  * is a sentence, or a `t()` call with arguments. So the detector reads the children, and the
- * exemption list drops from five to two.
+ * exemption list drops from five to one.
  */
 function errorParagraphs(src: string): { tag: string; el: string }[] {
   const out: { tag: string; el: string }[] = [];
@@ -105,8 +97,8 @@ test("every error message a visitor is shown is announced to a screen reader", (
     const src = readFileSync(file, "utf8");
     for (const { tag, el } of errorParagraphs(src)) {
       if (/role="alert"/.test(tag)) continue;
-      // Matched against the whole ELEMENT: the two exemptions are told apart by what they render,
-      // not by their opening tag — which is the same distinction the detector itself turns on.
+      // Matched against the whole ELEMENT: an exemption is told apart by what it renders,
+      // not by its opening tag — which is the same distinction the detector itself turns on.
       if (NOT_ALERTS.some((e) => e.file === file && el.replace(/\s+/g, " ").includes(e.needle))) continue;
       offenders.push(`${file}: ${tag.slice(0, 110)}`);
     }

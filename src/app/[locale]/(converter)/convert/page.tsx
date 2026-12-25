@@ -1145,13 +1145,11 @@ export default function ConvertPage() {
       console.error("[clean]", e);
       trackFail("clean", e);
       setStatus("error");
-      // Surface our own clear guard messages (e.g. already-sliced file); fall back to a generic note.
-      const msg = e instanceof Error ? e.message : "";
       const lost = e instanceof ThreeMFError && e.code === "lost_parts";
       const noTarget = e instanceof ThreeMFError && e.code === "no_target";
       setMemoryHelps(memoryMayHelp(e));
       setLostParts(lost || noTarget || (e instanceof ThreeMFError && e.code === "unclear_heights")); // the server has no such check and converts for the U1, so it is not offered then
-      setMessage(isChunkLoadError(e as Error) ? stale : noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : e instanceof ThreeMFError && e.code === "unclear_heights" ? t("msgUnclearHeights") : /already-sliced|editable 3D model/i.test(msg) ? msg : "Couldn't process that 3MF — it may be an unusual format.");
+      setMessage(isChunkLoadError(e as Error) ? stale : noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : e instanceof ThreeMFError && e.code === "unclear_heights" ? t("msgUnclearHeights") : e instanceof ThreeMFError && e.code === "already_sliced" ? t("msgAlreadySliced") : t("msgUnusual"));
     }
   }
 
@@ -1307,6 +1305,7 @@ export default function ConvertPage() {
     const unclear: string[] = []; // of the failed: files whose fix the person can make themselves
     const unclearHeights: string[] = [];
     const lost: string[] = []; // of the failed: files whose converted copy would have missed an object
+    const sliced: string[] = [];
     let cut = false; // a script of this page is gone: the rest wasn't tried
     for (let i = 0; i < list.length; i++) {
       setBatchProgress(i / list.length);
@@ -1334,13 +1333,14 @@ export default function ConvertPage() {
         if (e instanceof ThreeMFError && e.code === "unclear_filaments") unclear.push(list[i].name);
         if (e instanceof ThreeMFError && e.code === "unclear_heights") unclearHeights.push(list[i].name);
         if (e instanceof ThreeMFError && e.code === "lost_parts") lost.push(list[i].name);
+        if (e instanceof ThreeMFError && e.code === "already_sliced") sliced.push(list[i].name);
       }
     }
-    const why = [[unclear, "msgUnclearFilaments"] as const, [unclearHeights, "msgUnclearHeights"] as const, [lost, "msgLostParts"] as const]
+    const why = [[unclear, "msgUnclearFilaments"] as const, [unclearHeights, "msgUnclearHeights"] as const, [lost, "msgLostParts"] as const, [sliced, "msgAlreadySliced"] as const]
       .flatMap(([names, key]) => (names.length ? [`${names.join(", ")}: ${t(key)}`] : [])).concat(cut ? stale : []).join(" ");
     if (out.length === 0) {
       setBatchState("error");
-      setBatchMsg(cut || unclear.length + unclearHeights.length + lost.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
+      setBatchMsg(cut || unclear.length + unclearHeights.length + lost.length + sliced.length === failed.length ? why : [t("batchNoneConverted"), why].filter(Boolean).join(" "));
       return;
     }
     setBatchProgress(1);
@@ -2154,6 +2154,7 @@ export default function ConvertPage() {
               <select
                 value={sel}
                 onChange={(e) => setSel(e.target.value)}
+                aria-label={t("viewSelect")}
                 className="min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-sm text-fg"
               >
                 <option value="all" className="bg-surface">
@@ -2266,6 +2267,7 @@ export default function ConvertPage() {
                           setSpoolMatch(null);
                         }}
                         title={fullSpectrum ? t("mainColorTitle") : undefined}
+                        aria-label={t("slotColorLabel", { n: i + 1 })}
                         className="h-9 w-full cursor-pointer rounded-lg border border-line bg-transparent disabled:cursor-default"
                       />
                       {/* The glyphs mirror in RTL. `move(i, -1)` moves a swatch toward index 0,
@@ -2365,7 +2367,7 @@ export default function ConvertPage() {
                 />
                 <span className="text-sm font-medium text-emerald-100">
                   Print all {bandPlan.colorCount} colors exactly with {bandPlan.manualSwaps} filament swap{bandPlan.manualSwaps === 1 ? "" : "s"}
-                  <span className="ml-1 rounded bg-amber-400/15 px-1.5 py-0.5 text-xs text-amber-200">experimental</span>
+                  <span className="ml-1 rounded bg-amber-400/15 px-1.5 py-0.5 text-xs text-amber-200">{t("experimental")}</span>
                 </span>
               </label>
               <p className="mt-1 pl-6 text-xs text-emerald-200">
@@ -2661,7 +2663,7 @@ export default function ConvertPage() {
                                 maxLength={7}
                                 aria-label={t("headHex")}
                                 title={t("slotOverrideHint")}
-                                className="w-[4.5rem] rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-fg"
+                                className="w-[4.5rem] max-md:w-[5.25rem] rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-fg"
                               />
                             </span>
                           ) : mixMatches && mixMatches[i] ? (
@@ -2733,6 +2735,7 @@ export default function ConvertPage() {
                           </button>
                           <select
                             value={assign[i] ?? 0}
+                            aria-label={t("slotForColor", { color: mesh.palette[i] })}
                             onChange={(e) => setAssign(assign.map((a, j) => (j === i ? Number(e.target.value) : a)))}
                             className="rounded-lg border border-line bg-surface-2 px-2 py-1 text-sm text-fg"
                           >
@@ -2851,12 +2854,13 @@ export default function ConvertPage() {
 
       {usable && (
         <div className="mt-6 rounded-lg border border-line bg-surface-2 p-4">
-          <p className="text-sm font-medium text-fg-muted">{targetId === "u1" ? t("settingsTitle") : t("printSettingsTitle")}</p>
+          <p id="settings-title" className="text-sm font-medium text-fg-muted">{targetId === "u1" ? t("settingsTitle") : t("printSettingsTitle")}</p>
           {targetId === "u1" && (<>
-          <div className="mt-2 inline-flex flex-wrap rounded-lg border border-line bg-surface-2 p-1 text-sm">
+          <div role="group" aria-labelledby="settings-title" className="mt-2 inline-flex flex-wrap rounded-lg border border-line bg-surface-2 p-1 text-sm">
             <button
               type="button"
               onClick={() => setProfileMode("preserve")}
+              aria-pressed={profileMode === "preserve"}
               className={`rounded-lg px-3 py-1.5 ${profileMode === "preserve" ? "bg-violet-600 text-on-accent" : "text-fg-muted hover:text-fg"}`}
             >
               {t("keepSettings")}
@@ -2864,6 +2868,7 @@ export default function ConvertPage() {
             <button
               type="button"
               onClick={() => setProfileMode("stamp")}
+              aria-pressed={profileMode === "stamp"}
               className={`rounded-lg px-3 py-1.5 ${profileMode === "stamp" ? "bg-violet-600 text-on-accent" : "text-fg-muted hover:text-fg"}`}
             >
               {t("useTested")}
@@ -2879,13 +2884,14 @@ export default function ConvertPage() {
               rather than presenting four equal options. See targets.ts `u1NozzleVariant`. */}
           {targetId === "u1" && (
             <div className="mt-4 border-t border-line pt-4">
-              <p className="text-sm font-medium text-fg-muted">{t("nozzleTitle")}</p>
-              <div className="mt-2 inline-flex flex-wrap rounded-lg border border-line bg-surface-2 p-1 text-sm">
+              <p id="nozzle-title" className="text-sm font-medium text-fg-muted">{t("nozzleTitle")}</p>
+              <div role="group" aria-labelledby="nozzle-title" className="mt-2 inline-flex flex-wrap rounded-lg border border-line bg-surface-2 p-1 text-sm">
                 {U1_NOZZLES.map((n) => (
                   <button
                     key={n}
                     type="button"
                     onClick={() => setNozzle(n)}
+                    aria-pressed={nozzle === n}
                     className={`rounded-lg px-3 py-1.5 ${nozzle === n ? "bg-violet-600 text-on-accent" : "text-fg-muted hover:text-fg"}`}
                   >
                     {format.number(n)} {t("nozzleUnit")}
@@ -2921,13 +2927,14 @@ export default function ConvertPage() {
 
               {/* Filament preset NAMES. Nothing here changes how the file prints — it changes which
                   library preset Orca resolves each slot to, which is what a model repository checks. */}
-              <p className="mt-4 text-sm font-medium text-fg-muted">{t("brandTitle")}</p>
-              <div className="mt-2 inline-flex flex-wrap rounded-lg border border-line bg-surface-2 p-1 text-sm">
+              <p id="brand-title" className="mt-4 text-sm font-medium text-fg-muted">{t("brandTitle")}</p>
+              <div role="group" aria-labelledby="brand-title" className="mt-2 inline-flex flex-wrap rounded-lg border border-line bg-surface-2 p-1 text-sm">
                 {(["source", "generic", "snapmaker"] as const).map((b) => (
                   <button
                     key={b}
                     type="button"
                     onClick={() => setFilamentBrand(b)}
+                    aria-pressed={filamentBrand === b}
                     className={`rounded-lg px-3 py-1.5 ${filamentBrand === b ? "bg-violet-600 text-on-accent" : "text-fg-muted hover:text-fg"}`}
                   >
                     {t(b === "source" ? "brandSource" : b === "generic" ? "brandGeneric" : "brandSnapmaker")}
@@ -3113,11 +3120,12 @@ export default function ConvertPage() {
 
           {/* scope */}
           <div className="mt-4">
-            <p className="eyebrow">{t("splitScopeLabel")}</p>
-            <div className="mt-1.5 flex flex-wrap gap-2">
+            <p id="split-scope" className="eyebrow">{t("splitScopeLabel")}</p>
+            <div role="group" aria-labelledby="split-scope" className="mt-1.5 flex flex-wrap gap-2">
               {mesh.plates.length > 1 && (
                 <button
                   onClick={() => setSplitScope("plate")}
+                  aria-pressed={splitScope === "plate"}
                   className={`rounded-lg border px-3 py-1.5 text-sm transition ${splitScope === "plate" ? "border-violet-400/50 bg-violet-400/15 text-fg" : "border-line bg-surface-2 text-fg-muted hover:bg-surface-3"}`}
                 >
                   {t("plate")} ({mesh.plates.length})
@@ -3125,6 +3133,7 @@ export default function ConvertPage() {
               )}
               <button
                 onClick={() => setSplitScope("part")}
+                aria-pressed={splitScope === "part" || mesh.plates.length <= 1}
                 className={`rounded-lg border px-3 py-1.5 text-sm transition ${splitScope === "part" || mesh.plates.length <= 1 ? "border-violet-400/50 bg-violet-400/15 text-fg" : "border-line bg-surface-2 text-fg-muted hover:bg-surface-3"}`}
               >
                 {t("part")} ({new Set(mesh.parts.map((p) => p.objectId)).size})
