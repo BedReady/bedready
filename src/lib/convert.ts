@@ -648,7 +648,7 @@ function remapSlotRefs(target: string | Record<string, unknown>, r: SlotRemap): 
  * Other layer types are pauses and G-code, which change no filament.
  */
 function remapToolChanges(xml: string, r: SlotRemap, colours?: string[]): string {
-  return xml.replace(/<layer\b[^>]*>/g, (tag) => {
+  return xml.replace(LAYER_TAG, (tag) => {
     const type = /\btype="([02])"/.exec(tag)?.[1];
     if (!type) return tag;
     let slot = 0;
@@ -1741,6 +1741,8 @@ function tagAttrs(tag: string): Record<string, string> {
   return out;
 }
 
+/** One <layer …> of custom_gcode_per_layer.xml. A quoted value may hold ">". */
+const LAYER_TAG = /<layer\b(?:"[^"]*"|[^"<>])*>/g;
 /** The text from the first place `mark` stands. */
 const fromFirst = (xml: string, mark: string): string => {
   const i = xml.indexOf(mark);
@@ -3235,7 +3237,7 @@ function heightSlots(entries: Record<string, Uint8Array>): { changes: Set<number
     if (base === "custom_gcode_per_layer.xml") {
       const xml = strFromU8(data), blocks = xml.match(/<plate>[\s\S]*?<\/plate>/g) ?? [xml];
       for (const block of blocks)
-        for (const [tag] of block.matchAll(/<layer\b[^>]*>/g)) {
+        for (const [tag] of block.matchAll(LAYER_TAG)) {
           const slot = /\btype="2"/.test(tag) ? parseInt(/\bextruder="(\d+)"/.exec(tag)?.[1] ?? "", 10) : NaN;
           if (Number.isNaN(slot)) continue;
           changes.add(slot);
@@ -4151,7 +4153,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   const perLayer = slots === 1 && !manual
     ? Object.entries(entries).find(([p]) => (p.split("/").pop() ?? "").toLowerCase() === "custom_gcode_per_layer.xml")
     : undefined;
-  const byHeight = !!perLayer && /<layer\b[^>]*\btype="2"/.test(strFromU8(perLayer[1]));
+  const byHeight = !!perLayer && [...strFromU8(perLayer[1]).matchAll(LAYER_TAG)].some(([tag]) => /\btype="2"/.test(tag));
   let swaps: SwapInstruction[] = [];
   let singleXml: string | null = null;
   if (byHeight && perLayer) {
@@ -5109,7 +5111,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     // batched M600 spool-swap pauses so >4 colours print without merging.
     if (target === "u1" && base === "custom_gcode_per_layer.xml") {
       let xml = strFromU8(data).replace(
-        /<layer\b[^>]*>/g,
+        LAYER_TAG,
         (tag) => (/\btype="1"/.test(tag) ? tag.replace(/(\bgcode=")[^"]*(")/, "$1M600$2") : tag),
       );
       if (useSwap && swapRemap) {
@@ -5218,7 +5220,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     const printed = layersOf(cfg && parseProjectConfig(cfg)), made = ownStopsOf(entries);
     const span = ownLayerHeights(withFittingHeights(entries), dropVlh);
     // By layer, the color changes are in the file's own list too, and they are no stops.
-    const stops = [...(ownXml ?? "").matchAll(/<layer\b(?:"[^"]*"|[^"<>])*>/g)].some(([tag]) => !byLayer || !(/\btype="2"/.test(tag) || tag.includes(SWAP_MARK)));
+    const stops = [...(ownXml ?? "").matchAll(LAYER_TAG)].some(([tag]) => !byLayer || !(/\btype="2"/.test(tag) || tag.includes(SWAP_MARK)));
     if (span === null && (stops || swaps.length)) throw new ThreeMFError("unclear_heights", 0, 0);
     const reach = layerReach(made, printed, span);
     const band = bandSwapXml && bandDetect ? buildBandSwapPlan(bandDetect.bands, srcColours, "M600", printed.layerHeight, bandDetect.baseState, N_PHYSICAL, { firstLayer: printed.firstLayer, span, strays: bandDetect.strays }) : undefined;
