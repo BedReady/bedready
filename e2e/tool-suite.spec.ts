@@ -33,13 +33,14 @@ for (const locale of ["en", "ar"]) {
     await expect(page.locator("main nav.tool-tabs a").nth(3)).toHaveAttribute("aria-current", "page");
   });
 
-  test(`top strip is one 36 px line with one referral, no images; no carousel · ${locale}`, async ({ page }) => {
+  test(`top strip on a phone is two lines, 24 px each, with one referral, no images; no carousel · ${locale}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${pre}/convert`);
     const strip = page.locator("header + aside");
     await expect(strip).toBeVisible();
     const box = await strip.boundingBox();
-    expect(box!.height).toBeLessThanOrEqual(38);
+    expect(box!.height).toBeGreaterThanOrEqual(48);
+    expect(box!.height).toBeLessThanOrEqual(50);
     await expect(strip.locator("img")).toHaveCount(0);
     await expect(strip.locator('a[rel="sponsored noopener"]')).toHaveCount(1);
     await expect(page.locator(".ref-banner")).toHaveCount(0);

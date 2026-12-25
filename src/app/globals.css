@@ -774,4 +774,8 @@ h1 {
   textarea {
     font-size: max(1rem, 16px);
   }
+  /* The track and handle stay as they are; the area to touch is 44px high. */
+  input[type="range"] {
+    height: 2.75rem;
+  }
 }

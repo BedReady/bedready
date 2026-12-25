@@ -1,4 +1,4 @@
-import { SPONSOR_LABEL, SPONSOR_LINK_REL, type Sponsor } from "@/lib/sponsor";
+import { SPONSOR_LABEL, SPONSOR_LINK_REL, sponsorLine, sponsorName, type Sponsor } from "@/lib/sponsor";
 
 /**
  * The sponsorship slots' markup — top and bottom, one company.
@@ -17,7 +17,7 @@ import { SPONSOR_LABEL, SPONSOR_LINK_REL, type Sponsor } from "@/lib/sponsor";
 
 /**
  * The words around a sponsor, in the reader's language. The sponsor's own name and tagline are
- * theirs and stay as booked; only the chrome is translated. Defaults to the English constant, so a
+ * theirs: the tagline is shown as booked, in the languages it was booked in (`sponsorLine`). Defaults to the English constant, so a
  * caller that passes nothing still labels the slot.
  */
 export type SponsorCopy = { label: string; visit: string };
@@ -57,19 +57,20 @@ function Logo({ sponsor, size }: { sponsor: Sponsor; size: number }) {
  * BOTTOM — the fuller one, above the footer, where a logo belongs. The top slot is the thin line in
  * TopStrip.tsx (Dec 16 2026), sharing one sponsor read with this one.
  */
-export function SponsorStripView({ sponsor, copy = ENGLISH }: { sponsor: Sponsor | null; copy?: SponsorCopy }) {
+export function SponsorStripView({ sponsor, copy = ENGLISH, locale = "en" }: { sponsor: Sponsor | null; copy?: SponsorCopy; locale?: string }) {
   if (!sponsor) return null;
+  const line = sponsorLine(sponsor, locale);
   return (
     <aside aria-label={copy.label} className="border-t border-line bg-surface-2">
       <div className="page-read flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
         <Label text={copy.label} />
         <Logo sponsor={sponsor} size={40} />
         <div className="min-w-[min(12rem,100%)] flex-1">
-          <p className="text-sm font-medium text-fg">{sponsor.name}</p>
-          {sponsor.tagline ? <p className="mt-0.5 text-xs text-fg-muted">{sponsor.tagline}</p> : null}
+          <p className="text-sm font-medium text-fg">{sponsorName(sponsor, locale)}</p>
+          {line ? <p className="mt-0.5 text-xs text-fg-muted">{line}</p> : null}
         </div>
-        <a href={sponsor.url} target="_blank" rel={SPONSOR_LINK_REL} className="btn-secondary btn-sm shrink-0">
-          {copy.visit.replace("{name}", sponsor.name)}
+        <a href={sponsor.url} target="_blank" rel={SPONSOR_LINK_REL} className="btn-secondary btn-sm shrink-0 max-sm:min-h-11">
+          {copy.visit.replace("{name}", () => sponsorName(sponsor, locale))}
         </a>
       </div>
     </aside>

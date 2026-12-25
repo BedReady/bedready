@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { activeSponsor, type Sponsor } from "@/lib/sponsor";
 import { SponsorStripView, type SponsorCopy } from "./SponsorSlot";
 
@@ -17,7 +17,7 @@ import { SponsorStripView, type SponsorCopy } from "./SponsorSlot";
  * clock and drops an expired sponsor — in an effect, not in render, so hydration still matches.
  */
 export function ConverterSponsorStrip({ sponsor }: { sponsor: Sponsor | null }) {
-  return <SponsorStripView sponsor={useCurrentSponsor(sponsor)} copy={useSponsorCopy()} />;
+  return <SponsorStripView sponsor={useCurrentSponsor(sponsor)} copy={useSponsorCopy()} locale={useLocale()} />;
 }
 
 /** The slot chrome in the page's language. `visit` keeps `{name}` raw: the view fills it in. */

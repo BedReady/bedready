@@ -80,7 +80,6 @@ test("sentences built around a button or a name are one message, with their tag,
   // They were fragments joined in code ("set to" + printer), which fixed the English word order on
   // every language: Turkish and Japanese put the printer before the verb.
   for (const l of LOCALES) {
-    assert.match(messageAt(l, "convert.resultSendFix")!, /<send>[^<]+<\/send>/, `${l}: resultSendFix`);
     assert.match(messageAt(l, "convert.diffSetToPrinter")!, /<to>\{printer\}<\/to>/, `${l}: diffSetToPrinter`);
   }
 });

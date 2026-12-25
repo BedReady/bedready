@@ -3258,23 +3258,21 @@ export default function ConvertPage() {
         reportSent === "done" ? (
           <p className="mt-3 text-xs text-green-300">{t("reportSentImprove")}</p>
         ) : (
-          <p className="mt-3 text-xs text-fg-subtle">
-            {t("resultLookWrong")}{" "}
-            {/* One message, the button as its <send> chunk, so each language orders the sentence itself
-                (Turkish puts the link on the verb, at the end). */}
-            {t.rich("resultSendFix", {
-              send: (chunks) => (
-                <button
-                  onClick={() => sendFailingFile("bad-result")}
-                  disabled={reportSent === "sending"}
-                  className="text-violet-300 underline hover:text-violet-200 disabled:opacity-50"
-                >
-                  {reportSent === "sending" ? t("reportSending") : chunks}
-                </button>
-              ),
-            })}
-            {reportSent === "failed" && <span role="status" className="mt-1 block text-fg-muted">{t("reportFailed")}</span>}
-          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="text-sm text-fg-muted">
+              <span className="block font-medium text-fg">{t("resultLookWrong")}</span>
+              {t("resultSendNote")}
+            </p>
+            <button
+              type="button"
+              onClick={() => sendFailingFile("bad-result")}
+              disabled={reportSent === "sending"}
+              className="btn-secondary btn-sm max-md:min-h-11"
+            >
+              {reportSent === "sending" ? t("reportSendingCap") : t("resultSend")}
+            </button>
+            {reportSent === "failed" && <p role="status" className="basis-full text-xs text-fg-muted">{t("reportFailed")}</p>}
+          </div>
         )
       )}
       {status === "done" && <EgressPanel className="mt-3" />}

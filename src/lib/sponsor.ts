@@ -31,6 +31,10 @@ export type Sponsor = {
   url: string;
   logo_url?: string | null;
   tagline?: string | null;
+  /** The name where a language writes it differently (خيط for Khayt). Any other language shows `name`. */
+  names?: Record<string, string> | null;
+  /** The tagline by language code, for the languages the sponsor has it in. `tagline` is the English one. */
+  taglines?: Record<string, string> | null;
   starts_at: string;
   ends_at: string;
 };
@@ -62,6 +66,23 @@ export const SPONSOR_LINK_REL = "sponsored noopener noreferrer";
  */
 export const SPONSORSHIP_NOTE =
   "Any sponsor is labelled as a sponsor, and sponsorship never affects what is listed, ranked, compared or verified.";
+
+/** The sponsor's name as the page's language writes it. */
+export function sponsorName(s: Pick<Sponsor, "name" | "names">, locale: string): string {
+  const own = s.names && Object.hasOwn(s.names, locale) ? s.names[locale] : undefined;
+  return (typeof own === "string" && own.trim()) || s.name;
+}
+
+/**
+ * The sponsor's own line in the page's language, or null: an English line on a German page reads as a
+ * mistake. A sponsor without `taglines` keeps its one line on every page, as before the field existed.
+ */
+export function sponsorLine(s: Pick<Sponsor, "tagline" | "taglines">, locale: string): string | null {
+  const own = s.taglines && Object.hasOwn(s.taglines, locale) ? s.taglines[locale] : undefined;
+  const perLanguage = Object.keys(s.taglines ?? {}).length > 0;
+  const line = typeof own === "string" && own.trim() ? own : locale === "en" || !perLanguage ? s.tagline : null;
+  return line?.trim() || null;
+}
 
 /**
  * Half-open window: `starts_at <= now < ends_at`. Start inclusive, end EXCLUSIVE.

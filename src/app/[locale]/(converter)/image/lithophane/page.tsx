@@ -105,7 +105,7 @@ function MmField({
     if (v !== value) onCommit(v);
   };
   return (
-    <label className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg-muted focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
+    <label className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg-muted focus-within:outline max-md:py-0 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
       <span className="shrink-0">{label}</span>
       <input
         type="number"
@@ -121,7 +121,7 @@ function MmField({
         }}
         onBlur={commit}
         onKeyDown={(e) => { if (e.key === "Enter") commit(); }}
-        className="w-full min-w-[4ch] bg-transparent text-fg tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="w-full min-w-[4ch] max-md:h-11 bg-transparent text-fg tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <span className="shrink-0" aria-hidden="true">{unit}</span>
     </label>
