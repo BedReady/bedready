@@ -28,7 +28,7 @@ type State =
  * (GET /api/v1/designs?source=<model URL>&verified=true): a listing → link to it; none → "Request
  * one" (/requests/new). Uploading stays, behind "I designed this model", for the one person who may.
  *
- * The model link arrives from the extension (`?src=`, its model page, filled in but looked up only on a
+ * The model link arrives from the extension (`#src=`, its model page, filled in but looked up only on a
  * click) or is pasted. Only model pages
  * on MakerWorld, Printables and Thingiverse are accepted (model-source.ts), and the lookup goes
  * through convertApi() like every other request this site makes. A 503 means the lookup itself is

@@ -90,6 +90,7 @@ import VerifiedForYourPrinter from "@/components/VerifiedForYourPrinter";
 import ConvertCapture from "@/components/ConvertCapture";
 import ExtensionDoneCard from "@/components/ExtensionDoneCard";
 import OpenInSlicer from "@/components/OpenInSlicer";
+import { takeSource } from "@/lib/source-page";
 import ToolTabs from "@/components/ToolTabs";
 import LoadSheetButton from "@/components/LoadSheetButton";
 import SendToKhaytButton from "@/components/SendToKhaytButton";
@@ -244,19 +245,16 @@ export default function ConvertPage() {
   const [keepAllColours, setKeepAllColours] = useState(false);
   // Arrived with ?ext= — the file came from the extension, so the done screen doesn't offer it.
   const [fromExtension, setFromExtension] = useState(false);
-  // The model page a file came from (`?src=`, set by the extension), for the done screen's
+  // The model page a file came from (`#src=`, set by the extension), for the done screen's
   // verified-profile lookup. Validated where it is used (model-source.ts), never trusted here.
   const [modelSource, setModelSource] = useState<string | null>(null);
   useEffect(() => {
-    const src = new URLSearchParams(window.location.search).get("src");
+    const { src, rest } = takeSource(window.location.href);
     if (!src) return;
     setModelSource(src);
-    // Out of the address bar at once, like ?ext= below: left there, the model page went out with every
-    // analytics event and error report from this tab, and into any link copied from it (privacy review,
-    // Dec 2026). The analytics beforeSend drops query strings too (SiteAnalytics.tsx).
-    const url = new URL(window.location.href);
-    url.searchParams.delete("src");
-    window.history.replaceState(window.history.state, "", url);
+    // Out of the address bar at once, like ?ext= below: left there, the model page would go into any link
+    // copied from it. Analytics and error reports drop the query and the hash anyway (analytics-url.ts).
+    window.history.replaceState(window.history.state, "", rest);
   }, []);
   // Which library preset each slot is NAMED after. Naming only — no print setting changes.
   const [filamentBrand, setFilamentBrand] = useState<FilamentBrand>("source");
