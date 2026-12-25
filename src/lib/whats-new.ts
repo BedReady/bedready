@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-25",
     area: "converter",
+    text: "Projects with several filaments, converted for a Bambu Lab printer, now carry the prime tower's settings for every filament. (0.6.62)",
+  },
+  {
+    date: "2026-12-25",
+    area: "converter",
     text: "Easier on a phone: the strip at the top gives each name its own line, number fields and sliders are bigger to touch, and \"Send us the file\" after a conversion is now a button.",
   },
   {
