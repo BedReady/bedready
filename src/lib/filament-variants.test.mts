@@ -150,6 +150,29 @@ for (const [name, extra] of Object.entries(UNCLEAR)) {
   });
 }
 
+test("lists without a map: any one that differs stops the conversion, not only temperature and flow", async () => {
+  const same = { filament_self_index: undefined, filament_extruder_variant: undefined, nozzle_temperature: Array(8).fill("220"), nozzle_temperature_initial_layer: Array(8).fill("220"), filament_max_volumetric_speed: Array(8).fill("21") };
+  await assert.rejects(cleanThreeMF(file(source(LAYOUTS["Standard + High Flow"], { ...same, filament_z_hop: ["1", "6", "2", "7", "3", "8", "4", "9"] })), "bambu-p1s"), (e: unknown) => e instanceof ThreeMFError && e.code === "unclear_filaments");
+  assert.ok((await cleanThreeMF(file(source(LAYOUTS["Standard + High Flow"], { ...same, filament_z_hop: Array(8).fill("0.4") })), "bambu-p1s")).blob.size > 0);
+});
+
+test("a filament whose only entry is another hot end's keeps its values, as the standard one", async () => {
+  const src = source([[STD, HF], [HF], [STD, HF], [STD]], { filament_extruder_id: ["1", "1", "1", "1", "1", "1"] });
+  for (const to of ["bambu-p1s", "creality-k2"] as const) {
+    const c = await cfgOf((await cleanThreeMF(file(src), to)).blob);
+    assert.deepEqual([c.filament_extruder_variant, c.nozzle_temperature], [[STD, STD, STD, STD], ["220", "261", "230", "215"]]);
+    assert.equal(c.filament_extruder_id.length, 4);
+  }
+});
+
+test("a row that is there twice counts once when both say the same, and stops the conversion when they don't", async () => {
+  const twice = source([[STD, STD], [STD], [STD], [STD]]);
+  assert.deepEqual((await cfgOf((await cleanThreeMF(file(twice), "bambu-p1s")).blob)).nozzle_temperature, TEMPS);
+  const temps = [...(twice.nozzle_temperature as string[])];
+  temps[1] = "250";
+  await assert.rejects(cleanThreeMF(file({ ...twice, nozzle_temperature: temps }), "bambu-p1s"), (e: unknown) => e instanceof ThreeMFError && e.code === "unclear_filaments");
+});
+
 test("the settings reader gives one temperature per filament, and none when it cannot tell", async () => {
   const src = source(LAYOUTS["Standard + High Flow"]);
   assert.deepEqual((await extractPrintSettings(file(src)))?.nozzleTemps, TEMPS.map(Number));

@@ -2465,7 +2465,7 @@ const FILAMENT_VARIANT_KEYS = [
   "adaptive_pressure_advance_overhangs", "additional_cooling_fan_speed", "complete_print_exhaust_fan_speed",
   "during_print_exhaust_fan_speed", "enable_pressure_advance", "fan_max_speed", "fan_min_speed",
   "filament_adaptive_volumetric_speed", "filament_bridge_speed", "filament_cooling_before_tower",
-  "filament_deretraction_speed", "filament_enable_overhang_speed", "filament_extruder_variant",
+  "filament_deretraction_speed", "filament_enable_overhang_speed", "filament_extruder_id", "filament_extruder_variant",
   "filament_flow_ratio", "filament_flush_temp", "filament_flush_temp_fast", "filament_flush_volumetric_speed",
   "filament_ironing_flow", "filament_ironing_inset", "filament_ironing_spacing", "filament_ironing_speed",
   "filament_long_retractions_when_cut", "filament_max_external_volumetric_speed",
@@ -2486,8 +2486,6 @@ const FILAMENT_VARIANT_KEYS = [
   "pressure_advance", "retraction_distances_when_ec", "slow_down_min_speed", "volumetric_speed_coefficients",
 ];
 const DIRECT_STANDARD = "Direct Drive Standard";
-/** The keys a wrong entry does harm in, so the ones a layout is judged by. */
-const FILAMENT_LAYOUT_KEYS = ["nozzle_temperature", "nozzle_temperature_initial_layer", "filament_max_volumetric_speed", "filament_flow_ratio"];
 
 /**
  * For each filament, the index of its entry in the per-variant lists. Null when the lists hold one entry
@@ -2497,7 +2495,7 @@ const FILAMENT_LAYOUT_KEYS = ["nozzle_temperature", "nozzle_temperature_initial_
 function filamentVariantPicks(o: Record<string, unknown>): number[] | null | "unclear" {
   const n = Array.isArray(o.filament_colour) ? (o.filament_colour as unknown[]).length : 0;
   if (!n) return null;
-  const lists = FILAMENT_LAYOUT_KEYS.map((k) => o[k]).filter((v): v is unknown[] => Array.isArray(v) && v.length > n);
+  const lists = FILAMENT_VARIANT_KEYS.map((k) => o[k]).filter((v): v is unknown[] => Array.isArray(v) && v.length > n);
   const self = Array.isArray(o.filament_self_index) ? (o.filament_self_index as unknown[]).map(Number) : [];
   if (self.length <= n) {
     // No map. Harmless when every entry is the same; otherwise nothing says whose the extra ones are.
@@ -2510,7 +2508,8 @@ function filamentVariantPicks(o: Record<string, unknown>): number[] | null | "un
     const own = self.flatMap((x, i) => (x === f ? [i] : []));
     const standard = own.filter((i) => variants[i] === DIRECT_STANDARD);
     if (own.length === 1) picks.push(own[0]);
-    else if (standard.length === 1 && variants.length === self.length) picks.push(standard[0]);
+    // A row that is there twice, the same in every list, is one.
+    else if (standard.length && variants.length === self.length && lists.every((v) => standard.every((i) => String(v[i]) === String(v[standard[0]])))) picks.push(standard[0]);
     else return "unclear";
   }
   return picks;
@@ -2526,6 +2525,8 @@ function collapseFilamentVariants(o: Record<string, unknown>): Record<string, un
     if (Array.isArray(v) && v.length === total) o[k] = picks.map((i) => v[i]);
   }
   o.filament_self_index = picks.map((_, i) => String(i + 1));
+  // A filament's only entry can be another hot end's. Every target prints with a standard one, and its preset is found by that name.
+  if (Array.isArray(o.filament_extruder_variant)) o.filament_extruder_variant = picks.map(() => DIRECT_STANDARD);
   return o;
 }
 

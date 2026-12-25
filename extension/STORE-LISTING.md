@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.51** (in this repo, not submitted): a project whose filament values can't be told apart is refused, whichever value it is, instead of
+  only for temperature, flow and speed limit. **No permission changes.**
 - **0.6.50** (in this repo, not submitted): a damaged 3MF is refused right away. **No permission changes.**
 - **0.6.49** (in this repo, not submitted): each filament of a Bambu Studio project with several filaments keeps its own temperature, flow
   and speed limit when converted for a Bambu Lab printer. Some could get another filament's. **No permission changes.**
