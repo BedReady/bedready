@@ -188,6 +188,7 @@
     "warnSwapsTied": "{count, plural, other {以下高度的换料可能会早一层，因为颜色正好从一层的中间开始。打印前请查看层滑块。高度：{heights} mm。}}",
     "warnTowerPlace": "在 {files} 中，擦料塔可能与模型重叠。打印前请在切片软件中检查它的位置。",
     "warnTowerCheck": "擦料塔可能与模型重叠，或位于打印板之外。打印前请在切片软件中检查它的位置。",
+    "warnTowerNoRoom": "至少有一个打印板没有空位放置擦料塔。如果该打印板使用多种耗材打印，请在切片前先在切片软件中移动擦料塔或模型。",
     "donePrusaProject": "完成 — 已保存为 {name} 的 PrusaSlicer 项目。",
     "colorMixLabel": "混合没有相近耗材的颜色 (ColorMix)",
     "colorMixHint": "没有相近耗材的颜色会用两到三卷已装载耗材逐层交替混合打印，采用 PrusaSlicer 自己的 FullSpectrum 格式。换头次数会增加，请先对比预览。",

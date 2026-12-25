@@ -1,6 +1,7 @@
 // Conversion core — intentionally free of `three` so it bundles small for the browser extension.
 // The three-dependent helpers (modelSizeMM, threeMFToSTL) live in ./convert-mesh.
 import { dropHeightCode, hasStops, heightCodeAt, withoutHeightCode } from "./height-code";
+import { freeTowerPlace, towerFits, towerRoom } from "./tower-place";
 import { hasTower, plateStart, standsOnGrid, towerOfPlate } from "./plate-seat";
 import { heightsForKept, ownLayerHeights, profileFirstLayer, profileTops, keptPlaces, layerHeightsByPlace, PLATE_HEIGHT_FILE } from "./plate-heights";
 import { readableEntries } from "./text-guard";
@@ -2534,6 +2535,44 @@ function overTheEdge(boxes: ItemBox[], settingsXml: string | null, area: unknown
   });
 }
 
+/**
+ * A place for the prime tower on every plate (tower-place.ts says why). `given`: the project's own places on this bed; one that
+ * fits stays, and `apart` names the plates whose models moved without it. `shifts`: how far each item goes, in the file's own
+ * unit; `sameGrid`: whether the file's plates stand where this bed's do once that is done. `at`: null when nothing changes: every
+ * given place stays, or no plate has room and the file gives none, as before. `full`: a plate with models has no room.
+ * `unread`: a plate's models couldn't be measured, so a tower placed there stands in a corner unchecked.
+ */
+function placesForTower(entries: Record<string, Uint8Array>, mainXml: string, settingsXml: string | null, area: unknown, excluded: Excluded[], cfg: Record<string, unknown>, bambu: boolean, shifts: Map<string, [number, number]>, sameGrid: boolean, given: { x: number[]; y: number[] } | null = null, apart: Set<number> = new Set()): { at: { x: number[]; y: number[] } | null; full: boolean; unread: boolean } {
+  const listed = settingsXml ? parsePlates(settingsXml) : [], count = Math.max(1, ...(listed.length > 1 ? listed.map((p) => p.id) : []));
+  const unit = UNIT_MM[(/<model\b[^>]*\bunit="([^"]+)"/i.exec(mainXml.slice(0, 4096))?.[1] ?? "millimeter").toLowerCase()];
+  const items = itemBoxes(entries, mainXml, undefined, true), printed = (mainXml.slice(mainXml.indexOf("<build")).match(/<item\b[^>]*\bobjectid=/g) ?? []).length;
+  const unread = !unit || !sameGrid || items.length < printed;
+  const bed = bedSize(area)!, [ox, oy] = bedOrigin(area), cols = plateColumns(count);
+  // A brim the maker asked for stands out all round.
+  const brim = /^outer/.test(String(cfg.brim_type ?? "")) ? Math.max(0, parseFloat(String(cfg.brim_width)) || 0) : 0;
+  const boxes = unread ? [] : items.map(({ key, box }): Box => {
+    const [dx, dy] = shifts.get(key) ?? [0, 0];
+    return [(box[0] + dx) * unit - brim, (box[1] + dy) * unit - brim, (box[2] + dx) * unit + brim, (box[3] + dy) * unit + brim];
+  });
+  const heights = items.map((i) => (i.z[1] - i.z[0]) * (unit ?? 1)).filter(Number.isFinite);
+  const layers = [cfg.layer_height, ...[...(settingsXml ?? "").matchAll(/key="layer_height"\s+value="([^"]+)"/g)].map((m) => m[1])].map((v) => parseFloat(String(v))).filter((v) => v > 0);
+  const room = towerRoom(cfg, (cfg.filament_colour as unknown[]).length, layers.length ? layers.reduce((a, b) => Math.min(a, b)) : 0.2, heights.reduce((a, b) => Math.max(a, b), 0), bambu);
+  let full = false, any = false;
+  const spots = Array.from({ length: count }, (_, k): [number, number] => {
+    // Where the slicers draw plate k; a model belongs to the plate it lies on, whatever a list says.
+    const px = (k % cols) * 1.2 * Math.trunc(bed[0]), py = -Math.floor(k / cols) * 1.2 * Math.trunc(bed[1]);
+    const mine = boxes.map((b): Box => [b[0] - px, b[1] - py, b[2] - px, b[3] - py]).filter((b) => b[2] > ox && b[0] < ox + bed[0] && b[3] > oy && b[1] < oy + bed[1]);
+    const own: [number, number] | null = given && [given.x[k] ?? given.x[0], given.y[k] ?? given.y[0]];
+    if (own && towerFits(own, area, excluded, room, apart.has(k + 1) ? mine : [])) return own;
+    const c = freeTowerPlace(mine, area, excluded, room);
+    if (c) { any = true; return c; }
+    if (mine.length || unread) full = true;
+    if (own) return own;
+    return [15, 220]; // the slicers' own default: what they take when a file gives none
+  });
+  return { at: any ? { x: spots.map((s) => s[0]), y: spots.map((s) => s[1]) } : null, full, unread };
+}
+
 /** What the page says about a layout. */
 const layoutNotes = (l: BedLayout | null): RetargetNote[] => (!l ? [] : [
   ...(l.block.length ? ["warnPlateMoved" as const] : []), ...(l.off.length ? ["warnPlateOff" as const] : []), ...(l.unread.length ? ["warnPlateUnread" as const] : []),
@@ -3528,7 +3567,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnPresetValues" | "warnTowerCheck" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnLayersGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread" | "warnClosest" | "warnThickFilament";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnPresetValues" | "warnTowerCheck" | "warnTowerNoRoom" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnLayersGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread" | "warnClosest" | "warnThickFilament";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -3573,6 +3612,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return `For settings the creator hadn't changed, the file now uses Bambu's own nozzle and bed temperatures, flow and speeds for the ${p.printer}. They can differ from the original.`;
     case "warnTowerCheck":
       return "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.";
+    case "warnTowerNoRoom":
+      return "At least one plate has no free room for the prime tower. If it prints in several filaments, move the prime tower or the models in your slicer before you slice.";
     case "warnStopsMayGo":
       return "Some slicers drop pauses and color changes from this file. Check the layer slider before you print.";
     case "warnLayersMayGo":
@@ -4349,6 +4390,15 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
     offBed = overTheEdge(boxes, null, printableArea, o.shift);
   }
 
+  // A project that prints a tower: a place on every plate, whole on this bed.
+  const towerOn = useColours.length > 1 && !["0", "false"].includes(String(srcSet.enable_prime_tower ?? "0"));
+  const placed = towerOn && retargetMain
+    ? placesForTower(entries, strFromU8(retargetMain[1]), retargetMs ? strFromU8(retargetMs[1]) : null, printableArea, machine.excluded ?? [], onTarget, machine.flavour === "bambu", plateShifts,
+      !!bedSize(srcArea) || (retargetMs ? parsePlates(strFromU8(retargetMs[1])).length : 0) < 2, newTower ?? srcTower, layout?.apart)
+    : null;
+  const moved = !!newTower;
+  if (placed?.at) newTower = placed.at;
+
   // Paint-code remap (painted files, only when reducing/reordering): source state → target slot (1-based).
   const stateMap = reduced && map ? (s: number) => (s === 0 ? 0 : s >= 1 && s <= colorsTotal ? map![s - 1] + 1 : s) : null;
 
@@ -4367,7 +4417,12 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
   const out: Record<string, Uint8Array> = {};
   const removed: string[] = [];
   const retargetNotes: RetargetNote[] = [...layoutNotes(layout), ...(offBed ? ["warnPlateOff" as const] : [])];
-  if (srcTower && useColours.length > 1 && (layout ? layout.cornered || placeTower(srcTower, { ...srcTower, ...(layout.tower ?? {}), known: srcTower.x.length }, layout.parts, printableArea, (n) => layout.apart.has(n)).check : newTower)) retargetNotes.push("warnTowerCheck");
+  if (srcTower && useColours.length > 1 && (layout ? layout.cornered || placeTower(srcTower, { ...srcTower, ...(layout.tower ?? {}), known: srcTower.x.length }, layout.parts, printableArea, (n) => layout.apart.has(n)).check : moved)) retargetNotes.push("warnTowerCheck");
+  // Printed one object at a time, a plate has no tower.
+  if (placed && String(srcSet.print_sequence) !== "by object") {
+    if (placed.full && !srcTower) retargetNotes.push("warnTowerNoRoom");
+    else if ((placed.full || (placed.unread && placed.at)) && !retargetNotes.includes("warnTowerCheck")) retargetNotes.push("warnTowerCheck");
+  }
   const srcModel = projectPrinterModel(entries);
   const bambuMachine = `${machine.printerModel} ${machine.nozzle ?? "0.4"} nozzle`;
   const fromBambuPrinter = machine.flavour === "bambu" && /^Bambu Lab/.test(srcModel ?? "");

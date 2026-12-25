@@ -40,6 +40,11 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-26",
+    area: "converter",
+    text: "A project's prime tower now gets a free place on every plate when the project gives none, or when its own place would reach over the edge of the new printer's bed. If a plate has no room, we tell you. (0.6.64)",
+  },
+  {
     date: "2026-12-25",
     area: "converter",
     text: "Projects with several filaments, converted for a Bambu Lab printer, now carry the prime tower's settings for every filament. (0.6.62)",

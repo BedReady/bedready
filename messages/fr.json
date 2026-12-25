@@ -188,6 +188,7 @@
     "warnSwapsTied": "{count, plural, one {Ce changement de filament peut arriver une couche trop tôt, car sa couleur commence exactement au milieu d’une couche. Vérifiez le curseur des couches avant d’imprimer. Hauteur : {heights} mm.} other {Ces changements de filament peuvent arriver une couche trop tôt, car leurs couleurs commencent exactement au milieu d’une couche. Vérifiez le curseur des couches avant d’imprimer. Hauteurs : {heights} mm.}}",
     "warnTowerPlace": "Dans {files}, la tour de purge se trouve peut-être sur le modèle. Vérifiez sa position dans votre slicer avant d’imprimer.",
     "warnTowerCheck": "La tour de purge se trouve peut-être sur le modèle ou en dehors du plateau. Vérifiez sa position dans votre slicer avant d’imprimer.",
+    "warnTowerNoRoom": "Sur au moins un plateau, il n’y a pas de place libre pour la tour de purge. S’il s’imprime avec plusieurs filaments, déplacez la tour de purge ou les modèles dans votre trancheur avant de lancer le découpage.",
     "donePrusaProject": "Terminé — enregistré comme projet PrusaSlicer pour {name}.",
     "colorMixLabel": "Mélanger les couleurs sans bobine proche (ColorMix)",
     "colorMixHint": "Une couleur sans bobine proche est imprimée comme un mélange de deux ou trois bobines chargées, alternées couche par couche, au format FullSpectrum de PrusaSlicer. Plus de changements d'outil : comparez d'abord l'aperçu.",

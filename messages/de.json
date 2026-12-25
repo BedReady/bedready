@@ -188,6 +188,7 @@
     "warnSwapsTied": "{count, plural, one {Dieser Filamentwechsel kann eine Schicht zu früh kommen, weil seine Farbe genau in der Mitte einer Schicht beginnt. Prüfe vor dem Drucken den Schichtregler. Höhe: {heights} mm.} other {Diese Filamentwechsel können eine Schicht zu früh kommen, weil ihre Farben genau in der Mitte einer Schicht beginnen. Prüfe vor dem Drucken den Schichtregler. Höhen: {heights} mm.}}",
     "warnTowerPlace": "In {files} steht der Reinigungsturm möglicherweise auf dem Modell. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
     "warnTowerCheck": "Der Reinigungsturm steht möglicherweise auf dem Modell oder neben der Platte. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
+    "warnTowerNoRoom": "Auf mindestens einer Platte ist kein Platz für den Reinigungsturm frei. Wenn sie mit mehreren Filamenten gedruckt wird, verschiebe den Reinigungsturm oder die Modelle in deinem Slicer, bevor du slicest.",
     "donePrusaProject": "Fertig – als PrusaSlicer-Projekt für {name} gespeichert.",
     "colorMixLabel": "Farben ohne passende Spule mischen (ColorMix)",
     "colorMixHint": "Eine Farbe ohne ähnliche Spule wird als Mischung aus zwei oder drei geladenen Spulen gedruckt, Schicht für Schicht abwechselnd, im FullSpectrum-Format von PrusaSlicer. Mehr Werkzeugwechsel – vergleiche vorher die Vorschau.",
