@@ -1493,6 +1493,7 @@
     "estimateToolchanger": "Cerca de {hours} h na {printer} com camadas de 0,1 mm. Uma impressão de teste é a verificação real.",
     "cropHintOn": "Arraste a foto na prévia para recortá-la. Cabe na mesa da {printer} até {mm} mm.",
     "done": "Seu arquivo de litofania foi baixado.",
+    "reading": "Lendo a imagem…",
     "building": "Gerando sua litofania…",
     "preview": "Prévia",
     "previewHint": "Como fica com uma luz atrás.",

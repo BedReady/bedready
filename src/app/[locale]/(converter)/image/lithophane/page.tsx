@@ -5,6 +5,7 @@ import ToolTabs from "@/components/ToolTabs";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import PlateHeads from "@/components/PlateHeads";
+import WorkerLate from "@/components/WorkerLate";
 import { useEarlyFiles } from "@/lib/use-early-files";
 import NoticeIcon from "@/components/NoticeIcon";
 import { NumberNote, useNumberBox } from "@/components/NumberField";
@@ -333,6 +334,14 @@ export default function LithophanePage() {
           {fileName ? t("plateHint", { w: format.number(widthMm), h: format.number(heightMm) }) : t("dropPhotoOr")}
         </span>
       </label>
+
+      {status === "loading" && (
+        <p className="mt-4 flex items-center gap-2 text-sm text-fg-muted">
+          <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-violet-400 border-t-transparent" />
+          {t("reading")}
+        </p>
+      )}
+      <WorkerLate busy={busy || planning} />
 
       {/* The preview comes straight after the plate in the source, so on a phone it sits under it;
           from 80rem `.tool-aside` lifts it into the second column (globals.css, "The tool split"). */}

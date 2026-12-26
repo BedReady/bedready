@@ -1493,6 +1493,7 @@
     "estimateToolchanger": "About {hours} h on the {printer} at 0.1 mm layers. A test print is the real check.",
     "cropHintOn": "Drag the photo in the preview to crop it. Fits the {printer} bed up to {mm} mm.",
     "done": "Your lithophane file is downloaded.",
+    "reading": "Reading image…",
     "building": "Building your lithophane…",
     "preview": "Preview",
     "previewHint": "What it looks like with a light behind it.",

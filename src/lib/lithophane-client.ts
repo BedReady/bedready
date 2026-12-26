@@ -7,6 +7,7 @@
 // edits costs at most the plan in flight plus the latest — never a queue of stale solves.
 import type { LithoOptions } from "./lithophane";
 import { workerFailure } from "./chunk-reload";
+import { openWorker } from "./start-worker";
 import type { LithoExportOpts } from "./lithophane-3mf";
 import type { LithoPreview, LithoWorkerRequest, LithoWorkerResponse } from "./lithophane.worker";
 
@@ -25,32 +26,30 @@ export type LithoClient = {
 };
 
 export function createLithoClient(): LithoClient {
-  const worker = new Worker(new URL("./lithophane.worker.ts", import.meta.url));
   const waiting = new Map<number, Pending>();
   let nextId = 1;
   let planBusy = false;
   let dead: LithoWorkerResponse | null = null;
   let queuedPlan: { opts: LithoOptions; resolve: (p: LithoPreview | null) => void; reject: (e: Error) => void } | null = null;
 
-  worker.onmessage = (e: MessageEvent<LithoWorkerResponse>) => {
-    const p = waiting.get(e.data.id);
+  const worker = openWorker(() => new Worker(new URL("./lithophane.worker.ts", import.meta.url)), (d) => {
+    const r = d as LithoWorkerResponse, p = waiting.get(r.id);
     if (!p) return;
-    waiting.delete(e.data.id);
-    p.resolve(e.data);
-  };
-  worker.onerror = (e) => {
+    waiting.delete(r.id);
+    p.resolve(r);
+  }, (e) => {
     const err: LithoWorkerResponse = { id: 0, ok: false, error: workerFailure(e).message };
     if (e.message === undefined) dead = err; // its script never ran: whoever asks later gets no answer from it
     for (const p of waiting.values()) p.resolve(err);
     waiting.clear();
-  };
+  });
 
   function send(body: Body, transfer: Transferable[] = []): Promise<LithoWorkerResponse> {
     if (dead) return Promise.resolve(dead);
     const id = nextId++;
     return new Promise((resolve) => {
       waiting.set(id, { resolve });
-      worker.postMessage({ ...body, id } as LithoWorkerRequest, transfer);
+      worker.send({ ...body, id } as LithoWorkerRequest, transfer);
     });
   }
 
@@ -94,7 +93,7 @@ export function createLithoClient(): LithoClient {
       return { preview: r.preview, bytes: r.bytes };
     },
     dispose() {
-      worker.terminate();
+      worker.end();
       queuedPlan?.resolve(null);
       queuedPlan = null;
       for (const p of waiting.values()) p.resolve({ id: 0, ok: false, error: "disposed" });

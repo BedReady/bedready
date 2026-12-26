@@ -60,6 +60,24 @@ test("Try again when the script is really gone: the page says to reload", async 
   await expect(again).toHaveCount(0);
 });
 
+test("lithophane: said at once that the photo is read, after ten seconds that it is slow, and Try again goes on with the same photo", async ({ page }) => {
+  let hold = false;
+  await page.route("**/_next/static/**/*.js", (route) => { if (!hold) return route.continue(); });
+  await page.goto("/image/lithophane", { waitUntil: "networkidle" });
+  const photo = await page.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 40; const g = c.getContext("2d")!; g.fillStyle = "#c33"; g.fillRect(0, 0, 40, 20); return c.toDataURL("image/png").split(",")[1]; });
+  hold = true;
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from(photo, "base64") });
+  await expect(page.getByText(/Reading/).first()).toBeVisible({ timeout: 3000 });
+  const again = page.getByRole("button", { name: "Try again" });
+  await expect(again).toBeVisible({ timeout: 15_000 });
+  hold = false;
+  await again.click();
+  const get = page.getByRole("button", { name: /^Download/ }).first();
+  await expect(get).toBeEnabled();
+  await Promise.all([page.waitForEvent("download"), get.click()]);
+  await expect(again).toHaveCount(0);
+});
+
 for (const [path, file, shown] of [
   ["/convert", FILE, /Clean for U1/i],
   ["/image", { name: "photo.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") }, /Download/i],

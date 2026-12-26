@@ -1493,6 +1493,7 @@
     "estimateToolchanger": "Environ {hours} h sur la {printer} en couches de 0,1 mm. Seule une impression test le dira.",
     "cropHintOn": "Fais glisser la photo dans l’aperçu pour la recadrer. Tient sur le plateau de la {printer} jusqu’à {mm} mm.",
     "done": "Votre fichier de lithophanie est téléchargé.",
+    "reading": "Lecture de l'image…",
     "building": "Création de votre lithophanie…",
     "preview": "Aperçu",
     "previewHint": "Son rendu avec une lumière derrière.",

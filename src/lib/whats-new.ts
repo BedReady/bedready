@@ -41,6 +41,11 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-26",
+    area: "image",
+    text: "The lithophane page shows at once that it is reading your photo, and if the work hasn't started after ten seconds it says so and offers \"Try again\".",
+  },
+  {
+    date: "2026-12-26",
     area: "converter",
     text: "On a slow connection, a file you choose while the page is still loading is no longer ignored, and if converting hasn't started after ten seconds the page says so and offers \"Try again\".",
   },
