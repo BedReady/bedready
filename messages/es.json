@@ -1001,6 +1001,7 @@
     "stale": "Una parte de esta página no se cargó. Puede que BedReady se haya actualizado desde que la abriste, o que se cortara la conexión. Recarga la página y vuelve a elegir tu archivo.",
     "staleBody": "Una parte de esta página no se cargó. Puede que BedReady se haya actualizado desde que la abriste, o que se cortara la conexión. Recarga la página.",
     "reload": "Recargar la página",
+    "previewWaiting": "Preparando la vista previa…",
     "preview": "La vista previa 3D no se cargó. Aun así puedes obtener tu archivo."
   },
   "meta": {

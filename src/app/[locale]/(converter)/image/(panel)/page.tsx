@@ -23,6 +23,7 @@ import ToolTabs from "@/components/ToolTabs";
 import { imageRecipeQuery, parseImageRecipe } from "@/lib/image-recipe";
 import NumberField from "@/components/NumberField";
 import { isHeic, looksHeic } from "@/lib/heic";
+import PreviewWaiting from "@/components/PreviewWaiting";
 import PrinterPicker, { storedImageTarget } from "@/components/PrinterPicker";
 import { bedShortSide, isToolchanger, printerLabel, reliefHeads, targetSlug } from "@/lib/image-targets";
 import { forTarget } from "@/lib/image-retarget";
@@ -32,8 +33,8 @@ import { prusaPickFirst, U1, type Machine } from "@/lib/targets";
 const PaintPreview = dynamic(() => import("@/components/PaintPreview").catch(() => ({ default: PreviewFailed })), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[380px] w-full items-center justify-center rounded-lg border border-line bg-surface-2 text-sm text-fg-subtle">
-      Loading 3D preview…
+    <div className="flex h-[380px] w-full items-center justify-center rounded-lg border border-line bg-surface-2 ">
+      <PreviewWaiting />
     </div>
   ),
 });

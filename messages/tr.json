@@ -1001,6 +1001,7 @@
     "stale": "Bu sayfanın bir bölümü yüklenmedi. Sayfayı açtığınızdan beri BedReady güncellenmiş veya bağlantı kesilmiş olabilir. Sayfayı yeniden yükleyin, ardından dosyanızı tekrar seçin.",
     "staleBody": "Bu sayfanın bir bölümü yüklenmedi. Sayfayı açtığınızdan beri BedReady güncellenmiş veya bağlantı kesilmiş olabilir. Sayfayı yeniden yükleyin.",
     "reload": "Sayfayı yeniden yükle",
+    "previewWaiting": "Önizleme hazırlanıyor…",
     "preview": "3D önizleme yüklenmedi. Dosyanızı yine de alabilirsiniz."
   },
   "meta": {

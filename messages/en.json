@@ -1001,6 +1001,7 @@
     "stale": "Part of this page didn't load. BedReady may have been updated since you opened it, or the connection dropped. Reload the page, then choose your file again.",
     "staleBody": "Part of this page didn't load. BedReady may have been updated since you opened it, or the connection dropped. Reload the page.",
     "reload": "Reload page",
+    "previewWaiting": "Preparing the preview…",
     "preview": "The 3D preview didn't load. You can still get your file."
   },
   "meta": {

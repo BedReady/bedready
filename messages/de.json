@@ -1001,6 +1001,7 @@
     "stale": "Ein Teil dieser Seite wurde nicht geladen. Vielleicht wurde BedReady aktualisiert, seit du sie geöffnet hast, oder die Verbindung war weg. Lade die Seite neu und wähle deine Datei noch einmal aus.",
     "staleBody": "Ein Teil dieser Seite wurde nicht geladen. Vielleicht wurde BedReady aktualisiert, seit du sie geöffnet hast, oder die Verbindung war weg. Lade die Seite neu.",
     "reload": "Seite neu laden",
+    "previewWaiting": "Vorschau wird vorbereitet…",
     "preview": "Die 3D-Vorschau wurde nicht geladen. Deine Datei bekommst du trotzdem."
   },
   "meta": {

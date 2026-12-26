@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { gpuSettled } from "@/lib/gpu-settled";
+import PreviewWaiting from "@/components/PreviewWaiting";
+import { gpuSettled, PATIENCE_MS } from "@/lib/gpu-settled";
 import type { PreparedMesh } from "@/lib/mesh-prepare";
 
 // Soft studio-gradient backdrop so the contact shadow + lighting read (a flat near-black hid them).
@@ -63,6 +64,7 @@ export default function PaintPreview({
   compareRef.current = compare;
   const t = useTranslations("convert");
   const [noWebGL, setNoWebGL] = useState(false);
+  const [waiting, setWaiting] = useState(true); // until the first picture is drawn, or can't be
 
   // build scene once per mesh
   useEffect(() => {
@@ -88,6 +90,8 @@ export default function PaintPreview({
       setNoWebGL(true);
       return;
     }
+    setWaiting(true);
+    renderer.domElement.style.visibility = "hidden"; // black until it is drawn
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     // NB: no ACES tone mapping here (unlike ModelViewer) — this is the colour-checking view, so painted
@@ -201,9 +205,10 @@ export default function PaintPreview({
     };
     // Each step waits for the one before without holding up the page (gpu-settled.ts). The page works meanwhile.
     let over = false;
+    const until = performance.now() + PATIENCE_MS; // for all steps together
     const settled = () => gpuSettled(renderer.getContext() as WebGL2RenderingContext,
-      () => (renderer.info.programs ?? []).every((p) => (p as unknown as { isReady(): boolean }).isReady()), () => over);
-    const start = async () => {
+      () => (renderer.info.programs ?? []).every((p) => (p as unknown as { isReady(): boolean }).isReady()), () => over || performance.now() > until);
+    const prepare = async () => {
       const room = new RoomEnvironment();
       // Built for the kind of picture the environment is drawn into; for the screen they'd be other programs.
       const into = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace });
@@ -220,9 +225,23 @@ export default function PaintPreview({
       if (over) return;
       renderer.compile(scene, camera);
       await settled();
-      if (!over) animate();
     };
-    start().catch((e) => { console.error("[preview]", e); if (!over) animate(); });
+    const start = async () => {
+      // Without the lighting it is still a picture, so a failure there doesn't stop it.
+      await prepare().catch((e) => console.error("[preview]", e));
+      if (over) return;
+      try {
+        animate();
+      } catch (e) {
+        console.error("[preview]", e);
+        cancelAnimationFrame(raf);
+      }
+      await settled().catch(() => {}); // ordered isn't drawn yet
+      if (over) return;
+      renderer.domElement.style.visibility = "";
+      setWaiting(false);
+    };
+    void start();
 
     const onResize = () => {
       const w = mount.clientWidth;
@@ -309,6 +328,7 @@ export default function PaintPreview({
         className="w-full overflow-hidden rounded-lg border border-white/10"
         style={{ height: 380 }}
       />
+      {waiting && <div className="pointer-events-none absolute inset-0"><PreviewWaiting /></div>}
       {compare && labels && (
         <>
           {/* Captions sit over the canvas, one per half, and a hairline marks the seam. PHYSICAL left

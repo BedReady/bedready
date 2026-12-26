@@ -42,7 +42,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-26",
     area: "converter",
-    text: "The page no longer stalls while the 3D preview is prepared.",
+    text: "The page no longer stalls while the 3D preview is prepared, and says so if that takes longer than a moment.",
   },
   {
     date: "2026-12-26",

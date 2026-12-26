@@ -1001,6 +1001,7 @@
     "stale": "Une partie de cette page ne s’est pas chargée. BedReady a peut-être été mis à jour depuis que vous l’avez ouverte, ou la connexion a été coupée. Rechargez la page, puis choisissez à nouveau votre fichier.",
     "staleBody": "Une partie de cette page ne s’est pas chargée. BedReady a peut-être été mis à jour depuis que vous l’avez ouverte, ou la connexion a été coupée. Rechargez la page.",
     "reload": "Recharger la page",
+    "previewWaiting": "Préparation de l'aperçu…",
     "preview": "L’aperçu 3D ne s’est pas chargé. Vous pouvez quand même obtenir votre fichier."
   },
   "meta": {
