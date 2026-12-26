@@ -33,6 +33,9 @@ export default defineConfig({
   use: {
     baseURL: BASE,
     acceptDownloads: true,
+    // The site scrolls smoothly (globals.css). Playwright scrolls to a button, then presses it: on a slow machine the page
+    // was still gliding, the press hit something else, and "nothing happened" (about one run in six, Dec 2026).
+    contextOptions: { reducedMotion: "reduce" },
     trace: process.env.CI ? "retain-on-failure" : "off",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
