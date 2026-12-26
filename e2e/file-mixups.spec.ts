@@ -133,8 +133,8 @@ test("converted on our server: the file, and what to check in the visitor's lang
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Server/ }).click()]);
   expect(dl.suggestedFilename()).toBe("big.u1.3mf");
   expect(asked).toBe("?mode=preserve&fullSpectrum=0");
-  const note = page.locator(".notice-warn").filter({ hasText: "14.2" }).last();
-  await expect(note).toContainText("0.25");
+  const note = page.locator(".notice-warn").filter({ hasText: "14,2" }).last();
+  await expect(note).toContainText("0,25; 14,2"); // the server sends points, the German page shows commas
   await expect(note).toContainText("Die Anordnung einer Platte");
   await expect(note).not.toContainText("code_from_next_year");
 });
