@@ -370,7 +370,7 @@
     "diffAntiClobber": "インポート時に Orca がこれらの設定を上書きしないよう、プロファイル名をロックしました",
     "diffStripped": "アーカイブから {count} 個のスライス/キャッシュファイルを除去しました",
     "diffFooter": "この変換はブラウザ内で実行され、ファイルはアップロードされていません。",
-    "convertedCount": "ファイルを変換",
+    "convertedCount": "件のファイルを変換",
     "worksWithLabel": "対応元",
     "targetsNote": "Snapmaker U1 向けに作られています。さらに、ファイルを他のプリンター（Bambu、Prusa、Creality）向けに再ターゲットしたり、クリーンな汎用 3MF に変換したりもできます。",
     "howStep1": ".3mf をドロップ——MakerWorld、Bambu、PrusaSlicer、Creality から。",
