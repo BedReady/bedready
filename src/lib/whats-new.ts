@@ -42,6 +42,16 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-26",
     area: "converter",
+    text: "When you convert a file that names no print profile for a Bambu Lab printer, we now tell you to choose one in Bambu Studio before you slice. (0.6.67)",
+  },
+  {
+    date: "2026-12-26",
+    area: "converter",
+    text: "A prime tower that fits on the new printer's bed now stays where the project puts it more often. It was sometimes moved to another free place because of a taller model on a different plate. (0.6.65)",
+  },
+  {
+    date: "2026-12-26",
+    area: "converter",
     text: "A project's prime tower now gets a free place on every plate when the project gives none, or when its own place would reach over the edge of the new printer's bed. If a plate has no room, we tell you. (0.6.64)",
   },
   {

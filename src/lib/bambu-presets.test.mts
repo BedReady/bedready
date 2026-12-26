@@ -3,14 +3,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
 import { cleanThreeMF, type CleanOpts, type CleanTarget } from "./convert.ts";
-import { MACHINES } from "./targets.ts";
+import { canTarget, MACHINES, RETARGET_MACHINES } from "./targets.ts";
 import table from "./bambu-presets.json" with { type: "json" };
 
 const MESH = `<vertices><vertex x="0" y="0" z="0"/><vertex x="9" y="0" z="0"/><vertex x="0" y="9" z="0"/><vertex x="0" y="0" z="9"/></vertices><triangles><triangle v1="0" v2="2" v3="1"/><triangle v1="0" v2="1" v3="3"/><triangle v1="1" v2="2" v3="3"/><triangle v1="0" v2="3" v3="2"/></triangles>`;
 const CODE = "M106 P3 S200", COLOURS = ["#FF0000", "#00FF00", "#0000FF"], BASIC = "Bambu PLA Basic @BBL X1C";
 
 async function convert(target: string, cfg: Record<string, unknown> = {}, extra: Record<string, unknown> = {}, opts: CleanOpts = {}) {
-  const ids = (cfg.filament_settings_id as string[]) ?? [BASIC, BASIC], n = ids.length;
+  const ids = [(cfg.filament_settings_id as string[]) ?? [BASIC, BASIC]].flat(), n = ids.length;
   const o = {
     printer_model: "Bambu Lab X1 Carbon", printer_settings_id: "Bambu Lab X1 Carbon 0.4 nozzle", print_settings_id: "0.20mm Standard @BBL X1C", nozzle_diameter: ["0.4"], layer_height: "0.2",
     filament_colour: COLOURS.slice(0, n), filament_type: ids.map(() => "PLA"), filament_settings_id: ids, nozzle_temperature: ids.map(() => "220"), nozzle_temperature_initial_layer: ids.map(() => "220"), filament_flow_ratio: ids.map(() => "0.98"),
@@ -216,4 +216,74 @@ test("a filament preset saved inside the project gets the target's parent, and n
   const at = "Metadata/filament_settings_1.config", own = { name: "My PLA", inherits: BASIC, nozzle_temperature: ["231"], filament_start_gcode: [CODE] };
   assert.deepEqual((await convert("bambu-a1", {}, { [at]: own })).read(at), { name: "My PLA", inherits: NAMES["bambu-a1"], nozzle_temperature: ["231"] });
   assert.deepEqual((await convert("bambu-a1", {}, { [at]: { ...own, inherits: "" } })).read(at).filament_start_gcode, [""]);
+});
+
+test("each Bambu printer's own limits for speed and acceleration, as its preset has them, never as a change", async () => {
+  const limits = (name: string) => (table as unknown as Record<string, { limits: Record<string, string[]> }>)[name].limits;
+  const bambus = RETARGET_MACHINES.filter((m) => m.flavour === "bambu" && canTarget(m));
+  assert.ok(bambus.length >= 6);
+  const theirs = { machine_max_speed_x: ["77", "77"], machine_max_jerk_e: ["9", "9", "9", "9"], machine_max_test: ["9", "9"], different_settings_to_system: ["wall_loops", "", "", "machine_max_speed_x"] };
+  for (const m of bambus) for (const from of ["Bambu Lab X1 Carbon", m.printerModel!, "Snapmaker U1"]) {
+    const { cfg } = await convert(m.id, { ...theirs, printer_model: from, printer_settings_id: `${from} 0.4 nozzle` });
+    const written = Object.fromEntries(Object.entries(cfg).filter(([k]) => k.startsWith("machine_max_")));
+    assert.deepEqual(written, limits(m.printerSettingsId!), `${from} → ${m.id}`);
+    assert.equal(Object.keys(written).length, 15);
+    // Bambu Studio's window takes its own preset's value for all that isn't listed: a newer Studio may have another limit.
+    assert.ok(!cfg.different_settings_to_system.join(";").includes("machine_max_"), `${from} → ${m.id}`);
+  }
+  assert.deepEqual([limits("Bambu Lab P1S 0.4 nozzle").machine_max_speed_x, limits("Bambu Lab A1 0.4 nozzle").machine_max_speed_x, limits("Bambu Lab A1 0.4 nozzle").machine_max_acceleration_x], [["500", "500"], ["500", "200"], ["12000", "12000"]]);
+});
+
+test("another make's printer gets no limits from us, as before", async () => {
+  for (const id of ["anycubic-kobra-3", "creality-k2"]) {
+    assert.ok(RETARGET_MACHINES.some((m) => m.id === id), id);
+    const { cfg } = await convert(id, { machine_max_speed_x: ["77", "77"] });
+    assert.ok(!Object.keys(cfg).some((k) => k.startsWith("machine_max_")), id);
+  }
+});
+
+// Studio and Khayt read a file with a start code as one that is complete: it must then hold the printer's limits too, or the
+// G-code sets a general printer's slower ones (M201, M203, M204, M205). Today no target's start code is written.
+test("no file has a printer's start code without that printer's limits", async () => {
+  for (const m of RETARGET_MACHINES.filter((x) => /^(bambu|orca)$/.test(x.flavour))) for (const from of ["Bambu Lab X1 Carbon", m.printerModel!]) {
+    const { cfg } = await convert(m.id, { printer_model: from, machine_start_gcode: "; SOURCE" as unknown as string[], machine_max_speed_x: ["77", "77"] });
+    if ("machine_start_gcode" in cfg) assert.equal(Object.keys(cfg).filter((k) => k.startsWith("machine_max_")).length, 15, `${from} → ${m.id}`);
+  }
+});
+
+// Bambu Studio's command line reads these five without a look whether they are there (2.9.2.65, BambuStudio.cpp), and crashes.
+test("a file that names no profile gets the names empty, and a sentence; one that names them keeps them", async () => {
+  const none = { print_settings_id: undefined, filament_settings_id: undefined, filament_colour: COLOURS, filament_type: ["PLA", "PLA", "PLA"], inherits_group: undefined, different_settings_to_system: undefined };
+  for (const m of RETARGET_MACHINES.filter((x) => x.flavour === "bambu" && canTarget(x))) for (const from of ["Bambu Lab X1 Carbon", m.printerModel!, "Snapmaker U1", undefined]) {
+    const at = `${from} → ${m.id}`, { cfg, notes } = await convert(m.id, { ...none, printer_model: from, printer_settings_id: undefined, nozzle_diameter: undefined });
+    assert.equal(cfg.print_settings_id as unknown, "", at);
+    assert.deepEqual([cfg.filament_settings_id, cfg.filament_colour.length], [cfg.filament_colour.map(() => ""), m.id === "bambu-a1-no-ams" ? 1 : 3], at);
+    assert.equal(cfg.printer_settings_id as unknown, m.printerSettingsId, at);
+    assert.ok(cfg.nozzle_diameter.length && Number(cfg.printable_height) > 0, at);
+    assert.equal(notes.filter((n) => n === "warnNoProfile").length, 1, at);
+    assert.ok(!(await convert(m.id, { printer_model: from })).notes.includes("warnNoProfile"), at);
+  }
+  // Only the filaments' names are missing: filled, and nothing to say about the print profile.
+  const { cfg, notes } = await convert("bambu-a1", { ...none, print_settings_id: "Mine" });
+  assert.deepEqual([cfg.print_settings_id, cfg.filament_settings_id, notes.includes("warnNoProfile")], ["Mine", ["", "", ""], false]);
+});
+
+test("a list of names that is empty or too short is filled, and no name is dropped or moved", async () => {
+  const of = async (more: Record<string, unknown>, target = "bambu-p1s") => {
+    const { cfg, notes } = await convert(target, { filament_colour: COLOURS, filament_type: ["PLA", "PLA", "PLA"], printer_model: "Snapmaker U1", filament_settings_id: undefined, inherits_group: undefined, different_settings_to_system: undefined, ...more });
+    return [cfg.print_settings_id, cfg.filament_settings_id, notes.includes("warnNoProfile")];
+  };
+  const P = "Mine", three = ["A", "B", "C"];
+  for (const [ids, want] of [[[], ["", "", ""]], [["A"], ["A", "", ""]], [["", "B"], ["", "B", ""]], [[null, "B"], ["", "B", ""]], ["A", ["A", "", ""]], [three, three]] as [unknown, string[]][])
+    assert.deepEqual(await of({ print_settings_id: P, filament_settings_id: ids }), [P, want, false], JSON.stringify(ids));
+  for (const [id, want] of [[[], ""], [null, ""], [{}, ""], [[""], ""], ["", ""], [" ", " "], [["Mine"], "Mine"], [["", "Mine"], "Mine"]] as [unknown, string][])
+    assert.deepEqual(await of({ print_settings_id: id, filament_settings_id: three }), [want, three, !want.trim()], JSON.stringify(id));
+});
+
+test("another make's printer and the U1 get no empty names and no such sentence", async () => {
+  for (const id of ["anycubic-kobra-3", "creality-k2", "u1"]) {
+    const { cfg, notes } = await convert(id, { print_settings_id: undefined });
+    assert.ok(cfg.print_settings_id === undefined || (cfg.print_settings_id as unknown) !== "", id);
+    assert.ok(!notes.includes("warnNoProfile"), id);
+  }
 });

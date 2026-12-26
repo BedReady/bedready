@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const root = process.argv[2];
 const PRINTERS = ["Bambu Lab P1S", "Bambu Lab P2S", "Bambu Lab X1 Carbon", "Bambu Lab A1", "Bambu Lab A1 mini"];
-const kinds = Object.fromEntries(["filament", "process"].map((kind) => [kind, new Map(
+const kinds = Object.fromEntries(["filament", "process", "machine"].map((kind) => [kind, new Map(
   readdirSync(`${root}/${kind}`, { recursive: true }).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`${root}/${kind}/${f}`, "utf8"))).map((j) => [j.name, j]),
 )]));
 const full = (kind, name) => {
@@ -35,7 +35,16 @@ for (const printer of PRINTERS) for (const nozzle of ["0.2", "0.4", "0.6", "0.8"
       ? [suffix, ...NUMBERS.map((k) => Number(p[k]?.[0] ?? -1)), ...first(p)]
       : suffix;
   }
-  out[machine] = { filament, process: process_ };
+  // The printer's own limits for speed and acceleration, normal and silent, as its preset has them for the standard hot end.
+  const m = full("machine", machine), row = m.printer_extruder_variant.indexOf("Direct Drive Standard");
+  if (row < 0) throw new Error(`${machine}: no standard hot end`);
+  const limits = Object.fromEntries(Object.entries(m).filter(([k, v]) => k.startsWith("machine_max_") && Array.isArray(v)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => {
+    if (v.length !== 2 * m.printer_extruder_variant.length) throw new Error(`${machine}: ${k} has ${v.length}`);
+    // One row is taken for all: a preset whose hot ends differ needs every row in the file, never a shortened list.
+    if (v.some((x, i) => x !== v[i % 2])) throw new Error(`${machine}: ${k} differs between its hot ends`);
+    return [k, v.slice(2 * row, 2 * row + 2)];
+  }));
+  out[machine] = { filament, process: process_, limits };
 }
-const lines = Object.entries(out).map(([m, v]) => `${JSON.stringify(m)}:{"filament":{\n${Object.entries(v.filament).map(([k, x]) => `${JSON.stringify(k)}:${JSON.stringify(x)}`).join(",\n")}},\n"process":${JSON.stringify(v.process)}}`);
+const lines = Object.entries(out).map(([m, v]) => `${JSON.stringify(m)}:{"filament":{\n${Object.entries(v.filament).map(([k, x]) => `${JSON.stringify(k)}:${JSON.stringify(x)}`).join(",\n")}},\n"process":${JSON.stringify(v.process)},\n"limits":${JSON.stringify(v.limits)}}`);
 writeFileSync(new URL("../src/lib/bambu-presets.json", import.meta.url), `{${lines.join(",\n")}}\n`);

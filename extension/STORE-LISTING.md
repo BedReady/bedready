@@ -4,6 +4,12 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.67** (in this repo, not submitted): a file that names no print profile says so when it is converted for a Bambu Lab
+  printer, and gets empty names, which Bambu Studio reads like missing ones.
+- **0.6.66** (in this repo, not submitted): a file for a Bambu Lab printer holds that printer's own limits for speed and
+  acceleration, for Bambu Studio's command line.
+- **0.6.65** (in this repo, not submitted): a prime tower that fits on its plate stays where the maker put it, also when another
+  plate has a taller model.
 - **0.6.64** (in this repo, not submitted): a prime tower without a place, or with one that reaches over the new bed's
   edge, gets a free one on every plate; without room, the result says so.
 - **0.6.63** (in this repo, not submitted): for a file from another make's printer, the prime volume its slicer went by.

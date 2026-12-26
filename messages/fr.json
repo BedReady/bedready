@@ -189,6 +189,7 @@
     "warnTowerPlace": "Dans {files}, la tour de purge se trouve peut-être sur le modèle. Vérifiez sa position dans votre slicer avant d’imprimer.",
     "warnTowerCheck": "La tour de purge se trouve peut-être sur le modèle ou en dehors du plateau. Vérifiez sa position dans votre slicer avant d’imprimer.",
     "warnTowerNoRoom": "Sur au moins un plateau, il n’y a pas de place libre pour la tour de purge. S’il s’imprime avec plusieurs filaments, déplacez la tour de purge ou les modèles dans votre trancheur avant de lancer le découpage.",
+    "warnNoProfile": "Ce fichier n’indique aucun profil d’impression. Dans Bambu Studio, choisissez-en un pour votre imprimante avant de lancer le découpage.",
     "donePrusaProject": "Terminé — enregistré comme projet PrusaSlicer pour {name}.",
     "colorMixLabel": "Mélanger les couleurs sans bobine proche (ColorMix)",
     "colorMixHint": "Une couleur sans bobine proche est imprimée comme un mélange de deux ou trois bobines chargées, alternées couche par couche, au format FullSpectrum de PrusaSlicer. Plus de changements d'outil : comparez d'abord l'aperçu.",

@@ -19,7 +19,7 @@ function source(n: number, files: Record<string, string> = {}, cfg: Record<strin
     "3D/3dmodel.model": strToU8(MODEL),
     "Metadata/model_settings.config": strToU8(`<config><object id="1"><metadata key="extruder" value="1"/></object></config>`),
     "Metadata/project_settings.config": strToU8(JSON.stringify({
-      printer_model: "Bambu Lab X1 Carbon", printer_settings_id: "Bambu Lab X1 Carbon 0.4 nozzle", printable_area: BED, layer_height: "0.2",
+      printer_model: "Bambu Lab X1 Carbon", printer_settings_id: "Bambu Lab X1 Carbon 0.4 nozzle", print_settings_id: "My process", printable_area: BED, layer_height: "0.2",
       filament_colour: colours, filament_type: colours.map(() => "PLA"), nozzle_temperature: colours.map((_, i) => String(211 + i)), ...cfg,
     })),
     ...Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])),

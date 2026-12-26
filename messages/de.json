@@ -189,6 +189,7 @@
     "warnTowerPlace": "In {files} steht der Reinigungsturm möglicherweise auf dem Modell. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
     "warnTowerCheck": "Der Reinigungsturm steht möglicherweise auf dem Modell oder neben der Platte. Prüfe vor dem Drucken in deinem Slicer, wo er steht.",
     "warnTowerNoRoom": "Auf mindestens einer Platte ist kein Platz für den Reinigungsturm frei. Wenn sie mit mehreren Filamenten gedruckt wird, verschiebe den Reinigungsturm oder die Modelle in deinem Slicer, bevor du slicest.",
+    "warnNoProfile": "Diese Datei nennt kein Druckprofil. Wähle in Bambu Studio eines für deinen Drucker aus, bevor du slicest.",
     "donePrusaProject": "Fertig – als PrusaSlicer-Projekt für {name} gespeichert.",
     "colorMixLabel": "Farben ohne passende Spule mischen (ColorMix)",
     "colorMixHint": "Eine Farbe ohne ähnliche Spule wird als Mischung aus zwei oder drei geladenen Spulen gedruckt, Schicht für Schicht abwechselnd, im FullSpectrum-Format von PrusaSlicer. Mehr Werkzeugwechsel – vergleiche vorher die Vorschau.",

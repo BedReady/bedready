@@ -189,6 +189,7 @@
     "warnTowerPlace": "{files} dosyasında temizleme kulesi modelin üzerinde duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
     "warnTowerCheck": "Temizleme kulesi modelin üzerinde veya tablanın dışında duruyor olabilir. Yazdırmadan önce dilimleyicinizde yerini kontrol edin.",
     "warnTowerNoRoom": "En az bir tablada temizleme kulesi için boş yer yok. Bu tabla birden fazla filamentle yazdırılıyorsa, dilimlemeden önce dilimleyicinizde temizleme kulesini veya modelleri taşıyın.",
+    "warnNoProfile": "Bu dosyada bir baskı profilinin adı yok. Dilimlemeden önce Bambu Studio'da yazıcınız için bir profil seçin.",
     "donePrusaProject": "Tamam — {name} için PrusaSlicer projesi olarak kaydedildi.",
     "colorMixLabel": "Hiçbir makaranın eşleşmediği renkleri karıştır (ColorMix)",
     "colorMixHint": "Yakın bir makarası olmayan renk, PrusaSlicer’ın kendi FullSpectrum biçiminde, katman katman dönüşümlü olarak iki veya üç yüklü makaranın karışımı şeklinde basılır. Daha fazla takım değişimi olur, bu yüzden önce önizlemeyi karşılaştırın.",

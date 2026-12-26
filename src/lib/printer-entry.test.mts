@@ -30,5 +30,5 @@ for (const m of Object.values(MACHINES).filter((x) => x.flavour === "bambu" && !
       for (const k of ["inherits_group", "different_settings_to_system"]) assert.deepEqual([o[k].length, o[k][n + 1]], [n + 2, ""], k);
       assert.deepEqual(o.inherits_group.slice(1, n + 1), Array(n).fill(PARENT)); // the filaments' own stay
       assert.equal("inherits" in o, false);
-      assert.doesNotMatch(text, /SOURCE|12345|machine_/);
+      assert.doesNotMatch(text, /SOURCE|12345|machine_(?!max_)/); // machine_max_: the new printer's own limits, see bambu-presets.test.mts
     });

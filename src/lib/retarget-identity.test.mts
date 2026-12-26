@@ -25,7 +25,7 @@ const X1C = {
   different_settings_to_system: ["layer_height", "", "machine_start_gcode"],
   gcode_flavor: "marlin", machine_start_gcode: ";===== machine: X1 =====\nM620 M", machine_end_gcode: "M620 S255",
   change_filament_gcode: "M620 S[next_extruder]A", bed_exclude_area: ["0x0", "18x0", "18x28", "0x28"],
-  machine_max_speed_x: ["500", "200"], retraction_length: ["0.8"], nozzle_diameter: ["0.4"],
+  machine_max_speed_x: ["77", "77"], retraction_length: ["0.8"], nozzle_diameter: ["0.4"],
   printable_area: ["0x0", "256x0", "256x256", "0x256"],
   print_compatible_printers: ["Bambu Lab X1 Carbon 0.4 nozzle", "Bambu Lab P1S 0.4 nozzle"],
   filament_colour: ["#FF0000"], filament_type: ["PLA"], filament_start_gcode: ["; filament start"], layer_height: "0.16",
@@ -43,7 +43,8 @@ for (const [target, preset, model_] of [
     assert.equal(o.printer_settings_id, preset);
     assert.equal(o.printer_model, model_);
     assert.equal(o.printer_variant, "0.4");
-    for (const k of MACHINE_KEYS) assert.ok(!(k in o), `${k} is the X1C's and must not reach a ${model_}`);
+    for (const k of MACHINE_KEYS) if (k !== "machine_max_speed_x") assert.ok(!(k in o), `${k} is the X1C's and must not reach a ${model_}`);
+    assert.notDeepEqual(o.machine_max_speed_x, ["77", "77"]); // a Bambu printer has its own instead, see bambu-presets.test.mts
     assert.deepEqual(o.inherits_group, ["", "", ""], "the printer entry names no X1C parent");
     assert.deepEqual(o.different_settings_to_system, ["layer_height", "filament_start_gcode;filament_end_gcode", ""], "X1C printer edits are not the target's");
     // The creator's process and filament settings stay.

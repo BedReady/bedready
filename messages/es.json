@@ -189,6 +189,7 @@
     "warnTowerPlace": "En {files}, la torre de purga puede estar sobre el modelo. Comprueba dónde está en tu laminador antes de imprimir.",
     "warnTowerCheck": "La torre de purga puede estar sobre el modelo o fuera de la placa. Comprueba dónde está en tu laminador antes de imprimir.",
     "warnTowerNoRoom": "En al menos una placa no hay sitio libre para la torre de purga. Si se imprime con varios filamentos, mueve la torre de purga o los modelos en tu laminador antes de laminar.",
+    "warnNoProfile": "Este archivo no indica ningún perfil de impresión. En Bambu Studio, elige uno para tu impresora antes de laminar.",
     "donePrusaProject": "Listo: guardado como proyecto de PrusaSlicer para {name}.",
     "colorMixLabel": "Mezclar colores sin bobina parecida (ColorMix)",
     "colorMixHint": "Un color sin bobina parecida se imprime como mezcla de dos o tres bobinas cargadas, alternadas capa a capa, en el formato FullSpectrum de PrusaSlicer. Más cambios de herramienta: compara antes la vista previa.",
