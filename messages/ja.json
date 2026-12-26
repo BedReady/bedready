@@ -1445,6 +1445,10 @@
       }
     }
   },
+  "numberField": {
+    "max": "最大 {max} mm",
+    "min": "最小 {min} mm"
+  },
   "lithophane": {
     "title": "カラーリトフェイン",
     "subtitle": "写真を、フルカラーで光るプリントに。",

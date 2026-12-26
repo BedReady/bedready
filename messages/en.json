@@ -1445,6 +1445,10 @@
       }
     }
   },
+  "numberField": {
+    "max": "Up to {max} mm",
+    "min": "At least {min} mm"
+  },
   "lithophane": {
     "title": "Color lithophane",
     "subtitle": "Turn a photo into a print that lights up in full color.",

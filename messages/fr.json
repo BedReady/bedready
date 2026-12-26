@@ -1445,6 +1445,10 @@
       }
     }
   },
+  "numberField": {
+    "max": "Au maximum {max} mm",
+    "min": "Au minimum {min} mm"
+  },
   "lithophane": {
     "title": "Lithophanie couleur",
     "subtitle": "Transforme une photo en une impression qui s’illumine en pleine couleur.",

@@ -22,6 +22,7 @@ export const CLIENT_NAMESPACES = [
   "mixer",
   "nav",
   "notFound",
+  "numberField",
   "orca",
   "shareMakerRun",
   "sponsor",
