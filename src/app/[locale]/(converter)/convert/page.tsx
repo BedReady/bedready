@@ -1535,7 +1535,7 @@ export default function ConvertPage() {
   const bandPlan = useMemo(
     () =>
       mesh && !mesh.skipped && analysis?.painted && mesh.positions.length >= 9
-        ? detectColorBandsForMesh(mesh, mesh.baseState)
+        ? mesh.bands ?? detectColorBandsForMesh(mesh, mesh.baseState)
         : null,
     [mesh, analysis],
   );

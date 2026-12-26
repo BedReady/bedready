@@ -1,6 +1,7 @@
 // What the page works out from a preview's triangles, done where the file is read: in the worker. On the page each of
 // these walks over every triangle again, and with a big model the page stood still for it (Dec 2026). If it fails here,
 // the page gets the triangles alone and works it out itself, as before: every field is optional for that reason.
+import { detectColorBandsForMesh, type BandPlan } from "./color-bands";
 import { extentOf, type Extent } from "./fit";
 import { extractMeshFromBuffer, overhangReport, type MeshData, type OverhangReport } from "./paint";
 
@@ -10,6 +11,8 @@ export type PreparedMesh = Omit<MeshData, "parts"> & {
   normals?: Float32Array;
   extent?: Extent | null;
   overhang?: OverhangReport;
+  /** Only decides whether the page offers the swaps: the converter reads the file's bands itself. */
+  bands?: BandPlan;
 };
 
 /** The direction each triangle faces, for its three corners: number for number what three's computeVertexNormals gives. */
@@ -39,7 +42,7 @@ export function prepareMesh(m: MeshData): PreparedMesh {
     at += p.positions.length;
     return { ...p, normals: normals.subarray(from, at), extent: extentOf(p.positions) };
   });
-  return { ...m, parts, normals, extent: extentOf(m.positions), overhang: overhangReport(m.positions) };
+  return { ...m, parts, normals, extent: extentOf(m.positions), overhang: overhangReport(m.positions), bands: detectColorBandsForMesh(m, m.baseState) };
 }
 
 export function readPreview(buf: Uint8Array, maxFaces?: number, prepare = prepareMesh): PreparedMesh {

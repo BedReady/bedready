@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { paintedThreeMF } from "../../e2e/lib/threemf";
+import { detectColorBandsForMesh } from "./color-bands";
 import { fitVerdict } from "./fit";
 import { flatNormals, prepareMesh, readPreview } from "./mesh-prepare";
 import { extractMeshFromBuffer, overhangReport, type MeshData } from "./paint";
@@ -61,6 +62,23 @@ for (const [name, m] of Object.entries(models)) {
   });
 }
 
+for (const [name, m] of Object.entries(models)) {
+  test(`the worker finds the bands the page did: ${name}`, () => {
+    const page = detectColorBandsForMesh(m, m.baseState);
+    assert.deepEqual(sent(prepareMesh(m)).bands, page);
+    assert.equal(JSON.stringify(sent(prepareMesh(m)).bands), JSON.stringify(page));
+  });
+}
+
+test("the made-up models cover banded and not banded, many bands and few", () => {
+  const banded = Object.fromEntries(Object.entries(models).map(([n, m]) => [n, detectColorBandsForMesh(m, m.baseState)]));
+  assert.equal(banded["many bands"].bands.length, 8);
+  assert.equal(banded["one color"].bands.length, 1);
+  assert.equal(banded["colors at equal heights"].banded, false);
+  assert.equal(banded["bands at equal heights on two plates"].bands.length, 5);
+  assert.equal(banded["plates that disagree"].banded, false);
+});
+
 test("odd triangles get the same direction as in three", () => {
   let seed = 7;
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -76,4 +94,5 @@ test("if measuring fails, the page still gets the model and measures it itself",
   const plain = readPreview(ours, undefined, () => { throw new RangeError("Array buffer allocation failed"); });
   assert.deepEqual(plain, extractMeshFromBuffer(ours));
   assert.equal(plain.overhang, undefined);
+  assert.equal(plain.bands, undefined);
 });
