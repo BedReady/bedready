@@ -34,7 +34,8 @@ function model(parts: Box[][], plates: number[][] = []): MeshData {
     plates: plates.map((partIndices, i) => ({ name: `plate ${i + 1}`, partIndices })),
   };
 }
-const tower = (x: number, colors: number[], step = 10): Box[] => colors.map((s, i) => [x, 0, i * step, 20, 20, step, s]);
+/** Slim, so that the flat tops between two colors weigh little and it counts as banded. */
+const tower = (x: number, colors: number[], step = 10): Box[] => colors.map((s, i) => [x, 0, i * step, 2, 2, step, s]);
 const models: Record<string, MeshData> = {
   "the browser tests' file": extractMeshFromBuffer(ours),
   "one color": model([tower(0, [1])]),
