@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-26",
     area: "converter",
+    text: "The box that offers filament swaps to keep every color of a model now speaks your language, and numbers on the page use a decimal comma where your language does.",
+  },
+  {
+    date: "2026-12-26",
+    area: "converter",
     text: "When you convert a file that names no print profile for a Bambu Lab printer, we now tell you to choose one in Bambu Studio before you slice. (0.6.67)",
   },
   {

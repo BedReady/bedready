@@ -1,4 +1,5 @@
 // Keeping every colour with filament swaps: the page says what happens to the file's own pauses BEFORE converting.
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { strToU8, unzipSync, zipSync } from "fflate";
 import { json, openDownload, paintedThreeMF, text } from "./lib/threemf";
@@ -73,5 +74,31 @@ test("object by object, or on a raft: no swaps, and the page says why", async ({
     await page.locator('input[type="file"]').first().setInputFiles({ name: "bands.3mf", mimeType: "model/3mf", buffer: Buffer.from(zipSync(files)) });
     await expect(page.getByText(why)).toBeVisible();
     await expect(page.getByLabel(/Print all 5 colors exactly/)).toHaveCount(0);
+  }
+});
+
+/** A zip without the times it was made at (in each file's header and in the directory): the only bytes two runs may differ in. */
+function timeless(zip: Buffer): Buffer {
+  const out = Buffer.from(zip);
+  for (const [mark, at] of [["PK\x03\x04", 10], ["PK\x01\x02", 12]] as const)
+    for (let i = out.indexOf(mark, 0, "latin1"); i >= 0; i = out.indexOf(mark, i + 4, "latin1")) out.fill(0, i + at, i + at + 4);
+  return out;
+}
+
+test("the page's language changes what is read, never the file: German and English give the same bytes", async ({ page }) => {
+  for (const [target, button] of [["u1", /^(Clean for U1|Für U1 aufbereiten)/], ["bambu-p1s", /Bambu Lab P1S/]] as const) {
+    const got: Buffer[] = [];
+    for (const [path, box, height] of [["/convert", /Print all 5 colors exactly/, "10.0–20.0 mm"], ["/de/convert", /Alle 5 Farben exakt drucken/, "10,0–20,0 mm"]] as const) {
+      await page.goto(target === "u1" ? path : `${path}?to=${target}`);
+      await page.locator('input[type="file"]').first().setInputFiles({ name: "bands.3mf", mimeType: "model/3mf", buffer: banded() });
+      if (target === "u1") {
+        await page.getByLabel(box).check();
+        await expect(page.getByText(height)).toBeVisible();
+      }
+      const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button }).first().click()]);
+      got.push(timeless(readFileSync((await dl.path())!)));
+    }
+    expect(got[0].length).toBeGreaterThan(500);
+    expect(got[1].equals(got[0]), target).toBe(true);
   }
 });

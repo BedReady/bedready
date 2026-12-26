@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations, useFormatter, useLocale } from "next-intl";
 import { ldJson } from "@/lib/json-ld";
 import { Link } from "@/i18n/navigation";
 import { nextPaint } from "@/lib/next-paint";
@@ -29,7 +29,8 @@ import {
   type DiffReport,
 } from "@/lib/convert";
 import type { PrusaNote, RetargetNote } from "@/lib/convert";
-import { heightList } from "@/lib/height-code";
+import { shownNumber } from "@/lib/shown-number";
+import { claudeBuildsGuideUrl } from "@/lib/khayt-guide";
 import { bandSpoolsStay, bandStopsPreview, type OwnStops } from "@/lib/swap-pauses";
 import { cleanThreeMFAsync, analyzeThreeMFAsync, subsetThreeMFAsync, extractPlateAsync } from "@/lib/convert-client";
 import { receiveFromExtension } from "@/lib/extension-handoff";
@@ -123,6 +124,8 @@ export default function ConvertPage() {
   const t = useTranslations("convert");
   const stale = useTranslations("error")("stale"); // a script of this page is gone: said instead of blaming the file
   const format = useFormatter();
+  const locale = useLocale();
+  const shown = shownNumber(locale); // numbers people read; never for a value in a file
   // Which toolheads the file was sliced High Flow for. The U1 refuses a file whose flow type doesn't match
   // the hot end on that toolhead, so the report names them (slot i is toolhead i + 1).
   const highFlowLine = (slots: { slot: number; preset: string | null }[]): string => {
@@ -440,12 +443,12 @@ export default function ConvertPage() {
   /** What a band swap did, or will do, to the pauses and colour changes the file has itself. */
   const ownStopLines = (o: OwnStops | undefined) => [
     ...(o?.kept ? [t("warnOwnStopsKept")] : []),
-    ...(o?.joined.length ? [t("warnStopJoined", { heights: o.joined.join(", ") })] : []),
-    ...(o?.lost.length ? [t("warnStopLost", { heights: o.lost.join(", ") })] : []),
-    ...(o?.close ? [t("warnSwapsClose", { heights: o.close.join(", ") })] : []),
-    ...(o?.wrong ? [t("warnSwapsWrong", { heights: heightList(o.wrong.map(Number)) })] : []),
+    ...(o?.joined.length ? [t("warnStopJoined", { heights: shown.list(o.joined) })] : []),
+    ...(o?.lost.length ? [t("warnStopLost", { heights: shown.list(o.lost) })] : []),
+    ...(o?.close ? [t("warnSwapsClose", { heights: shown.list(o.close) })] : []),
+    ...(o?.wrong ? [t("warnSwapsWrong", { heights: shown.list(o.wrong, 6) })] : []),
     ...(o?.rough ? [t("warnSwapsRough")] : []),
-    ...(o?.tied ? [t("warnSwapsTied", { count: o.tied.length, heights: heightList(o.tied.map(Number)) })] : []),
+    ...(o?.tied ? [t("warnSwapsTied", { count: o.tied.length, heights: shown.list(o.tied, 6) })] : []),
   ];
   /** The same for one of many files, by name; that its other stops were kept goes without saying. */
   const gaveWay = (name: string, o: OwnStops | undefined) => {
@@ -468,7 +471,7 @@ export default function ConvertPage() {
       if (diff.droppedForeignKeys > 0) lines.push(t("diffDropped", { count: diff.droppedForeignKeys }));
       if (diff.vlhGuard) lines.push(t("diffVlh"));
       if (diff.vlhDropped) lines.push(t("diffVlhDropped"));
-      if (diff.bedShift) lines.push(t("diffBedShift", { dx: diff.bedShift.dx, dy: diff.bedShift.dy }));
+      if (diff.bedShift) lines.push(t("diffBedShift", { dx: shown.n(diff.bedShift.dx), dy: shown.n(diff.bedShift.dy) }));
       if (diff.centred) lines.push(t("diffCentred"));
       if (diff.prusaPaint) lines.push(t("diffPrusaPaint"));
       if (diff.foreignNative) lines.push(t("diffForeignNative"));
@@ -743,7 +746,7 @@ export default function ConvertPage() {
       if (replaced()) return;
       if (m.skipped) {
         setPreviewNote(
-          t("previewNoteVeryLarge", { count: (m.triangleCount / 1e6).toFixed(1) }),
+          t("previewNoteVeryLarge", { count: shown.n(m.triangleCount / 1e6, 1) }),
         );
         setBigFile(true);
       } else if (m.triangleCount === 0 || m.faceState.length === 0) {
@@ -782,7 +785,7 @@ export default function ConvertPage() {
         setSel(m.plates.length > 1 ? "plate:0" : m.parts.length > 1 ? "part:0" : "all");
         if (m.sampled) {
           setPreviewNote(
-            t("previewNoteSampled", { count: (m.triangleCount / 1e6).toFixed(1) }),
+            t("previewNoteSampled", { count: shown.n(m.triangleCount / 1e6, 1) }),
           );
         } else if (a.encoding === "by-layer") {
           setPreviewNote(t("previewByLayer"));
@@ -1122,7 +1125,7 @@ export default function ConvertPage() {
         ...(res.untranslated ?? []).map((u) => t(UNTRANSLATED[u])),
         ...(res.retargetNotes ?? []).map((n) => t(n, { printer: (targetMachine ?? MACHINES.u1).name })),
         ...ownStopLines(res.ownStops),
-        ...(res.heightCode ? [t(target === "current" ? "warnHeightCodeCurrent" : "warnHeightCode", { heights: heightList(res.heightCode), printer: (targetMachine ?? MACHINES.u1).name })] : []),
+        ...(res.heightCode ? [t(target === "current" ? "warnHeightCodeCurrent" : "warnHeightCode", { heights: shown.list(res.heightCode, 6), printer: (targetMachine ?? MACHINES.u1).name })] : []),
       ].join(" "));
       setPrusaNotes(res.prusaNotes ?? []);
       setMessage(
@@ -1258,7 +1261,7 @@ export default function ConvertPage() {
         towers.length ? t("warnTowerPlace", { files: towers.join(", ") }) : "",
         settingsLost ? t("warnPartSettings") : "",
         ...[...notes].map((n) => t(n, { printer: MACHINES.u1.name })),
-        heightCode.size ? t("warnHeightCode", { heights: heightList([...heightCode].sort((a, b) => a - b)), printer: MACHINES.u1.name }) : "",
+        heightCode.size ? t("warnHeightCode", { heights: shown.list([...heightCode].sort((a, b) => a - b), 6), printer: MACHINES.u1.name }) : "",
         ...stopLines,
       ].filter(Boolean).join(" "));
       setMessage(t("splitDone", { count: out.length }));
@@ -1316,7 +1319,7 @@ export default function ConvertPage() {
         out.push({ name: list[i].name.replace(/\.3mf$/i, "") + `.${batchSlug}.3mf`, bytes: new Uint8Array(await r.blob.arrayBuffer()) });
         for (const n of r.prusaNotes ?? []) prusaSeen.add(n);
         for (const n of r.retargetNotes ?? []) retargetSeen.set(n, [...(retargetSeen.get(n) ?? []), list[i].name]);
-        if (r.heightCode) heightCode.push(`${list[i].name}: ${t(targetId === "current" ? "warnHeightCodeCurrent" : "warnHeightCode", { heights: heightList(r.heightCode), printer: MACHINES[targetId]?.name ?? "" })}`);
+        if (r.heightCode) heightCode.push(`${list[i].name}: ${t(targetId === "current" ? "warnHeightCodeCurrent" : "warnHeightCode", { heights: shown.list(r.heightCode, 6), printer: MACHINES[targetId]?.name ?? "" })}`);
         heightCode.push(...gaveWay(list[i].name, r.ownStops));
         if (r.untranslated?.includes("part_kinds")) partsLost.push(list[i].name);
         if (r.untranslated?.includes("prusa_part_settings")) settingsLost.push(list[i].name);
@@ -1429,7 +1432,7 @@ export default function ConvertPage() {
       setSwapPlan([]);
       setDiff(null);
       setRemovedCount(0);
-      setWarn(notes.map((n) => t(n.key, { printer: MACHINES.u1.name, ...(n.heights ? { count: n.heights.length, heights: heightList(n.heights) } : {}) })).join(" "));
+      setWarn(notes.map((n) => t(n.key, { printer: MACHINES.u1.name, ...(n.heights ? { count: n.heights.length, heights: shown.list(n.heights, 6) } : {}) })).join(" "));
       setStatus("done");
       setMessage(t("serverDone"));
     } catch (e) {
@@ -1786,6 +1789,13 @@ export default function ConvertPage() {
               {t.rich("tip", {
                 link: (c) => (
                   <Link href="/extension" className="text-violet-300 hover:underline">{c}</Link>
+                ),
+              })}
+            </p>
+            <p>
+              {t.rich("claudeBuildsGuide", {
+                link: (c) => (
+                  <a href={claudeBuildsGuideUrl(locale)} target="_blank" rel="noopener" className="text-violet-300 hover:underline">{c}</a>
                 ),
               })}
             </p>
@@ -2366,15 +2376,12 @@ export default function ConvertPage() {
                   className="mt-0.5 h-4 w-4 accent-emerald-500"
                 />
                 <span className="text-sm font-medium text-emerald-100">
-                  Print all {bandPlan.colorCount} colors exactly with {bandPlan.manualSwaps} filament swap{bandPlan.manualSwaps === 1 ? "" : "s"}
-                  <span className="ml-1 rounded bg-amber-400/15 px-1.5 py-0.5 text-xs text-amber-200">{t("experimental")}</span>
+                  {t("bandTitle", { colors: bandPlan.colorCount, swaps: bandPlan.manualSwaps })}{" "}
+                  <span className="rounded bg-amber-400/15 px-1.5 py-0.5 text-xs text-amber-200">{t("experimental")}</span>
                 </span>
               </label>
-              <p className="mt-1 pl-6 text-xs text-emerald-200">
-                This model&apos;s colors change only by height ({bandPlan.bands.length} horizontal bands), so instead of Full
-                Spectrum mixing you can keep every color <strong>exactly</strong>: load 4 filaments and swap{" "}
-                {bandPlan.manualSwaps} time{bandPlan.manualSwaps === 1 ? "" : "s"} mid-print. Turning this on maps the colors to
-                the 4 heads and <strong>auto-inserts an M600 pause</strong> at each swap height — you get the swap list after converting.
+              <p className="mt-1 ps-6 text-xs text-emerald-200">
+                {t.rich("bandBody", { bands: bandPlan.bands.length, swaps: bandPlan.manualSwaps, b: (c) => <strong>{c}</strong> })}
               </p>
               {bandSwap && ownStopLines(bandStops).length > 0 && (
                 <p role="status" className="notice notice-warn mt-3"><NoticeIcon level="warn" /><span>{ownStopLines(bandStops).join(" ")}</span></p>
@@ -2382,22 +2389,20 @@ export default function ConvertPage() {
               {bandSwap && bandPlan.manualSwaps > 0 && mesh.plates.length > 1 && <p className="mt-3 text-xs font-medium text-emerald-100">{t("warnRespool")}</p>}
               <ol className="mt-3 space-y-1 text-xs text-fg-muted">
                 {bandPlan.bands.map((b, i) => (
-                  <li key={i} className="flex items-center gap-2">
+                  <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span className="h-4 w-4 shrink-0 rounded border border-line" style={{ background: mesh.palette[b.state - 1] ?? "#888888" }} />
-                    <span className="w-24 shrink-0 tabular-nums text-fg-muted">{b.z0.toFixed(1)}–{b.z1.toFixed(1)} mm</span>
-                    <span className="text-fg-subtle">{mesh.palette[b.state - 1] ?? "?"}</span>
+                    <span className="w-24 shrink-0 tabular-nums text-fg-muted">{t("bandRange", { from: shown.n(b.z0, 1), to: shown.n(b.z1, 1) })}</span>
+                    <span dir="ltr" className="text-fg-subtle">{mesh.palette[b.state - 1] ?? "?"}</span>
                     {i < 4 ? (
-                      <span className="ml-auto text-fg-subtle">preload (no pause)</span>
+                      <span className="ms-auto text-fg-subtle">{t("bandPreload")}</span>
                     ) : (
-                      <span className="ml-auto rounded bg-amber-400/15 px-1 text-amber-200">pause &amp; swap at {b.z0.toFixed(1)} mm</span>
+                      <span className="ms-auto rounded bg-amber-400/15 px-1 text-amber-200">{t("bandPause", { height: shown.n(b.z0, 1) })}</span>
                     )}
                   </li>
                 ))}
               </ol>
               <p className="mt-2 text-xs text-fg-subtle">
-                Bands 1–4 load on the U1&apos;s four heads (automatic, no pause). Bands 5+ reuse a head — the printer pauses so
-                you swap that spool. Tip: where you can, load light colors before dark ones — dark residue bleeds into a lighter
-                color after a swap.
+                {t("bandNote")}
               </p>
             </div>
           )}
@@ -2628,7 +2633,7 @@ export default function ConvertPage() {
                 .map(({ s }) => {
                   const i = s - 1;
                   const use = mesh.usage[i] ?? 0;
-                  const pct = totalUse ? ((100 * use) / totalUse).toFixed(use / totalUse < 0.01 ? 2 : 0) : "0";
+                  const pct = totalUse ? shown.n((100 * use) / totalUse, use / totalUse < 0.01 ? 2 : 0) : "0";
                   return (
                     <li key={s} className="flex items-center gap-3">
                       <span className="h-5 w-5 rounded border border-line" style={{ background: mesh.palette[i] }} />
@@ -3059,7 +3064,7 @@ export default function ConvertPage() {
             const goes = analysis.heightCode.model !== MACHINES[targetId].printerModel; // as cleanThreeMF decides it
             return (
               <p className={goes ? "notice notice-warn mb-4" : "mb-4 text-sm text-fg-muted"}>
-                {t(goes ? "heightCodeGoes" : "heightCodeStays", { heights: heightList(analysis.heightCode.heights), printer: MACHINES[targetId].name })}
+                {t(goes ? "heightCodeGoes" : "heightCodeStays", { heights: shown.list(analysis.heightCode.heights, 6), printer: MACHINES[targetId].name })}
               </p>
             );
           })()}
@@ -3306,7 +3311,7 @@ export default function ConvertPage() {
             {diff.droppedForeignKeys > 0 && <li>{t("diffDropped", { count: diff.droppedForeignKeys })}</li>}
             {diff.vlhGuard && <li>{t("diffVlh")}</li>}
             {diff.vlhDropped && <li>{t("diffVlhDropped")}</li>}
-            {diff.bedShift && <li>{t("diffBedShift", { dx: diff.bedShift.dx, dy: diff.bedShift.dy })}</li>}
+            {diff.bedShift && <li>{t("diffBedShift", { dx: shown.n(diff.bedShift.dx), dy: shown.n(diff.bedShift.dy) })}</li>}
             {diff.centred && <li>{t("diffCentred")}</li>}
             {diff.prusaPaint && <li>{t("diffPrusaPaint")}</li>}
             {diff.foreignNative && <li>{t("diffForeignNative")}</li>}
