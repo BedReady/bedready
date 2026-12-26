@@ -1001,7 +1001,7 @@
     "stale": "Une partie de cette page ne s’est pas chargée. BedReady a peut-être été mis à jour depuis que vous l’avez ouverte, ou la connexion a été coupée. Rechargez la page, puis choisissez à nouveau votre fichier.",
     "staleBody": "Une partie de cette page ne s’est pas chargée. BedReady a peut-être été mis à jour depuis que vous l’avez ouverte, ou la connexion a été coupée. Rechargez la page.",
     "reload": "Recharger la page",
-    "previewWaiting": "Préparation de l'aperçu…",
+    "previewWaiting": "Préparation de l’aperçu…",
     "preview": "L’aperçu 3D ne s’est pas chargé. Vous pouvez quand même obtenir votre fichier."
   },
   "meta": {
@@ -1123,7 +1123,7 @@
     "errNotImage": "Veuillez choisir une image (PNG, JPG, WebP…).",
     "errRead": "Impossible de lire cette image.",
     "errHeic": "C’est une photo HEIC d’iPhone, que ce navigateur ne sait pas ouvrir (Safari, si). Enregistre-la d’abord en JPEG : sur Mac, ouvre-la dans Aperçu puis Fichier → Exporter → JPEG ; sur iPhone, règle Réglages → Appareil photo → Formats sur « Le plus compatible ».",
-    "reading": "Lecture de l'image…",
+    "reading": "Lecture de l’image…",
     "buildingU1": "Création de votre fichier prêt pour la U1…",
     "buildingPainted": "Création d'un .3mf peint…",
     "colorsUsed": "Couleurs utilisées",
@@ -1494,7 +1494,7 @@
     "estimateToolchanger": "Environ {hours} h sur la {printer} en couches de 0,1 mm. Seule une impression test le dira.",
     "cropHintOn": "Fais glisser la photo dans l’aperçu pour la recadrer. Tient sur le plateau de la {printer} jusqu’à {mm} mm.",
     "done": "Votre fichier de lithophanie est téléchargé.",
-    "reading": "Lecture de l'image…",
+    "reading": "Lecture de l’image…",
     "building": "Création de votre lithophanie…",
     "preview": "Aperçu",
     "previewHint": "Son rendu avec une lumière derrière.",
