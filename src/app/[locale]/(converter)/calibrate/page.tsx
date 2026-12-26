@@ -11,7 +11,8 @@
 // ONE SPOOL PER CARD. The U1 changes filament by height, not by area, so every pad above the base is
 // the same colour. Four spools means four prints — that is the machine, not a shortcut.
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { shownNumber } from "@/lib/shown-number";
 import { buildSwatchCard, contrastOf, MIN_CONTRAST, planSwatchCard } from "@/lib/swatch-card";
 import MoreToolsRow from "@/components/MoreToolsRow";
 import { download } from "@/lib/convert";
@@ -20,6 +21,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 export default function CalibratePage() {
   const t = useTranslations("calibrate");
+  const shown = shownNumber(useLocale()); // numbers people read; never for a value in a file
   const [backing, setBacking] = useState("#101010");
   const [test, setTest] = useState("#C21807");
   const [steps, setSteps] = useState(14);
@@ -120,7 +122,7 @@ export default function CalibratePage() {
               className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg"
             >
               {[0.06, 0.08, 0.1, 0.12, 0.16, 0.2].map((h) => (
-                <option key={h} value={h} className="bg-surface">{`\u2066${h} mm\u2069`}</option>
+                <option key={h} value={h} className="bg-surface">{`\u2066${shown.n(h)} mm\u2069`}</option>
               ))}
             </select>
             <span className="mt-1 block text-xs text-fg-subtle">{t("layerHelp")}</span>
@@ -150,10 +152,10 @@ export default function CalibratePage() {
           <>
             <p className="mt-1 text-xs text-fg-muted">
               {t("built", {
-                x: plan.sizeMm.x, y: plan.sizeMm.y,
+                x: shown.n(plan.sizeMm.x), y: shown.n(plan.sizeMm.y),
                 pads: plan.steps.length,
-                thin: plan.layerH.toFixed(2),
-                thick: thick.toFixed(2),
+                thin: shown.n(plan.layerH, 2),
+                thick: shown.n(thick, 2),
               })}
             </p>
             {/* A sketch: the test filament's share rises with each pad. Not the engine's colour model. */}
@@ -167,8 +169,8 @@ export default function CalibratePage() {
               ))}
             </div>
             <p className="mt-1 flex justify-between text-[0.6875rem] text-fg-subtle" dir="ltr" aria-hidden>
-              <span>{plan.layerH.toFixed(2)} mm</span>
-              <span>{thick.toFixed(2)} mm</span>
+              <span>{shown.n(plan.layerH, 2)} mm</span>
+              <span>{shown.n(thick, 2)} mm</span>
             </p>
             <p className="mt-1 text-xs text-fg-subtle">{t("sketchNote")}</p>
             <h3 className="mt-4 border-t border-line pt-3 text-sm font-semibold text-fg">{t("loadOrderTitle")}</h3>

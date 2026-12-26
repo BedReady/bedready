@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { shownNumber } from "@/lib/shown-number";
 import { reliefGrid } from "@/lib/relief-grid";
 import dynamic from "next/dynamic";
 import { quantize, despeckle, buildPanelMesh, buildImage3MF, type Quantized, type PanelMesh } from "@/lib/image-model";
@@ -106,6 +107,7 @@ async function pixelsFromFile(file: File, grid: number): Promise<{ px: Uint8Clam
 
 export default function ImagePage() {
   const t = useTranslations("image");
+  const shown = shownNumber(useLocale()); // numbers people read; never for a value in a file
   const tConvert = useTranslations("convert");
   const stale = useTranslations("error")("stale");
   const [status, setStatus] = useState<Status>("idle");
@@ -552,7 +554,7 @@ export default function ImagePage() {
             </label>
             {relief && (
               <label className="text-xs text-fg-muted sm:col-span-3">
-                {t("labelReliefDepth", { value: reliefDepth.toFixed(1) })}
+                {t("labelReliefDepth", { value: shown.n(reliefDepth, 1) })}
                 <input type="range" min={0.4} max={6} step={0.2} value={reliefDepth} onChange={(e) => setReliefDepth(Number(e.target.value))} className="mt-1 w-full accent-violet-500" />
               </label>
             )}
@@ -659,7 +661,7 @@ export default function ImagePage() {
           {hfQuality && (
             <div className="mt-3 rounded-lg border border-line bg-surface-2 px-4 py-3 text-xs text-fg-muted">
               <p>
-                {t("hfQuality", { deltaE: hfQuality.deltaE.toFixed(1), colors: hfQuality.colors })}{" "}
+                {t("hfQuality", { deltaE: shown.n(hfQuality.deltaE, 1), colors: hfQuality.colors })}{" "}
                 {hfQuality.automatic ? (onU1 ? t("hfAutomatic") : t("hfAutomaticOn", { printer })) : t("hfReload")}
               </p>
               {/* The filaments actually IN the file — bottom of the stack first, which is the order
@@ -702,7 +704,7 @@ export default function ImagePage() {
                 {hfQuality.swaps.map((x, i) => (
                   <li key={i} className="text-amber-50">
                     <span className="inline-flex flex-wrap items-center gap-1.5" dir="ltr">
-                      <span className="tabular-nums">{x.z.toFixed(2)} mm · T{x.toolhead}</span>
+                      <span className="tabular-nums">{shown.n(x.z, 2)} mm · T{x.toolhead}</span>
                       <span className="h-3.5 w-3.5 rounded border border-line" style={{ background: x.fromColour }} aria-hidden />
                       <span className="tabular-nums">{x.fromColour}</span>
                       <span aria-hidden>→</span>
@@ -724,7 +726,7 @@ export default function ImagePage() {
                   <figcaption className="mt-1.5 text-fg-subtle">{t("hfFullPreview")}</figcaption>
                 </figure>
               )}
-              <p className="mt-2">{t("hfFullThickness", { mm: fullResult.mm })}</p>
+              <p className="mt-2">{t("hfFullThickness", { mm: shown.n(fullResult.mm) })}</p>
             </div>
           )}
 
