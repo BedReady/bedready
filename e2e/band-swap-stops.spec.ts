@@ -96,9 +96,25 @@ test("the page's language changes what is read, never the file: German and Engli
         await expect(page.getByText(height)).toBeVisible();
       }
       const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button }).first().click()]);
+      if (target === "u1") await expect(page.locator("ol.list-decimal li")).toHaveText(path === "/convert" ? /T1: change .*#FF0000.* to .*#FF00FF.* at 40\.25 mm/ : /T1: bei 40,25 mm von .*#FF0000.* auf .*#FF00FF.* wechseln/);
       got.push(timeless(readFileSync((await dl.path())!)));
     }
     expect(got[0].length).toBeGreaterThan(500);
     expect(got[1].equals(got[0]), target).toBe(true);
+  }
+});
+
+test("a loaded file, its swap list and the Full Spectrum settings fit a 320 px phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  const extra = () => page.evaluate("document.documentElement.scrollWidth - innerWidth");
+  for (const path of ["/fr/convert", "/tr/convert", "/ar/convert"]) { // the longest words, and right to left
+    await page.goto(path);
+    await page.locator('input[type="file"]').first().setInputFiles({ name: "bands.3mf", mimeType: "model/3mf", buffer: banded() });
+    const box = page.locator("div", { hasText: "M600" }).locator('input[type="checkbox"]').last();
+    await expect(box).toBeVisible();
+    expect(await extra(), `${path} loaded`).toBeLessThanOrEqual(0);
+    await page.locator("label", { hasText: "Full Spectrum" }).locator('input[type="checkbox"]').first().check();
+    await expect(page.locator("#mlh, #mlh-cfs").first()).toBeVisible();
+    expect(await extra(), `${path} Full Spectrum`).toBeLessThanOrEqual(0);
   }
 });

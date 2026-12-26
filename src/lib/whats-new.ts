@@ -41,6 +41,11 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-26",
+    area: "converter",
+    text: "After converting, the list of filament swaps is in your language too, and the page fits small phones again when a file is loaded.",
+  },
+  {
+    date: "2026-12-26",
     area: "image",
     text: "Size and thickness boxes read a comma and a point the same way: 1,5 is one and a half. In some browsers it used to become 15. A value over the limit now says what the limit is.",
   },

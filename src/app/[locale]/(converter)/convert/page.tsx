@@ -30,6 +30,7 @@ import {
 } from "@/lib/convert";
 import type { PrusaNote, RetargetNote } from "@/lib/convert";
 import { shownNumber } from "@/lib/shown-number";
+import { swapLine } from "@/lib/swap-text";
 import { claudeBuildsGuideUrl } from "@/lib/khayt-guide";
 import { bandSpoolsStay, bandStopsPreview, type OwnStops } from "@/lib/swap-pauses";
 import { cleanThreeMFAsync, analyzeThreeMFAsync, subsetThreeMFAsync, extractPlateAsync } from "@/lib/convert-client";
@@ -262,7 +263,7 @@ export default function ConvertPage() {
   // Which library preset each slot is NAMED after. Naming only — no print setting changes.
   const [filamentBrand, setFilamentBrand] = useState<FilamentBrand>("source");
   const [highFlow, setHighFlow] = useState(false);
-  const [swapPlan, setSwapPlan] = useState<{ label: string }[]>([]);
+  const [swapPlan, setSwapPlan] = useState<string[]>([]);
   const [respool, setRespool] = useState(false); // several plates: the first spools go back on before each
   // Painted, vertically colour-banded files: keep all colours EXACTLY via a few manual filament swaps
   // (auto-inserted M600 pauses) instead of Full Spectrum mixing. Mutually exclusive with Full Spectrum.
@@ -1094,7 +1095,7 @@ export default function ConvertPage() {
       const res = await cleanThreeMFAsync(file, target, opts);
       if (run !== pickRun.current) return; // another file was picked while this one converted
       setRespool(!!res.retargetNotes?.includes("warnRespool"));
-      setSwapPlan((res.swaps ?? []).map((s) => (s.plate ? { label: `${t("plateN", { index: s.plate })} · ${s.label}` } : s)));
+      setSwapPlan((res.swaps ?? []).map((s) => swapLine(s, target === "u1", t, shown)));
       setDiff(res.diff);
       setRemovedCount(res.removed.length);
       const suffix = target === "u1" ? ".u1.3mf" : target === "generic" ? ".generic.3mf" : isRetarget ? `.${target}.3mf` : ".import.3mf";
@@ -2513,7 +2514,7 @@ export default function ConvertPage() {
                       id="mlh-cfs"
                       value={mixedLayerHeight}
                       onChange={(e) => setMixedLayerHeight(Number(e.target.value))}
-                      className="rounded-lg border border-line bg-surface-2 px-2 py-1 text-sm text-fg"
+                      className="max-w-full rounded-lg border border-line bg-surface-2 px-2 py-1 text-sm text-fg"
                     >
                       <option value={0} className="bg-surface">{t("mlhSame")}</option>
                       <option value={0.08} className="bg-surface">{t("mlhFinest")}</option>
@@ -2635,7 +2636,7 @@ export default function ConvertPage() {
                   const use = mesh.usage[i] ?? 0;
                   const pct = totalUse ? shown.n((100 * use) / totalUse, use / totalUse < 0.01 ? 2 : 0) : "0";
                   return (
-                    <li key={s} className="flex items-center gap-3">
+                    <li key={s} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="h-5 w-5 rounded border border-line" style={{ background: mesh.palette[i] }} />
                       {/* dir=ltr: in Arabic the bidi algorithm moves a leading # to the end (C5502E#). */}
                       <span dir="ltr" className="text-xs text-fg-muted">{mesh.palette[i]}</span>
@@ -2652,7 +2653,7 @@ export default function ConvertPage() {
                         </span>
                       )}
                       {fullSpectrum ? (
-                        <span className="ml-auto flex items-center gap-2 text-xs">
+                        <span className="ms-auto flex flex-wrap items-center justify-end gap-2 text-xs">
                           {physical.includes(i) ? (
                             <span className="flex items-center gap-1.5">
                               <span className="rounded bg-violet-400/20 px-2 py-1 text-violet-200">{t("mainColorBadge")}</span>
@@ -2679,7 +2680,7 @@ export default function ConvertPage() {
                               const three = mm.ids.length === 3 && !mm.override;
                               const a = mm.ids[0], b = mm.ids[1] ?? mm.ids[0], pctB = mm.weights[1] ?? 0;
                               return (
-                                <span className="flex items-center gap-1 text-xs text-fg-muted">
+                                <span className="flex flex-wrap items-center gap-1 text-xs text-fg-muted">
                                   ≈
                                   {three ? (
                                     <>
@@ -2799,7 +2800,7 @@ export default function ConvertPage() {
                   id="mlh"
                   value={mixedLayerHeight}
                   onChange={(e) => setMixedLayerHeight(Number(e.target.value))}
-                  className="rounded-lg border border-line bg-surface-2 px-2 py-1 text-sm text-fg"
+                  className="max-w-full rounded-lg border border-line bg-surface-2 px-2 py-1 text-sm text-fg"
                 >
                   <option value={0} className="bg-surface">{t("mlhSame")}</option>
                   <option value={0.08} className="bg-surface">{t("mlhFinest")}</option>
@@ -3245,7 +3246,7 @@ export default function ConvertPage() {
             blob={result.blob}
             fileName={result.name}
             printerName={MACHINES[targetId]?.name ?? "Snapmaker U1"}
-            swaps={swapPlan.map((s) => s.label)}
+            swaps={swapPlan}
             swapNote={respool ? t("warnRespool") : undefined}
           />
           {/* Khayt for Mac: a new job from this file (khayt://job/new, Mac beta.30+). Mac only. */}
@@ -3345,9 +3346,9 @@ export default function ConvertPage() {
           <p className="mt-1 text-xs text-amber-200">
             {targetId === "u1" ? t("swapPlanNote") : t("swapPlanNoteOther", { printer: MACHINES[targetId]?.name ?? "" })}
           </p>
-          <ol className="mt-2 list-decimal space-y-1 pl-5">
+          <ol className="mt-2 list-decimal space-y-1 ps-5">
             {swapPlan.map((s, i) => (
-              <li key={i} className="text-amber-50">{s.label}</li>
+              <li key={i} className="text-amber-50">{s}</li>
             ))}
           </ol>
           {respool && <p className="mt-2 font-medium">{t("warnRespool")}</p>}

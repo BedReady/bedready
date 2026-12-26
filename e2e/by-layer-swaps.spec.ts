@@ -24,8 +24,8 @@ test("two plates: the pauses of each, and the file's own on a swap's layer", asy
   await page.getByRole("checkbox", { name: /M600 spool-swap pauses/ }).check();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Clean for U1" }).first().click()]);
   await expect(page.getByText(/falls on or right next to the layer of a filament change.*Height: 10\.2 mm/)).toBeVisible();
-  await expect(page.getByText(/^Plate 1 · T1: #FF0000 → #FF00FF @ 10\.2mm/)).toBeVisible();
-  await expect(page.getByText(/^Plate 2 · T1: #FF0000 → #FF00FF @ 10\.2mm/)).toBeVisible();
+  await expect(page.getByText(/^Plate 1 · T1: change .?#FF0000.? to .?#FF00FF.? at 10\.2 mm/)).toBeVisible();
+  await expect(page.getByText(/^Plate 2 · T1: change .?#FF0000.? to .?#FF00FF.? at 10\.2 mm/)).toBeVisible();
   await expect(page.getByText(/put the first four spools back on their heads/)).toHaveCount(2); // with the plan and with the result
   const plates = text(await openDownload(dl), "Metadata/custom_gcode_per_layer.xml").split("</plate>");
   expect(plates[0].match(/gcode="M600"/g)).toHaveLength(1);
