@@ -5,7 +5,10 @@ import { useTranslations } from "next-intl";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import type { MeshData } from "@/lib/paint";
+import PreviewWaiting from "@/components/PreviewWaiting";
+import { glideStep } from "@/lib/glide";
+import { gpuSettled, PATIENCE_MS } from "@/lib/gpu-settled";
+import type { PreparedMesh } from "@/lib/mesh-prepare";
 
 // Soft studio-gradient backdrop so the contact shadow + lighting read (a flat near-black hid them).
 function gradientTexture(top: string, bottom: string): THREE.CanvasTexture {
@@ -40,7 +43,8 @@ export default function PaintPreview({
   labels,
   label,
 }: {
-  mesh: MeshData;
+  /** `normals` and `extent` come measured from the worker; without them they are worked out here. */
+  mesh: Pick<PreparedMesh, "positions" | "faceState" | "normals" | "extent">;
   colorForState: (state: number) => string;
   colorKey: string;
   compareColorForState?: (state: number) => string;
@@ -61,6 +65,7 @@ export default function PaintPreview({
   compareRef.current = compare;
   const t = useTranslations("convert");
   const [noWebGL, setNoWebGL] = useState(false);
+  const [waiting, setWaiting] = useState(true); // until the first picture is drawn, or can't be
 
   // build scene once per mesh
   useEffect(() => {
@@ -86,6 +91,8 @@ export default function PaintPreview({
       setNoWebGL(true);
       return;
     }
+    setWaiting(true);
+    renderer.domElement.style.visibility = "hidden"; // black until it is drawn
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     // NB: no ACES tone mapping here (unlike ModelViewer) — this is the colour-checking view, so painted
@@ -100,8 +107,7 @@ export default function PaintPreview({
     // Procedural studio environment for soft, even lighting (metalness 0 → no mirror reflections, just a
     // flattering ambient that keeps hues true). Dim the fill light since the env now carries most of it.
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
+    let envTex: THREE.Texture | null = null; // made below, once its programs are built
     scene.add(new THREE.HemisphereLight(0xffffff, 0x333344, 0.6));
     const key = new THREE.DirectionalLight(0xffffff, 0.9);
     key.castShadow = true;
@@ -115,11 +121,11 @@ export default function PaintPreview({
       "color",
       new THREE.BufferAttribute(new Float32Array(mesh.positions.length), 3),
     );
-    geom.computeVertexNormals();
+    if (mesh.normals) geom.setAttribute("normal", new THREE.BufferAttribute(mesh.normals, 3));
+    else geom.computeVertexNormals();
     geomRef.current = geom;
     const mappedAttr = geom.getAttribute("color") as THREE.BufferAttribute;
-    const origAttr = new THREE.BufferAttribute(new Float32Array(mesh.positions.length), 3);
-    origAttrRef.current = origAttr;
+    origAttrRef.current = null; // made when comparing is first asked for: as big as the model itself
 
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0 });
     const obj = new THREE.Mesh(geom, mat);
@@ -128,8 +134,12 @@ export default function PaintPreview({
     // center + frame (3MF is usually Z-up)
     obj.rotation.x = -Math.PI / 2;
     scene.add(obj);
-    geom.computeBoundingBox();
+    if (mesh.extent) geom.boundingBox = new THREE.Box3(new THREE.Vector3(...mesh.extent.min), new THREE.Vector3(...mesh.extent.max));
+    else geom.computeBoundingBox();
     const box = geom.boundingBox!;
+    // Only used to skip what is out of view. The ball around the box is a little bigger than the tightest one, and
+    // needs no walk over every corner.
+    geom.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
     const center = box.getCenter(new THREE.Vector3());
     obj.position.set(-center.x, center.z, center.y); // account for the x rotation
     const size = box.getSize(new THREE.Vector3());
@@ -155,17 +165,42 @@ export default function PaintPreview({
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    // OrbitControls keeps every touch for itself. The box is as wide as a phone, so a finger that wanted to scroll past
+    // it only turned the model (Dec 2026). Up and down belongs to the page, sideways turns, two fingers zoom.
+    renderer.domElement.style.touchAction = "pan-y";
+    const twoFingers = (e: TouchEvent) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); };
+    renderer.domElement.addEventListener("touchstart", twoFingers, { passive: false });
+    // Until the browser knows that a finger scrolls, its first steps reach the controls: held back until it goes sideways.
+    let first = { x: 0, y: 0 }, turning = true;
+    const touched = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      turning = !e.isPrimary; // a second finger zooms: nothing to wait for
+      if (e.isPrimary) first = { x: e.clientX, y: e.clientY };
+    };
+    const moved = (e: PointerEvent) => {
+      if (e.pointerType !== "touch" || turning) return;
+      const across = Math.abs(e.clientX - first.x);
+      turning = across > 6 && across > Math.abs(e.clientY - first.y);
+      if (!turning) e.stopPropagation();
+    };
+    mount.addEventListener("pointerdown", touched, true);
+    mount.addEventListener("pointermove", moved, true);
     controls.autoRotate = true;
     controls.autoRotateSpeed = 0.8;
     controls.addEventListener("start", () => { controls.autoRotate = false; });
 
     let raf = 0;
     let wasCompare: boolean | null = null;
+    let drawnAt = performance.now();
     const animate = () => {
       raf = requestAnimationFrame(animate);
-      controls.update();
+      const now = performance.now(), { seconds, share } = glideStep(now - drawnAt);
+      drawnAt = now;
+      controls.dampingFactor = share;
+      controls.update(seconds);
       const w = mount.clientWidth || width;
-      const split = compareRef.current;
+      const origAttr = origAttrRef.current;
+      const split = compareRef.current && !!origAttr;
       if (split !== wasCompare) {
         // Each half is its own picture, so the camera takes a half-width aspect in compare mode — and
         // zooms out to match. The vertical field of view stays put while the horizontal one halves,
@@ -193,7 +228,45 @@ export default function PaintPreview({
       renderer.setScissor(half, 0, w - half, height);
       renderer.render(scene, camera);
     };
-    animate();
+    // Each step waits for the one before without holding up the page (gpu-settled.ts). The page works meanwhile.
+    let over = false;
+    const until = performance.now() + PATIENCE_MS; // for all steps together
+    const settled = () => gpuSettled(renderer.getContext() as WebGL2RenderingContext,
+      () => (renderer.info.programs ?? []).every((p) => (p as unknown as { isReady(): boolean }).isReady()), () => over || performance.now() > until);
+    const prepare = async () => {
+      const room = new RoomEnvironment();
+      // Built for the kind of picture the environment is drawn into; for the screen they'd be other programs.
+      const into = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace });
+      renderer.setRenderTarget(into);
+      renderer.compile(room, camera);
+      renderer.setRenderTarget(null);
+      into.dispose();
+      await settled();
+      if (over) return;
+      envTex = pmrem.fromScene(room, 0.04).texture;
+      scene.environment = envTex;
+      room.dispose();
+      await settled();
+      if (over) return;
+      renderer.compile(scene, camera);
+      await settled();
+    };
+    const start = async () => {
+      // Without the lighting it is still a picture, so a failure there doesn't stop it.
+      await prepare().catch((e) => console.error("[preview]", e));
+      if (over) return;
+      try {
+        animate();
+      } catch (e) {
+        console.error("[preview]", e);
+        cancelAnimationFrame(raf);
+      }
+      await settled().catch(() => {}); // ordered isn't drawn yet
+      if (over) return;
+      renderer.domElement.style.visibility = "";
+      setWaiting(false);
+    };
+    void start();
 
     const onResize = () => {
       const w = mount.clientWidth;
@@ -204,15 +277,19 @@ export default function PaintPreview({
     window.addEventListener("resize", onResize);
 
     return () => {
+      over = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
+      renderer.domElement.removeEventListener("touchstart", twoFingers);
+      mount.removeEventListener("pointerdown", touched, true);
+      mount.removeEventListener("pointermove", moved, true);
       controls.dispose();
       geom.dispose();
       origAttrRef.current = null;
       mat.dispose();
       ground.geometry.dispose();
       (ground.material as THREE.Material).dispose();
-      envTex.dispose();
+      envTex?.dispose();
       bgTex.dispose();
       pmrem.dispose();
       renderer.dispose();
@@ -227,6 +304,7 @@ export default function PaintPreview({
     if (!geom) return;
     // The render loop swaps the "color" attribute between the two buffers in compare mode, so the
     // mapped buffer is found by elimination rather than by whatever happens to be attached right now.
+    if (compareColorForState && !origAttrRef.current) origAttrRef.current = new THREE.BufferAttribute(new Float32Array(mesh.positions.length), 3);
     const orig = origAttrRef.current;
     const current = geom.getAttribute("color") as THREE.BufferAttribute;
     const mapped = current === orig ? null : current;
@@ -275,9 +353,10 @@ export default function PaintPreview({
     <div className="relative">
       <div
         ref={mountRef}
-        className="w-full overflow-hidden rounded-lg border border-white/10"
+        className="w-full overflow-hidden rounded-lg border border-line"
         style={{ height: 380 }}
       />
+      {waiting && <div className="pointer-events-none absolute inset-0"><PreviewWaiting /></div>}
       {compare && labels && (
         <>
           {/* Captions sit over the canvas, one per half, and a hairline marks the seam. PHYSICAL left

@@ -40,6 +40,21 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: "2026-12-27",
+    area: "converter",
+    text: "The converter page now says plainly what happens to colors: up to four stay as they are on the Snapmaker U1, and with more, the least-used ones are merged into their nearest match. Once a file is converted, the box at the top says so and names the new file.",
+  },
+  {
+    date: "2026-12-27",
+    area: "converter",
+    text: "On a phone or tablet, swiping up or down over the 3D preview scrolls the page. Swipe sideways to turn the model, and use two fingers to zoom.",
+  },
+  {
+    date: "2026-12-27",
+    area: "converter",
+    text: "The page no longer stalls while the 3D preview is prepared, and says so if that takes longer than a moment.",
+  },
+  {
     date: "2026-12-26",
     area: "image",
     text: "The lithophane page shows at once that it is reading your photo, and if the work hasn't started after ten seconds it says so and offers \"Try again\".",

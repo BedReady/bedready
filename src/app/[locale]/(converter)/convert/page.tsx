@@ -7,6 +7,7 @@ import { nextPaint } from "@/lib/next-paint";
 import { peekPlates, type PlateInfo } from "@/lib/plates";
 import { platesFitSlots } from "@/lib/plate-colors";
 import { fitVerdict } from "@/lib/fit";
+import { boxesOnly, extentOfAll } from "@/lib/mesh-prepare";
 import { track } from "@vercel/analytics";
 import { acquisitionProps } from "@/lib/acquisition";
 import { stageConvertedFile } from "@/lib/convert-handoff";
@@ -70,8 +71,9 @@ const recipeHex = (physColours: string[], a: number, b: number, pct: number): st
   rgbArrHex(mixRgb(hexToRgbArr(physColours[a - 1]), hexToRgbArr(physColours[b - 1]), pct / 100));
 
 type MixRecipe = { a: number; b: number; mixBPercent: number };
-import { type MeshData, overhangReport } from "@/lib/paint";
+import { overhangReport } from "@/lib/paint";
 import { extractMeshAsync } from "@/lib/mesh-client";
+import type { PreparedMesh } from "@/lib/mesh-prepare";
 import { detectColorBandsForMesh } from "@/lib/color-bands";
 import dynamic from "next/dynamic";
 import ConvertCount from "@/components/ConvertCount";
@@ -149,7 +151,7 @@ export default function ConvertPage() {
   const pickRun = useRef(0);
   const dropRun = useRef(0);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [mesh, setMesh] = useState<MeshData | null>(null);
+  const [mesh, setMesh] = useState<PreparedMesh | null>(null);
   const [meshLoading, setMeshLoading] = useState(false);
   const [previewNote, setPreviewNote] = useState("");
   // Progress for long operations. null = indeterminate (one opaque burst); 0..1 = measured (splits).
@@ -1522,9 +1524,13 @@ export default function ConvertPage() {
   // whether this particular model is likely to need them. Skipped when the preview mesh is unavailable.
   // A file is in play: the page stops being an argument for the converter and becomes the converter.
   const busy = !!(file || stlFile || stlSet);
+  /** /convert?to=… opens with another printer chosen: the texts about the U1's slots and slicer would be wrong for it. */
+  const otherPrinter = targetId !== "u1";
+  /** The finished file's name, for the box at the top: it used to go on saying "choose an output below". */
+  const converted = busy && status === "done" && result ? result.name : "";
 
   const overhang = useMemo(
-    () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? overhangReport(mesh.positions) : null),
+    () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? mesh.overhang ?? overhangReport(mesh.positions) : null),
     [mesh],
   );
 
@@ -1534,7 +1540,7 @@ export default function ConvertPage() {
   const bandPlan = useMemo(
     () =>
       mesh && !mesh.skipped && analysis?.painted && mesh.positions.length >= 9
-        ? detectColorBandsForMesh(mesh, mesh.baseState)
+        ? mesh.bands ?? detectColorBandsForMesh(mesh, mesh.baseState)
         : null,
     [mesh, analysis],
   );
@@ -1565,7 +1571,7 @@ export default function ConvertPage() {
   const bedX = bedMachine?.bed.x ?? U1_BUILD_MM, bedY = bedMachine?.bed.y ?? U1_BUILD_MM, bedZ = bedMachine?.bed.z ?? U1_BUILD_Z_MM;
   const fit = useMemo(
     // fitVerdict takes one XY limit; a rectangular bed is checked against its shorter side (as fit-check.ts).
-    () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? fitVerdict(mesh, Math.min(bedX, bedY), bedZ) : null),
+    () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? fitVerdict(boxesOnly(mesh), Math.min(bedX, bedY), bedZ) : null),
     [mesh, bedX, bedY, bedZ],
   );
   if (fit) {
@@ -1589,28 +1595,30 @@ export default function ConvertPage() {
     const [k, n] = sel.split(":");
     return [k, n ? parseInt(n, 10) : -1] as [string, number];
   })();
-  const viewMesh = useMemo(() => {
+  const viewMesh = useMemo((): PreparedMesh | null => {
     if (!mesh) return null;
+    const only = (p: PreparedMesh["parts"][number]) => ({ ...mesh, positions: p.positions, faceState: p.faceState, normals: p.normals, extent: p.extent });
     const k = sel.split(":")[0];
     const i = parseInt(sel.split(":")[1] ?? "-1", 10);
     if (k === "part" && mesh.parts[i]) {
-      return { ...mesh, positions: mesh.parts[i].positions, faceState: mesh.parts[i].faceState };
+      return only(mesh.parts[i]);
     }
     if (k === "plate" && mesh.plates[i]) {
       const idxs = mesh.plates[i].partIndices;
       if (idxs.length === 1) {
-        const p = mesh.parts[idxs[0]];
-        return { ...mesh, positions: p.positions, faceState: p.faceState };
+        return only(mesh.parts[idxs[0]]);
       }
       let nv = 0, nf = 0;
       for (const j of idxs) { nv += mesh.parts[j].positions.length; nf += mesh.parts[j].faceState.length; }
       const positions = new Float32Array(nv), faceState = new Uint8Array(nf);
+      const normals = idxs.every((j) => mesh.parts[j].normals) ? new Float32Array(nv) : undefined;
       let vo = 0, fo = 0;
       for (const j of idxs) {
+        normals?.set(mesh.parts[j].normals!, vo);
         positions.set(mesh.parts[j].positions, vo); vo += mesh.parts[j].positions.length;
         faceState.set(mesh.parts[j].faceState, fo); fo += mesh.parts[j].faceState.length;
       }
-      return { ...mesh, positions, faceState };
+      return { ...mesh, positions, faceState, normals, extent: normals && extentOfAll(idxs.map((j) => mesh.parts[j].extent ?? null)) };
     }
     return mesh; // "all"
   }, [mesh, sel]);
@@ -1647,7 +1655,7 @@ export default function ConvertPage() {
             operatingSystem: "Web browser",
             offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
             description:
-              "Free in-browser converter that turns multicolor .3mf files from MakerWorld, Bambu Studio, PrusaSlicer and Creality Print into Snapmaker U1-ready projects — colors preserved.",
+              "Free in-browser converter that turns multicolor .3mf files from MakerWorld, Bambu Studio, PrusaSlicer and Creality Print into Snapmaker U1-ready projects, with painted colors mapped to its 4 slots.",
           }),
         }}
       />
@@ -1700,7 +1708,7 @@ export default function ConvertPage() {
       >
         {!busy && <PlateCorners />}
         <PlateHeads />
-        <div className={busy ? "" : "mt-1 sm:mt-2"}>
+        <div className={busy ? "min-w-0 max-w-full" : "mt-1 sm:mt-2"}>
           <p className={`font-semibold text-[#eeece6] ${busy ? "text-base" : "text-xl sm:text-2xl"}`} style={{ fontStretch: "112%" }}>
             {file ? file.name : stlFile ? stlFile.name : stlSet ? t("stlSetPlate", { name: stlSet.name, count: stlSet.parts.length }) : (
               <>
@@ -1711,13 +1719,20 @@ export default function ConvertPage() {
             )}
           </p>
           {/* dropSub ("or click to choose one") repeats the touch heading, so it is desktop-only. */}
-          <p className={`mt-1.5 text-sm text-[#d2cec5] ${file || stlFile || stlSet ? "" : "hidden sm:block"}`}>{unreadable ? t("dropUnreadable") : unopened ? "" : file ? t("dropReady") : stlFile ? t("stlReady") : stlSet ? t("stlSetSub") : t("dropSub")}</p>
+          <p className={`mt-1.5 text-sm text-[#d2cec5] ${file || stlFile || stlSet ? "" : "hidden sm:block"}`}>{unreadable ? t("dropUnreadable") : unopened ? "" : converted ? (
+            <span className="flex min-w-0 items-baseline justify-center gap-2">
+              <span className="shrink-0 font-medium text-[#eeece6]">{t("dropConverted")}</span>
+              <span className="min-w-0 truncate" dir="ltr">{converted}</span>
+            </span>
+          ) : file ? t("dropReady") : stlFile ? t("stlReady") : stlSet ? t("stlSetSub") : t("dropSub")}</p>
           {!file && !stlFile && !stlSet && (
             <p className="mt-4 text-xs text-[#a9a59b]">{t("dropHint")}</p>
           )}
         </div>
         <input ref={inputRef} type="file" accept=".3mf,.stl,.zip" multiple className="hidden" onChange={(e) => { void pickMany(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
       </div>
+      {/* The box is one big button, and a screen reader doesn't announce changes inside a button. */}
+      <p role="status" className="sr-only">{converted ? `${t("dropConverted")}: ${converted}` : ""}</p>
 
       {/* ── THE REASSURANCE, BELOW THE ACTION ───────────────────────────────────────────────────
           Same words as before, laid out on the full grid (Figma: "Converter — Desktop"): the sources
@@ -1737,7 +1752,7 @@ export default function ConvertPage() {
           </div>
           {/* The lede and the count, moved here from beside the title (tool-suite template, Dec 2026). */}
           <div className="measure-full mt-8 lg:flex lg:items-start lg:justify-between lg:gap-12">
-            <p className="max-w-2xl text-base leading-relaxed text-fg-muted">{t("intro")}</p>
+            <p className="max-w-2xl text-base leading-relaxed text-fg-muted">{t(otherPrinter ? "introOther" : "intro")}</p>
             <ConvertCount className="mt-3 shrink-0 text-sm font-medium tabular-nums text-fg-subtle lg:mt-1" />
           </div>
 
@@ -1746,7 +1761,7 @@ export default function ConvertPage() {
           <section className="measure-full mt-20 sm:mt-28">
             <div className="brand-rule" aria-hidden />
             <ol className="mt-7 grid gap-8 sm:grid-cols-3 sm:gap-12">
-              {[t("howStep1"), t("howStep2"), t("howStep3")].map((step, i) => (
+              {[t("howStep1"), t("howStep2"), t(otherPrinter ? "howStep3Other" : "howStep3")].map((step, i) => (
                 <li key={i} className="flex gap-4 sm:block">
                   <span className="block text-2xl font-bold tabular-nums text-fg sm:text-3xl" style={{ fontStretch: "125%" }}>
                     {i + 1}

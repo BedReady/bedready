@@ -24,7 +24,7 @@ export const ERROR_PAGE_TEXTS: Record<(typeof LOCALES)[number], ErrorPageTexts> 
   "de": {
     title: "Etwas ist schiefgelaufen",
     body: "Ein unerwarteter Fehler ist aufgetreten. Du kannst es erneut versuchen oder zur Startseite zurückkehren.",
-    staleBody: "Ein Teil dieser Seite wurde nicht geladen. Vielleicht wurde BedReady aktualisiert, seit du sie geöffnet hast, oder die Verbindung war weg. Lade die Seite neu.",
+    staleBody: "Ein Teil dieser Seite wurde nicht geladen. Vielleicht wurde BedReady aktualisiert, seit du sie geöffnet hast, oder die Verbindung wurde unterbrochen. Lade die Seite neu.",
     retry: "Erneut versuchen",
     reload: "Seite neu laden",
     home: "Zur Startseite",
@@ -32,7 +32,7 @@ export const ERROR_PAGE_TEXTS: Record<(typeof LOCALES)[number], ErrorPageTexts> 
   "es": {
     title: "Algo salió mal",
     body: "Ocurrió un error inesperado. Puedes intentarlo de nuevo o volver al inicio.",
-    staleBody: "Una parte de esta página no se cargó. Puede que BedReady se haya actualizado desde que la abriste, o que se cortara la conexión. Recarga la página.",
+    staleBody: "Una parte de esta página no se cargó. Puede que BedReady se haya actualizado desde que la abriste, o que se haya cortado la conexión. Recarga la página.",
     retry: "Intentar de nuevo",
     reload: "Recargar la página",
     home: "Ir al inicio",
