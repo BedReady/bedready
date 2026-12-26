@@ -27,12 +27,9 @@ export type FitVerdict =
   | { kind: "layout"; x: number; y: number };
 
 type Box = { x: number; y: number; z: number };
-export type Extent = { min: [number, number, number]; max: [number, number, number] };
-/** A part whose extent was measured before (mesh-prepare.ts) is not walked over again. */
-type Measured = { positions: ArrayLike<number>; extent?: Extent | null };
 
 /** Extent of a run of xyz triples. Null when there's nothing to measure. */
-export function extentOf(positions: ArrayLike<number>): Extent | null {
+function boxOf(positions: ArrayLike<number>): Box | null {
   if (positions.length < 9) return null;
   let minX = Infinity, minY = Infinity, minZ = Infinity;
   let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
@@ -42,27 +39,14 @@ export function extentOf(positions: ArrayLike<number>): Extent | null {
     if (y < minY) minY = y; if (y > maxY) maxY = y;
     if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
   }
-  return { min: [minX, minY, minZ], max: [maxX, maxY, maxZ] };
+  return { x: maxX - minX, y: maxY - minY, z: maxZ - minZ };
 }
-
-/** The extent of several things at once. */
-export function extentOfAll(all: (Extent | null)[]): Extent | null {
-  let out: Extent | null = null;
-  for (const e of all) {
-    if (!e) continue;
-    out = out ? { min: out.min.map((v, i) => Math.min(v, e.min[i])) as Extent["min"], max: out.max.map((v, i) => Math.max(v, e.max[i])) as Extent["max"] } : e;
-  }
-  return out;
-}
-
-const sizeOf = (e: Extent): Box => ({ x: e.max[0] - e.min[0], y: e.max[1] - e.min[1], z: e.max[2] - e.min[2] });
 
 /** First group that won't print, or null when everything fits. `tol` mm of slack matches the desktop
  *  app, which ignores the sub-millimetre overshoot that rounding and wall thickness produce. */
 export function fitVerdict(mesh: FitMesh, maxXY: number, maxZ: number, tol = 1): FitVerdict | null {
   for (const group of printGroups(mesh)) {
-    const extents = (group.parts as Measured[]).map((p) => p.extent ?? extentOf(p.positions));
-    const boxes = extents.filter((e): e is Extent => e !== null).map(sizeOf);
+    const boxes = group.parts.map((p) => boxOf(p.positions)).filter((b): b is Box => b !== null);
     // A part over the limit is the model's problem, and it's the one worth naming first — a plate can
     // be both over-full AND hold an oversize part, and rescaling is the fix that has to happen.
     const tooBig = boxes.find((b) => b.x > maxXY + tol || b.y > maxXY + tol || b.z > maxZ + tol);
@@ -70,11 +54,22 @@ export function fitVerdict(mesh: FitMesh, maxXY: number, maxZ: number, tol = 1):
 
     // Footprint of everything on this plate. Height can't overflow from arrangement — parts sit side
     // by side on the bed, not stacked — so a z within limits above is the final word on z.
-    const all = extentOfAll(extents);
-    const spread = all && sizeOf(all);
+    const spread = boxOf(concatXY(group.parts));
     if (spread && (spread.x > maxXY + tol || spread.y > maxXY + tol)) {
       return { kind: "layout", x: spread.x, y: spread.y };
     }
   }
   return null;
+}
+
+/** The group's vertices as one array, so its footprint is measured across all its parts at once. */
+function concatXY(group: { positions: ArrayLike<number> }[]): ArrayLike<number> {
+  if (group.length === 1) return group[0].positions;
+  const total = group.reduce((n, p) => n + p.positions.length, 0);
+  const out = new Float32Array(total);
+  let at = 0;
+  for (const p of group) {
+    for (let i = 0; i < p.positions.length; i++) out[at++] = p.positions[i];
+  }
+  return out;
 }

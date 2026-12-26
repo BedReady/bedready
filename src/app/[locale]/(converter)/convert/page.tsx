@@ -6,7 +6,8 @@ import { Link } from "@/i18n/navigation";
 import { nextPaint } from "@/lib/next-paint";
 import { peekPlates, type PlateInfo } from "@/lib/plates";
 import { platesFitSlots } from "@/lib/plate-colors";
-import { extentOfAll, fitVerdict } from "@/lib/fit";
+import { fitVerdict } from "@/lib/fit";
+import { boxesOnly, extentOfAll } from "@/lib/mesh-prepare";
 import { track } from "@vercel/analytics";
 import { acquisitionProps } from "@/lib/acquisition";
 import { stageConvertedFile } from "@/lib/convert-handoff";
@@ -1570,7 +1571,7 @@ export default function ConvertPage() {
   const bedX = bedMachine?.bed.x ?? U1_BUILD_MM, bedY = bedMachine?.bed.y ?? U1_BUILD_MM, bedZ = bedMachine?.bed.z ?? U1_BUILD_Z_MM;
   const fit = useMemo(
     // fitVerdict takes one XY limit; a rectangular bed is checked against its shorter side (as fit-check.ts).
-    () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? fitVerdict(mesh, Math.min(bedX, bedY), bedZ) : null),
+    () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? fitVerdict(boxesOnly(mesh), Math.min(bedX, bedY), bedZ) : null),
     [mesh, bedX, bedY, bedZ],
   );
   if (fit) {

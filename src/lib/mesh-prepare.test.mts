@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { paintedThreeMF } from "../../e2e/lib/threemf";
 import { detectColorBandsForMesh } from "./color-bands";
 import { fitVerdict } from "./fit";
-import { flatNormals, prepareMesh, readPreview } from "./mesh-prepare";
+import { boxesOnly, flatNormals, prepareMesh, readPreview } from "./mesh-prepare";
 import { extractMeshFromBuffer, overhangReport, type MeshData } from "./paint";
 
 /** What a worker's message does to it. */
@@ -59,7 +59,7 @@ for (const [name, m] of Object.entries(models)) {
     assert.deepEqual([w.extent!.min, w.extent!.max], [g.boundingBox!.min.toArray(), g.boundingBox!.max.toArray()]);
     m.parts.forEach((p, i) => assert.deepEqual(w.parts[i].normals, flatNormals(p.positions)));
     assert.deepEqual(w.overhang, overhangReport(m.positions));
-    for (const [xy, z] of [[270, 270], [180, 180], [15, 5]]) assert.deepEqual(fitVerdict(w, xy, z), fitVerdict(m, xy, z));
+    for (const [xy, z] of [[270, 270], [180, 180], [15, 5]]) assert.deepEqual(fitVerdict(boxesOnly(w), xy, z), fitVerdict(m, xy, z));
   });
 }
 
