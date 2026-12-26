@@ -7,6 +7,10 @@ test("reports and the conversion count are answered here", async ({ request }) =
   expect((await request.get("/api/convert-count")).status()).toBe(204);
 });
 
+test("a file or an address sent from here is refused, not stored on the live site", async ({ request }) => {
+  for (const path of ["/api/convert?mode=preserve", "/api/report-conversion", "/api/waitlist"]) expect((await request.post(path)).status(), path).toBe(503);
+});
+
 test("the browser's own policy reports end here too", async ({ page }) => {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Network.enable");

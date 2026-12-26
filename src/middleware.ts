@@ -4,7 +4,7 @@ import createMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
 import { frontDoorPath } from "./lib/front-door";
 import { crossOriginRedirect } from "./lib/origin";
-import { staysLocal } from "./lib/local-host";
+import { localAnswer } from "./lib/local-host";
 import { serverOffAnswer } from "./lib/server-fallback";
 
 /**
@@ -90,7 +90,8 @@ export default function middleware(request: NextRequest) {
   // First, and before the intl middleware can touch the path — see `isRouteHandler`.
   const off = serverOffAnswer(pathname);
   if (off) return NextResponse.json(off, { status: 422, headers: { "cache-control": "no-store" } });
-  if (staysLocal(request.headers.get("host"), pathname)) return new NextResponse(null, { status: 204 });
+  const local = localAnswer(request.headers.get("host"), pathname);
+  if (local) return new NextResponse(null, { status: local });
   if (isRouteHandler(pathname)) return NextResponse.next();
   if (isShareImage(pathname)) return NextResponse.next();
 
