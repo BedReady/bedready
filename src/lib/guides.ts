@@ -13,7 +13,7 @@ export const GUIDES: Guide[] = [
     slug: "makerworld-multicolor-on-snapmaker-u1",
     title: "How to print a MakerWorld multicolor model on the Snapmaker U1",
     description:
-      "Step-by-step: take any multicolor .3mf from MakerWorld and print it correctly on the Snapmaker U1 — colors intact, profile fixed, no manual repainting.",
+      "Step-by-step: take any multicolor .3mf from MakerWorld and print it on the Snapmaker U1: profile fixed, colors mapped to its 4 slots, no manual repainting.",
     intro:
       "MakerWorld models are sliced for Bambu printers, so they don't drop straight onto a Snapmaker U1. Here's the fastest way to get one printing correctly — colors and all.",
     sections: [

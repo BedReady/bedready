@@ -1523,6 +1523,8 @@ export default function ConvertPage() {
   // whether this particular model is likely to need them. Skipped when the preview mesh is unavailable.
   // A file is in play: the page stops being an argument for the converter and becomes the converter.
   const busy = !!(file || stlFile || stlSet);
+  /** /convert?to=… opens with another printer chosen: the texts about the U1's slots and slicer would be wrong for it. */
+  const otherPrinter = targetId !== "u1";
   /** The finished file's name, for the box at the top: it used to go on saying "choose an output below". */
   const converted = busy && status === "done" && result ? result.name : "";
 
@@ -1652,7 +1654,7 @@ export default function ConvertPage() {
             operatingSystem: "Web browser",
             offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
             description:
-              "Free in-browser converter that turns multicolor .3mf files from MakerWorld, Bambu Studio, PrusaSlicer and Creality Print into Snapmaker U1-ready projects — colors preserved.",
+              "Free in-browser converter that turns multicolor .3mf files from MakerWorld, Bambu Studio, PrusaSlicer and Creality Print into Snapmaker U1-ready projects, with painted colors mapped to its 4 slots.",
           }),
         }}
       />
@@ -1749,7 +1751,7 @@ export default function ConvertPage() {
           </div>
           {/* The lede and the count, moved here from beside the title (tool-suite template, Dec 2026). */}
           <div className="measure-full mt-8 lg:flex lg:items-start lg:justify-between lg:gap-12">
-            <p className="max-w-2xl text-base leading-relaxed text-fg-muted">{t("intro")}</p>
+            <p className="max-w-2xl text-base leading-relaxed text-fg-muted">{t(otherPrinter ? "introOther" : "intro")}</p>
             <ConvertCount className="mt-3 shrink-0 text-sm font-medium tabular-nums text-fg-subtle lg:mt-1" />
           </div>
 
@@ -1758,7 +1760,7 @@ export default function ConvertPage() {
           <section className="measure-full mt-20 sm:mt-28">
             <div className="brand-rule" aria-hidden />
             <ol className="mt-7 grid gap-8 sm:grid-cols-3 sm:gap-12">
-              {[t("howStep1"), t("howStep2"), t("howStep3")].map((step, i) => (
+              {[t("howStep1"), t("howStep2"), t(otherPrinter ? "howStep3Other" : "howStep3")].map((step, i) => (
                 <li key={i} className="flex gap-4 sm:block">
                   <span className="block text-2xl font-bold tabular-nums text-fg sm:text-3xl" style={{ fontStretch: "125%" }}>
                     {i + 1}
