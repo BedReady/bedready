@@ -17,6 +17,8 @@ import ShareOnMakerRun from "@/components/ShareOnMakerRun";
 import type { MeshData } from "@/lib/paint";
 import PlateHeads from "@/components/PlateHeads";
 import NoticeIcon from "@/components/NoticeIcon";
+import WorkerLate from "@/components/WorkerLate";
+import { useEarlyFiles } from "@/lib/use-early-files";
 import ToolTabs from "@/components/ToolTabs";
 import { imageRecipeQuery, parseImageRecipe } from "@/lib/image-recipe";
 import NumberField from "@/components/NumberField";
@@ -335,6 +337,9 @@ export default function ImagePage() {
   // Full colour's room-light preview, BEFORE any download: solved in the worker without the mesh
   // (the slow half), re-run when the style, photo or size changes. Debounced, and a newer run wins —
   // a slow solve for an old size never replaces the current one.
+  const photoInput = useRef<HTMLInputElement>(null);
+  useEarlyFiles(photoInput, (fs) => void onFile(fs[0]));
+
   const fullRun = useRef(0);
   useEffect(() => {
     if (!hueforge || !hfFull || !fileName) return;
@@ -449,7 +454,7 @@ export default function ImagePage() {
         data-over={dragOver || undefined}
         className="plate mt-5 flex cursor-pointer flex-col items-center gap-4 px-6 pb-8 pt-6 sm:gap-6 text-center focus-within:outline focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[var(--slot-3)]"
       >
-        <input type="file" accept="image/*" className="sr-only" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+        <input ref={photoInput} type="file" accept="image/*" className="sr-only" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
         <PlateHeads />
         <span className="mt-2 text-xl font-semibold text-[#eeece6]" style={{ fontStretch: "112%" }}>{fileName || t("dropzone")}</span>
         <span className="-mt-4 text-sm text-[#d2cec5]">{t("dropzoneHint")}</span>
@@ -749,6 +754,7 @@ export default function ImagePage() {
               {t("downloadPainted")}
             </button>
           </div>
+          <WorkerLate busy />
           {made && status !== "working" && <ShareOnMakerRun from="image" className="mt-4" />}
 
           <p className="mt-4 text-xs text-fg-subtle">

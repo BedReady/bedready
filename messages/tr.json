@@ -996,6 +996,7 @@
     "title": "Bir şeyler ters gitti",
     "body": "Beklenmeyen bir hata oluştu. Tekrar deneyebilir veya ana sayfaya dönebilirsiniz.",
     "retry": "Tekrar dene",
+    "slowStart": "Başlaması normalden uzun sürüyor. Bağlantınız yavaşsa biraz bekleyin ya da tekrar deneyin.",
     "home": "Ana sayfaya git",
     "stale": "Bu sayfanın bir bölümü yüklenmedi. Sayfayı açtığınızdan beri BedReady güncellenmiş veya bağlantı kesilmiş olabilir. Sayfayı yeniden yükleyin, ardından dosyanızı tekrar seçin.",
     "staleBody": "Bu sayfanın bir bölümü yüklenmedi. Sayfayı açtığınızdan beri BedReady güncellenmiş veya bağlantı kesilmiş olabilir. Sayfayı yeniden yükleyin.",

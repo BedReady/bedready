@@ -996,6 +996,7 @@
     "title": "Something went wrong",
     "body": "An unexpected error occurred. You can try again, or head back home.",
     "retry": "Try again",
+    "slowStart": "This is taking unusually long to start. On a slow connection, give it a moment, or try again.",
     "home": "Go home",
     "stale": "Part of this page didn't load. BedReady may have been updated since you opened it, or the connection dropped. Reload the page, then choose your file again.",
     "staleBody": "Part of this page didn't load. BedReady may have been updated since you opened it, or the connection dropped. Reload the page.",

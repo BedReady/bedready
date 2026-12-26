@@ -2,7 +2,7 @@
 // back to the main thread where Worker is absent (tests). Kept apart from fullcolour.ts so the
 // worker and this module form a clean import DAG, like mesh-client.ts.
 import type { FullColourOptions } from "./fullcolour";
-import { workerFailure } from "./chunk-reload";
+import { runInWorker } from "./start-worker";
 
 export type FullColourResult = {
   preview: Uint8ClampedArray; gw: number; gh: number; meanDeltaE: number;
@@ -19,14 +19,7 @@ export async function planFullColourAsync(img: ImageData | { data: Uint8ClampedA
     const plan = planFullColour({ data: new Uint8ClampedArray(data), width: img.width, height: img.height }, opts);
     return { preview: plan.preview, gw: plan.gw, gh: plan.gh, meanDeltaE: plan.meanDeltaE, sizeMm: { x: plan.gw * plan.cellMm, y: plan.gh * plan.cellMm, z: plan.baseMm + plan.colourLayers * plan.layerH }, bytes: withFile ? fullColourTo3MF(plan, { name }) : null };
   }
-  return new Promise<FullColourResult>((resolve, reject) => {
-    const w = new Worker(new URL("./fullcolour.worker.ts", import.meta.url));
-    w.onmessage = (e: MessageEvent) => {
-      w.terminate();
-      if (e.data && e.data.error) reject(new Error(e.data.error));
-      else resolve(e.data as FullColourResult);
-    };
-    w.onerror = (e) => { w.terminate(); reject(workerFailure(e)); };
-    w.postMessage({ data, width: img.width, height: img.height, opts, name, withFile }, [data]);
-  });
+  const d = await runInWorker<FullColourResult & { error?: string }>(() => new Worker(new URL("./fullcolour.worker.ts", import.meta.url)), { data, width: img.width, height: img.height, opts, name, withFile }, [data]);
+  if (d?.error) throw new Error(d.error);
+  return d;
 }
