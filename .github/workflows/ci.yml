@@ -68,8 +68,9 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
+      # Also when a test passed only on its second try: its recording is the only clue to what went wrong.
       - name: Upload E2E report
-        if: failure()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
