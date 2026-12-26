@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import PreviewWaiting from "@/components/PreviewWaiting";
+import { glideStep } from "@/lib/glide";
 import { gpuSettled, PATIENCE_MS } from "@/lib/gpu-settled";
 import type { PreparedMesh } from "@/lib/mesh-prepare";
 
@@ -190,9 +191,13 @@ export default function PaintPreview({
 
     let raf = 0;
     let wasCompare: boolean | null = null;
+    let drawnAt = performance.now();
     const animate = () => {
       raf = requestAnimationFrame(animate);
-      controls.update();
+      const now = performance.now(), { seconds, share } = glideStep(now - drawnAt);
+      drawnAt = now;
+      controls.dampingFactor = share;
+      controls.update(seconds);
       const w = mount.clientWidth || width;
       const origAttr = origAttrRef.current;
       const split = compareRef.current && !!origAttr;

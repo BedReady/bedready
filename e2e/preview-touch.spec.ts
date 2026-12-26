@@ -80,3 +80,18 @@ test("the mouse still turns it up and down, and the wheel zooms", async ({ page 
   expect(await still(page)).not.toBe(two);
   expect(await scrolled(page)).toBe(top);
 });
+
+test("on a slow device the model comes to rest just as soon", async ({ page }) => {
+  await page.addInitScript(() => { // ten pictures a second
+    const next = window.requestAnimationFrame.bind(window);
+    let waiting: FrameRequestCallback[] = [];
+    window.requestAnimationFrame = (f) => waiting.push(f);
+    setInterval(() => next((t) => { const now = waiting; waiting = []; now.forEach((f) => f(t)); }), 100);
+  });
+  const box = (await (await open(page)).boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y, { steps: 8 });
+  await page.mouse.up();
+  await still(page); // within 15 seconds; counted in pictures it took more than 30
+});
