@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-26",
     area: "converter",
+    text: "On a phone or tablet, swiping up or down over the 3D preview scrolls the page. Swipe sideways to turn the model, and use two fingers to zoom.",
+  },
+  {
+    date: "2026-12-26",
+    area: "converter",
     text: "The page no longer stalls while the 3D preview is prepared, and says so if that takes longer than a moment.",
   },
   {

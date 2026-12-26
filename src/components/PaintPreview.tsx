@@ -164,6 +164,26 @@ export default function PaintPreview({
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    // OrbitControls keeps every touch for itself. The box is as wide as a phone, so a finger that wanted to scroll past
+    // it only turned the model (Dec 2026). Up and down belongs to the page, sideways turns, two fingers zoom.
+    renderer.domElement.style.touchAction = "pan-y";
+    const twoFingers = (e: TouchEvent) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); };
+    renderer.domElement.addEventListener("touchstart", twoFingers, { passive: false });
+    // Until the browser knows that a finger scrolls, its first steps reach the controls: held back until it goes sideways.
+    let first = { x: 0, y: 0 }, turning = true;
+    const touched = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      turning = !e.isPrimary; // a second finger zooms: nothing to wait for
+      if (e.isPrimary) first = { x: e.clientX, y: e.clientY };
+    };
+    const moved = (e: PointerEvent) => {
+      if (e.pointerType !== "touch" || turning) return;
+      const across = Math.abs(e.clientX - first.x);
+      turning = across > 6 && across > Math.abs(e.clientY - first.y);
+      if (!turning) e.stopPropagation();
+    };
+    mount.addEventListener("pointerdown", touched, true);
+    mount.addEventListener("pointermove", moved, true);
     controls.autoRotate = true;
     controls.autoRotateSpeed = 0.8;
     controls.addEventListener("start", () => { controls.autoRotate = false; });
@@ -255,6 +275,9 @@ export default function PaintPreview({
       over = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
+      renderer.domElement.removeEventListener("touchstart", twoFingers);
+      mount.removeEventListener("pointerdown", touched, true);
+      mount.removeEventListener("pointermove", moved, true);
       controls.dispose();
       geom.dispose();
       origAttrRef.current = null;
