@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { useFormatter, useTranslations } from "next-intl";
 import PlateHeads from "@/components/PlateHeads";
 import NoticeIcon from "@/components/NoticeIcon";
+import { NumberNote, useNumberBox } from "@/components/NumberField";
 import { download } from "@/lib/convert";
 import { stageConvertedFile } from "@/lib/convert-handoff";
 import ShareOnMakerRun from "@/components/ShareOnMakerRun";
@@ -89,42 +90,16 @@ function MmField({
 }: {
   label: string; unit: string; value: number; min: number; max: number; step: number; decimals?: number; onCommit: (v: number) => void;
 }) {
-  const show = (v: number) => (decimals ? v.toFixed(decimals) : String(v));
-  const [text, setText] = useState(show(value));
-  // Follow the value when it changes from outside (or is clamped), never mid-typing: "1.25" must
-  // not be rewritten to "1.3" while the visitor is still on the field.
-  const [shown, setShown] = useState(value);
-  if (shown !== value) {
-    setShown(value);
-    if (Number(text) !== value) setText(show(value));
-  }
-  const commit = () => {
-    const n = Number(text);
-    const v = Number.isFinite(n) && text.trim() !== "" ? Math.min(max, Math.max(min, n)) : value;
-    setText(show(v));
-    if (v !== value) onCommit(v);
-  };
+  const { input, note } = useNumberBox({ value, onChange: onCommit, min, max, step, decimals });
   return (
-    <label className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg-muted focus-within:outline max-md:py-0 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
-      <span className="shrink-0">{label}</span>
-      <input
-        type="number"
-        inputMode="decimal"
-        min={min}
-        max={max}
-        step={step}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          const n = Number(e.target.value);
-          if (e.target.value.trim() !== "" && Number.isFinite(n) && n >= min && n <= max) onCommit(n);
-        }}
-        onBlur={commit}
-        onKeyDown={(e) => { if (e.key === "Enter") commit(); }}
-        className="w-full min-w-[4ch] max-md:h-11 bg-transparent text-fg tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-      />
-      <span className="shrink-0" aria-hidden="true">{unit}</span>
-    </label>
+    <div className="min-w-0">
+      <label className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg-muted focus-within:outline max-md:py-0 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
+        <span className="shrink-0">{label}</span>
+        <input {...input} className="w-full min-w-[4ch] max-md:h-11 bg-transparent text-fg tabular-nums outline-none" />
+        <span className="shrink-0" aria-hidden="true">{unit}</span>
+      </label>
+      <NumberNote {...note} />
+    </div>
   );
 }
 

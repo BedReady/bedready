@@ -540,14 +540,8 @@ export default function ImagePage() {
                 {[2, 3, 4].map((k) => <option key={k} value={k} className="bg-surface">{t("nColors", { count: k })}</option>)}
               </select>
             </label>
-            <label className="text-xs text-fg-muted">
-              {t("labelSize")}
-              <NumberField min={20} max={maxSize} value={sizeMM} onChange={setSizeMM} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg" />
-            </label>
-            <label className="text-xs text-fg-muted">
-              {t("labelThickness")}
-              <NumberField min={1} max={10} step={0.2} value={thickness} onChange={setThickness} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg" />
-            </label>
+            <NumberField label={t("labelSize")} min={20} max={maxSize} value={sizeMM} onChange={setSizeMM} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg" />
+            <NumberField label={t("labelThickness")} min={1} max={10} step={0.2} value={thickness} onChange={setThickness} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg" />
             <label className="flex items-center gap-2 text-xs text-fg-muted sm:col-span-3">
               <input type="checkbox" checked={relief} onChange={(e) => setRelief(e.target.checked)} className="h-4 w-4 rounded border-line" />
               {t("labelRelief")}

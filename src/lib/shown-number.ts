@@ -1,7 +1,8 @@
 // Numbers as people read them on a page: "1,5" in German, "1.5" in English.
 //
-// ONLY for text on the screen. Never for a value that goes into a file, a link, a style, an <input> or the
-// converter: those need the point in every language (shown-number.test.mts keeps this module out of them).
+// ONLY for text on the screen. Never for a value that goes into a file, a link, a style or the converter:
+// those need the point in every language (shown-number.test.mts keeps this module out of them). The one box people
+// type into, components/NumberField, shows its number with this and reads it back with number-field.ts.
 //
 // Digits stay 0–9 in every language, Arabic included, and thousands are not grouped: that is what these places
 // showed before, only the decimal mark follows the language.

@@ -1445,6 +1445,10 @@
       }
     }
   },
+  "numberField": {
+    "max": "最大 {max} mm",
+    "min": "最小 {min} mm"
+  },
   "lithophane": {
     "title": "彩色透光浮雕",
     "subtitle": "把照片变成以全彩发光的打印作品。",

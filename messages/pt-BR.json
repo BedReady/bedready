@@ -1445,6 +1445,10 @@
       }
     }
   },
+  "numberField": {
+    "max": "No máximo {max} mm",
+    "min": "No mínimo {min} mm"
+  },
   "lithophane": {
     "title": "Litofania colorida",
     "subtitle": "Transforme uma foto em uma impressão que se ilumina em cores.",

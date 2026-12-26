@@ -1445,6 +1445,10 @@
       }
     }
   },
+  "numberField": {
+    "max": "En fazla {max} mm",
+    "min": "En az {min} mm"
+  },
   "lithophane": {
     "title": "Renkli litofan",
     "subtitle": "Bir fotoğrafı, tam renkli aydınlanan bir baskıya dönüştürün.",

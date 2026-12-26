@@ -1445,6 +1445,10 @@
       }
     }
   },
+  "numberField": {
+    "max": "Höchstens {max} mm",
+    "min": "Mindestens {min} mm"
+  },
   "lithophane": {
     "title": "Farb-Lithophanie",
     "subtitle": "Verwandle ein Foto in einen Druck, der in voller Farbe leuchtet.",

@@ -1445,6 +1445,10 @@
       }
     }
   },
+  "numberField": {
+    "max": "Como máximo {max} mm",
+    "min": "Como mínimo {min} mm"
+  },
   "lithophane": {
     "title": "Litofanía a color",
     "subtitle": "Convierte una foto en una impresión que se ilumina a todo color.",
