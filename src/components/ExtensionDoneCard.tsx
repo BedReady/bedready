@@ -76,11 +76,12 @@ export default function ExtensionDoneCard({ fromExtension }: { fromExtension: bo
   const href = target === "firefox" ? FIREFOX_AMO_URL : CHROME_WEBSTORE_URL;
   const browser = target === "firefox" ? "Firefox" : target === "edge" ? "Edge" : "Chrome";
   return (
-    <aside className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-line bg-surface-2 px-5 py-4">
-      <div className="min-w-0 flex-1">
+    <aside className="mt-6 flex flex-col items-start gap-3 rounded-lg border border-line bg-surface-2 px-5 py-4 sm:flex-row sm:items-center sm:gap-4">
+      <div className="min-w-0 sm:flex-1">
         <p className="font-medium text-fg">{t("extCardTitle")}</p>
         <p className="mt-0.5 text-sm text-fg-muted">{t("extCardBody")}</p>
       </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
       <a href={href} target="_blank" rel="noopener noreferrer" className="btn-primary btn-sm shrink-0">
         {t("extCardCta", { browser })}
       </a>
@@ -98,6 +99,7 @@ export default function ExtensionDoneCard({ fromExtension }: { fromExtension: bo
       >
         {t("extCardDismiss")}
       </button>
+      </div>
     </aside>
   );
 }

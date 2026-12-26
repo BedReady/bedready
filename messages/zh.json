@@ -81,6 +81,7 @@
     "dropTitle": "将 .3mf 或 .stl 文件拖放到此处",
     "dropSub": "或点击选择文件",
     "dropReady": "已就绪 — 在下方选择输出",
+    "dropConverted": "已转换",
     "dropUnreadable": "无法打开此文件 — 请选择其他文件",
     "readFailNext": "如果它能在你的切片软件中打开，请重新另存为 .3mf 项目再试一次 — 或者把它发给我们，我们来看看。",
     "chooseAnother": "选择其他文件",

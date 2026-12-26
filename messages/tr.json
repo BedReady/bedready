@@ -81,6 +81,7 @@
     "dropTitle": "Bir .3mf veya .stl dosyasını buraya bırakın",
     "dropSub": "ya da seçmek için tıklayın",
     "dropReady": "Hazır — aşağıdan bir çıktı seçin",
+    "dropConverted": "Dönüştürüldü",
     "dropUnreadable": "Bu dosya açılamadı — başka bir dosya seçin",
     "readFailNext": "Dilimleyicinizde açılıyorsa .3mf projesi olarak yeniden kaydedip o kopyayı deneyin — ya da bize gönderin, inceleyelim.",
     "chooseAnother": "Başka dosya seç",

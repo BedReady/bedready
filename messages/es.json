@@ -81,6 +81,7 @@
     "dropTitle": "Suelta un archivo .3mf o .stl aquí",
     "dropSub": "o haz clic para elegir uno",
     "dropReady": "Listo — elige una salida abajo",
+    "dropConverted": "Convertido",
     "dropUnreadable": "No se pudo abrir este archivo: elige otro",
     "readFailNext": "Si se abre en tu laminador, vuelve a guardarlo como proyecto .3mf y prueba con esa copia, o envíanoslo y lo revisaremos.",
     "chooseAnother": "Elegir otro archivo",

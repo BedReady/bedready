@@ -81,6 +81,7 @@
     "dropTitle": "Déposez un fichier .3mf ou .stl ici",
     "dropSub": "ou cliquez pour en choisir un",
     "dropReady": "Prêt — choisissez une sortie ci-dessous",
+    "dropConverted": "Converti",
     "dropUnreadable": "Impossible d’ouvrir ce fichier — choisissez-en un autre",
     "readFailNext": "S’il s’ouvre dans votre trancheur, réenregistrez-le comme projet .3mf et essayez cette copie — ou envoyez-le-nous et nous y jetterons un œil.",
     "chooseAnother": "Choisir un autre fichier",

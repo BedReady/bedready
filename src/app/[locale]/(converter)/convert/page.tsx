@@ -1523,6 +1523,8 @@ export default function ConvertPage() {
   // whether this particular model is likely to need them. Skipped when the preview mesh is unavailable.
   // A file is in play: the page stops being an argument for the converter and becomes the converter.
   const busy = !!(file || stlFile || stlSet);
+  /** The finished file's name, for the box at the top: it used to go on saying "choose an output below". */
+  const converted = busy && status === "done" && result ? result.name : "";
 
   const overhang = useMemo(
     () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? mesh.overhang ?? overhangReport(mesh.positions) : null),
@@ -1703,7 +1705,7 @@ export default function ConvertPage() {
       >
         {!busy && <PlateCorners />}
         <PlateHeads />
-        <div className={busy ? "" : "mt-1 sm:mt-2"}>
+        <div className={busy ? "min-w-0 max-w-full" : "mt-1 sm:mt-2"}>
           <p className={`font-semibold text-[#eeece6] ${busy ? "text-base" : "text-xl sm:text-2xl"}`} style={{ fontStretch: "112%" }}>
             {file ? file.name : stlFile ? stlFile.name : stlSet ? t("stlSetPlate", { name: stlSet.name, count: stlSet.parts.length }) : (
               <>
@@ -1714,13 +1716,20 @@ export default function ConvertPage() {
             )}
           </p>
           {/* dropSub ("or click to choose one") repeats the touch heading, so it is desktop-only. */}
-          <p className={`mt-1.5 text-sm text-[#d2cec5] ${file || stlFile || stlSet ? "" : "hidden sm:block"}`}>{unreadable ? t("dropUnreadable") : unopened ? "" : file ? t("dropReady") : stlFile ? t("stlReady") : stlSet ? t("stlSetSub") : t("dropSub")}</p>
+          <p className={`mt-1.5 text-sm text-[#d2cec5] ${file || stlFile || stlSet ? "" : "hidden sm:block"}`}>{unreadable ? t("dropUnreadable") : unopened ? "" : converted ? (
+            <span className="flex min-w-0 items-baseline justify-center gap-2">
+              <span className="shrink-0 font-medium text-[#eeece6]">{t("dropConverted")}</span>
+              <span className="min-w-0 truncate" dir="ltr">{converted}</span>
+            </span>
+          ) : file ? t("dropReady") : stlFile ? t("stlReady") : stlSet ? t("stlSetSub") : t("dropSub")}</p>
           {!file && !stlFile && !stlSet && (
             <p className="mt-4 text-xs text-[#a9a59b]">{t("dropHint")}</p>
           )}
         </div>
         <input ref={inputRef} type="file" accept=".3mf,.stl,.zip" multiple className="hidden" onChange={(e) => { void pickMany(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
       </div>
+      {/* The box is one big button, and a screen reader doesn't announce changes inside a button. */}
+      <p role="status" className="sr-only">{converted ? `${t("dropConverted")}: ${converted}` : ""}</p>
 
       {/* ── THE REASSURANCE, BELOW THE ACTION ───────────────────────────────────────────────────
           Same words as before, laid out on the full grid (Figma: "Converter — Desktop"): the sources

@@ -81,6 +81,7 @@
     "dropTitle": "Drop a .3mf or .stl file here",
     "dropSub": "or click to choose one",
     "dropReady": "Ready — choose an output below",
+    "dropConverted": "Converted",
     "dropUnreadable": "Couldn't open this file — choose another",
     "readFailNext": "If it opens in your slicer, save it again as a .3mf project and try that copy — or send it to us and we'll look into it.",
     "chooseAnother": "Choose another file",
