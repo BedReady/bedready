@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { gpuSettled } from "@/lib/gpu-settled";
 import type { PreparedMesh } from "@/lib/mesh-prepare";
 
 // Soft studio-gradient backdrop so the contact shadow + lighting read (a flat near-black hid them).
@@ -101,8 +102,7 @@ export default function PaintPreview({
     // Procedural studio environment for soft, even lighting (metalness 0 → no mirror reflections, just a
     // flattering ambient that keeps hues true). Dim the fill light since the env now carries most of it.
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
+    let envTex: THREE.Texture | null = null; // made below, once its programs are built
     scene.add(new THREE.HemisphereLight(0xffffff, 0x333344, 0.6));
     const key = new THREE.DirectionalLight(0xffffff, 0.9);
     key.castShadow = true;
@@ -199,7 +199,30 @@ export default function PaintPreview({
       renderer.setScissor(half, 0, w - half, height);
       renderer.render(scene, camera);
     };
-    animate();
+    // Each step waits for the one before without holding up the page (gpu-settled.ts). The page works meanwhile.
+    let over = false;
+    const settled = () => gpuSettled(renderer.getContext() as WebGL2RenderingContext,
+      () => (renderer.info.programs ?? []).every((p) => (p as unknown as { isReady(): boolean }).isReady()), () => over);
+    const start = async () => {
+      const room = new RoomEnvironment();
+      // Built for the kind of picture the environment is drawn into; for the screen they'd be other programs.
+      const into = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace });
+      renderer.setRenderTarget(into);
+      renderer.compile(room, camera);
+      renderer.setRenderTarget(null);
+      into.dispose();
+      await settled();
+      if (over) return;
+      envTex = pmrem.fromScene(room, 0.04).texture;
+      scene.environment = envTex;
+      room.dispose();
+      await settled();
+      if (over) return;
+      renderer.compile(scene, camera);
+      await settled();
+      if (!over) animate();
+    };
+    start().catch((e) => { console.error("[preview]", e); if (!over) animate(); });
 
     const onResize = () => {
       const w = mount.clientWidth;
@@ -210,6 +233,7 @@ export default function PaintPreview({
     window.addEventListener("resize", onResize);
 
     return () => {
+      over = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
       controls.dispose();
@@ -218,7 +242,7 @@ export default function PaintPreview({
       mat.dispose();
       ground.geometry.dispose();
       (ground.material as THREE.Material).dispose();
-      envTex.dispose();
+      envTex?.dispose();
       bgTex.dispose();
       pmrem.dispose();
       renderer.dispose();
