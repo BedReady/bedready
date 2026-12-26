@@ -5,6 +5,7 @@
 // The photo is posted once ("image", transferred) and kept here, so a re-plan after a crop drag or
 // a size change sends only the options. The last plan is kept too: "Download" right after the
 // preview settled reuses it instead of solving the same thing twice.
+import { READY } from "./start-worker";
 import { planLithophane, type LithoOptions, type LithoPlan, type LithoImage } from "./lithophane";
 import { lithophaneTo3MF, type LithoExportOpts } from "./lithophane-3mf";
 
@@ -77,3 +78,4 @@ self.onmessage = async (e: MessageEvent<LithoWorkerRequest>) => {
     post({ id: m.id, ok: false, error: err instanceof Error ? err.message : String(err) });
   }
 };
+(self as unknown as Worker).postMessage(READY); // listening: the photo may come

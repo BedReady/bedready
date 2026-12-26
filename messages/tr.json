@@ -1493,6 +1493,7 @@
     "estimateToolchanger": "{printer} üzerinde 0,1 mm katmanlarla yaklaşık {hours} sa. Asıl kontrol bir test baskısıdır.",
     "cropHintOn": "Kırpmak için önizlemedeki fotoğrafı sürükleyin. {mm} mm’ye kadar {printer} tablasına sığar.",
     "done": "Litofan dosyanız indirildi.",
+    "reading": "Görsel okunuyor…",
     "building": "Litofanınız oluşturuluyor…",
     "preview": "Önizleme",
     "previewHint": "Arkasında ışık varken nasıl göründüğü.",

@@ -1493,6 +1493,7 @@
     "estimateToolchanger": "Aprox. {hours} h en la {printer} con capas de 0,1 mm. La prueba de impresión es lo que cuenta.",
     "cropHintOn": "Arrastra la foto en la vista previa para recortarla. Cabe en la cama de la {printer} hasta {mm} mm.",
     "done": "Tu archivo de litofanía se ha descargado.",
+    "reading": "Leyendo la imagen…",
     "building": "Generando tu litofanía…",
     "preview": "Vista previa",
     "previewHint": "Así se ve con una luz detrás.",

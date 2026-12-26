@@ -1493,6 +1493,7 @@
     "estimateToolchanger": "Etwa {hours} h auf dem {printer} mit 0,1-mm-Schichten. Erst ein Testdruck zeigt es sicher.",
     "cropHintOn": "Ziehe das Foto in der Vorschau, um es zuzuschneiden. Passt auf das Bett des {printer} bis {mm} mm.",
     "done": "Deine Lithophanie-Datei ist heruntergeladen.",
+    "reading": "Bild wird gelesen …",
     "building": "Deine Lithophanie wird erstellt …",
     "preview": "Vorschau",
     "previewHint": "So sieht sie mit Licht dahinter aus.",

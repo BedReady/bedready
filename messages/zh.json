@@ -1493,6 +1493,7 @@
     "estimateToolchanger": "在 {printer} 上以 0.1 mm 层高约需 {hours} 小时。实际效果以测试打印为准。",
     "cropHintOn": "在预览中拖动照片进行裁剪。适合 {printer} 的打印平台，最大 {mm} mm。",
     "done": "透光浮雕文件已下载。",
+    "reading": "正在读取图片…",
     "building": "正在生成你的透光浮雕…",
     "preview": "预览",
     "previewHint": "背后有光时的效果。",
