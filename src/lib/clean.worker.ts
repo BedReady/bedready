@@ -8,6 +8,7 @@
 //
 // Errors keep their type: a ThreeMFError (too large, expands too large, not a 3MF…) crosses as its
 // fields and convert-client rebuilds it, because the page words its message from `code`.
+import { READY } from "./start-worker";
 import { analyzeThreeMF, cleanThreeMF, subsetWithTower, ThreeMFError, type CleanTarget, type CleanOpts } from "./convert";
 import { extractPlateWithTower } from "./plates";
 
@@ -46,3 +47,4 @@ self.onmessage = async (e: MessageEvent<WorkerJob>) => {
     post({ ok: false, error: err instanceof Error ? err.message : String(err), three });
   }
 };
+(self as unknown as Worker).postMessage(READY); // listening: the job may come

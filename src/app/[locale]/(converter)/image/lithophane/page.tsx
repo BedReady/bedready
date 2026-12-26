@@ -5,6 +5,7 @@ import ToolTabs from "@/components/ToolTabs";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import PlateHeads from "@/components/PlateHeads";
+import { useEarlyFiles } from "@/lib/use-early-files";
 import NoticeIcon from "@/components/NoticeIcon";
 import { NumberNote, useNumberBox } from "@/components/NumberField";
 import { download } from "@/lib/convert";
@@ -301,6 +302,9 @@ export default function LithophanePage() {
 
   const mm = (v: number) => t("mm", { value: format.number(v) });
   const unit = t("mm", { value: "" }).trim();
+  const photoInput = useRef<HTMLInputElement>(null);
+  useEarlyFiles(photoInput, (fs) => void onFile(fs[0]));
+
   const busy = status === "loading" || status === "building";
 
   return (
@@ -319,7 +323,7 @@ export default function LithophanePage() {
         style={Object.fromEntries(DEFAULT_CMYW.map((f, i) => [`--slot-${i + 1}`, f.hex]))}
         className="plate mt-6 flex cursor-pointer flex-col items-center gap-5 px-6 pb-8 pt-6 text-center focus-within:outline focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[var(--slot-3)] data-[classic]:[&_.plate-head:nth-child(-n+3)]:opacity-30"
       >
-        <input type="file" accept="image/*" className="sr-only" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+        <input ref={photoInput} type="file" accept="image/*" className="sr-only" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
         <PlateHeads />
         <span className="sr-only">
           {t("filaments")}: T1 {t("slotCyan")}, T2 {t("slotMagenta")}, T3 {t("slotYellow")}, T4 {t("slotWhite")}

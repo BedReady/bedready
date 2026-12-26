@@ -1,5 +1,6 @@
 // Web Worker: parses a .3mf into preview mesh data off the main thread, so big models never freeze
 // the UI. Receives the file bytes (transferred in), returns typed arrays (transferred out).
+import { READY } from "./start-worker";
 import { extractMeshFromBuffer } from "./paint";
 
 self.onmessage = (e: MessageEvent<{ buf: ArrayBuffer; maxFaces?: number }>) => {
@@ -11,4 +12,4 @@ self.onmessage = (e: MessageEvent<{ buf: ArrayBuffer; maxFaces?: number }>) => {
     (self as unknown as Worker).postMessage({ error: err instanceof Error ? err.message : String(err) });
   }
 };
-
+(self as unknown as Worker).postMessage(READY); // listening: the job may come

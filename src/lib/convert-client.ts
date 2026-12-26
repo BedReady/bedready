@@ -13,7 +13,7 @@ import {
   type CleanOpts,
 } from "./convert";
 import { extractPlateWithTower } from "./plates";
-import { workerFailure } from "./chunk-reload";
+import { runInWorker } from "./start-worker";
 
 type Reply = {
   ok: boolean;
@@ -30,23 +30,12 @@ type Part = { bytes: Uint8Array; towerUnclear: boolean };
 const part = (d: Reply): Part => ({ bytes: new Uint8Array(d.bytes!), towerUnclear: !!d.towerUnclear });
 
 /** Run one job in a fresh worker; the input buffer is transferred, not copied. */
-function run(job: Record<string, unknown> & { buf: ArrayBuffer }): Promise<Reply> {
-  return new Promise<Reply>((resolve, reject) => {
-    const w = new Worker(new URL("./clean.worker.ts", import.meta.url));
-    w.onmessage = (e: MessageEvent<Reply>) => {
-      w.terminate();
-      const d = e.data;
-      if (d?.ok) return resolve(d);
-      // Rebuild the typed error so the page can say "too large" rather than "couldn't read".
-      if (d?.three) return reject(new ThreeMFError(d.three.code, d.three.sizeMB, d.three.capMB));
-      reject(new Error(d?.error || "convert worker failed"));
-    };
-    w.onerror = (e) => {
-      w.terminate();
-      reject(workerFailure(e));
-    };
-    w.postMessage(job, [job.buf]);
-  });
+async function run(job: Record<string, unknown> & { buf: ArrayBuffer }): Promise<Reply> {
+  const d = await runInWorker<Reply>(() => new Worker(new URL("./clean.worker.ts", import.meta.url)), job, [job.buf]);
+  if (d?.ok) return d;
+  // Rebuild the typed error so the page can say "too large" rather than "couldn't read".
+  if (d?.three) throw new ThreeMFError(d.three.code, d.three.sizeMB, d.three.capMB);
+  throw new Error(d?.error || "convert worker failed");
 }
 
 const hasWorker = () => typeof Worker !== "undefined";

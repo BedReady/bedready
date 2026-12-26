@@ -1,6 +1,7 @@
 // Web Worker: plans a full-colour print and writes its 3MF off the main thread (a 100 mm photo is
 // ~250×250 cells × 165 slab combinations plus a million-triangle mesh — seconds of work that would
 // freeze the page). Pixels in (transferred), preview + 3MF bytes out (transferred).
+import { READY } from "./start-worker";
 import { planFullColour, type FullColourOptions } from "./fullcolour";
 import { fullColourTo3MF } from "./fullcolour-3mf";
 
@@ -18,3 +19,4 @@ self.onmessage = (e: MessageEvent<In>) => {
     (self as unknown as Worker).postMessage({ error: err instanceof Error ? err.message : String(err) });
   }
 };
+(self as unknown as Worker).postMessage(READY); // listening: the job may come

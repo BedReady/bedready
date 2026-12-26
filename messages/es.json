@@ -996,6 +996,7 @@
     "title": "Algo salió mal",
     "body": "Ocurrió un error inesperado. Puedes intentarlo de nuevo o volver al inicio.",
     "retry": "Intentar de nuevo",
+    "slowStart": "Está tardando más de lo normal en empezar. Si tu conexión es lenta, espera un momento o inténtalo de nuevo.",
     "home": "Ir al inicio",
     "stale": "Una parte de esta página no se cargó. Puede que BedReady se haya actualizado desde que la abriste, o que se cortara la conexión. Recarga la página y vuelve a elegir tu archivo.",
     "staleBody": "Una parte de esta página no se cargó. Puede que BedReady se haya actualizado desde que la abriste, o que se cortara la conexión. Recarga la página.",

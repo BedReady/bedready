@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-26",
     area: "converter",
+    text: "On a slow connection, a file you choose while the page is still loading is no longer ignored, and if converting hasn't started after ten seconds the page says so and offers \"Try again\".",
+  },
+  {
+    date: "2026-12-26",
+    area: "converter",
     text: "After converting, the list of filament swaps is in your language too, and the page fits small phones again when a file is loaded.",
   },
   {

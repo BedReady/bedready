@@ -40,6 +40,8 @@ import { stlTo3MF } from "@/lib/stl";
 import ConvertPresets, { type ConvertSettings } from "@/components/ConvertPresets";
 import { SOURCE_REPO_URL } from "@/lib/links";
 import NoticeIcon from "@/components/NoticeIcon";
+import WorkerLate from "@/components/WorkerLate";
+import { useEarlyFiles } from "@/lib/use-early-files";
 import BeforeAfter from "@/components/BeforeAfter";
 import PlateHeads, { PlateCorners } from "@/components/PlateHeads";
 import EgressPanel from "@/components/EgressPanel";
@@ -622,6 +624,8 @@ export default function ConvertPage() {
     if (unreadable.length) setWarn(t("stlSetUnreadable", { count: unreadable.length, names: unreadable.join(", ") }));
     await loaded;
   }
+
+  useEarlyFiles(inputRef, (fs) => void pickMany(fs));
 
   async function pick(f: File | undefined) {
     if (!f) return;
@@ -1828,6 +1832,7 @@ export default function ConvertPage() {
                   <p className="mt-2 text-xs text-fg-muted">{batchMsg}</p>
                 </div>
               )}
+              <WorkerLate busy={batchState === "working"} />
               {batchState === "done" && <p className="mt-3 text-xs font-medium text-green-300">{batchMsg}</p>}
               {batchState === "error" && <p role="alert" className="mt-3 text-xs font-medium text-red-300">{batchMsg}</p>}
             </div>
@@ -1930,6 +1935,7 @@ export default function ConvertPage() {
           {t("readingColors")} <span className="text-fg-subtle">{t("readingLocal")}</span>
         </div>
       )}
+      <WorkerLate busy={meshLoading} />
       {/* A file that couldn't be READ fails here, right where the spinner was — not 900 lines further
           down. `!analysis` distinguishes it from a later conversion error, which still reports below
           next to the output buttons it belongs to, so the message is never shown twice. */}
@@ -3201,6 +3207,7 @@ export default function ConvertPage() {
           </div>
         </div>
       )}
+      <WorkerLate busy={status === "working" && !meshLoading} />
       {/* ── THE ORDER OF THE DONE SCREEN, WHICH IS THE POINT OF IT ───────────────────────────────
           It used to run: green bar → library card → email capture → "result look wrong?" → convert
           another → and, last, collapsed and smallest, "what changed for your U1". Three asks in

@@ -996,6 +996,7 @@
     "title": "Une erreur est survenue",
     "body": "Une erreur inattendue s’est produite. Vous pouvez réessayer ou revenir à l’accueil.",
     "retry": "Réessayer",
+    "slowStart": "Le démarrage est anormalement long. Si votre connexion est lente, patientez un instant ou réessayez.",
     "home": "Accueil",
     "stale": "Une partie de cette page ne s’est pas chargée. BedReady a peut-être été mis à jour depuis que vous l’avez ouverte, ou la connexion a été coupée. Rechargez la page, puis choisissez à nouveau votre fichier.",
     "staleBody": "Une partie de cette page ne s’est pas chargée. BedReady a peut-être été mis à jour depuis que vous l’avez ouverte, ou la connexion a été coupée. Rechargez la page.",
