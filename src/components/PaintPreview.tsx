@@ -325,7 +325,7 @@ export default function PaintPreview({
     <div className="relative">
       <div
         ref={mountRef}
-        className="w-full overflow-hidden rounded-lg border border-white/10"
+        className="w-full overflow-hidden rounded-lg border border-line"
         style={{ height: 380 }}
       />
       {waiting && <div className="pointer-events-none absolute inset-0"><PreviewWaiting /></div>}
