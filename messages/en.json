@@ -189,6 +189,7 @@
     "warnTowerPlace": "In {files}, the prime tower may stand on the model. Check where it stands in your slicer before you print.",
     "warnTowerCheck": "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.",
     "warnTowerNoRoom": "At least one plate has no free room for the prime tower. If it prints in several filaments, move the prime tower or the models in your slicer before you slice.",
+    "warnNoProfile": "This file doesn't name a print profile. In Bambu Studio, choose one for your printer before you slice.",
     "donePrusaProject": "Done — saved as a PrusaSlicer project for {name}.",
     "colorMixLabel": "Mix colors no spool matches (ColorMix)",
     "colorMixHint": "A color with no close spool is printed as a blend of two or three loaded spools, alternated layer by layer, in PrusaSlicer's own FullSpectrum format. More tool changes, so compare the preview first.",

@@ -35,7 +35,8 @@ export function towerRoom(cfg: Record<string, unknown>, filaments: number, layer
   const area = ((prime * Math.max(1, filaments - 1)) / (layer > 0 ? layer : 0.2)) * gap, low = depthForHeight(height);
   // Each family by its own names for it: Bambu Studio doesn't know OrcaSlicer's, which a file from there still carries.
   const ribbed = bambu ? !["0", "false"].includes(String(cfg.prime_tower_rib_wall ?? "1")) : String(cfg.wipe_tower_wall_type) === "rib";
-  const wide = most(cfg.prime_tower_brim_width, 3), brim = wide < 0 ? 8 : wide; // below zero: by the height, 8 at most
+  // Below zero: Bambu Studio goes by the height, 8 mm at most; every other make's file gets 3 mm (retargetThreeMF).
+  const wide = most(cfg.prime_tower_brim_width, 3), brim = wide < 0 ? (bambu ? 8 : 3) : wide;
   let w = width, d = Math.max(low, area / Math.max(width, 1)) + (bambu ? 0 : 5);
   if (ribbed) {
     const side = Math.sqrt(area), extra = Math.max(0, bambu ? most(cfg.prime_tower_extra_rib_length, 0) : most(cfg.wipe_tower_extra_rib_length, 8));

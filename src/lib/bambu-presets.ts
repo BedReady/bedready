@@ -13,7 +13,7 @@ const NUMBERS: [key: string, from: number][] = [
 /** Without an entry of their own in the list of changes, these count as the maker's when they aren't the source preset's. */
 const WEIGHED = 4, LIMIT = 3; // the first four; the fastest flow belongs to a nozzle size
 const PLATES = NUMBERS.slice(WEIGHED).map(([k]) => k);
-const PRESETS = table as unknown as Record<string, { filament: Record<string, Filament>; process: Record<string, string> }>;
+const PRESETS = table as unknown as Record<string, { filament: Record<string, Filament>; process: Record<string, string>; limits: Record<string, string[]> }>;
 
 /** "Bambu PLA Basic @BBL X1C" → "Bambu PLA Basic"; undefined for a name that is no preset of Bambu's own ("… - Copy", "… @System"). */
 const baseOf = (name: unknown): string | undefined => /^(.*?)(?: @BBL [A-Z0-9]+(?: 0\.\d nozzle)?)?$/.exec(String(name ?? ""))?.[1] || undefined;
@@ -98,6 +98,31 @@ export function nameBambuProcess(o: Record<string, unknown>, machine: string): b
   marks[0] = [...new Set([...first, ...["prime_tower_width", "prime_tower_brim_width"].filter((k) => k in o)])].join(";");
   o.different_settings_to_system = marks;
   return true;
+}
+
+/**
+ * The printer's own limits for speed and acceleration, in place; nothing for one we have no preset of. Bambu Studio's window
+ * takes them from the preset it has itself. Its command line knows only the file, and a general printer's when they are missing:
+ * those are slower than the printer, in the G-code (M201 to M205) and so in the time. A start code is never written without
+ * these in the same step. Never listed as changed, or an old value would win there.
+ */
+export function setBambuLimits(o: Record<string, unknown>, machine: string): void {
+  for (const [k, v] of Object.entries(PRESETS[machine]?.limits ?? {})) o[k] = v.slice();
+}
+
+/**
+ * A project without the names of its print and filament presets gets them empty, in place: Bambu Studio's window reads an
+ * empty name like a missing one, and its command line crashes on a missing one. A name that is there stays, in its place.
+ * No preset is chosen for anybody.
+ * True: the file names no print profile, and the person has to choose one.
+ */
+export function emptyMissingNames(o: Record<string, unknown>): boolean {
+  const names = (v: unknown) => (v == null ? [] : [v].flat()).map((x) => (typeof x === "string" || typeof x === "number" ? String(x) : ""));
+  const process = names(o.print_settings_id), filaments = names(o.filament_settings_id);
+  if (typeof o.print_settings_id !== "string") o.print_settings_id = process.find((x) => x.trim()) ?? "";
+  const n = Math.max(1, filaments.length, Array.isArray(o.filament_colour) ? o.filament_colour.length : 0);
+  o.filament_settings_id = Array.from({ length: n }, (_, i) => filaments[i] ?? "");
+  return !process.some((x) => x.trim());
 }
 
 /** The target's own name of a preset of Bambu's, or undefined. */

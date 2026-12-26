@@ -8,13 +8,13 @@ import { freeTowerPlace, towerRoom } from "./tower-place.ts";
 
 type Box = [number, number, number, number];
 const TARGETS = ["bambu-p1s", "bambu-x1c", "bambu-a1", "bambu-a1-mini", "bambu-p2s", "anycubic-kobra-s1", "anycubic-kobra-3", "creality-hi", "elegoo-centauri-carbon-canvas", "creality-k2"];
-/** Boxes `[x, y, side]` on each plate of a 270 mm bed, 10 mm high, in `n` filaments. */
-async function convert(target: string, plates: [number, number, number][][], { n = 4, cfg = {}, area = ["0x0", "270x0", "270x270", "0x270"] as string[] | null } = {}) {
-  const cols = Math.ceil(Math.sqrt(plates.length)), all = plates.flatMap((p, k) => p.map(([x, y, s]) => ({ k, x: x + (k % cols) * 324, y: y - Math.floor(k / cols) * 324, s })));
-  const mesh = (s: number) => `<mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="${s}" y="0" z="0"/><vertex x="${s}" y="${s}" z="0"/><vertex x="0" y="0" z="10"/></vertices><triangles><triangle v1="0" v2="2" v3="1"/><triangle v1="0" v2="1" v3="3"/><triangle v1="1" v2="2" v3="3"/><triangle v1="0" v2="3" v3="2"/></triangles></mesh>`;
+/** Boxes `[x, y, side, height = 10]` on each plate of a 270 mm bed, in `n` filaments. */
+async function convert(target: string, plates: [number, number, number, number?][][], { n = 4, cfg = {}, area = ["0x0", "270x0", "270x270", "0x270"] as string[] | null } = {}) {
+  const cols = Math.ceil(Math.sqrt(plates.length)), all = plates.flatMap((p, k) => p.map(([x, y, s, h = 10]) => ({ k, h, x: x + (k % cols) * 324, y: y - Math.floor(k / cols) * 324, s })));
+  const mesh = (s: number, h: number) => `<mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="${s}" y="0" z="0"/><vertex x="${s}" y="${s}" z="0"/><vertex x="0" y="0" z="${h}"/></vertices><triangles><triangle v1="0" v2="2" v3="1"/><triangle v1="0" v2="1" v3="3"/><triangle v1="1" v2="2" v3="3"/><triangle v1="0" v2="3" v3="2"/></triangles></mesh>`;
   const o = { printer_model: "Snapmaker U1", printer_settings_id: "Snapmaker U1 (0.4 nozzle)", nozzle_diameter: ["0.4", "0.4", "0.4", "0.4"], ...(area ? { printable_area: area } : {}), filament_colour: Array.from({ length: n }, (_, i) => `#0000F${i}`), filament_type: Array(n).fill("PLA"), enable_prime_tower: "1", prime_tower_width: "30", prime_volume: "45", layer_height: "0.2", ...cfg };
   const f = new File([zipSync({
-    "3D/3dmodel.model": strToU8(`<?xml version="1.0"?><model unit="millimeter"><resources>${all.map((b, i) => `<object id="${i + 1}" type="model">${mesh(b.s)}</object>`).join("")}</resources><build>${all.map((b, i) => `<item objectid="${i + 1}" transform="1 0 0 0 1 0 0 0 1 ${b.x} ${b.y} 0"/>`).join("")}</build></model>`),
+    "3D/3dmodel.model": strToU8(`<?xml version="1.0"?><model unit="millimeter"><resources>${all.map((b, i) => `<object id="${i + 1}" type="model">${mesh(b.s, b.h)}</object>`).join("")}</resources><build>${all.map((b, i) => `<item objectid="${i + 1}" transform="1 0 0 0 1 0 0 0 1 ${b.x} ${b.y} 0"/>`).join("")}</build></model>`),
     "Metadata/project_settings.config": strToU8(JSON.stringify(o)),
     "Metadata/model_settings.config": strToU8(`<?xml version="1.0"?><config>${all.map((_, i) => `<object id="${i + 1}"><metadata key="extruder" value="${(i % n) + 1}"/></object>`).join("")}${plates.map((_, k) => `<plate><metadata key="plater_id" value="${k + 1}"/>${all.map((b, i) => (b.k === k ? `<model_instance><metadata key="object_id" value="${i + 1}"/><metadata key="instance_id" value="0"/></model_instance>` : "")).join("")}</plate>`).join("")}</config>`),
   }) as BlobPart], "t.3mf");
@@ -120,4 +120,22 @@ test("the maker's place reaches over the edge and no other is free: it stays, an
   assert.deepEqual([fits.x, fits.y, fits.notes], [[110], [212.5], []]);
   const free = await convert("bambu-p1s", [[[30, 5, 100]]], { cfg, area: bed });
   assert.deepEqual([free.x, free.y, free.notes], [[10], [208.523], []]);
+});
+
+test("each plate goes by its own tallest model: a place that fits stays, one that doesn't still moves", async () => {
+  // A tower beside a 240 mm model is 44.3 mm wide, beside a 10 mm one 37.5.
+  const cfg = { printer_model: "Bambu Lab X1 Carbon", printer_settings_id: "Bambu Lab X1 Carbon 0.4 nozzle", nozzle_diameter: ["0.4"], wipe_tower_x: ["110", "110"], wipe_tower_y: ["212", "212"] };
+  const r = await convert("bambu-p1s", [[[30, 5, 100]], [[30, 5, 100, 240]]], { cfg, area: ["0x0", "256x0", "256x256", "0x256"] });
+  assert.deepEqual([r.x[0], r.y[0]], [110, 212]); // to 252.9 with its brim
+  assert.deepEqual([r.x[1], +r.y[1].toFixed(1)], [8, 203.7]); // 212 would end at 259.8
+  assert.deepEqual(r.notes, []);
+});
+
+test("the automatic brim: 3 mm in another make's file, as it is written there, 8 at most for Bambu Studio", async () => {
+  const cfg = { printer_model: "Anycubic Kobra 3", printer_settings_id: "Anycubic Kobra 3 0.4 nozzle", nozzle_diameter: ["0.4"], prime_tower_brim_width: "-1", wipe_tower_y: ["100"] };
+  const at = async (x: string) => { const r = await convert("anycubic-kobra-3", [[[30, 5, 60]]], { cfg: { ...cfg, wipe_tower_x: [x] }, area: ["0x0", "255x0", "255x255", "0x255"] }); return [r.x[0], r.y[0]]; };
+  assert.deepEqual(await at("217"), [217, 100]); // to 250.5: on the bed, and off the 2 mm at its edge
+  assert.deepEqual(await at("221"), [10, 206.25]);
+  const least = (bambu: boolean) => towerRoom({ prime_tower_brim_width: "-1" }, 2, 0.2, 10, bambu).least;
+  assert.deepEqual([least(true), least(false)], [11, 6]);
 });

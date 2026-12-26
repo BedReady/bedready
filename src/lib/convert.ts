@@ -8,7 +8,7 @@ import { readableEntries } from "./text-guard";
 import { zipSync, strToU8, strFromU8 } from "fflate";
 import { U1, MACHINES, canTarget, configFamily, firstLayerFor, fitLayerHeight, layersOf, type Machine, type Flavour } from "./targets";
 import { applyU1FilamentPreset, u1FilamentPreset, U1_FILAMENT_PRESETS } from "./u1-filament-presets";
-import { bambuPresetName, nameBambuFilaments, nameBambuProcess } from "./bambu-presets";
+import { bambuPresetName, emptyMissingNames, nameBambuFilaments, nameBambuProcess, setBambuLimits } from "./bambu-presets";
 import { applyHighFlow, type HighFlowSlot } from "./u1-high-flow";
 
 // A .3mf is an untrusted zip. Guard against decompression bombs / oversized input BEFORE inflating it
@@ -2556,12 +2556,20 @@ function placesForTower(entries: Record<string, Uint8Array>, mainXml: string, se
   });
   const heights = items.map((i) => (i.z[1] - i.z[0]) * (unit ?? 1)).filter(Number.isFinite);
   const layers = [cfg.layer_height, ...[...(settingsXml ?? "").matchAll(/key="layer_height"\s+value="([^"]+)"/g)].map((m) => m[1])].map((v) => parseFloat(String(v))).filter((v) => v > 0);
-  const room = towerRoom(cfg, (cfg.filament_colour as unknown[]).length, layers.length ? layers.reduce((a, b) => Math.min(a, b)) : 0.2, heights.reduce((a, b) => Math.max(a, b), 0), bambu);
+  const layer = layers.length ? layers.reduce((a, b) => Math.min(a, b)) : 0.2, tallest = heights.reduce((a, b) => Math.max(a, b), 0);
   let full = false, any = false;
   const spots = Array.from({ length: count }, (_, k): [number, number] => {
     // Where the slicers draw plate k; a model belongs to the plate it lies on, whatever a list says.
     const px = (k % cols) * 1.2 * Math.trunc(bed[0]), py = -Math.floor(k / cols) * 1.2 * Math.trunc(bed[1]);
-    const mine = boxes.map((b): Box => [b[0] - px, b[1] - py, b[2] - px, b[3] - py]).filter((b) => b[2] > ox && b[0] < ox + bed[0] && b[3] > oy && b[1] < oy + bed[1]);
+    const mine: Box[] = [];
+    let height = unread ? tallest : 0; // a taller plate has a wider tower
+    boxes.forEach((b, i) => {
+      const at: Box = [b[0] - px, b[1] - py, b[2] - px, b[3] - py];
+      if (!(at[2] > ox && at[0] < ox + bed[0] && at[3] > oy && at[1] < oy + bed[1])) return;
+      mine.push(at);
+      height = Math.max(height, (items[i].z[1] - items[i].z[0]) * unit || tallest);
+    });
+    const room = towerRoom(cfg, (cfg.filament_colour as unknown[]).length, layer, height, bambu);
     const own: [number, number] | null = given && [given.x[k] ?? given.x[0], given.y[k] ?? given.y[0]];
     if (own && towerFits(own, area, excluded, room, apart.has(k + 1) ? mine : [])) return own;
     const c = freeTowerPlace(mine, area, excluded, room);
@@ -3567,7 +3575,7 @@ function materialFamily(t: string): string {
 export type PrusaNote = "warnPrusaPickFirst" | "warnPrusaStale" | "warnPrusaArrange" | "warnPrusaTower" | "warnPrusaSunk" | "warnPrusaHeights";
 
 /** Messages about a file saved for another printer model (CleanResult.retargetNotes); each takes {printer}. */
-export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnPresetValues" | "warnTowerCheck" | "warnTowerNoRoom" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnLayersGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread" | "warnClosest" | "warnThickFilament";
+export type RetargetNote = "warnPurgeReset" | "warnStandardFlow" | "warnFilamentCode" | "warnPickFilament" | "warnPresetValues" | "warnTowerCheck" | "warnTowerNoRoom" | "warnStopsMayGo" | "warnRespool" | "warnLayersMayGo" | "warnLayersGo" | "warnPlateMoved" | "warnPlateOff" | "warnPlateUnread" | "warnClosest" | "warnThickFilament" | "warnNoProfile";
 
 export type ConvertWarning = {
   level: "warn" | "info";
@@ -3614,6 +3622,8 @@ export function warningTextEn(w: ConvertWarning): string {
       return "The prime tower may stand on the model or off the plate. Check where it stands in your slicer before you print.";
     case "warnTowerNoRoom":
       return "At least one plate has no free room for the prime tower. If it prints in several filaments, move the prime tower or the models in your slicer before you slice.";
+    case "warnNoProfile":
+      return "This file doesn't name a print profile. In Bambu Studio, choose one for your printer before you slice.";
     case "warnStopsMayGo":
       return "Some slicers drop pauses and color changes from this file. Check the layer slider before you print.";
     case "warnLayersMayGo":
@@ -4461,6 +4471,7 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
         o.wipe_tower_y = newTower.y.map(fmt);
       }
       if (machine.flavour === "bambu") {
+        if (machine.printerSettingsId) setBambuLimits(o, machine.printerSettingsId);
         // Before the slots move below: a 1 nobody chose must not follow filament 1. OrcaSlicer 2.5's own names are a choice.
         if (!srcFromBambu) for (const k of BAMBU_FEATURE_FILAMENT_KEYS) if (k in o) o[k] = "0";
         if (bambuWords(o, ears)) closest = true;
@@ -4517,7 +4528,10 @@ function retargetThreeMF(entries: Record<string, Uint8Array>, raw: Record<string
         if (differs || process) retargetNotes.push("warnPresetValues");
         if (!own.length || !own.every(Boolean)) retargetNotes.push("warnPickFilament");
       }
-      if (machine.flavour === "bambu") fillFilamentLists(o, fromBambuPrinter);
+      if (machine.flavour === "bambu") {
+        fillFilamentLists(o, fromBambuPrinter);
+        if (emptyMissingNames(o)) retargetNotes.push("warnNoProfile");
+      }
       out[path] = strToU8(JSON.stringify(o));
       continue;
     }
