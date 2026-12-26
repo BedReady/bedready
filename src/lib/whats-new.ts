@@ -41,6 +41,11 @@ export type WhatsNewEntry = {
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-26",
+    area: "converter",
+    text: "With a very detailed model the page stays easier to use while the 3D preview appears.",
+  },
+  {
+    date: "2026-12-26",
     area: "image",
     text: "The lithophane page shows at once that it is reading your photo, and if the work hasn't started after ten seconds it says so and offers \"Try again\".",
   },
