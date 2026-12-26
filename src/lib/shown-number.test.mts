@@ -35,8 +35,10 @@ test("only screens use it: no module of the converter, and never in an input's v
   const walk = (d: string) => { for (const f of readdirSync(d, { withFileTypes: true })) { const p = join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.(ts|tsx|mts)$/.test(f.name) && !/\.test\./.test(f.name) && f.name !== "shown-number.ts" && readFileSync(p, "utf8").includes("shown-number")) users.push(p); } };
   walk("src"); walk("extension/src");
   assert.ok(users.length >= 3);
+  const inPages = (name: string) => readdirSync("src/lib").filter((f) => /\.ts$/.test(f) && readFileSync(join("src/lib", f), "utf8").includes(`./${name}"`));
+  assert.deepEqual(inPages("swap-text"), []); // nor does any module read those sentences
   for (const p of users) {
-    assert.match(p, /^src\/(app|components)\/.*\.tsx$/, p);
+    if (p !== "src/lib/swap-text.ts") assert.match(p, /^src\/(app|components)\/.*\.tsx$/, p); // the swap list's sentences
     for (const line of readFileSync(p, "utf8").split("\n")) assert.doesNotMatch(line, /\b(value|defaultValue|min|max|step|style|href|src|download|width|height)=\{[^}]*shown\./, `${p}: ${line.trim()}`);
   }
 });
