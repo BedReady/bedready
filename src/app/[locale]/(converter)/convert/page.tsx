@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { nextPaint } from "@/lib/next-paint";
 import { peekPlates, type PlateInfo } from "@/lib/plates";
 import { platesFitSlots } from "@/lib/plate-colors";
-import { fitVerdict } from "@/lib/fit";
+import { extentOfAll, fitVerdict } from "@/lib/fit";
 import { track } from "@vercel/analytics";
 import { acquisitionProps } from "@/lib/acquisition";
 import { stageConvertedFile } from "@/lib/convert-handoff";
@@ -70,8 +70,9 @@ const recipeHex = (physColours: string[], a: number, b: number, pct: number): st
   rgbArrHex(mixRgb(hexToRgbArr(physColours[a - 1]), hexToRgbArr(physColours[b - 1]), pct / 100));
 
 type MixRecipe = { a: number; b: number; mixBPercent: number };
-import { type MeshData, overhangReport } from "@/lib/paint";
+import { overhangReport } from "@/lib/paint";
 import { extractMeshAsync } from "@/lib/mesh-client";
+import type { PreparedMesh } from "@/lib/mesh-prepare";
 import { detectColorBandsForMesh } from "@/lib/color-bands";
 import dynamic from "next/dynamic";
 import ConvertCount from "@/components/ConvertCount";
@@ -149,7 +150,7 @@ export default function ConvertPage() {
   const pickRun = useRef(0);
   const dropRun = useRef(0);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [mesh, setMesh] = useState<MeshData | null>(null);
+  const [mesh, setMesh] = useState<PreparedMesh | null>(null);
   const [meshLoading, setMeshLoading] = useState(false);
   const [previewNote, setPreviewNote] = useState("");
   // Progress for long operations. null = indeterminate (one opaque burst); 0..1 = measured (splits).
@@ -1524,7 +1525,7 @@ export default function ConvertPage() {
   const busy = !!(file || stlFile || stlSet);
 
   const overhang = useMemo(
-    () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? overhangReport(mesh.positions) : null),
+    () => (mesh && !mesh.skipped && mesh.positions.length >= 9 ? mesh.overhang ?? overhangReport(mesh.positions) : null),
     [mesh],
   );
 
@@ -1589,28 +1590,30 @@ export default function ConvertPage() {
     const [k, n] = sel.split(":");
     return [k, n ? parseInt(n, 10) : -1] as [string, number];
   })();
-  const viewMesh = useMemo(() => {
+  const viewMesh = useMemo((): PreparedMesh | null => {
     if (!mesh) return null;
+    const only = (p: PreparedMesh["parts"][number]) => ({ ...mesh, positions: p.positions, faceState: p.faceState, normals: p.normals, extent: p.extent });
     const k = sel.split(":")[0];
     const i = parseInt(sel.split(":")[1] ?? "-1", 10);
     if (k === "part" && mesh.parts[i]) {
-      return { ...mesh, positions: mesh.parts[i].positions, faceState: mesh.parts[i].faceState };
+      return only(mesh.parts[i]);
     }
     if (k === "plate" && mesh.plates[i]) {
       const idxs = mesh.plates[i].partIndices;
       if (idxs.length === 1) {
-        const p = mesh.parts[idxs[0]];
-        return { ...mesh, positions: p.positions, faceState: p.faceState };
+        return only(mesh.parts[idxs[0]]);
       }
       let nv = 0, nf = 0;
       for (const j of idxs) { nv += mesh.parts[j].positions.length; nf += mesh.parts[j].faceState.length; }
       const positions = new Float32Array(nv), faceState = new Uint8Array(nf);
+      const normals = idxs.every((j) => mesh.parts[j].normals) ? new Float32Array(nv) : undefined;
       let vo = 0, fo = 0;
       for (const j of idxs) {
+        normals?.set(mesh.parts[j].normals!, vo);
         positions.set(mesh.parts[j].positions, vo); vo += mesh.parts[j].positions.length;
         faceState.set(mesh.parts[j].faceState, fo); fo += mesh.parts[j].faceState.length;
       }
-      return { ...mesh, positions, faceState };
+      return { ...mesh, positions, faceState, normals, extent: normals && extentOfAll(idxs.map((j) => mesh.parts[j].extent ?? null)) };
     }
     return mesh; // "all"
   }, [mesh, sel]);

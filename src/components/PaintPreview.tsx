@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import type { MeshData } from "@/lib/paint";
+import type { PreparedMesh } from "@/lib/mesh-prepare";
 
 // Soft studio-gradient backdrop so the contact shadow + lighting read (a flat near-black hid them).
 function gradientTexture(top: string, bottom: string): THREE.CanvasTexture {
@@ -40,7 +40,8 @@ export default function PaintPreview({
   labels,
   label,
 }: {
-  mesh: MeshData;
+  /** `normals` and `extent` come measured from the worker; without them they are worked out here. */
+  mesh: Pick<PreparedMesh, "positions" | "faceState" | "normals" | "extent">;
   colorForState: (state: number) => string;
   colorKey: string;
   compareColorForState?: (state: number) => string;
@@ -115,11 +116,11 @@ export default function PaintPreview({
       "color",
       new THREE.BufferAttribute(new Float32Array(mesh.positions.length), 3),
     );
-    geom.computeVertexNormals();
+    if (mesh.normals) geom.setAttribute("normal", new THREE.BufferAttribute(mesh.normals, 3));
+    else geom.computeVertexNormals();
     geomRef.current = geom;
     const mappedAttr = geom.getAttribute("color") as THREE.BufferAttribute;
-    const origAttr = new THREE.BufferAttribute(new Float32Array(mesh.positions.length), 3);
-    origAttrRef.current = origAttr;
+    origAttrRef.current = null; // made when comparing is first asked for: as big as the model itself
 
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0 });
     const obj = new THREE.Mesh(geom, mat);
@@ -128,8 +129,12 @@ export default function PaintPreview({
     // center + frame (3MF is usually Z-up)
     obj.rotation.x = -Math.PI / 2;
     scene.add(obj);
-    geom.computeBoundingBox();
+    if (mesh.extent) geom.boundingBox = new THREE.Box3(new THREE.Vector3(...mesh.extent.min), new THREE.Vector3(...mesh.extent.max));
+    else geom.computeBoundingBox();
     const box = geom.boundingBox!;
+    // Only used to skip what is out of view. The ball around the box is a little bigger than the tightest one, and
+    // needs no walk over every corner.
+    geom.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
     const center = box.getCenter(new THREE.Vector3());
     obj.position.set(-center.x, center.z, center.y); // account for the x rotation
     const size = box.getSize(new THREE.Vector3());
@@ -165,7 +170,8 @@ export default function PaintPreview({
       raf = requestAnimationFrame(animate);
       controls.update();
       const w = mount.clientWidth || width;
-      const split = compareRef.current;
+      const origAttr = origAttrRef.current;
+      const split = compareRef.current && !!origAttr;
       if (split !== wasCompare) {
         // Each half is its own picture, so the camera takes a half-width aspect in compare mode — and
         // zooms out to match. The vertical field of view stays put while the horizontal one halves,
@@ -227,6 +233,7 @@ export default function PaintPreview({
     if (!geom) return;
     // The render loop swaps the "color" attribute between the two buffers in compare mode, so the
     // mapped buffer is found by elimination rather than by whatever happens to be attached right now.
+    if (compareColorForState && !origAttrRef.current) origAttrRef.current = new THREE.BufferAttribute(new Float32Array(mesh.positions.length), 3);
     const orig = origAttrRef.current;
     const current = geom.getAttribute("color") as THREE.BufferAttribute;
     const mapped = current === orig ? null : current;
