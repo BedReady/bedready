@@ -36,6 +36,20 @@ test("a worker that doesn't start in time is told, and Try again gives the same 
   assert.equal(await got, "done"); assert.deepEqual(made[1].sent, ["job"]); assert.deepEqual(seen, [1, 0, 1, 0]); off();
 });
 
+test("Try again ends the old worker first: nothing it says later counts, and pressing twice starts only one", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { made, make } = setup(), answers: string[] = [], got = runInWorker<string>(make, "job", []).then((x) => { answers.push(x); });
+  const old = made[0], says = old.onmessage!, fails = old.onerror!;
+  t.mock.timers.tick(LATE_MS);
+  startAgain(); startAgain();
+  assert.equal(made.length, 2); assert.ok(old.ended); assert.equal(old.onmessage, null); assert.equal(old.onerror, null);
+  // Even a message that was already on its way when the old one was ended:
+  says({ data: READY }); says({ data: "old" }); fails({});
+  assert.deepEqual(old.sent, []); assert.ok(!made[1].ended);
+  made[1].onmessage!({ data: READY }); made[1].onmessage!({ data: "new" });
+  await got; assert.deepEqual(answers, ["new"]); assert.deepEqual(made[1].sent, ["job"]); assert.equal(lateWorkers(), 0);
+});
+
 test("a worker whose script is gone fails at once and leaves nothing behind", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const { made, make } = setup(), got = runInWorker(make, 1, []);

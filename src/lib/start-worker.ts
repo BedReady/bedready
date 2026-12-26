@@ -23,18 +23,19 @@ export const startAgain = () => [...late].forEach((again) => again());
 /** The worker's one answer. `transfer` is handed over, not copied, once the worker is ready. */
 export function runInWorker<R>(make: () => Worker, job: unknown, transfer: Transferable[]): Promise<R> {
   return new Promise<R>((resolve, reject) => {
-    let stop = () => {};
+    let stop = () => {}, current: Worker;
     const begin = () => {
-      const w = make();
+      const w = current = make();
       const timer = setTimeout(() => { late.add(again); tell(); }, LATE_MS);
       const started = () => { clearTimeout(timer); if (late.delete(again)) tell(); };
       stop = () => { started(); w.onmessage = w.onerror = null; w.terminate(); };
       w.onmessage = (e: MessageEvent) => {
+        if (w !== current) return; // given up for a new one
         if (e.data === READY) { started(); w.postMessage(job, transfer); return; }
         stop();
         resolve(e.data as R);
       };
-      w.onerror = (e) => { stop(); reject(workerFailure(e)); };
+      w.onerror = (e) => { if (w !== current) return; stop(); reject(workerFailure(e)); };
     };
     const again = () => { stop(); begin(); };
     begin();

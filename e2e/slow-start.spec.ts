@@ -23,6 +23,43 @@ test("the converting part never arrives: said after ten seconds, and Try again f
   await expect(line).toHaveCount(0);
 });
 
+test("converting never starts: pressing Try again twice gives one file, counted once, with the script fetched again", async ({ page }) => {
+  let hold = false, counted = 0; const asked: string[] = [], downloads: string[] = [];
+  page.on("download", (d) => downloads.push(d.suggestedFilename()));
+  await page.route("**/api/convert-count", (route) => { if (route.request().method() === "POST") counted++; return route.fulfill({ status: 204 }); });
+  await page.route("**/_next/static/**/*.js", (route) => { asked.push(route.request().url()); if (!hold) return route.continue(); });
+  await page.goto("/convert", { waitUntil: "networkidle" });
+  await page.locator('input[type="file"]').first().setInputFiles(FILE);
+  const go = page.getByRole("button", { name: /Clean for U1/i }).first(), again = page.getByRole("button", { name: "Try again" });
+  await expect(go).toBeEnabled();
+  await page.waitForLoadState("networkidle");
+  hold = true; asked.length = 0;
+  await go.click();
+  await expect(again).toBeVisible({ timeout: 15_000 });
+  const first = asked[0], before = asked.filter((u) => u === first).length;
+  hold = false;
+  await again.dblclick();
+  await expect.poll(() => downloads.length).toBe(1);
+  await page.waitForTimeout(1500);
+  expect(downloads.length).toBe(1);
+  expect(counted).toBe(1);
+  expect(asked.filter((u) => u === first).length).toBe(before + 1);
+});
+
+test("Try again when the script is really gone: the page says to reload", async ({ page }) => {
+  let how: "ok" | "hold" | "gone" = "ok";
+  await page.route("**/_next/static/**/*.js", (route) => { if (how === "ok") return route.continue(); if (how === "gone") return route.fulfill({ status: 404, body: "" }); });
+  await page.goto("/convert", { waitUntil: "networkidle" });
+  how = "hold";
+  await page.locator('input[type="file"]').first().setInputFiles(FILE);
+  const again = page.getByRole("button", { name: "Try again" });
+  await expect(again).toBeVisible({ timeout: 15_000 });
+  how = "gone";
+  await again.click();
+  await expect(page.getByRole("alert").filter({ hasText: /Reload the page, then choose your file again/ })).toBeVisible();
+  await expect(again).toHaveCount(0);
+});
+
 for (const [path, file, shown] of [
   ["/convert", FILE, /Clean for U1/i],
   ["/image", { name: "photo.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") }, /Download/i],
