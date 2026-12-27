@@ -30,7 +30,7 @@ export function isChunkLoadError(error: { name?: string; message?: string } | nu
  * (2026-12-24). An empty message is an error inside a worker that did run, such as one out of memory.
  */
 export function workerFailure(e: { message?: string }): Error {
-  if (e.message !== undefined) return new Error(e.message || "worker error");
+  if (e.message !== undefined) return Object.assign(new Error(e.message || "worker error"), { name: "WorkerCrash" });
   const err = new Error("Loading chunk worker failed");
   err.name = "ChunkLoadError";
   return err;
