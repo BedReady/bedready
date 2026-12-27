@@ -434,7 +434,7 @@
     "reportFailed": "O arquivo não foi enviado. Arquivos com mais de 4 MB não podem ser enviados daqui; se for menor, verifique sua conexão e tente de novo.",
     "sendUsFileFix": "Envie este arquivo para nos ajudar a corrigir",
     "reportSendingCap": "Enviando…",
-    "sendFileDebugNote": "Só quando você clica — envia só este .3mf para depurarmos a falha.",
+    "sendFileDebugNote": "Somente quando você clica — envia apenas este arquivo .3mf, o tipo de erro e a versão do site, para analisarmos a falha.",
     "dropHint": ".3mf ou .stl · roda no seu navegador · até 200 MB",
     "mfAppliedReused": "{count} carregados — mas você tem menos carretéis que cabeçotes, então {reused} tiveram que se repetir. Adicione mais filamentos para uma mistura melhor.",
     "mfDuplicate": "Você já tem um filamento dessa cor.",

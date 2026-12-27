@@ -39,6 +39,7 @@ export type WhatsNewEntry = {
 };
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  { date: "2026-12-27", area: "converter", pr: 288, text: "When you send us a file that failed, the report now also says what kind of error it was and which version of the site you had open." },
   { date: "2026-12-27", area: "converter", text: "If something goes wrong in a tab you opened before we updated the site, the converter now tells you to reload the page instead of blaming your file.", pr: 286 },
   {
     date: "2026-12-27",
