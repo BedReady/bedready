@@ -44,11 +44,24 @@ export default function SiteLink({
       </NextLink>
     );
   }
-  // Decide ownership on the BARE path — originFor knows the route table, not the locale prefixes.
-  if (href.startsWith("/") && originFor(href) !== CONVERTER_ORIGIN) {
-    const path = locale === "en" ? href : `/${locale}${href}`;
+  // Decide ownership on the BARE path — originFor knows the route table, not the locale prefixes, and
+  // not a query either: "/image?mode=hueforge" matched no route, so the HueForge links went to
+  // makerrun.com and came back by its 301.
+  const bare = href.split(/[?#]/)[0];
+  const path = locale === "en" ? href : `/${locale}${href}`;
+  if (href.startsWith("/") && originFor(bare) !== CONVERTER_ORIGIN) {
     return (
-      <a href={`${originFor(href)}${path}`} {...rest}>
+      <a href={`${originFor(bare)}${path}`} {...rest}>
+        {children}
+      </a>
+    );
+  }
+  // One of our own pages, opened with a choice in the query (?mode=hueforge, ?to=bambu-x1c). Those pages
+  // read it once, on arrival, so this has to be a real page load: with next/link, HueForge picked in the
+  // menu while on /image would change the address and nothing else, and leave the phone menu open.
+  if (href.startsWith("/") && href.includes("?")) {
+    return (
+      <a href={path} {...rest}>
         {children}
       </a>
     );
