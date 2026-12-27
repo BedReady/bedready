@@ -33,6 +33,7 @@ import { encodeSolidPaint, remapPaintCode, normalizeHex } from "./paint";
 import { mixRgb } from "./filament-mixer";
 import { deltaE, hexToRgb, rgbToHex } from "./color-mix";
 import type { Machine } from "./targets";
+import { MAX_TEXT_ENTRY, ThreeMFError } from "./convert";
 
 const SLIC3RPE_NS = "http://schemas.slic3r.org/3mf/2017/06";
 
@@ -224,6 +225,13 @@ const noSlash = (p: string) => p.replace(/^\//, "");
 const componentKey = (attrs: string, file: string) =>
   `${noSlash(/p:path="([^"]+)"/.exec(attrs)?.[1] ?? file)}#${/\bobjectid="(\d+)"/.exec(attrs)?.[1] ?? ""}`;
 
+/** How long a model's text gets once every face carries its paint. */
+function paintedLength(xml: string): number {
+  let n = xml.length;
+  for (let i = xml.indexOf("<triangle "); i >= 0; i = xml.indexOf("<triangle ", i + 10)) n += 32; // ` slic3rpe:mmu_segmentation="0C"`
+  return n;
+}
+
 /**
  * Which source filament the unpainted faces of each mesh print with, by "path#id".
  * A mesh is a part of the placed object that leads to it, through any number of components, in a file of
@@ -232,13 +240,16 @@ const componentKey = (attrs: string, file: string) =>
  * main file used to be taken for objects of their own, and all printed with 1.
  *
  * 0 for the objects in `ranged`: they stay unpainted, so that the filament of their height range counts.
+ *
+ * Paint sits on the mesh, so one mesh in objects of different filaments needs a copy for each. Those are made here,
+ * in `texts`, and `parts` learns their numbers.
  */
-function ownFilaments(texts: Record<string, string>, ex: Extruders, ranged: Set<string>): (path: string, id: string) => number {
+function ownFilaments(texts: Record<string, string>, ex: Extruders, parts: Map<string, PartInfo>, ranged: Set<string>): (path: string, id: string) => number {
   const file = Object.keys(texts).find((p) => noSlash(p).toLowerCase() === MODEL_ROOT);
   const found = new Map<string, number>();
   if (!file) return () => 1;
   const main = noSlash(file), blocks = new Map<string, { text: string; mesh: boolean; to: string[] }>();
-  let next = 1, visits = 0;
+  let next = 1, visits = 0, added = 0;
   for (const [path, xml] of Object.entries(texts))
     for (const [text, id, , body] of xml.matchAll(OBJECT_RE)) {
       next = Math.max(next, parseInt(id, 10) + 1);
@@ -254,10 +265,56 @@ function ownFilaments(texts: Record<string, string>, ex: Extruders, ranged: Set<
     for (const k of b.to) meshes(k, root, f, out, depth + 1);
     return out;
   };
+  const copies = new Map<string, { text: string; filaments: string; id: string }[]>(); // original → its copies
+  /**
+   * The object to use for `key` as a part of `root`: itself while everything below prints alike for all who use it,
+   * else a copy, one for each set of filaments.
+   */
+  const use = (key: string, root: string, own: number, depth: number): string => {
+    const old = idOf(key), b = blocks.get(key), below = meshes(key, root, own, [], 1), mine = new Map<string, number>();
+    if (!b || depth > 64 || below.every(([k, f]) => (found.get(k) ?? mine.get(k) ?? f) === f && mine.set(k, f))) {
+      for (const [k, f] of mine) found.set(k, f);
+      return old;
+    }
+    const list = copies.get(key) ?? [], filaments = below.map(([, f]) => f).join(), part = parts.get(`${root}/${old}`);
+    let copy = list.find((c) => c.filaments === filaments);
+    if (!copy) {
+      const id = String(next++), path = key.slice(0, key.lastIndexOf("#")), f = ex.part.get(`${root}/${old}`) || own;
+      if (b.mesh) found.set(`${path}#${id}`, below[0][1]);
+      const text = b.text.replace(/<object id="\d+"/, `<object id="${id}"`).replace(/\sp:UUID="[^"]*"/g, "");
+      // Too much text for one file, painted, can't be written: say so before it fails.
+      if (!added) added = Object.values(texts).reduce((n, x) => n + paintedLength(x), 0);
+      const size = (added += paintedLength(text));
+      if (size > MAX_TEXT_ENTRY) throw new ThreeMFError("expands_too_large", Math.round(size / 1048576), Math.round(MAX_TEXT_ENTRY / 1048576));
+      copies.set(key, [...list, (copy = { text: point(text, path, root, f, depth + 1), filaments, id })]);
+    }
+    if (part) parts.set(`${root}/${copy.id}`, part);
+    return copy.id;
+  };
+  const point = (block: string, path: string, root: string, own: number, depth: number) =>
+    block.replace(/<component\b([^>]*)\/>/g, (tag, attrs: string) => {
+      const to = use(componentKey(attrs, path), root, own, depth);
+      return tag.replace(/\bobjectid="\d+"/, `objectid="${to}"`);
+    });
+
   const placed = [...new Set([...texts[file].matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)].map((m) => m[1]))];
-  for (const root of placed) for (const [k, f] of meshes(`${main}#${root}`, root, ex.object.get(root) || 1, [])) if (!found.has(k)) found.set(k, f);
+  const pointed = new Map<string, string>(); // placed object → its block, components pointing at the right copies
+  // An object that is a mesh itself can't be pointed at a copy: it comes first and keeps the mesh.
+  const isMesh = (id: string) => !!blocks.get(`${main}#${id}`)?.mesh;
+  for (const root of [...placed.filter(isMesh), ...placed.filter((id) => !isMesh(id))]) {
+    const key = `${main}#${root}`, own = ex.object.get(root) || 1, b = blocks.get(key);
+    if (b?.mesh) found.set(key, ranged.has(root) ? 0 : own);
+    else if (b) pointed.set(key, point(b.text, main, root, own, 1));
+  }
   // Listed but not placed: never printed, and painted as before.
   for (const root of ex.object.keys()) for (const [k, f] of meshes(`${main}#${root}`, root, ex.object.get(root) || 1, [])) if (!found.has(k)) found.set(k, f);
+  // Each copy right behind its original: a 3MF object is defined before it is used.
+  if (copies.size)
+    for (const path of Object.keys(texts))
+      texts[path] = texts[path].replace(OBJECT_RE, (block, id: string) => {
+        const key = `${noSlash(path)}#${id}`;
+        return (pointed.get(key) ?? block) + (copies.get(key) ?? []).map((c) => c.text).join("");
+      });
   return (path, id) => found.get(`${noSlash(path)}#${id}`) ?? ex.object.get(id) ?? 1;
 }
 
@@ -452,7 +509,7 @@ export function toPrusaProject(
 
   const texts: Record<string, string> = {};
   for (const [path, data] of Object.entries(entries)) if (path.toLowerCase().endsWith(".model")) texts[path] = strFromU8(data);
-  const baseOf = ownFilaments(texts, readExtruders(entries), objectsWithFilamentRanges(texts, entries));
+  const baseOf = ownFilaments(texts, readExtruders(entries), parts, objectsWithFilamentRanges(texts, entries));
   // Height ranges in PrusaSlicer's own file (prusaHeightRanges): the same format, its own name. The
   // meshes of an object whose range names a filament keep their unpainted faces unpainted: a face painted with its
   // part's filament (as every other face is, below) overrides the range's extruder, and the relief

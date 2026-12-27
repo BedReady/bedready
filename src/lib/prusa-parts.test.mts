@@ -90,6 +90,57 @@ test("components inside components", async () => {
   assert.deepEqual(say(placed), ["5:3", "6:4"]);
 });
 
+test("one mesh in objects of different filaments: each prints in its own", async () => {
+  const extra = `<object id="1" type="model">${mesh(5, "8")}</object><object id="2" type="model">${mesh(6)}</object><object id="20" type="model"><components><component objectid="2"/></components></object>`;
+  const at = (id: number, filament: number, to: number): Obj => ({ id, filament, parts: [{ id: to, to }] });
+  const direct = await convert(project([at(10, 3, 1), at(11, 4, 1), at(12, 3, 1)], { extra }));
+  assert.deepEqual(direct.placed.map((o) => o[0].filaments), [[2, 3, 3, 3], [2, 4, 4, 4], [2, 3, 3, 3]], "the paint stays, the rest follows the object");
+  assert.deepEqual(say((await convert(project([at(10, 3, 20), at(11, 4, 20), at(12, 1, 20)], { extra }))).placed), ["6:3", "6:4", "6:1"], "through a component");
+  // Two parts, so the converter bakes each object into one mesh.
+  const two = (id: number, a: number, b: number): Obj => ({ id, parts: [{ id: 1, to: 1, filament: a }, { id: 2, to: 2, filament: b }] });
+  assert.deepEqual(say((await convert(project([two(10, 1, 2), two(11, 3, 4)], { extra }))).placed), ["5:2+1 6:2", "5:2+3 6:4"]);
+  // Many objects in two filaments: one copy, not one each. And every object is defined before it is used.
+  const many = project(Array.from({ length: 9 }, (_, k) => at(30 + k, 3 + (k % 2), 20)), { extra }), { result, placed } = await convert(many);
+  assert.deepEqual(say(placed), Array.from({ length: 9 }, (_, k) => `6:${3 + (k % 2)}`));
+  const model = strFromU8(unzipSync(new Uint8Array(await result.blob.arrayBuffer()))["3D/3dmodel.model"]), seen = new Set<string>();
+  assert.equal([...model.matchAll(/<mesh>/g)].length, 3);
+  for (const [, id, body] of model.matchAll(/<object id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)) {
+    for (const [, to] of body.matchAll(/<component\b[^>]*objectid="(\d+)"/g)) assert.ok(seen.has(to), `${id} uses ${to} before it is defined`);
+    seen.add(id);
+  }
+  // The mesh is also placed by itself.
+  const itself = project([at(10, 3, 2)], { extra, items: [10, 2] });
+  itself["Metadata/model_settings.config"] = itself["Metadata/model_settings.config"].replace("</config>", `<object id="2">${filamentXml(4)}</object></config>`);
+  assert.deepEqual(say((await convert(itself)).placed), ["6:3", "6:4"]);
+});
+
+test("copies change nothing but the filament: places, names and triangles stay", async () => {
+  for (const layout of ["main file", "own files"] as const) for (const parts of [1, 2]) {
+    // Four objects of the same two meshes, in four filaments; the mesh file belongs to the first.
+    const files = project([1, 2, 3, 4].map((f) => ({ id: 9 + f, filament: f, parts: Array.from({ length: parts }, (_, k) => ({ id: k + 1, size: f === 1 ? 5 + k : undefined, to: k + 1 })) })), { layout });
+    if (layout === "own files") {
+      for (const f of [2, 3, 4]) delete files[`3D/Objects/object_${9 + f}.model`];
+      files["3D/3dmodel.model"] = files["3D/3dmodel.model"].replace(/object_1[1-3]\.model/g, "object_10.model");
+    }
+    const same = Object.fromEntries(Object.entries(files).map(([k, v]) => [k, k.endsWith("model_settings.config") ? v.replace(/(key="extruder" value=")\d/g, "$11") : v]));
+    const [a, b] = [await convert(files), await convert(same)];
+    assert.deepEqual(say(a.placed), [1, 2, 3, 4].map((f) => Array.from({ length: parts }, (_, k) => `${5 + k}:${f}`).join(" ")), `${layout} ${parts}`);
+    assert.deepEqual(a.placed.map((o) => o.map((p) => p.filaments.length)), b.placed.map((o) => o.map((p) => p.filaments.length)));
+    const rest = async (r: typeof a) => {
+      const z = unzipSync(new Uint8Array(await r.result.blob.arrayBuffer()));
+      return [[...strFromU8(z["3D/3dmodel.model"]).matchAll(/<item\b[^>]*transform="([^"]+)"/g)].map((m) => m[1]), [...r.config.matchAll(/key="name" value="([^"]+)"/g)].map((m) => m[1])];
+    };
+    assert.deepEqual(await rest(a), await rest(b));
+  }
+});
+
+test("copies that would make the file too big are refused by name, not run out of memory", async () => {
+  // 40 MB of text in one mesh, used in 16 filaments.
+  const extra = `<object id="1" type="model">${mesh(5)}<!--${"x".repeat(40e6)}--></object>`;
+  const files = project(Array.from({ length: 16 }, (_, k) => ({ id: 10 + k, filament: k + 1, parts: [{ id: 1, to: 1 }] })), { extra });
+  await assert.rejects(convert(files), (e: { code?: string }) => e.code === "expands_too_large");
+});
+
 test("the same object placed twice stays one object", async () => {
   assert.deepEqual(say((await convert(project(one([3], "object"), { items: [10, 10] }))).placed), ["5:3", "5:3"]);
 });
@@ -128,4 +179,10 @@ test("a height range that names a filament: only that object's faces stay unpain
     const out = strFromU8(unzipSync(new Uint8Array(await result.blob.arrayBuffer()))["Metadata/Prusa_Slicer_layer_config_ranges.xml"]);
     assert.deepEqual([...out.matchAll(/opt_key="extruder">(\d+)/g)].map((m) => m[1]), [f, "0"]);
   }
+});
+
+test("one mesh in an object with such a range and in one without", async () => {
+  const extra = `<object id="1" type="model">${mesh(5)}</object>`;
+  const { placed } = await convert(project([{ id: 10, filament: 1, parts: [{ id: 1, to: 1 }] }, { id: 11, filament: 3, parts: [{ id: 1, to: 1 }] }], { extra, ranges: range(1, "2") }));
+  assert.deepEqual(say(placed), ["5:0", "5:3"]);
 });
