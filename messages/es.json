@@ -414,7 +414,7 @@
     "reportFailed": "El archivo no se envió. Desde aquí no se pueden enviar archivos de más de 4 MB; si es más pequeño, revisa tu conexión e inténtalo de nuevo.",
     "sendUsFileFix": "Envíanos este archivo para ayudar a arreglarlo",
     "reportSendingCap": "Enviando…",
-    "sendFileDebugNote": "Solo cuando haces clic: sube este único archivo .3mf para que podamos depurar el fallo.",
+    "sendFileDebugNote": "Solo cuando haces clic: envía este único archivo .3mf, el tipo de error y la versión del sitio para que podamos analizar el fallo.",
     "dropHint": ".3mf o .stl · se ejecuta en tu navegador · hasta 200 MB",
     "captureTitle": "Entérate de nuevos archivos para la U1",
     "captureBody": "MakerRun reúne archivos multicolor comprobados para la Snapmaker U1. Puede que te escribamos de vez en cuando si hay novedades.",

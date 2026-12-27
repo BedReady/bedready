@@ -154,6 +154,7 @@ export default function ConvertPage() {
   // Each pick takes a number; work that finishes under an older number is dropped.
   const pickRun = useRef(0);
   const dropRun = useRef(0);
+  const whyFailed = useRef("unknown"); // the reason behind the error on the page, for "Send us this file"
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [mesh, setMesh] = useState<PreparedMesh | null>(null);
   const [meshLoading, setMeshLoading] = useState(false);
@@ -510,12 +511,15 @@ export default function ConvertPage() {
   // Anonymous failure telemetry — stage, a reason from a closed list and the site version (lib/error-code.ts), never the message: a
   // JSON error quoted the file's own text (privacy review, Dec 2026).
   function trackFail(stage: string, e?: unknown) {
+    whyFailed.current = failReason(e);
     track("convert_fail", { stage, reason: failReason(e), version: siteVersion() });
   }
 
   // STRICTLY OPT-IN: only when the user clicks, send the actual .3mf so we can fix the edge case.
   // (The whole converter is otherwise zero-upload; this is the one place a file leaves the browser.)
-  async function sendFailingFile(note: string) {
+  // With an error on the page the note says three things: where, the reason from the closed list, the site version. The
+  // line beside the button names them. A result that only looks wrong has no error, and its line names none.
+  async function sendFailingFile(where: "read-error" | "convert-error" | "bad-result") {
     if (!file) return;
     // Over the host's body limit the request is refused before the route sees it.
     if (file.size > SERVER_UPLOAD_MAX_BYTES) {
@@ -529,10 +533,10 @@ export default function ConvertPage() {
       const fd = new FormData();
       fd.append("file", file);
       fd.append("error", message || "conversion problem");
-      fd.append("note", note);
+      fd.append("note", where === "bad-result" ? where : `${where} ${whyFailed.current} ${siteVersion()}`);
       const res = await fetch(convertApi("/api/report-conversion"), { method: "POST", body: fd });
       sent = res.ok;
-      if (sent) track("convert_failure_sent", { note });
+      if (sent) track("convert_failure_sent", { note: where });
     } catch {
       /* offline or blocked: said below */
     }
@@ -559,6 +563,7 @@ export default function ConvertPage() {
     } catch (err) {
       if (run !== pickRun.current) return;
       console.error("[plate]", err);
+      whyFailed.current = failReason(err);
       setStatus("error");
       setMessage(isChunkLoadError(err as Error) ? stale : t("plateFailed", { index: pl.index }));
     } finally {
@@ -568,6 +573,7 @@ export default function ConvertPage() {
 
   async function pickMany(fs: File[]) {
     if (!fs.length) return;
+    whyFailed.current = "unknown";
     const drop = ++dropRun.current;
     const zip = fs.find((f) => /\.zip$/i.test(f.name));
     const stls = fs.filter((f) => /\.stl$/i.test(f.name));

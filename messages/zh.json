@@ -414,7 +414,7 @@
     "reportFailed": "文件未发送。超过 4 MB 的文件无法从这里发送；如果文件较小，请检查网络连接后重试。",
     "sendUsFileFix": "把这个文件发给我们以帮助修复",
     "reportSendingCap": "发送中…",
-    "sendFileDebugNote": "仅在你点击时——上传这一个 .3mf 文件，以便我们调试故障。",
+    "sendFileDebugNote": "仅在你点击时——发送这一个 .3mf 文件、错误类型和网站版本，以便我们排查故障。",
     "dropHint": ".3mf 或 .stl · 在你的浏览器中运行 · 最大 200 MB",
     "captureTitle": "了解适用于 U1 的新文件",
     "captureBody": "MakerRun 收录了针对 Snapmaker U1 检查过的多色文件。有新内容时，我们可能会偶尔给你写信。",

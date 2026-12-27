@@ -15,7 +15,7 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.E2E_PORT ?? 3210);
 const BASE = `http://127.0.0.1:${PORT}`;
 
-const PREVIEW = /preview-(line|touch)\.spec\.ts$/;
+const PREVIEW = /preview-(centered|line|queue|touch)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
