@@ -109,7 +109,7 @@ const ROWS: Row[] = [
     label: "U1 nozzles",
     bedready: "0.4 tested; 0.2, 0.6 and 0.8 derived from it, and labeled as derived; High Flow on 0.4, from Snapmaker's own presets",
     u1c: "0.4 only",
-    bl2u1: "0.20 mm Standard profile; nozzle not stated",
+    bl2u1: "0.20mm Standard profile; nozzle not stated",
     forge: "0.4",
     a2o: "0.2, 0.4, 0.6, 0.8; High Flow on 0.4, set per toolhead",
     lh: "0.2, 0.4, 0.6, 0.8",
@@ -211,7 +211,7 @@ export default async function CompareConvertersPage({ params }: { params: Promis
           My own claim, specifically: <strong className="text-fg">BedReady sends no part of your file
           anywhere — not the model, not its settings, not even the file name.</strong> The exceptions
           are labeled where they happen: if a conversion fails, you can have a smaller
-          file converted on our server, or send it to us so we can fix the converter. Each is a button
+          file converted on our server, or send us the one that failed so we can fix the converter. Each is a button
           you press, never something that happens on its own.
         </p>
       </section>
@@ -257,7 +257,7 @@ export default async function CompareConvertersPage({ params }: { params: Promis
           <li>
             <a href={ANY2ORCA} {...ext} className="font-semibold text-fg hover:underline">any2orca</a> ships U1
             profiles for <strong className="text-fg">0.2, 0.4, 0.6 and 0.8 nozzles</strong>, supports the{" "}
-            <strong className="text-fg">High Flow</strong> hot end toolhead by toolhead, and has a{" "}
+            <strong className="text-fg">High Flow</strong> hot end per toolhead, and has a{" "}
             <strong className="text-fg">command-line tool</strong> that converts in batches or watches a
             folder. Only my 0.4 profile is a real export from a machine that has printed; the others are
             derived. If you print with another nozzle, or want conversion in a script, use it.
