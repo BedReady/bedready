@@ -8,6 +8,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import PreviewWaiting from "@/components/PreviewWaiting";
 import { glideStep } from "@/lib/glide";
 import { gpuSettled, PATIENCE_MS } from "@/lib/gpu-settled";
+import { drawnByProcessor, pictureQueue } from "@/lib/picture-queue";
 import type { PreparedMesh } from "@/lib/mesh-prepare";
 
 // Soft studio-gradient backdrop so the contact shadow + lighting read (a flat near-black hid them).
@@ -84,8 +85,17 @@ export default function PaintPreview({
     // "Error creating WebGL context" here, and uncaught that takes down the whole converter page through
     // the error boundary. The preview is the only part that needs WebGL, so only the preview gives way.
     let renderer: THREE.WebGLRenderer;
+    // Without graphics acceleration the processor draws. Then without the soft shadow (it draws the model a second time)
+    // and without smoothed edges, which can only be chosen when the canvas is made.
+    let light = false;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true });
+      light = drawnByProcessor(renderer.getContext() as WebGL2RenderingContext);
+      if (light) {
+        renderer.dispose();
+        renderer.forceContextLoss();
+        renderer = new THREE.WebGLRenderer({ antialias: false });
+      }
     } catch {
       bgTex.dispose();
       setNoWebGL(true);
@@ -97,7 +107,7 @@ export default function PaintPreview({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     // NB: no ACES tone mapping here (unlike ModelViewer) — this is the colour-checking view, so painted
     // hexes must render true. Soft shadows only.
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !light;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     mount.appendChild(renderer.domElement);
     // A WebGL canvas is silent to a screen reader; name it as the picture it is.
@@ -141,7 +151,7 @@ export default function PaintPreview({
     // needs no walk over every corner.
     geom.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
     const center = box.getCenter(new THREE.Vector3());
-    obj.position.set(-center.x, center.z, center.y); // account for the x rotation
+    obj.position.set(-center.x, -center.z, center.y); // its middle to the origin: laid down, z is up and y goes back
     const size = box.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z) || 1;
     const dist = maxDim * 1.8;
@@ -161,7 +171,7 @@ export default function PaintPreview({
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = worldBox.min.y - maxDim * 0.002;
     ground.receiveShadow = true;
-    scene.add(ground);
+    if (!light) scene.add(ground); // it shows nothing but the shadow
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -192,16 +202,25 @@ export default function PaintPreview({
     let raf = 0;
     let wasCompare: boolean | null = null;
     let drawnAt = performance.now();
+    let resized = false;
+    const queue = pictureQueue(renderer.getContext() as WebGL2RenderingContext, light ? 1 : 3);
     const animate = () => {
       raf = requestAnimationFrame(animate);
       const now = performance.now(), { seconds, share } = glideStep(now - drawnAt);
       drawnAt = now;
       controls.dampingFactor = share;
       controls.update(seconds);
+      // Turning goes on, the picture follows as soon as the ones before are finished (picture-queue.ts).
+      if (!queue.free()) return;
+      draw();
+      queue.ordered();
+    };
+    const draw = () => {
       const w = mount.clientWidth || width;
+      if (resized) renderer.setSize(w, height); // empties the canvas: only together with a new picture
       const origAttr = origAttrRef.current;
       const split = compareRef.current && !!origAttr;
-      if (split !== wasCompare) {
+      if (split !== wasCompare || resized) {
         // Each half is its own picture, so the camera takes a half-width aspect in compare mode — and
         // zooms out to match. The vertical field of view stays put while the horizontal one halves,
         // so a model framed for the full width would overflow both halves sideways.
@@ -209,6 +228,7 @@ export default function PaintPreview({
         camera.zoom = split ? 0.6 : 1;
         camera.updateProjectionMatrix();
         wasCompare = split;
+        resized = false;
       }
       if (!split) {
         renderer.setScissorTest(false);
@@ -230,9 +250,11 @@ export default function PaintPreview({
     };
     // Each step waits for the one before without holding up the page (gpu-settled.ts). The page works meanwhile.
     let over = false;
-    const until = performance.now() + PATIENCE_MS; // for all steps together
-    const settled = () => gpuSettled(renderer.getContext() as WebGL2RenderingContext,
-      () => (renderer.info.programs ?? []).every((p) => (p as unknown as { isReady(): boolean }).isReady()), () => over || performance.now() > until);
+    // One clock for all three steps, and it never starts again. Each may use it up to its own third: when the graphics gave
+    // no answer, the first step took it all, and the rest came at once and held up the page for seconds (Dec 2026).
+    const from = performance.now();
+    const settled = (step: 1 | 2 | 3) => gpuSettled(renderer.getContext() as WebGL2RenderingContext,
+      () => (renderer.info.programs ?? []).every((p) => (p as unknown as { isReady(): boolean }).isReady()), () => over || performance.now() - from > (PATIENCE_MS * step) / 3);
     const prepare = async () => {
       const room = new RoomEnvironment();
       // Built for the kind of picture the environment is drawn into; for the screen they'd be other programs.
@@ -241,15 +263,15 @@ export default function PaintPreview({
       renderer.compile(room, camera);
       renderer.setRenderTarget(null);
       into.dispose();
-      await settled();
+      await settled(1);
       if (over) return;
       envTex = pmrem.fromScene(room, 0.04).texture;
       scene.environment = envTex;
       room.dispose();
-      await settled();
+      await settled(2);
       if (over) return;
       renderer.compile(scene, camera);
-      await settled();
+      await settled(3);
     };
     const start = async () => {
       // Without the lighting it is still a picture, so a failure there doesn't stop it.
@@ -261,24 +283,20 @@ export default function PaintPreview({
         console.error("[preview]", e);
         cancelAnimationFrame(raf);
       }
-      await settled().catch(() => {}); // ordered isn't drawn yet
+      await settled(3).catch(() => {}); // ordered isn't drawn yet
       if (over) return;
       renderer.domElement.style.visibility = "";
       setWaiting(false);
     };
     void start();
 
-    const onResize = () => {
-      const w = mount.clientWidth;
-      camera.aspect = (compareRef.current ? w / 2 : w) / height;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, height);
-    };
+    const onResize = () => { resized = true; };
     window.addEventListener("resize", onResize);
 
     return () => {
       over = true;
       cancelAnimationFrame(raf);
+      queue.forget();
       window.removeEventListener("resize", onResize);
       renderer.domElement.removeEventListener("touchstart", twoFingers);
       mount.removeEventListener("pointerdown", touched, true);
