@@ -434,7 +434,7 @@
     "reportFailed": "That file wasn't sent. Files over 4 MB can't be sent from here; for a smaller one, check your connection and try again.",
     "sendUsFileFix": "Send us this file to help fix it",
     "reportSendingCap": "Sending…",
-    "sendFileDebugNote": "Only when you click — uploads this one .3mf so we can debug the failure.",
+    "sendFileDebugNote": "Only when you click — sends this one .3mf, the kind of error and the site version, so we can debug the failure.",
     "dropHint": ".3mf or .stl · runs in your browser · up to 200 MB",
     "mfAppliedReused": "Loaded {count} — but you own fewer spools than heads, so {reused} had to repeat. Add more filaments for a better mix.",
     "mfDuplicate": "You already have a filament in that color.",

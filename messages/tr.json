@@ -434,7 +434,7 @@
     "reportFailed": "Dosya gönderilmedi. 4 MB'tan büyük dosyalar buradan gönderilemez; daha küçükse bağlantınızı kontrol edip yeniden deneyin.",
     "sendUsFileFix": "Düzeltmemize yardımcı olmak için bu dosyayı bize gönderin",
     "reportSendingCap": "Gönderiliyor…",
-    "sendFileDebugNote": "Yalnızca siz tıkladığınızda — hatayı ayıklayabilmemiz için yalnızca bu .3mf dosyasını yükler.",
+    "sendFileDebugNote": "Yalnızca siz tıkladığınızda — hatayı inceleyebilmemiz için sadece bu .3mf dosyasını, hatanın türünü ve site sürümünü gönderir.",
     "dropHint": ".3mf veya .stl · tarayıcınızda çalışır · 200 MB’a kadar",
     "mfAppliedReused": "{count} yüklendi — ancak kafalardan daha az makaranız olduğu için {reused} tekrarlanmak zorunda kaldı. Daha iyi bir karışım için daha fazla filament ekleyin.",
     "mfDuplicate": "Bu renkte zaten bir filamentiniz var.",
