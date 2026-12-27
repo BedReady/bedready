@@ -56,4 +56,28 @@ for (const locale of ["en", "ar"]) {
     await expect(nav.locator("a")).toHaveCount(4 + 4 + 4 + 1); // tools, more, site, source
     await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
   });
+
+  // The query was read as part of the page's name, so these links went to makerrun.com and came back.
+  test(`HueForge links stay on this site and open HueForge, also from the image page · ${locale}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${pre}/convert`);
+    const hrefs = await page.locator('a[href*="mode=hueforge"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    expect(hrefs.length).toBeGreaterThanOrEqual(2); // the strip and the Tools menu
+    expect([...new Set(hrefs)]).toEqual([`${pre}/image?mode=hueforge`]);
+
+    await page.goto(`${pre}/image`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator("header .nav\\:hidden button").click();
+    await page.locator('header nav a[href*="mode=hueforge"]').last().click();
+    await expect(page).toHaveURL(new RegExp(`${pre}/image\\?mode=hueforge$`));
+    await expect(page.locator("main nav.tool-tabs a").nth(2)).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("header .nav\\:hidden button")).toHaveAttribute("aria-expanded", "false");
+  });
 }
+
+test("a page's own link to the converter with a printer chosen stays on this site", async ({ page }) => {
+  await page.goto("/u1-to-bambu");
+  const hrefs = await page.locator('a[href*="?to=bambu-x1c"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  expect(hrefs.length).toBeGreaterThan(0);
+  expect([...new Set(hrefs)]).toEqual(["/convert?to=bambu-x1c"]);
+});
