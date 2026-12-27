@@ -16,11 +16,17 @@ async function open(page: Page): Promise<Locator> {
   return model;
 }
 const scrolled = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
-/** The model once it stands still: it turns by itself until somebody touches it, and glides on for a moment. */
+/** The model once it stands still, five looks in a row: it turns by itself until somebody touches it, and glides on for a moment. */
 async function still(page: Page) {
-  const look = () => page.evaluate(() => new Promise<string>((done) => requestAnimationFrame(() => done(document.querySelector("canvas")!.toDataURL()))));
-  let was = await look();
-  await expect.poll(async () => { await page.waitForTimeout(150); const now = await look(), same = now === was; was = now; return same; }, { timeout: 15_000 }).toBe(true);
+  // Only a turn in which a picture was drawn can be read. In the others the canvas reads as empty.
+  const look = () => page.evaluate(() => new Promise<string>((done) => {
+    const canvas = document.querySelector("canvas")!, empty = document.createElement("canvas");
+    empty.width = canvas.width; empty.height = canvas.height;
+    const none = empty.toDataURL(), read = () => { const now = canvas.toDataURL(); if (now === none) requestAnimationFrame(read); else done(now); };
+    requestAnimationFrame(read);
+  }));
+  let was = await look(), same = 0;
+  await expect.poll(async () => { await page.waitForTimeout(150); const now = await look(); same = now === was ? same + 1 : 0; was = now; return same; }, { timeout: 15_000 }).toBeGreaterThanOrEqual(5);
   return was;
 }
 async function move(page: Page, from: Finger[], to: Finger[]) {

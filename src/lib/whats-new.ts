@@ -39,6 +39,7 @@ export type WhatsNewEntry = {
 };
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  { date: "2026-12-27", area: "converter", text: "On a computer without graphics acceleration, the page no longer freezes while the 3D preview of a big model is drawn. The preview is a little simpler there: no soft shadow and no smoothed edges. Your files are the same as before.", pr: 290 },
   { date: "2026-12-27", area: "converter", text: "If something goes wrong in a tab you opened before we updated the site, the converter now tells you to reload the page instead of blaming your file.", pr: 286 },
   {
     date: "2026-12-27",
