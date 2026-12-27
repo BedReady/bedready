@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
 import { cleanThreeMF, type CleanTarget } from "./convert.ts";
 import { MACHINES } from "./targets.ts";
+import { toPrusaProject } from "./prusa-project.ts";
 
 const FACES = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]];
 /** A small body, recognized again by its size; `paint` goes on its first face. */
@@ -185,4 +186,28 @@ test("one mesh in an object with such a range and in one without", async () => {
   const extra = `<object id="1" type="model">${mesh(5)}</object>`;
   const { placed } = await convert(project([{ id: 10, filament: 1, parts: [{ id: 1, to: 1 }] }, { id: 11, filament: 3, parts: [{ id: 1, to: 1 }] }], { extra, ranges: range(1, "2") }));
   assert.deepEqual(say(placed), ["5:0", "5:3"]);
+});
+
+/** An object of `uses` parts, all the same mesh of about `mb` MB of text (few faces, one long attribute, so the test is quick). */
+const large = (mb: number, uses: number) => {
+  const long = `<triangle v1="0" v2="1" v3="2" note="${"y".repeat(mb * 1048576)}"/>`;
+  const parts = Array.from({ length: uses }, (_, k) => k + 1), ids = parts.map((k) => (uses === 2 ? k : 1));
+  const small = mesh(5), big = small.replace("</triangles>", `${long}</triangles>`);
+  return {
+    "3D/3dmodel.model": strToU8(`<model><resources><object id="1" type="model">${big}</object><object id="2" type="model">${small}</object><object id="9" type="model"><components>${ids.map((i) => `<component objectid="${i}"/>`).join("")}</components></object></resources><build><item objectid="9"/></build></model>`),
+    "Metadata/model_settings.config": strToU8(`<config><object id="9">${filamentXml(2)}<part id="1" subtype="normal_part">${filamentXml(3)}</part><part id="2" subtype="normal_part"></part></object></config>`),
+  };
+};
+
+test("a large object of several parts: its old meshes leave as the joined one comes in", () => {
+  // 300 MB of mesh: both at once would be 600, more than a string can hold.
+  const { out } = toPrusaProject(large(300, 2), MACHINES["prusa-xl-5t"], { map: null, colours: [] });
+  const model = strFromU8(out["3D/3dmodel.model"]);
+  assert.equal(model.split("<mesh>").length - 1, 1);
+  assert.equal(model.split('slic3rpe:mmu_segmentation="0C"').length - 1, 5);
+  assert.equal(model.split('slic3rpe:mmu_segmentation="8"').length - 1, 4);
+});
+
+test("an object that is too large once it is joined and painted is refused by name", () => {
+  assert.throws(() => toPrusaProject(large(200, 3), MACHINES["prusa-xl-5t"], { map: null, colours: [] }), (e: { code?: string; sizeMB?: number; capMB?: number }) => e.code === "expands_too_large" && e.sizeMB! >= 600 && e.capMB === 512);
 });

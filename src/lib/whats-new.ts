@@ -40,7 +40,7 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
-    date: "2026-12-27",
+    date: "2026-12-28",
     area: "converter",
     text: "Some multicolor files came out in one color, or with the wrong ones, when saved for a Prusa printer. Each part now keeps its own.",
     action: "reconvertPrusaColors",
