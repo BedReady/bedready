@@ -708,7 +708,7 @@
   },
   "extension": {
     "title": "إضافة متصفح BedReady",
-    "intro": "حوِّل ملفات ‎.3mf متعددة الألوان لطابعة Snapmaker U1 — أو اختر طابعة أخرى، أو ملف 3MF عامًّا نظيفًا — مباشرةً من صفحة التنزيل في MakerWorld وBambu وPrintables وThingiverse. تريد أن تختار أيّ لون يذهب إلى أيّ فتحة؟ نقرة واحدة تفتح الملف في المحرّر الكامل هنا. تعمل بالكامل داخل متصفحك — لا يتم رفع أي شيء. {safari, select, live {متوفرة لـ Chrome وEdge وFirefox وSafari.} other {متوفرة لـ Chrome وEdge وFirefox، ونسخة Safari قريبًا.}}",
+    "intro": "حوِّل ملفات ‎.3mf متعددة الألوان لطابعة Snapmaker U1 — أو اختر طابعة أخرى، أو ملف 3MF عامًّا نظيفًا — مباشرةً من صفحة التنزيل في MakerWorld وBambu وPrintables وThingiverse. تريد أن تختار أيّ لون يذهب إلى أيّ فتحة؟ نقرة واحدة تفتح الملف في المحرّر الكامل هنا. تعمل بالكامل داخل متصفحك — لا يتم رفع أي شيء. {safari, select, live {متوفرة لـ Chrome وEdge وFirefox وSafari.} other {متوفرة لـ Chrome وEdge وFirefox، ونسخة Safari مخطَّط لها.}}",
     "chromeTitle": "Chrome وEdge",
     "firefoxTitle": "Firefox",
     "addChrome": "＋ إضافة إلى Chrome",
@@ -738,7 +738,7 @@
     "chromeStoreOnly": "على متجر ‎Chrome الإلكتروني.",
     "popupCaption": "نافذة الإضافة — اختر طابعتك وفوهتها مرة واحدة، فتصلك التنزيلات جاهزة للتقطيع. أو أفلِت ملف ‎.3mf دون مغادرة الصفحة التي أنت فيها.",
     "metaTitle": "إضافة المتصفح — BedReady",
-    "metaDescription": "حوّل تنزيلات ‎.3mf من MakerWorld وBambu وPrintables وThingiverse لطابعة Snapmaker U1 أو طابعتك الخاصة من صفحة التنزيل مباشرة، في {safari, select, live {Chrome وEdge وFirefox وSafari} other {Chrome وEdge وFirefox (ونسخة Safari قريبًا)}}. مجاني، داخل متصفحك.",
+    "metaDescription": "حوّل تنزيلات ‎.3mf من MakerWorld وBambu وPrintables وThingiverse لطابعة Snapmaker U1 أو طابعتك الخاصة من صفحة التنزيل مباشرة، في {safari, select, live {Chrome وEdge وFirefox وSafari} other {Chrome وEdge وFirefox (ونسخة Safari مخطَّط لها)}}. مجاني، داخل متصفحك.",
     "heroAddEdge": "＋ إضافة إلى Edge",
     "heroAllBrowsers": "عرض كل المتصفحات ↓",
     "desktopOnly": "{safari, select, live {تُثبَّت على متصفح حاسوب مكتبي: Chrome أو Edge أو Firefox أو Safari على حاسوبك.} other {تُثبَّت على متصفح حاسوب مكتبي: Chrome أو Edge أو Firefox على حاسوبك.}}"
@@ -874,7 +874,7 @@
     "intro": "أفلِت ملف ‎.3mf‎ متعدد الألوان لتحصل على ملف جاهز لِSnapmaker U1 — الألوان والملف التعريفي وبرج التنظيف، كلها معالَجة. مجاني، في متصفحك.",
     "ctaConvert": "حوِّل ملفًا — مجانًا",
     "ctaBrowse": "تصفّح ‎MakerRun",
-    "note": "يعمل على جهازك. متاح أيضًا كإضافة متصفّح ({safari, select, live {‎Chrome و‎Edge و‎Firefox و‎Safari} other {‎Chrome و‎Edge و‎Firefox، ونسخة ‎Safari قريبًا}}) وبتسع لغات.",
+    "note": "يعمل على جهازك. متاح أيضًا كإضافة متصفّح ({safari, select, live {‎Chrome و‎Edge و‎Firefox و‎Safari} other {‎Chrome و‎Edge و‎Firefox، ونسخة ‎Safari مخطَّط لها}}) وبتسع لغات.",
     "groups": {
       "slicers": {
         "title": "يعمل مع أي مقطّع",

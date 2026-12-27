@@ -708,7 +708,7 @@
   },
   "extension": {
     "title": "Extension de navigateur BedReady",
-    "intro": "Convertissez des fichiers .3mf multicolores pour la Snapmaker U1 — ou choisissez une autre imprimante, ou un 3MF générique propre — directement depuis la page de téléchargement de MakerWorld, Bambu, Printables et Thingiverse. Vous voulez choisir quelle couleur va dans quel emplacement ? Un clic ouvre le fichier dans l'éditeur complet ici. Tout se passe dans votre navigateur — rien n'est envoyé. {safari, select, live {Disponible pour Chrome, Edge, Firefox et Safari.} other {Disponible pour Chrome, Edge et Firefox ; Safari arrive bientôt.}}",
+    "intro": "Convertissez des fichiers .3mf multicolores pour la Snapmaker U1 — ou choisissez une autre imprimante, ou un 3MF générique propre — directement depuis la page de téléchargement de MakerWorld, Bambu, Printables et Thingiverse. Vous voulez choisir quelle couleur va dans quel emplacement ? Un clic ouvre le fichier dans l'éditeur complet ici. Tout se passe dans votre navigateur — rien n'est envoyé. {safari, select, live {Disponible pour Chrome, Edge, Firefox et Safari.} other {Disponible pour Chrome, Edge et Firefox ; une version Safari est prévue.}}",
     "chromeTitle": "Chrome et Edge",
     "firefoxTitle": "Firefox",
     "addChrome": "＋ Ajouter à Chrome",
@@ -738,7 +738,7 @@
     "chromeStoreOnly": "Sur le Chrome Web Store.",
     "popupCaption": "La fenêtre de l'extension — choisissez une fois votre imprimante et votre buse, et les téléchargements arrivent prêts à trancher. Ou déposez un .3mf, sans quitter la page.",
     "metaTitle": "Extension de navigateur — BedReady",
-    "metaDescription": "Convertissez les téléchargements .3mf de MakerWorld, Bambu, Printables et Thingiverse pour la Snapmaker U1 ou votre propre imprimante, directement depuis la page de téléchargement, dans {safari, select, live {Chrome, Edge, Firefox et Safari} other {Chrome, Edge et Firefox (Safari bientôt)}}. Gratuit, dans votre navigateur.",
+    "metaDescription": "Convertissez les téléchargements .3mf de MakerWorld, Bambu, Printables et Thingiverse pour la Snapmaker U1 ou votre propre imprimante, directement depuis la page de téléchargement, dans {safari, select, live {Chrome, Edge, Firefox et Safari} other {Chrome, Edge et Firefox (Safari prévu)}}. Gratuit, dans votre navigateur.",
     "heroAddEdge": "＋ Ajouter à Edge",
     "heroAllBrowsers": "Voir tous les navigateurs ↓",
     "desktopOnly": "{safari, select, live {S’installe dans un navigateur de bureau : Chrome, Edge, Firefox ou Safari sur votre ordinateur.} other {S’installe dans un navigateur de bureau : Chrome, Edge ou Firefox sur votre ordinateur.}}"
@@ -874,7 +874,7 @@
     "intro": "Déposez un .3mf multicolore et obtenez un fichier prêt pour la Snapmaker U1 — couleurs, profil et tour de purge gérés. Gratuit, dans votre navigateur.",
     "ctaConvert": "Convertir un fichier — gratuit",
     "ctaBrowse": "Parcourir MakerRun",
-    "note": "Fonctionne sur votre appareil. Aussi en extension de navigateur ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox ; Safari bientôt}}) et en 9 langues.",
+    "note": "Fonctionne sur votre appareil. Aussi en extension de navigateur ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox ; Safari prévu}}) et en 9 langues.",
     "groups": {
       "slicers": {
         "title": "Compatible avec tout trancheur",

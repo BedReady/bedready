@@ -708,7 +708,7 @@
   },
   "extension": {
     "title": "Extensión de navegador BedReady",
-    "intro": "Convierte archivos .3mf multicolor para la Snapmaker U1 —o elige otra impresora, o un 3MF genérico limpio— directamente desde la página de descarga de MakerWorld, Bambu, Printables y Thingiverse. ¿Quieres elegir qué color va en cada ranura? Un clic abre el archivo en el editor completo aquí. Funciona por completo en tu navegador — no se sube nada. {safari, select, live {Disponible para Chrome, Edge, Firefox y Safari.} other {Disponible para Chrome, Edge y Firefox; Safari llegará pronto.}}",
+    "intro": "Convierte archivos .3mf multicolor para la Snapmaker U1 —o elige otra impresora, o un 3MF genérico limpio— directamente desde la página de descarga de MakerWorld, Bambu, Printables y Thingiverse. ¿Quieres elegir qué color va en cada ranura? Un clic abre el archivo en el editor completo aquí. Funciona por completo en tu navegador — no se sube nada. {safari, select, live {Disponible para Chrome, Edge, Firefox y Safari.} other {Disponible para Chrome, Edge y Firefox; hay una versión para Safari prevista.}}",
     "chromeTitle": "Chrome y Edge",
     "firefoxTitle": "Firefox",
     "addChrome": "＋ Añadir a Chrome",
@@ -738,7 +738,7 @@
     "chromeStoreOnly": "En Chrome Web Store.",
     "popupCaption": "La ventana de la extensión: elige tu impresora y boquilla una vez y las descargas llegan listas para laminar. O suelta un .3mf sin salir de la página.",
     "metaTitle": "Extensión de navegador — BedReady",
-    "metaDescription": "Convierte las descargas .3mf de MakerWorld, Bambu, Printables y Thingiverse para la Snapmaker U1 o tu propia impresora desde la misma página de descarga, en {safari, select, live {Chrome, Edge, Firefox y Safari} other {Chrome, Edge y Firefox (Safari, muy pronto)}}. Gratis, en tu navegador.",
+    "metaDescription": "Convierte las descargas .3mf de MakerWorld, Bambu, Printables y Thingiverse para la Snapmaker U1 o tu propia impresora desde la misma página de descarga, en {safari, select, live {Chrome, Edge, Firefox y Safari} other {Chrome, Edge y Firefox (Safari, previsto)}}. Gratis, en tu navegador.",
     "heroAddEdge": "＋ Añadir a Edge",
     "heroAllBrowsers": "Ver todos los navegadores ↓",
     "desktopOnly": "{safari, select, live {Se instala en un navegador de escritorio: Chrome, Edge, Firefox o Safari.} other {Se instala en un navegador de escritorio: Chrome, Edge o Firefox.}}"
@@ -874,7 +874,7 @@
     "intro": "Suelta un .3mf multicolor y obtén un archivo listo para la Snapmaker U1 — colores, perfil y torre de purga resueltos. Gratis, en tu navegador.",
     "ctaConvert": "Convertir un archivo — gratis",
     "ctaBrowse": "Explorar MakerRun",
-    "note": "Funciona en tu dispositivo. También como extensión de navegador ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari, muy pronto}}) y en 9 idiomas.",
+    "note": "Funciona en tu dispositivo. También como extensión de navegador ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari, previsto}}) y en 9 idiomas.",
     "groups": {
       "slicers": {
         "title": "Funciona con cualquier laminador",

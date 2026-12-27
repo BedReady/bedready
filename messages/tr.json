@@ -708,7 +708,7 @@
   },
   "extension": {
     "title": "BedReady tarayıcı eklentisi",
-    "intro": "Çok renkli .3mf dosyalarını Snapmaker U1 için — veya başka bir yazıcı ya da temiz bir genel 3MF için — doğrudan MakerWorld, Bambu, Printables ve Thingiverse’teki indirme sayfasından dönüştürün. Hangi rengin hangi yuvaya gideceğini seçmek mi istiyorsunuz? Tek tıkla dosya burada tam düzenleyicide açılır. Tamamen tarayıcınızda çalışır — hiçbir şey yüklenmez. {safari, select, live {Chrome, Edge, Firefox ve Safari için kullanılabilir.} other {Chrome, Edge ve Firefox için kullanılabilir; Safari yakında geliyor.}}",
+    "intro": "Çok renkli .3mf dosyalarını Snapmaker U1 için — veya başka bir yazıcı ya da temiz bir genel 3MF için — doğrudan MakerWorld, Bambu, Printables ve Thingiverse’teki indirme sayfasından dönüştürün. Hangi rengin hangi yuvaya gideceğini seçmek mi istiyorsunuz? Tek tıkla dosya burada tam düzenleyicide açılır. Tamamen tarayıcınızda çalışır — hiçbir şey yüklenmez. {safari, select, live {Chrome, Edge, Firefox ve Safari için kullanılabilir.} other {Chrome, Edge ve Firefox için kullanılabilir; Safari sürümü planlanıyor.}}",
     "chromeTitle": "Chrome ve Edge",
     "firefoxTitle": "Firefox",
     "safariTitle": "Safari (Mac)",
@@ -738,7 +738,7 @@
     "chromeStoreOnly": "Chrome Web Mağazası’nda.",
     "popupCaption": "Eklentinin açılır penceresi — yazıcınızı ve nozulunuzu bir kez seçin, indirmeler dilimlemeye hazır gelsin. Ya da bulunduğunuz sayfadan ayrılmadan bir .3mf bırakın.",
     "metaTitle": "Tarayıcı eklentisi — BedReady",
-    "metaDescription": "MakerWorld, Bambu, Printables ve Thingiverse .3mf indirmelerini Snapmaker U1 veya kendi yazıcınız için doğrudan indirme sayfasından dönüştürün — {safari, select, live {Chrome, Edge, Firefox ve Safari’de} other {Chrome, Edge ve Firefox’ta (Safari yakında)}}. Ücretsiz, tarayıcınızda.",
+    "metaDescription": "MakerWorld, Bambu, Printables ve Thingiverse .3mf indirmelerini Snapmaker U1 veya kendi yazıcınız için doğrudan indirme sayfasından dönüştürün — {safari, select, live {Chrome, Edge, Firefox ve Safari’de} other {Chrome, Edge ve Firefox’ta (Safari planlanıyor)}}. Ücretsiz, tarayıcınızda.",
     "heroAddEdge": "＋ Edge’e ekle",
     "heroAllBrowsers": "Tüm tarayıcıları gör ↓",
     "desktopOnly": "{safari, select, live {Bir masaüstü tarayıcısına yüklenir: bilgisayarınızdaki Chrome, Edge, Firefox veya Safari.} other {Bir masaüstü tarayıcısına yüklenir: bilgisayarınızdaki Chrome, Edge veya Firefox.}}"
@@ -874,7 +874,7 @@
     "intro": "Çok renkli bir .3mf bırakın, Snapmaker U1’e hazır bir dosya alın — renkler, profil ve prime tower’ın hepsi halledilir. Ücretsiz, tarayıcınızda.",
     "ctaConvert": "Dosya dönüştür — ücretsiz",
     "ctaBrowse": "MakerRun’a göz atın",
-    "note": "Cihazınızda çalışır. Tarayıcı uzantısı olarak da ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari yakında}}) ve 9 dilde kullanılabilir.",
+    "note": "Cihazınızda çalışır. Tarayıcı uzantısı olarak da ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari planlanıyor}}) ve 9 dilde kullanılabilir.",
     "groups": {
       "slicers": {
         "title": "Her dilimleyiciyle çalışır",
