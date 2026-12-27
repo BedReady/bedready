@@ -15,6 +15,8 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.E2E_PORT ?? 3210);
 const BASE = `http://127.0.0.1:${PORT}`;
 
+const PREVIEW = /preview-(line|touch)\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./e2e",
   // Builds the oversized multi-plate fixture once per run rather than once per worker — it is ~840 MB
@@ -38,7 +40,12 @@ export default defineConfig({
     contextOptions: { reducedMotion: "reduce" },
     trace: process.env.CI ? "retain-on-failure" : "off",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    // These look at the 3D picture itself. Without a graphics card the processor draws it, and two of them at once took
+    // longer than the 20 s they wait (Dec 2026): so one at a time, beside the other tests.
+    { name: "3d-preview", testMatch: PREVIEW, workers: 1, use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: PREVIEW, use: { ...devices["Desktop Chrome"] } },
+  ],
   webServer: {
     // `npm start` serves whatever is in .next — CI builds first, so this is the shipped bundle.
     command: `npm start -- -p ${PORT}`,
