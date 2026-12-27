@@ -114,6 +114,9 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={dirOf(locale)}
+      // For the anonymous failure count. Here and not in a script: a script that names the version is a new file
+      // with every deploy, and a tab still open would then miss it.
+      data-version={process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)}
       className={`${encodeSans.variable} ${encodeSansExt.variable} ${plexArabic.variable} ${plexMono.variable}`}
       suppressHydrationWarning
     >

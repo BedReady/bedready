@@ -87,7 +87,7 @@ const PaintPreview = dynamic(() => import("@/components/PaintPreview").catch(() 
 import ShareBedReady from "@/components/ShareBedReady";
 import ShareOnMakerRun from "@/components/ShareOnMakerRun";
 import VerifiedProfileFinder from "@/components/VerifiedProfileFinder";
-import { errorCode } from "@/lib/error-code";
+import { failReason, siteVersion } from "@/lib/error-code";
 import { isChunkLoadError } from "@/lib/chunk-reload";
 import PreviewFailed from "@/components/PreviewFailed";
 import { memoryMayHelp, SERVER_FALLBACK, SERVER_UPLOAD_MAX_BYTES, serverMayTake } from "@/lib/server-fallback";
@@ -504,10 +504,10 @@ export default function ConvertPage() {
     }
   }
 
-  // Anonymous failure telemetry — stage + a fixed error code (lib/error-code.ts), never the message: a
+  // Anonymous failure telemetry — stage, a reason from a closed list and the site version (lib/error-code.ts), never the message: a
   // JSON error quoted the file's own text (privacy review, Dec 2026).
   function trackFail(stage: string, e?: unknown) {
-    track("convert_fail", { stage, reason: errorCode(e) });
+    track("convert_fail", { stage, reason: failReason(e), version: siteVersion() });
   }
 
   // STRICTLY OPT-IN: only when the user clicks, send the actual .3mf so we can fix the edge case.
