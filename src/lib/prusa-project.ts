@@ -218,29 +218,47 @@ function readExtruders(entries: Record<string, Uint8Array>): Extruders {
   return { object, part };
 }
 
+const MODEL_ROOT = "3d/3dmodel.model";
+const noSlash = (p: string) => p.replace(/^\//, "");
+/** The object a `<component …>` names, as "path#id". Without a p:path it is in the same file. */
+const componentKey = (attrs: string, file: string) =>
+  `${noSlash(/p:path="([^"]+)"/.exec(attrs)?.[1] ?? file)}#${/\bobjectid="(\d+)"/.exec(attrs)?.[1] ?? ""}`;
+
 /**
- * Which source filament an unpainted face of `objectId` in `path` prints with. A component file's
- * object is a PART of the root object that references it, so its extruder is looked up as a part
- * first, then as that root object; a root-level mesh is its own object.
+ * Which source filament the unpainted faces of each mesh print with, by "path#id".
+ * A mesh is a part of the placed object that leads to it, through any number of components, in a file of
+ * its own (Bambu Studio's way) or in the main one (Snapmaker Orca's, and older files): its filament is the part's,
+ * else that object's, else 1 (as Bambu Studio has it). Meshes in the
+ * main file used to be taken for objects of their own, and all printed with 1.
+ *
+ * 0 for the objects in `ranged`: they stay unpainted, so that the filament of their height range counts.
  */
-function baseFilaments(entries: Record<string, Uint8Array>, ex: Extruders): (path: string, objectId: string) => number {
-  const owner = new Map<string, string>(); // "path#objectid" → root object id
-  const rootPath = Object.keys(entries).find((p) => p.toLowerCase() === "3d/3dmodel.model");
-  if (rootPath) {
-    const root = strFromU8(entries[rootPath]);
-    for (const om of root.matchAll(/<object id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)) {
-      for (const cm of om[2].matchAll(/<component\b([^>]*)\/>/g)) {
-        const path = /p:path="\/?([^"]+)"/.exec(cm[1])?.[1];
-        const oid = /objectid="(\d+)"/.exec(cm[1])?.[1];
-        if (path && oid) owner.set(`${path}#${oid}`, om[1]);
-      }
+function ownFilaments(texts: Record<string, string>, ex: Extruders, ranged: Set<string>): (path: string, id: string) => number {
+  const file = Object.keys(texts).find((p) => noSlash(p).toLowerCase() === MODEL_ROOT);
+  const found = new Map<string, number>();
+  if (!file) return () => 1;
+  const main = noSlash(file), blocks = new Map<string, { text: string; mesh: boolean; to: string[] }>();
+  let next = 1, visits = 0;
+  for (const [path, xml] of Object.entries(texts))
+    for (const [text, id, , body] of xml.matchAll(OBJECT_RE)) {
+      next = Math.max(next, parseInt(id, 10) + 1);
+      blocks.set(`${noSlash(path)}#${id}`, { text, mesh: body.includes("<mesh"), to: [...body.matchAll(/<component\b([^>]*)\/>/g)].map((m) => componentKey(m[1], noSlash(path))) });
     }
-  }
-  return (path, objectId) => {
-    const rootId = owner.get(`${path}#${objectId}`);
-    if (rootId) return ex.part.get(`${rootId}/${objectId}`) ?? ex.object.get(rootId) ?? 1;
-    return ex.object.get(objectId) ?? 1;
+  const idOf = (key: string) => key.slice(key.lastIndexOf("#") + 1);
+  /** Every mesh below `key`, with the filament it prints with as part of object `root`. */
+  const meshes = (key: string, root: string, own: number, out: [string, number][], depth = 0): [string, number][] => {
+    const b = blocks.get(key);
+    if (!b || depth > 64 || ++visits > 5_000_000) return out;
+    const f = ranged.has(root) ? 0 : (depth && ex.part.get(`${root}/${idOf(key)}`)) || own;
+    if (b.mesh) out.push([key, f]);
+    for (const k of b.to) meshes(k, root, f, out, depth + 1);
+    return out;
   };
+  const placed = [...new Set([...texts[file].matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)].map((m) => m[1]))];
+  for (const root of placed) for (const [k, f] of meshes(`${main}#${root}`, root, ex.object.get(root) || 1, [])) if (!found.has(k)) found.set(k, f);
+  // Listed but not placed: never printed, and painted as before.
+  for (const root of ex.object.keys()) for (const [k, f] of meshes(`${main}#${root}`, root, ex.object.get(root) || 1, [])) if (!found.has(k)) found.set(k, f);
+  return (path, id) => found.get(`${noSlash(path)}#${id}`) ?? ex.object.get(id) ?? 1;
 }
 
 // ── MODIFIERS, NEGATIVE PARTS, SUPPORT BLOCKERS AND ENFORCERS ────────────────────────────────────
@@ -403,7 +421,6 @@ export function toPrusaProject(
     const s = input.map ? (input.map[filament - 1] ?? 0) + 1 : filament;
     return Math.min(Math.max(1, s), slots + blends.length);
   };
-  const baseOf = baseFilaments(entries, readExtruders(entries));
   const parts = readParts(entries);
 
   // What is dropped with Metadata/: say so instead of losing it silently. Per-height colour changes
@@ -435,14 +452,13 @@ export function toPrusaProject(
 
   const texts: Record<string, string> = {};
   for (const [path, data] of Object.entries(entries)) if (path.toLowerCase().endsWith(".model")) texts[path] = strFromU8(data);
+  const baseOf = ownFilaments(texts, readExtruders(entries), objectsWithFilamentRanges(texts, entries));
   // Height ranges in PrusaSlicer's own file (prusaHeightRanges): the same format, its own name. The
-  // meshes of an object with ranges keep their unpainted faces unpainted: a face painted with its
+  // meshes of an object whose range names a filament keep their unpainted faces unpainted: a face painted with its
   // part's filament (as every other face is, below) overrides the range's extruder, and the relief
   // printed in one colour.
   const heightRanges = prusaHeightRanges(entries, toSlot);
-  const rangeMeshes = heightRanges ? meshesWithRanges(texts, entries) : new Set<string>();
-  const baseFor = (path: string, oid: string) => (rangeMeshes.has(`${path.replace(/^\//, "")}#${oid}`) ? 0 : baseOf(path, oid));
-  const flat = flattenNonModelParts(texts, parts, baseFor, (f) => (f <= 0 ? 0 : toSlot(f)), paintTriangle);
+  const flat = flattenNonModelParts(texts, parts, baseOf, (f) => (f <= 0 ? 0 : toSlot(f)), paintTriangle);
   if (heightRanges && !heightRanges.dropped) untranslated.delete("height_ranges");
   const perHeight = prusaPerHeight(entries, toSlot, slots === 1, input.colours ?? []);
   if (perHeight) untranslated.delete("per_height_colors");
@@ -488,7 +504,7 @@ export function toPrusaProject(
     xml = xml.replace(OBJECT_RE, (block, oid: string) => {
       if (!block.includes("<triangle")) return block; // a component wrapper: nothing to paint
       if (isRoot && flat.ids.has(oid)) return block; // flattened above, already painted part by part
-      const b0 = baseFor(filePath, oid);
+      const b0 = baseOf(filePath, oid);
       const base = b0 <= 0 ? 0 : toSlot(b0);
       return block.replace(/<triangle\b([^>]*)\/>/g, (_t, rawAttrs: string) => {
         painted = true;
@@ -583,27 +599,20 @@ export function prusaPerHeight(
   return { xml: `<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_print_z bed_idx="0">\n${codes.join("\n")}\n<mode value="${mode}"/>\n</custom_gcodes_per_print_z>\n`, changes };
 }
 
-/** "path#objectid" of every mesh belonging to a root object that has height ranges (by position). */
-function meshesWithRanges(texts: Record<string, string>, entries: Record<string, Uint8Array>): Set<string> {
+/**
+ * Placed objects with a height range that names a filament (by position, as the file numbers them). Only their faces
+ * stay unpainted. Bambu Studio writes 0 for a range that leaves the filament alone (Print.cpp: "value is default 0"),
+ * and such a range used to turn every part of the object to filament 1.
+ */
+function objectsWithFilamentRanges(texts: Record<string, string>, entries: Record<string, Uint8Array>): Set<string> {
   const out = new Set<string>();
   const file = Object.keys(entries).find((p) => (p.split("/").pop() ?? "").toLowerCase() === "layer_config_ranges.xml");
-  const root = Object.keys(texts).find((p) => p.toLowerCase() === "3d/3dmodel.model");
+  const root = Object.keys(texts).find((p) => p.toLowerCase() === MODEL_ROOT);
   if (!file || !root) return out;
-  const order: string[] = [];
-  for (const m of texts[root].matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)) if (!order.includes(m[1])) order.push(m[1]);
-  const rootNorm = root.replace(/^\//, "");
-  for (const om of strFromU8(entries[file]).matchAll(/<object\s+id="(\d+)"/g)) {
-    const rid = order[parseInt(om[1], 10) - 1];
-    if (!rid) continue;
-    for (const ob of texts[root].matchAll(OBJECT_RE)) {
-      if (ob[1] !== rid) continue;
-      if (ob[3].includes("<mesh")) out.add(`${rootNorm}#${rid}`);
-      for (const cm of ob[3].matchAll(/<component\b([^>]*)\/>/g)) {
-        const path = (/p:path="([^"]+)"/.exec(cm[1])?.[1] ?? rootNorm).replace(/^\//, "");
-        const oid = /objectid="(\d+)"/.exec(cm[1])?.[1];
-        if (oid) out.add(`${path}#${oid}`);
-      }
-    }
+  const order = [...new Set([...texts[root].matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)].map((m) => m[1]))];
+  for (const [, n, body] of strFromU8(entries[file]).matchAll(/<object\s+id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)) {
+    const id = order[parseInt(n, 10) - 1];
+    if (id && /<range\b/.test(body)) out.add(id);
   }
   return out;
 }
@@ -747,8 +756,9 @@ function flattenNonModelParts(
   );
   // A part mesh referenced only by flattened objects now lives inside them; left in its file it would
   // load as an extra object.
+  const placed = new Set([...texts[rootPath].matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)].map((m) => `${norm(rootPath)}#${m[1]}`));
   for (const [key, n] of consumed) {
-    if (refs.get(key) !== n) continue;
+    if (refs.get(key) !== n || placed.has(key)) continue;
     const [path, oid] = [key.slice(0, key.lastIndexOf("#")), key.slice(key.lastIndexOf("#") + 1)];
     const file = Object.keys(texts).find((p) => norm(p) === path);
     if (file) texts[file] = texts[file].replace(OBJECT_RE, (block, id: string) => (id === oid ? "" : block));

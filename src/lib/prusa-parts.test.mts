@@ -1,0 +1,110 @@
+// Bambu/Orca → Prusa: every part keeps its filament, whichever way the file is built. Run: `npm test`.
+//
+// Snapmaker Orca and older files keep the meshes in the main model file, Bambu Studio in files of their own. Until
+// December 2026 only the second kind was read: the first came out in filament 1 on every Prusa printer, without a word.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
+import { cleanThreeMF, type CleanTarget } from "./convert.ts";
+import { MACHINES } from "./targets.ts";
+
+const FACES = [[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]];
+/** A small body, recognized again by its size; `paint` goes on its first face. */
+const mesh = (size: number, paint = "") => `<mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="${size}" y="0" z="0"/><vertex x="0" y="${size}" z="0"/><vertex x="0" y="0" z="${size}"/></vertices><triangles>${FACES.map(([a, b, c], i) => `<triangle v1="${a}" v2="${b}" v3="${c}"${paint && !i ? ` paint_color="${paint}"` : ""}/>`).join("")}</triangles></mesh>`;
+type Part = { id: number; to?: number; size?: number; filament?: number; kind?: string; paint?: string };
+type Obj = { id: number; filament?: number; parts: Part[]; entries?: boolean; listed?: boolean };
+type Layout = "main file" | "own files" | "path to the main file";
+const filamentXml = (n?: number) => (n === undefined ? "" : `<metadata key="extruder" value="${n}"/>`);
+
+/** Objects of parts. A part with `size` brings its mesh; one with `to` points at another object of the main file. */
+function project(objects: Obj[], { layout = "main file" as Layout, extra = "", items = objects.map((o) => o.id), ranges = "" } = {}): Record<string, string> {
+  const files: Record<string, string> = {}, main: string[] = [];
+  const head = `<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06">`;
+  for (const o of objects) {
+    const own = o.parts.filter((p) => p.size).map((p) => `<object id="${p.id}" type="model">${mesh(p.size!, p.paint)}</object>`);
+    const path = layout === "own files" ? `3D/Objects/object_${o.id}.model` : "3D/3dmodel.model";
+    if (layout === "own files") files[path] = `${head}<resources>${own.join("")}</resources><build/></model>`;
+    else main.push(...own);
+    main.push(`<object id="${o.id}" type="model"><components>${o.parts.map((p) => `<component${layout === "main file" ? "" : ` p:path="/${path}"`} objectid="${p.to ?? p.id}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>`).join("")}</components></object>`);
+  }
+  files["3D/3dmodel.model"] = `${head}<metadata name="Application">BambuStudio-02.03.00.70</metadata><resources>${extra}${main.join("")}</resources><build>${items.map((id, k) => `<item objectid="${id}" transform="1 0 0 0 1 0 0 0 1 ${40 + 30 * k} 90 0"/>`).join("")}</build></model>`;
+  files["Metadata/model_settings.config"] = `<config>${objects.filter((o) => o.listed !== false).map((o) => `<object id="${o.id}"><metadata key="name" value="o"/>${filamentXml(o.filament)}${o.entries === false ? "" : o.parts.map((p) => `<part id="${p.to ?? p.id}" subtype="${p.kind ?? "normal_part"}"><metadata key="name" value="p${p.id}"/>${filamentXml(p.filament)}</part>`).join("")}</object>`).join("")}</config>`;
+  files["Metadata/project_settings.config"] = JSON.stringify({ printer_model: "Bambu Lab X1 Carbon", nozzle_diameter: ["0.4"], filament_colour: ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"], filament_type: ["PLA", "PLA", "PLA", "PLA"], printable_area: ["0x0", "256x0", "256x256", "0x256"] });
+  if (ranges) files["Metadata/layer_config_ranges.xml"] = `<?xml version="1.0"?><objects>${ranges}</objects>`;
+  return files;
+}
+const CODES = ["", "4", "8", "0C", "1C"];
+type Got = { size: number; filaments: number[] };
+/** What each placed object prints: its bodies by size, with the filament of every face (0 = left unpainted). */
+async function convert(files: Record<string, string>, target: CleanTarget = "prusa-xl-5t", opts = {}): Promise<{ placed: Got[][]; config: string; result: Awaited<ReturnType<typeof cleanThreeMF>> }> {
+  const zip = zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])));
+  const result = await cleanThreeMF(new File([zip as BlobPart], "t.3mf"), target, opts);
+  const out = unzipSync(new Uint8Array(await result.blob.arrayBuffer())), objects = new Map<string, string>();
+  for (const [path, data] of Object.entries(out)) if (path.endsWith(".model")) for (const [, id, body] of strFromU8(data).matchAll(/<object id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)) objects.set(`${path}#${id}`, body);
+  const root = "3D/3dmodel.model";
+  const read = (key: string): Got[] => {
+    const body = objects.get(key) ?? "";
+    if (!body.includes("<mesh")) return [...body.matchAll(/<component\b([^>]*)\/>/g)].flatMap(([, a]) => read(`${/p:path="\/?([^"]+)"/.exec(a)?.[1] ?? root}#${/objectid="(\d+)"/.exec(a)![1]}`));
+    const v = [...body.matchAll(/<vertex x="([\d.]+)"/g)].map((m) => +m[1]), got: Got[] = [];
+    for (const [tag, v1] of body.matchAll(/<triangle v1="(\d+)"[^>]*>/g)) {
+      const k = Math.floor(+v1 / 4);
+      got[k] ??= { size: Math.max(...v.slice(4 * k, 4 * k + 4)), filaments: [] };
+      got[k].filaments.push(CODES.indexOf(/mmu_segmentation="(\w+)"/.exec(tag)?.[1] ?? ""));
+    }
+    return got;
+  };
+  return { placed: [...strFromU8(out[root]).matchAll(/<item\b[^>]*objectid="(\d+)"/g)].map((m) => read(`${root}#${m[1]}`)), config: out["Metadata/Slic3r_PE_model.config"] ? strFromU8(out["Metadata/Slic3r_PE_model.config"]) : "", result };
+}
+/** "size:filament" for each body; a body in several filaments lists them. */
+const say = (placed: Got[][]) => placed.map((o) => o.map((b) => `${b.size}:${[...new Set(b.filaments)].join("+")}`).join(" "));
+const LAYOUTS: Layout[] = ["main file", "own files", "path to the main file"];
+const PRUSAS = Object.values(MACHINES).filter((m) => m.flavour === "prusa" && m.toolheads >= 4).map((m) => m.id as CleanTarget);
+const one = (order: number[], own: "object" | "part" | "no entries"): Obj[] => order.map((f, k) => ({ id: 10 + k, filament: own === "part" ? 1 : f, entries: own !== "no entries", parts: [{ id: k + 1, size: 5 + k, filament: own === "part" ? f : undefined }] }));
+
+for (const target of PRUSAS) test(`${target}: 2, 3 and 4 filaments, on the object or on its part, in each kind of file`, async () => {
+  for (const order of [[1, 2], [2, 1], [3, 1, 2], [4, 3, 2, 1]]) for (const layout of LAYOUTS) for (const own of ["object", "part", "no entries"] as const)
+    assert.deepEqual(say((await convert(project(one(order, own), { layout }), target)).placed), order.map((f, k) => `${5 + k}:${f}`), `${order} ${layout} ${own}`);
+});
+
+test("two parts: each its own filament, else the object's; 0 means the object's", async () => {
+  for (const layout of LAYOUTS) {
+    const { placed } = await convert(project([
+      { id: 10, filament: 3, parts: [{ id: 1, size: 5, filament: 2 }, { id: 2, size: 6 }] },
+      { id: 11, filament: 4, parts: [{ id: 3, size: 7, filament: 0 }, { id: 4, size: 8, filament: 1 }] },
+    ], { layout }));
+    assert.deepEqual(say(placed), ["5:2 6:3", "7:4 8:1"], layout);
+  }
+});
+
+test("painted faces keep their paint, the others get the part's filament", async () => {
+  for (const layout of LAYOUTS) {
+    const { placed } = await convert(project([{ id: 10, filament: 3, parts: [{ id: 1, size: 5, paint: "8" }] }], { layout }));
+    assert.deepEqual(placed[0][0].filaments, [2, 3, 3, 3], layout);
+  }
+});
+
+test("components inside components", async () => {
+  // 10 → 20 → mesh 1, 11 → 21 → mesh 2: named by the placed object, or by the part on the way.
+  const extra = `<object id="1" type="model">${mesh(5)}</object><object id="2" type="model">${mesh(6)}</object><object id="20" type="model"><components><component objectid="1"/></components></object><object id="21" type="model"><components><component objectid="2"/></components></object>`;
+  const { placed } = await convert(project([{ id: 10, filament: 3, entries: false, parts: [{ id: 20, to: 20 }] }, { id: 11, filament: 1, parts: [{ id: 21, to: 21, filament: 4 }] }], { extra }));
+  assert.deepEqual(say(placed), ["5:3", "6:4"]);
+});
+
+test("the same object placed twice stays one object", async () => {
+  assert.deepEqual(say((await convert(project(one([3], "object"), { items: [10, 10] }))).placed), ["5:3", "5:3"]);
+});
+
+test("modifiers and supports with a filament of their own: kept as what they are, never printed", async () => {
+  for (const layout of LAYOUTS) {
+    const { placed, config } = await convert(project([{ id: 10, filament: 3, parts: [{ id: 1, size: 5 }, { id: 2, size: 6, kind: "modifier_part", filament: 2 }, { id: 3, size: 7, kind: "support_enforcer", filament: 4 }, { id: 4, size: 8, kind: "negative_part" }] }], { layout }));
+    assert.deepEqual(say(placed), ["5:3 6:0 7:0 8:0"], layout);
+    assert.deepEqual([...config.matchAll(/key="volume_type" value="(\w+)"/g)].map((m) => m[1]), ["ModelPart", "ParameterModifier", "SupportEnforcer", "NegativeVolume"], layout);
+    assert.match(config, /ParameterModifier"\/>\s*<metadata type="volume" key="extruder" value="2"\/>/, layout);
+  }
+});
+
+test("filaments moved on the page, and more filaments than heads", async () => {
+  const files = project(one([3, 1, 2], "object"));
+  assert.deepEqual(say((await convert(files, "prusa-xl-5t", { slots: ["#00FF00", "#0000FF", "#FF0000"], assign: [2, 0, 1, 1] })).placed), ["5:2", "6:3", "7:1"]);
+  for (const layout of LAYOUTS) assert.deepEqual(say((await convert(project(one([1, 2, 3, 4], "object"), { layout }), "prusa-xl-2t")).placed), say((await convert(project(one([1, 2, 3, 4], "object"), { layout: "own files" }), "prusa-xl-2t")).placed), layout);
+});
