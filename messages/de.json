@@ -71,7 +71,7 @@
     "compareConverters": "Konverter vergleichen",
     "terms": "Bedingungen",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "<bedready>BedReady</bedready> konvertiert die Datei. <makerrun>MakerRun</makerrun> ist die Schwesterseite — dort liegen U1-fertige Modelle mit Druckprofilen, die auf einem echten Gerät geprüft wurden. Gleiche Macher, gleiches Konto.",
+    "sisterIntro": "<bedready>BedReady</bedready> konvertiert die Datei. <makerrun>MakerRun</makerrun> ist die Schwesterseite: eine Bibliothek mit Dateien von Makern. Die Dateiprüfung dort bestätigt, dass eine Datei Einstellungen für den Drucker enthält, den sie nennt. Gleiche Macher, gleiches Konto.",
     "sisterCta": "Zu MakerRun",
     "source": "Quellcode auf GitHub"
   },
@@ -416,16 +416,16 @@
     "reportSendingCap": "Wird gesendet …",
     "sendFileDebugNote": "Nur wenn du klickst – lädt diese eine .3mf hoch, damit wir den Fehler analysieren können.",
     "dropHint": ".3mf oder .stl · läuft in deinem Browser · bis zu 200 MB",
-    "captureTitle": "Neue verifizierte U1-Dateien zuerst erhalten",
-    "captureBody": "Wir testen Multicolor-Modelle auf einer echten Snapmaker U1 und veröffentlichen die, die sauber drucken. Möchtest du die neuen bekommen, sobald wir sie verifizieren?",
+    "captureTitle": "Von neuen Dateien für den U1 erfahren",
+    "captureBody": "MakerRun führt mehrfarbige Dateien, die für den Snapmaker U1 geprüft wurden. Vielleicht schreiben wir dir ab und zu, wenn es Neues gibt.",
     "capturePlaceholder": "du@email.de",
     "captureButton": "Benachrichtige mich",
     "captureLoading": "…",
-    "captureSuccess": "Du bist auf der Liste — wir schicken dir neue verifizierte U1-Dateien.",
+    "captureSuccess": "Du bist auf der Liste. Vielleicht schreiben wir dir, wenn es Neues gibt.",
     "captureError": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
     "captureCaptcha": "Bitte löse das Captcha.",
     "captureDismiss": "Nein danke",
-    "captureNote": "Kein Spam, nur neue verifizierte Dateien. Jederzeit abbestellbar.",
+    "captureNote": "Kein Spam. Jederzeit abbestellbar.",
     "mfTitle": "Meine Filamente",
     "mfSub": "Speichere die Spulen, die du besitzt, und lade deine echten Farben auf die 4 Köpfe — so mischt Full Spectrum aus dem, was du wirklich hast.",
     "mfNamePlaceholder": "Name (z. B. Polymaker Schwarz)",
@@ -935,7 +935,7 @@
           "inBrowser": "Läuft im Browser — deine Datei wird nur hochgeladen, wenn du es willst",
           "freeLangs": "100% kostenlos, in 9 Sprachen",
           "extension": "Browser-Erweiterung wandelt auf der Download-Seite um",
-          "library": "Bibliothek mit Profilen, die auf einem U1 verifiziert drucken"
+          "library": "Bibliothek mit Dateien und Druckeinstellungen von Makern"
         }
       }
     },
@@ -960,7 +960,7 @@
         "swapPauses": "Behebt Pausen für Spulenwechsel",
         "detail": "Erhält Text, Logos und feine bemalte Details",
         "browser": "Im Browser — kein Upload nötig",
-        "library": "Bibliothek mit Dateien, deren Profile auf einem U1 nachweislich drucken"
+        "library": "Bibliothek mit Dateien und Druckeinstellungen von Makern"
       },
       "marks": {
         "rare": "selten",

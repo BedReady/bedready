@@ -71,7 +71,7 @@
     "compareConverters": "Dönüştürücüleri karşılaştır",
     "terms": "Koşullar",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "<bedready>BedReady</bedready> dosyayı dönüştürür. <makerrun>MakerRun</makerrun> ise kardeş sitesidir — U1’e hazır modellerin, gerçek bir makinede kontrol edilmiş baskı profilleriyle bulunduğu yer. Aynı yapımcı, aynı hesap.",
+    "sisterIntro": "<bedready>BedReady</bedready> dosyayı dönüştürür. <makerrun>MakerRun</makerrun> ise kardeş sitesidir: maker’ların dosyalarından oluşan bir kütüphane. Oradaki dosya kontrolü, bir dosyanın belirttiği yazıcı için ayarlar içerdiğini doğrular. Aynı yapımcı, aynı hesap.",
     "sisterCta": "MakerRun’ı ziyaret et",
     "source": "GitHub’da kaynak kodu"
   },
@@ -404,16 +404,16 @@
     "subdivideRecommended": "(önerilir)",
     "subdivideDesc": "<b>Açık:</b> U1, karışık alanlarda her katmanı daha ince alt katmanlara böler, böylece harmanlar daha pürüzsüz görünür — özellikle üste bakan yüzeylerde. <b>Kapalı:</b> daha az filament değişimi → daha hızlı baskılar ve daha az temizleme atığı, ancak biraz daha kaba karışımlar. Gerçek bir test baskısı bununla belirgin şekilde daha iyi göründüğü için açık bırakıyoruz; baskı süresi veya filament atığı sizin için daha önemliyse kapatın.",
     "reportSentImprove": "Teşekkürler — dosya gönderildi. Dönüştürücüyü geliştirmek için kullanacağız.",
-    "captureTitle": "Yeni doğrulanmış U1 dosyalarını ilk siz alın",
-    "captureBody": "Çok renkli modelleri gerçek bir Snapmaker U1 üzerinde test ediyor ve temiz basılanları yayınlıyoruz. Yenilerini biz doğruladıkça almak ister misiniz?",
+    "captureTitle": "U1 için yeni dosyalardan haberdar olun",
+    "captureBody": "MakerRun, Snapmaker U1 için kontrol edilmiş çok renkli dosyalar sunar. Yeni bir şey olduğunda ara sıra yazabiliriz.",
     "capturePlaceholder": "siz@eposta.com",
     "captureButton": "Bana haber ver",
     "captureLoading": "…",
-    "captureSuccess": "Listedesiniz — yeni doğrulanmış U1 dosyalarını göndereceğiz.",
+    "captureSuccess": "Listedesiniz. Yeni bir şey olduğunda yazabiliriz.",
     "captureError": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
     "captureCaptcha": "Lütfen captcha’yı tamamlayın.",
     "captureDismiss": "Hayır, teşekkürler",
-    "captureNote": "Spam yok, yalnızca yeni doğrulanmış dosyalar. İstediğiniz zaman abonelikten çıkın.",
+    "captureNote": "Spam yok. İstediğiniz zaman abonelikten çıkın.",
     "mfTitle": "Filamentlerim",
     "mfSub": "Sahip olduğunuz makaraları kaydedin, ardından Full Spectrum’un gerçekten elinizde olanlardan karıştırması için gerçek renklerinizi 4 kafaya yükleyin.",
     "mfNamePlaceholder": "Ad (ör. Polymaker Black)",
@@ -935,7 +935,7 @@
           "inBrowser": "Tarayıcınızda çalışır — dosyanız yalnızca siz seçerseniz yüklenir",
           "freeLangs": "%100 ücretsiz, 9 dilde",
           "extension": "Tarayıcı uzantısı indirme sayfasında dönüştürür",
-          "library": "U1’de basıldığı doğrulanmış profillere sahip dosya kütüphanesi"
+          "library": "Maker’lardan dosya ve baskı ayarları kütüphanesi"
         }
       }
     },
@@ -960,7 +960,7 @@
         "swapPauses": "Makara değiştirme duraklamalarını düzeltir",
         "detail": "Yazıları, logoları ve ince boyama ayrıntılarını korur",
         "browser": "Tarayıcınızda — yükleme gerekmez",
-        "library": "U1’de basıldığı doğrulanmış profillere sahip dosya kütüphanesi"
+        "library": "Maker’lardan dosya ve baskı ayarları kütüphanesi"
       },
       "marks": {
         "rare": "nadir",

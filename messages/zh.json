@@ -71,7 +71,7 @@
     "compareConverters": "转换器对比",
     "terms": "条款",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "<bedready>BedReady</bedready> 负责转换文件，<makerrun>MakerRun</makerrun> 是它的姊妹站 —— U1 可直接打印的模型都在那里，打印配置都在真机上验证过。同一个团队，同一个账号。",
+    "sisterIntro": "<bedready>BedReady</bedready> 负责转换文件，<makerrun>MakerRun</makerrun> 是它的姊妹站：一个由创客分享文件的素材库。那里的文件检查会确认文件带有适用于其注明打印机的设置。同一个团队，同一个账号。",
     "sisterCta": "前往 MakerRun",
     "source": "GitHub 源码"
   },
@@ -416,16 +416,16 @@
     "reportSendingCap": "发送中…",
     "sendFileDebugNote": "仅在你点击时——上传这一个 .3mf 文件，以便我们调试故障。",
     "dropHint": ".3mf 或 .stl · 在你的浏览器中运行 · 最大 200 MB",
-    "captureTitle": "抢先获取新的已验证 U1 文件",
-    "captureBody": "我们在真实的 Snapmaker U1 上测试多色模型，并发布那些能干净打印的。想在我们验证后第一时间收到新文件吗？",
+    "captureTitle": "了解适用于 U1 的新文件",
+    "captureBody": "MakerRun 收录了针对 Snapmaker U1 检查过的多色文件。有新内容时，我们可能会偶尔给你写信。",
     "capturePlaceholder": "you@email.com",
     "captureButton": "通知我",
     "captureLoading": "…",
-    "captureSuccess": "已加入列表——我们会发送新的已验证 U1 文件。",
+    "captureSuccess": "已加入列表。有新内容时，我们可能会给你写信。",
     "captureError": "出错了，请重试。",
     "captureCaptcha": "请完成验证码。",
     "captureDismiss": "不用了",
-    "captureNote": "不发垃圾邮件，只发新的已验证文件。可随时退订。",
+    "captureNote": "不发垃圾邮件。可随时退订。",
     "mfTitle": "我的耗材",
     "mfSub": "保存你拥有的耗材卷，然后把真实颜色装载到 4 个打印头上，让 Full Spectrum 基于你实际拥有的颜色进行混色。",
     "mfNamePlaceholder": "名称（例如 Polymaker 黑色）",
@@ -935,7 +935,7 @@
           "inBrowser": "在你的浏览器中运行 — 只有你主动选择时才会上传文件",
           "freeLangs": "100% 免费，支持 9 种语言",
           "extension": "浏览器扩展可在下载页面直接转换",
-          "library": "配有经 U1 实测可打印配置的素材库"
+          "library": "由创客分享的文件和打印设置库"
         }
       }
     },
@@ -960,7 +960,7 @@
         "swapPauses": "修复换料暂停",
         "detail": "保留文字、标志和精细涂色细节",
         "browser": "在浏览器中完成——无需上传",
-        "library": "附带经 U1 实测打印配置的文件库"
+        "library": "由创客分享的文件和打印设置库"
       },
       "marks": {
         "rare": "少见",

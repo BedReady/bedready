@@ -71,7 +71,7 @@
     "compareConverters": "Comparar conversores",
     "terms": "Termos",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "O <bedready>BedReady</bedready> converte o arquivo. O <makerrun>MakerRun</makerrun> é o site irmão — onde ficam os modelos prontos para a U1, com perfis de impressão conferidos em uma máquina real. Mesmo criador, mesma conta.",
+    "sisterIntro": "O <bedready>BedReady</bedready> converte o arquivo. O <makerrun>MakerRun</makerrun> é o site irmão: uma biblioteca de arquivos de makers. A verificação de lá confirma que um arquivo traz configurações para a impressora que ele indica. Mesmo criador, mesma conta.",
     "sisterCta": "Visitar o MakerRun",
     "source": "Código no GitHub"
   },
@@ -404,16 +404,16 @@
     "subdivideRecommended": "(recomendado)",
     "subdivideDesc": "<b>Ativado:</b> a U1 divide cada camada em subcamadas mais finas nas áreas misturadas, para as misturas ficarem mais suaves — principalmente nas superfícies voltadas para cima. <b>Desativado:</b> menos trocas de filamento → impressões mais rápidas e menos desperdício de purga, mas misturas um pouco mais grosseiras. Deixamos ativado porque uma impressão de teste real ficou visivelmente melhor assim; desative se o tempo de impressão ou o desperdício de filamento importar mais para você.",
     "reportSentImprove": "Obrigado — arquivo enviado. Vamos usá-lo para melhorar o conversor.",
-    "captureTitle": "Receba primeiro os novos arquivos verificados para U1",
-    "captureBody": "Testamos modelos multicoloridos em uma Snapmaker U1 real e publicamos os que imprimem bem. Quer receber os novos conforme os verificamos?",
+    "captureTitle": "Fique sabendo de novos arquivos para a U1",
+    "captureBody": "O MakerRun reúne arquivos multicoloridos conferidos para a Snapmaker U1. Podemos escrever de vez em quando, se houver novidades.",
     "capturePlaceholder": "voce@email.com",
     "captureButton": "Me avise",
     "captureLoading": "…",
-    "captureSuccess": "Você está na lista — vamos mandar os novos arquivos verificados para U1.",
+    "captureSuccess": "Você está na lista. Podemos escrever quando houver novidades.",
     "captureError": "Algo deu errado. Tente de novo.",
     "captureCaptcha": "Conclua o captcha.",
     "captureDismiss": "Não, obrigado",
-    "captureNote": "Sem spam, só arquivos verificados novos. Cancele quando quiser.",
+    "captureNote": "Sem spam. Cancele quando quiser.",
     "mfTitle": "Meus filamentos",
     "mfSub": "Salve os carretéis que você tem e carregue suas cores reais nos 4 cabeçotes para o Full Spectrum misturar a partir do que você realmente tem.",
     "mfNamePlaceholder": "Nome (ex.: Polymaker Black)",
@@ -935,7 +935,7 @@
           "inBrowser": "Roda no seu navegador — seu arquivo só é enviado se você escolher",
           "freeLangs": "100% grátis, em 9 idiomas",
           "extension": "A extensão de navegador converte na página de download",
-          "library": "Biblioteca de arquivos com perfis verificados para imprimir em uma U1"
+          "library": "Biblioteca de arquivos e configurações de impressão de makers"
         }
       }
     },
@@ -960,7 +960,7 @@
         "swapPauses": "Corrige pausas de troca de carretel",
         "detail": "Mantém textos, logos e detalhes finos pintados",
         "browser": "No seu navegador — sem precisar enviar",
-        "library": "Biblioteca de arquivos com perfis verificados para imprimir em uma U1"
+        "library": "Biblioteca de arquivos e configurações de impressão de makers"
       },
       "marks": {
         "rare": "raro",

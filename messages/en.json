@@ -71,7 +71,7 @@
     "compareConverters": "Compare converters",
     "terms": "Terms",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "<bedready>BedReady</bedready> converts the file. <makerrun>MakerRun</makerrun> is its sister site — where U1-ready models live, with print profiles checked on a real machine. Same maker, same account.",
+    "sisterIntro": "<bedready>BedReady</bedready> converts the file. <makerrun>MakerRun</makerrun> is its sister site, a library of files from makers. Its file check confirms that a file carries settings for the printer it names. Same maker, same account.",
     "sisterCta": "Visit MakerRun",
     "source": "Source on GitHub"
   },
@@ -404,16 +404,16 @@
     "subdivideRecommended": "(recommended)",
     "subdivideDesc": "<b>On:</b> the U1 splits each layer into thinner sub-layers inside mixed areas, so blends look smoother — especially on top-facing surfaces. <b>Off:</b> fewer filament changes → faster prints and less purge waste, but slightly coarser mixes. We leave it on because a real test print looked noticeably better with it; turn it off if print time or filament waste matters more to you.",
     "reportSentImprove": "Thanks — file sent. We'll use it to improve the converter.",
-    "captureTitle": "Get new verified U1 files first",
-    "captureBody": "We test multicolor models on a real Snapmaker U1 and post the ones that print clean. Want the new ones as we verify them?",
+    "captureTitle": "Hear about new files for the U1",
+    "captureBody": "MakerRun lists multicolor files checked for the Snapmaker U1. We may write now and then when there's something new.",
     "capturePlaceholder": "you@email.com",
     "captureButton": "Notify me",
     "captureLoading": "…",
-    "captureSuccess": "You're on the list — we'll send new verified U1 files.",
+    "captureSuccess": "You're on the list. We may write when there's something new.",
     "captureError": "Something went wrong. Please try again.",
     "captureCaptcha": "Please complete the captcha.",
     "captureDismiss": "No thanks",
-    "captureNote": "No spam, just new verified files. Unsubscribe anytime.",
+    "captureNote": "No spam. Unsubscribe anytime.",
     "mfTitle": "My filaments",
     "mfSub": "Save the spools you own, then load your real colors onto the 4 heads so Full Spectrum mixes from what you actually have.",
     "mfNamePlaceholder": "Name (e.g. Polymaker Black)",
@@ -935,7 +935,7 @@
           "inBrowser": "Runs in your browser — your file is uploaded only if you choose to",
           "freeLangs": "100% free, in 9 languages",
           "extension": "Browser extension converts on the download page",
-          "library": "Library of files with profiles verified to print on a U1"
+          "library": "Library of files and print settings from makers"
         }
       }
     },
@@ -960,7 +960,7 @@
         "swapPauses": "Fixes spool-swap pauses",
         "detail": "Keeps text, logos & fine painted detail",
         "browser": "In your browser — no upload needed",
-        "library": "Library of files with profiles verified to print on a U1"
+        "library": "Library of files and print settings from makers"
       },
       "marks": {
         "rare": "rare",

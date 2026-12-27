@@ -22,7 +22,7 @@ export type VerifiedDesign = {
   nsfw: boolean;
   colorCount: number | null;
   cover: { url: string | null } | null;
-  verification: { badge: boolean; printer: { brand: string | null; model: string | null } | null } | null;
+  verification: { badge: boolean; fileChecked?: boolean; printer: { brand: string | null; model: string | null } | null } | null;
 };
 
 /** Query string for `/api/v1/designs`. 25 is the API default and more than the library holds verified. */
@@ -33,13 +33,14 @@ export const VERIFIED_QUERY = "?verified=true&limit=25";
  *
  * Matched on the model string MakerRun's file check detected ("Snapmaker U1"), which is the same
  * vendor `printer_model` this repo's MACHINES carry. No model (the "current" or "generic" target) →
- * nothing, rather than a guess.
+ * nothing, rather than a guess. The file check itself is required too: the badge alone can also stand for
+ * a confirmed print photo of a file that is only linked to, and the strip says a server opened each one.
  */
 export function pickVerifiedFor(designs: VerifiedDesign[], printerModel: string | null | undefined, max = 3): VerifiedDesign[] {
   if (!printerModel) return [];
   const want = printerModel.trim().toLowerCase();
   return designs
-    .filter((d) => d.verification?.badge === true && !d.nsfw)
+    .filter((d) => d.verification?.badge === true && d.verification.fileChecked === true && !d.nsfw)
     .filter((d) => (d.verification?.printer?.model ?? "").trim().toLowerCase() === want)
     .sort((a, b) => Number(!!b.cover?.url) - Number(!!a.cover?.url))
     .slice(0, max);

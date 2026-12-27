@@ -71,7 +71,7 @@
     "compareConverters": "Comparer les convertisseurs",
     "terms": "Conditions",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "<bedready>BedReady</bedready> convertit le fichier. <makerrun>MakerRun</makerrun> est son site jumeau : c'est là que vivent les modèles prêts pour la U1, avec des profils d'impression vérifiés sur une vraie machine. Mêmes auteurs, même compte.",
+    "sisterIntro": "<bedready>BedReady</bedready> convertit le fichier. <makerrun>MakerRun</makerrun> est son site jumeau : une bibliothèque de fichiers de makers. Son contrôle confirme qu’un fichier contient des réglages pour l’imprimante qu’il indique. Mêmes auteurs, même compte.",
     "sisterCta": "Aller sur MakerRun",
     "source": "Code source sur GitHub"
   },
@@ -416,16 +416,16 @@
     "reportSendingCap": "Envoi…",
     "sendFileDebugNote": "Uniquement lorsque vous cliquez — envoie ce seul fichier .3mf pour que nous puissions déboguer l'échec.",
     "dropHint": ".3mf ou .stl · s’exécute dans ton navigateur · jusqu’à 200 Mo",
-    "captureTitle": "Recevez en avant-première les nouveaux fichiers U1 vérifiés",
-    "captureBody": "Nous testons des modèles multicolores sur une vraie Snapmaker U1 et publions ceux qui s'impriment proprement. Vous voulez recevoir les nouveaux au fur et à mesure ?",
+    "captureTitle": "Soyez informé des nouveaux fichiers pour la U1",
+    "captureBody": "MakerRun propose des fichiers multicolores contrôlés pour la Snapmaker U1. Nous vous écrirons peut-être de temps en temps, quand il y aura du nouveau.",
     "capturePlaceholder": "vous@email.com",
     "captureButton": "Prévenez-moi",
     "captureLoading": "…",
-    "captureSuccess": "Vous êtes inscrit — nous vous enverrons les nouveaux fichiers U1 vérifiés.",
+    "captureSuccess": "Vous êtes sur la liste. Nous vous écrirons peut-être quand il y aura du nouveau.",
     "captureError": "Une erreur est survenue. Réessayez.",
     "captureCaptcha": "Veuillez compléter le captcha.",
     "captureDismiss": "Non merci",
-    "captureNote": "Pas de spam, uniquement les nouveaux fichiers vérifiés. Désinscription à tout moment.",
+    "captureNote": "Pas de spam. Désinscription à tout moment.",
     "mfTitle": "Mes filaments",
     "mfSub": "Enregistrez les bobines que vous possédez, puis chargez vos vraies couleurs sur les 4 têtes pour que Full Spectrum mélange à partir de ce que vous avez réellement.",
     "mfNamePlaceholder": "Nom (ex. Polymaker Noir)",
@@ -935,7 +935,7 @@
           "inBrowser": "Fonctionne dans votre navigateur — votre fichier n'est envoyé que si vous le choisissez",
           "freeLangs": "100% gratuit, en 9 langues",
           "extension": "L'extension de navigateur convertit sur la page de téléchargement",
-          "library": "Bibliothèque de profils vérifiés pour imprimer sur une U1"
+          "library": "Bibliothèque de fichiers et de réglages d’impression de makers"
         }
       }
     },
@@ -960,7 +960,7 @@
         "swapPauses": "Corrige les pauses de changement de bobine",
         "detail": "Conserve le texte, les logos et les détails peints fins",
         "browser": "Dans votre navigateur — aucun envoi nécessaire",
-        "library": "Bibliothèque de fichiers aux profils vérifiés sur un vrai U1"
+        "library": "Bibliothèque de fichiers et de réglages d’impression de makers"
       },
       "marks": {
         "rare": "rare",

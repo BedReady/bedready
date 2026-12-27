@@ -71,7 +71,7 @@
     "compareConverters": "コンバーター比較",
     "terms": "利用規約",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "<bedready>BedReady</bedready> がファイルを変換し、<makerrun>MakerRun</makerrun> がその姉妹サイトです。実機で検証したプリント設定つきの U1 対応モデルが揃っています。同じ作り手、同じアカウント。",
+    "sisterIntro": "<bedready>BedReady</bedready> がファイルを変換し、<makerrun>MakerRun</makerrun> はその姉妹サイトで、メイカーのファイルを集めたライブラリです。ファイルの確認では、記載されたプリンター用の設定が入っていることを確かめています。同じ作り手、同じアカウント。",
     "sisterCta": "MakerRun へ",
     "source": "GitHub のソース"
   },
@@ -416,16 +416,16 @@
     "reportSendingCap": "送信中…",
     "sendFileDebugNote": "クリックしたときだけ、この .3mf ファイル 1 つだけをアップロードし、失敗の原因を解析します。",
     "dropHint": ".3mf または .stl · ブラウザ内で実行 · 最大 200 MB",
-    "captureTitle": "検証済みの新しい U1 ファイルをいち早く受け取る",
-    "captureBody": "実機の Snapmaker U1 でマルチカラーモデルを検証し、きれいに印刷できたものを公開しています。検証でき次第、新しいものをお届けしましょうか？",
+    "captureTitle": "U1 用の新しいファイルのお知らせ",
+    "captureBody": "MakerRun には、Snapmaker U1 向けに確認されたマルチカラーのファイルが掲載されています。新しいものがあるときに、ときどきメールをお送りすることがあります。",
     "capturePlaceholder": "you@email.com",
     "captureButton": "通知を受け取る",
     "captureLoading": "…",
-    "captureSuccess": "登録しました — 検証済みの新しい U1 ファイルをお送りします。",
+    "captureSuccess": "登録しました。新しいものがあるときに、メールをお送りすることがあります。",
     "captureError": "問題が発生しました。もう一度お試しください。",
     "captureCaptcha": "キャプチャを完了してください。",
     "captureDismiss": "結構です",
-    "captureNote": "スパムは送りません。検証済みの新しいファイルだけです。いつでも配信停止できます。",
+    "captureNote": "スパムは送りません。いつでも配信停止できます。",
     "mfTitle": "マイフィラメント",
     "mfSub": "手持ちのスプールを登録し、実際の色を 4 つのヘッドに読み込めば、Full Spectrum が本当に持っている色から混色します。",
     "mfNamePlaceholder": "名前（例：Polymaker ブラック）",
@@ -935,7 +935,7 @@
           "inBrowser": "ブラウザ内で動作 — ファイルのアップロードはご自身で選んだときだけ",
           "freeLangs": "100% 無料、9 言語対応",
           "extension": "ブラウザ拡張機能がダウンロードページで変換",
-          "library": "U1 で印刷検証済みのプロファイル付きライブラリ"
+          "library": "メイカーによるファイルとプリント設定のライブラリ"
         }
       }
     },
@@ -960,7 +960,7 @@
         "swapPauses": "スプール交換による一時停止を修正",
         "detail": "文字・ロゴ・細かいペイントを保持",
         "browser": "ブラウザ内で処理 — アップロード不要",
-        "library": "U1 での印刷が確認済みのプロファイル付きファイルライブラリ"
+        "library": "メイカーによるファイルとプリント設定のライブラリ"
       },
       "marks": {
         "rare": "まれ",
