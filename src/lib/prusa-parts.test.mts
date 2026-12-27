@@ -108,3 +108,24 @@ test("filaments moved on the page, and more filaments than heads", async () => {
   assert.deepEqual(say((await convert(files, "prusa-xl-5t", { slots: ["#00FF00", "#0000FF", "#FF0000"], assign: [2, 0, 1, 1] })).placed), ["5:2", "6:3", "7:1"]);
   for (const layout of LAYOUTS) assert.deepEqual(say((await convert(project(one([1, 2, 3, 4], "object"), { layout }), "prusa-xl-2t")).placed), say((await convert(project(one([1, 2, 3, 4], "object"), { layout: "own files" }), "prusa-xl-2t")).placed), layout);
 });
+
+/** A height range over the n-th placed object; `filament` undefined writes no filament at all. */
+const range = (n: number, filament?: string) => `<object id="${n}"><range min_z="0.4" max_z="2">${filament === undefined ? "" : `<option opt_key="extruder">${filament}</option>`}<option opt_key="layer_height">0.12</option></range></object>`;
+
+test("a height range that names no filament leaves every part its own", async () => {
+  // Bambu Studio writes 0 for "as the part".
+  for (const layout of LAYOUTS) for (const f of [undefined, "", "0"]) {
+    const { placed } = await convert(project([{ id: 10, filament: 1, parts: [{ id: 1, size: 5, filament: 2 }, { id: 2, size: 6, filament: 4, paint: "0C" }] }, { id: 11, filament: 3, parts: [{ id: 3, size: 7 }] }], { layout, ranges: range(1, f) + range(2, f) }));
+    assert.deepEqual(placed.map((o) => o.map((b) => b.filaments)), [[[2, 2, 2, 2], [3, 4, 4, 4]], [[3, 3, 3, 3]]], `${layout} ${f}`);
+  }
+});
+
+test("a height range that names a filament: only that object's faces stay unpainted, and painted ones keep their paint", async () => {
+  for (const layout of LAYOUTS) for (const f of ["1", "2"]) {
+    const files = project([{ id: 10, filament: 1, parts: [{ id: 1, size: 5, paint: "0C" }] }, { id: 11, filament: 3, parts: [{ id: 2, size: 6 }] }, { id: 12, filament: 4, parts: [{ id: 3, size: 7 }] }], { layout, ranges: range(1, f) + range(3, "0") });
+    const { placed, result } = await convert(files);
+    assert.deepEqual(placed.map((o) => o[0].filaments), [[3, 0, 0, 0], [3, 3, 3, 3], [4, 4, 4, 4]], `${layout} ${f}`);
+    const out = strFromU8(unzipSync(new Uint8Array(await result.blob.arrayBuffer()))["Metadata/Prusa_Slicer_layer_config_ranges.xml"]);
+    assert.deepEqual([...out.matchAll(/opt_key="extruder">(\d+)/g)].map((m) => m[1]), [f, "0"]);
+  }
+});

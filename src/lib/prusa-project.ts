@@ -612,7 +612,7 @@ function objectsWithFilamentRanges(texts: Record<string, string>, entries: Recor
   const order = [...new Set([...texts[root].matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)].map((m) => m[1]))];
   for (const [, n, body] of strFromU8(entries[file]).matchAll(/<object\s+id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)) {
     const id = order[parseInt(n, 10) - 1];
-    if (id && /<range\b/.test(body)) out.add(id);
+    if (id && /opt_key="extruder"\s*>\s*0*[1-9]/.test(body)) out.add(id);
   }
   return out;
 }
