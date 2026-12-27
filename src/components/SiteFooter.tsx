@@ -66,6 +66,7 @@ export default function SiteFooter() {
               <li><Link href="/mixer" className="block py-1 hover:text-fg">{t("mixer")}</Link></li>
               <li><Link href="/calibrate" className="block py-1 hover:text-fg">{t("calibrate")}</Link></li>
               <li><Link href="/stickers" className="block py-1 hover:text-fg">{t("stickers")}</Link></li>
+              <li><Link href="/extension" className="block py-1 hover:text-fg">{t("extension")}</Link></li>
             </ul>
           </div>
           <div>
@@ -75,14 +76,13 @@ export default function SiteFooter() {
               <li><Link href="/verified" className="block py-1 hover:text-fg">{t("verified")}</Link></li>
               <li><Link href="/designs" className="block py-1 hover:text-fg">{t("library")}</Link></li>
               <li><Link href="/app" className="block py-1 hover:text-fg">{t("desktopApp")}</Link></li>
-              <li><Link href="/extension" className="block py-1 hover:text-fg">{t("extension")}</Link></li>
-              <li><Link href="/features" className="block py-1 hover:text-fg">{t("features")}</Link></li>
             </ul>
           </div>
           <div>
             <p className="eyebrow">{t("groupResources")}</p>
             <ul className="mt-2 space-y-0.5">
               <li><Link href="/guides" className="block py-1 hover:text-fg">{t("guides")}</Link></li>
+              <li><Link href="/features" className="block py-1 hover:text-fg">{t("features")}</Link></li>
               <li><Link href="/compare-u1-converters" className="block py-1 hover:text-fg">{t("compareConverters")}</Link></li>
               <li><Link href="/changes" className="block py-1 hover:text-fg">{t("changelog")}</Link></li>
               <li><Link href="/help" className="block py-1 hover:text-fg">{t("help")}</Link></li>

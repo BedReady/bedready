@@ -32,7 +32,15 @@
     "imageDesc": "Foto oder Logo → Farbdruck",
     "hueforgeDesc": "Foto → Schicht-Relief",
     "lithophaneDesc": "Ein Foto, das leuchtet",
-    "stickers": "Sticker"
+    "stickers": "Sticker",
+    "alsoTitle": "Auch auf BedReady",
+    "extensionDesc": "Konvertiert direkt auf der Download-Seite",
+    "extensionDescPhone": "Für Chrome und Firefox auf deinem Computer",
+    "mixerDesc": "Farben, die deine 4 Filamente ergeben",
+    "calibrateDesc": "Eine Testkarte, die ein Filament misst",
+    "filamentsDesc": "OrcaSlicer-Profile für den U1",
+    "stickersDesc": "Kostenlose Designs zum Drucken oder Schneiden",
+    "guidesDesc": "Schritt für Schritt, auf Englisch"
   },
   "footer": {
     "tagline": "geräteunabhängig gedacht.",

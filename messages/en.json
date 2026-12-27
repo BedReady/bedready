@@ -32,7 +32,15 @@
     "imageDesc": "Photo or logo → color print",
     "hueforgeDesc": "Photo → layered relief",
     "lithophaneDesc": "A photo that lights up",
-    "stickers": "Stickers"
+    "stickers": "Stickers",
+    "alsoTitle": "Also on BedReady",
+    "extensionDesc": "Converts right on the download page",
+    "extensionDescPhone": "For Chrome and Firefox on your computer",
+    "mixerDesc": "Colors your 4 filaments can make",
+    "calibrateDesc": "A test card that measures a filament",
+    "filamentsDesc": "OrcaSlicer profiles for the U1",
+    "stickersDesc": "Free designs to print or cut",
+    "guidesDesc": "Step by step, from file to print"
   },
   "footer": {
     "tagline": "agnostic by design.",

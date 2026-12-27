@@ -32,7 +32,15 @@
     "imageDesc": "Photo ou logo → impression couleur",
     "hueforgeDesc": "Photo → relief en couches",
     "lithophaneDesc": "Une photo qui s’illumine",
-    "stickers": "Stickers"
+    "stickers": "Stickers",
+    "alsoTitle": "Aussi sur BedReady",
+    "extensionDesc": "Convertit directement sur la page de téléchargement",
+    "extensionDescPhone": "Pour Chrome et Firefox sur votre ordinateur",
+    "mixerDesc": "Les couleurs possibles avec vos 4 filaments",
+    "calibrateDesc": "Une carte de test qui mesure un filament",
+    "filamentsDesc": "Profils OrcaSlicer pour la U1",
+    "stickersDesc": "Motifs gratuits à imprimer ou à découper",
+    "guidesDesc": "Pas à pas, en anglais"
   },
   "footer": {
     "tagline": "agnostique par conception.",

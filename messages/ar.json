@@ -32,7 +32,15 @@
     "imageDesc": "صورة أو شعار ← طباعة ملوّنة",
     "hueforgeDesc": "صورة ← نقش متدرّج الطبقات",
     "lithophaneDesc": "صورة تضيء من الخلف",
-    "stickers": "ملصقات"
+    "stickers": "ملصقات",
+    "alsoTitle": "أيضًا على ‎BedReady",
+    "extensionDesc": "تحوّل من صفحة التنزيل مباشرة",
+    "extensionDescPhone": "لمتصفحي ‎Chrome و‎Firefox على حاسوبك",
+    "mixerDesc": "ألوان تصنعها خيوطك الأربعة",
+    "calibrateDesc": "بطاقة اختبار تقيس خيطك",
+    "filamentsDesc": "إعدادات ‎OrcaSlicer لطابعة ‎U1",
+    "stickersDesc": "تصاميم مجانية للطباعة أو القص",
+    "guidesDesc": "خطوة بخطوة، بالإنجليزية"
   },
   "footer": {
     "tagline": "غير مرتبط بعلامة تجارية بحكم التصميم.",

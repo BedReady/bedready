@@ -21,3 +21,10 @@ export const MORE_TOOLS: readonly { key: "mixer" | "calibrate" | "filaments" | "
   { key: "filaments", href: "/orca-filaments" },
   { key: "stickers", href: "/stickers" },
 ];
+
+/** The front page's "Also on BedReady" list. The extension first: it was the hardest to find. */
+export const ALSO_HERE = [
+  { key: "extension", href: "/extension" },
+  ...MORE_TOOLS,
+  { key: "guides", href: "/guides" },
+] as const;

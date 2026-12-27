@@ -97,6 +97,7 @@ import ConvertCapture from "@/components/ConvertCapture";
 import ExtensionDoneCard from "@/components/ExtensionDoneCard";
 import OpenInSlicer from "@/components/OpenInSlicer";
 import { takeSource } from "@/lib/source-page";
+import AlsoHere from "@/components/AlsoHere";
 import ToolTabs from "@/components/ToolTabs";
 import LoadSheetButton from "@/components/LoadSheetButton";
 import SendToKhaytButton from "@/components/SendToKhaytButton";
@@ -1679,6 +1680,10 @@ export default function ConvertPage() {
           above it from `sm` up; once the drop zone became the build plate, the plate is the picture
           the hero needed, and the figure in front of it only pushed it under the fold (its top edge
           was at 690px on a 1440×900 desktop). */}
+      {/* The plate, and until a file is picked also the sources and the "Also on BedReady" list: beside the
+          plate from `lg`, right under it below that (on a phone the browser's own bars leave ~660 px). One wrapper in both states, so the plate and
+          its file input are never remounted. */}
+      <div className={busy ? undefined : "measure-full lg:grid lg:grid-cols-[minmax(0,45rem)_minmax(13rem,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10"}>
       <div
         role="button"
         tabIndex={0}
@@ -1733,6 +1738,21 @@ export default function ConvertPage() {
       </div>
       {/* The box is one big button, and a screen reader doesn't announce changes inside a button. */}
       <p role="status" className="sr-only">{converted ? `${t("dropConverted")}: ${converted}` : ""}</p>
+      {!busy && (
+        <>
+          <AlsoHere className="mt-5 lg:col-start-2 lg:row-start-1 lg:row-span-2" />
+          {/* Supported sources — trust strip. Brand names, not translated. */}
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="eyebrow">{t("worksWithLabel")}</span>
+            {["MakerWorld", "Bambu Studio", "PrusaSlicer", "OrcaSlicer", "Creality Print"].map((n) => (
+              <span key={n} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-fg-muted">
+                {n}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+      </div>
 
       {/* ── THE REASSURANCE, BELOW THE ACTION ───────────────────────────────────────────────────
           Same words as before, laid out on the full grid (Figma: "Converter — Desktop"): the sources
@@ -1741,15 +1761,6 @@ export default function ConvertPage() {
           is picked — after that the page is a tool. */}
       {!busy && (
         <>
-          {/* Supported sources — trust strip. Brand names, not translated. */}
-          <div className="measure-full mt-5 flex flex-wrap items-center gap-2">
-            <span className="eyebrow">{t("worksWithLabel")}</span>
-            {["MakerWorld", "Bambu Studio", "PrusaSlicer", "OrcaSlicer", "Creality Print"].map((n) => (
-              <span key={n} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-fg-muted">
-                {n}
-              </span>
-            ))}
-          </div>
           {/* The lede and the count, moved here from beside the title (tool-suite template, Dec 2026). */}
           <div className="measure-full mt-8 lg:flex lg:items-start lg:justify-between lg:gap-12">
             <p className="max-w-2xl text-base leading-relaxed text-fg-muted">{t(otherPrinter ? "introOther" : "intro")}</p>

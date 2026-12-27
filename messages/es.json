@@ -32,7 +32,15 @@
     "imageDesc": "Foto o logo → impresión a color",
     "hueforgeDesc": "Foto → relieve por capas",
     "lithophaneDesc": "Una foto que se ilumina",
-    "stickers": "Pegatinas"
+    "stickers": "Pegatinas",
+    "alsoTitle": "También en BedReady",
+    "extensionDesc": "Convierte en la misma página de descarga",
+    "extensionDescPhone": "Para Chrome y Firefox en tu ordenador",
+    "mixerDesc": "Colores que logran tus 4 filamentos",
+    "calibrateDesc": "Una tarjeta de prueba que mide un filamento",
+    "filamentsDesc": "Perfiles de OrcaSlicer para la U1",
+    "stickersDesc": "Diseños gratis para imprimir o cortar",
+    "guidesDesc": "Paso a paso, en inglés"
   },
   "footer": {
     "tagline": "agnóstico por diseño.",
