@@ -32,7 +32,15 @@
     "imageDesc": "Foto ou logo → impressão colorida",
     "hueforgeDesc": "Foto → relevo em camadas",
     "lithophaneDesc": "Uma foto que se ilumina",
-    "stickers": "Adesivos"
+    "stickers": "Adesivos",
+    "alsoTitle": "Também no BedReady",
+    "extensionDesc": "Converte direto na página de download",
+    "extensionDescPhone": "Para Chrome e Firefox no computador",
+    "mixerDesc": "Cores que seus 4 filamentos podem formar",
+    "calibrateDesc": "Um cartão de teste que mede um filamento",
+    "filamentsDesc": "Perfis do OrcaSlicer para a U1",
+    "stickersDesc": "Desenhos grátis para imprimir ou cortar",
+    "guidesDesc": "Passo a passo, em inglês"
   },
   "footer": {
     "tagline": "agnóstico por natureza.",

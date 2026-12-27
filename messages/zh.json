@@ -32,7 +32,15 @@
     "imageDesc": "照片或标志 → 彩色打印",
     "hueforgeDesc": "照片 → 分层浮雕",
     "lithophaneDesc": "会发光的照片",
-    "stickers": "贴纸"
+    "stickers": "贴纸",
+    "alsoTitle": "BedReady 还有",
+    "extensionDesc": "在下载页面直接转换",
+    "extensionDescPhone": "适用于电脑上的 Chrome 和 Firefox",
+    "mixerDesc": "你的 4 种耗材能混出的颜色",
+    "calibrateDesc": "用来测量耗材的测试卡",
+    "filamentsDesc": "适用于 U1 的 OrcaSlicer 配置",
+    "stickersDesc": "可打印或切割的免费图案",
+    "guidesDesc": "分步教程（英文）"
   },
   "footer": {
     "tagline": "天生不绑定品牌。",

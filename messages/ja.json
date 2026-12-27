@@ -32,7 +32,15 @@
     "imageDesc": "写真やロゴ → カラープリント",
     "hueforgeDesc": "写真 → 積層レリーフ",
     "lithophaneDesc": "光にかざす写真",
-    "stickers": "ステッカー"
+    "stickers": "ステッカー",
+    "alsoTitle": "BedReady のほかの機能",
+    "extensionDesc": "ダウンロードページでそのまま変換",
+    "extensionDescPhone": "パソコンの Chrome・Firefox 用",
+    "mixerDesc": "4 本のフィラメントで作れる色",
+    "calibrateDesc": "フィラメントを測るテストカード",
+    "filamentsDesc": "U1 用の OrcaSlicer プロファイル",
+    "stickersDesc": "印刷やカットに使える無料デザイン",
+    "guidesDesc": "手順ガイド（英語）"
   },
   "footer": {
     "tagline": "設計から機種に縛られない。",

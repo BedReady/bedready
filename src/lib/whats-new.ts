@@ -42,6 +42,11 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: "2026-12-27",
     area: "converter",
+    text: "The front page now shows what else is here: the browser extension, color mixer, filament calibration, filaments, stickers and guides, each with a line on what it does. The browser extension is in the Tools menu too.",
+  },
+  {
+    date: "2026-12-27",
+    area: "converter",
     text: "The converter page now says plainly what happens to colors: up to four stay as they are on the Snapmaker U1, and with more, the least-used ones are merged into their nearest match. Once a file is converted, the box at the top says so and names the new file.",
   },
   {

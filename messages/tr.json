@@ -32,7 +32,15 @@
     "imageDesc": "Fotoğraf ya da logo → renkli baskı",
     "hueforgeDesc": "Fotoğraf → katmanlı kabartma",
     "lithophaneDesc": "Işıkla parlayan fotoğraf",
-    "stickers": "Çıkartmalar"
+    "stickers": "Çıkartmalar",
+    "alsoTitle": "BedReady’de ayrıca",
+    "extensionDesc": "Doğrudan indirme sayfasında dönüştürür",
+    "extensionDescPhone": "Bilgisayarınızdaki Chrome ve Firefox için",
+    "mixerDesc": "4 filamentinizle elde edilebilecek renkler",
+    "calibrateDesc": "Filamenti ölçen bir test kartı",
+    "filamentsDesc": "U1 için OrcaSlicer profilleri",
+    "stickersDesc": "Basmak veya kesmek için ücretsiz tasarımlar",
+    "guidesDesc": "Adım adım, İngilizce"
   },
   "footer": {
     "tagline": "tasarımı gereği bağımsız.",

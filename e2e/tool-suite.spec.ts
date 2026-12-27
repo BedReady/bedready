@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 for (const locale of ["en", "ar"]) {
   const pre = locale === "en" ? "" : `/${locale}`;
 
-  test(`Tools menu opens, lists 4 tools + 4 more, closes on Escape · ${locale}`, async ({ page }) => {
+  test(`Tools menu opens, lists 4 tools + 5 more, closes on Escape · ${locale}`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${pre}/convert`);
     const btn = page.locator("header button[aria-expanded]").first();
@@ -13,7 +13,7 @@ for (const locale of ["en", "ar"]) {
     await btn.click();
     await expect(btn).toHaveAttribute("aria-expanded", "true");
     const links = page.locator(`[id="${await btn.getAttribute("aria-controls")}"] a`);
-    await expect(links).toHaveCount(8);
+    await expect(links).toHaveCount(9);
     await page.keyboard.press("Escape");
     await expect(btn).toHaveAttribute("aria-expanded", "false");
     await expect(btn).toBeFocused();
@@ -55,6 +55,25 @@ for (const locale of ["en", "ar"]) {
     const nav = page.locator("header nav").last();
     await expect(nav.locator("a")).toHaveCount(4 + 4 + 4 + 1); // tools, more, site, source
     await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1);
+  });
+
+  test(`front page lists what else is here, beside or below the plate, until a file is picked · ${locale}`, async ({ page }) => {
+    const list = page.locator('main nav[aria-labelledby="also-here"]');
+    for (const [width, height] of [[1440, 900], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${pre}/convert`);
+      await expect(list.locator("a")).toHaveCount(6);
+      await expect(list.locator("a").first()).toHaveAttribute("href", `${pre}/extension`);
+      // The first row is in sight without scrolling.
+      const row = (await list.locator("a").first().boundingBox())!;
+      expect(row.y + row.height).toBeLessThanOrEqual(height);
+      const plate = (await page.locator("main .plate").boundingBox())!;
+      if (width > 1000) expect(row.y).toBeLessThan(plate.y + plate.height);
+      else expect(row.y).toBeGreaterThan(plate.y + plate.height);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    await page.setInputFiles('main .plate input[type="file"]', { name: "made-up.stl", mimeType: "model/stl", buffer: Buffer.from("solid a\nendsolid a\n") });
+    await expect(list).toHaveCount(0);
   });
 
   // The query was read as part of the page's name, so these links went to makerrun.com and came back.

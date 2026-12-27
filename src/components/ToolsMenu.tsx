@@ -77,6 +77,11 @@ export default function ToolsMenu() {
               </Link>
             </li>
           ))}
+          <li>
+            <Link href="/extension" onClick={() => setOpen(false)} className="block px-4 py-1.5 text-sm text-fg-muted hover:bg-surface-3 hover:text-fg">
+              {t("extension")}
+            </Link>
+          </li>
         </ul>
       </div>
     </div>
