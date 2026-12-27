@@ -24,6 +24,9 @@
     "react-dom": "^19.1.0",
     "three": "^0.171.0"
   },
+  "overrides": {
+    "postcss": "^8.5.23"
+  },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.5",
     "@playwright/test": "^1.62.1",
