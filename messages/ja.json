@@ -71,7 +71,7 @@
     "compareConverters": "コンバーター比較",
     "terms": "利用規約",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "<bedready>BedReady</bedready> がファイルを変換し、<makerrun>MakerRun</makerrun> はその姉妹サイトで、メイカーのファイルを集めたライブラリです。ファイルの確認では、記載されたプリンター用の設定が入っていることを確かめています。同じ作り手、同じアカウント。",
+    "sisterIntro": "<bedready>BedReady</bedready> がファイルを変換し、<makerrun>MakerRun</makerrun> はその姉妹サイトで、メイカーのファイルを集めたライブラリです。ファイルの確認では、記載されたプリンター向けの設定が入っていることを確かめています。同じ作り手、同じアカウント。",
     "sisterCta": "MakerRun へ",
     "source": "GitHub のソース"
   },
