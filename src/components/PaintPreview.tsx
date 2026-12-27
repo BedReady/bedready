@@ -151,7 +151,7 @@ export default function PaintPreview({
     // needs no walk over every corner.
     geom.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
     const center = box.getCenter(new THREE.Vector3());
-    obj.position.set(-center.x, center.z, center.y); // account for the x rotation
+    obj.position.set(-center.x, -center.z, center.y); // its middle to the origin: laid down, z is up and y goes back
     const size = box.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z) || 1;
     const dist = maxDim * 1.8;
