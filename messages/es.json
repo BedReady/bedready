@@ -35,7 +35,7 @@
     "stickers": "Pegatinas",
     "alsoTitle": "También en BedReady",
     "extensionDesc": "Convierte en la misma página de descarga",
-    "extensionDescPhone": "Para Chrome y Firefox en tu ordenador",
+    "extensionDescPhone": "Para Chrome y Firefox de escritorio",
     "mixerDesc": "Colores que logran tus 4 filamentos",
     "calibrateDesc": "Una tarjeta de prueba que mide un filamento",
     "filamentsDesc": "Perfiles de OrcaSlicer para la U1",
@@ -245,10 +245,10 @@
     "viewSelect": "Placa o pieza mostrada",
     "slotForColor": "Ranura para {color}",
     "msgLostParts": "Una parte de este modelo se habría perdido en el archivo convertido, así que nos detuvimos. Tu archivo original no ha cambiado.",
-    "msgTooSlow": "Este archivo tarda demasiado en convertirse en nuestro servidor, así que no se convirtió nada. Prueba en un ordenador con más memoria o divide el proyecto en archivos con menos objetos.",
-    "msgServerTooLarge": "Descomprimido, este archivo es demasiado grande para nuestro servidor, así que no se convirtió nada. Prueba en un ordenador con más memoria o divide el proyecto en archivos con menos objetos.",
+    "msgTooSlow": "Este archivo tarda demasiado en convertirse en nuestro servidor, así que no se convirtió nada. Prueba en un equipo con más memoria o divide el proyecto en archivos con menos objetos.",
+    "msgServerTooLarge": "Descomprimido, este archivo es demasiado grande para nuestro servidor, así que no se convirtió nada. Prueba en un equipo con más memoria o divide el proyecto en archivos con menos objetos.",
     "msgServerBusy": "Nuestro servidor está convirtiendo otro archivo ahora mismo, así que no se convirtió nada. Inténtalo de nuevo en unos instantes.",
-    "msgServerUnavailable": "Nuestro servidor no puede convertir archivos en este momento, así que no se convirtió nada. No es por tu archivo. Inténtalo más tarde o usa un ordenador con más memoria.",
+    "msgServerUnavailable": "Nuestro servidor no puede convertir archivos en este momento, así que no se convirtió nada. No es por tu archivo. Inténtalo más tarde o usa un equipo con más memoria.",
     "msgNoTarget": "BedReady aún no puede convertir para esta impresora. Abre el archivo en Bambu Studio y elige allí tu impresora.",
     "previewGeomFail": "No se pudo leer la geometría de este modelo — la conversión sigue funcionando.",
     "previewByLayer": "Este archivo colorea por altura de capa — la vista previa muestra la forma, pero no los colores por capa.",
@@ -741,7 +741,7 @@
     "metaDescription": "Convierte las descargas .3mf de MakerWorld, Bambu, Printables y Thingiverse para la Snapmaker U1 o tu propia impresora desde la misma página de descarga, en {safari, select, live {Chrome, Edge, Firefox y Safari} other {Chrome, Edge y Firefox (Safari, muy pronto)}}. Gratis, en tu navegador.",
     "heroAddEdge": "＋ Añadir a Edge",
     "heroAllBrowsers": "Ver todos los navegadores ↓",
-    "desktopOnly": "{safari, select, live {Se instala en un navegador de escritorio: Chrome, Edge, Firefox o Safari en tu ordenador.} other {Se instala en un navegador de escritorio: Chrome, Edge o Firefox en tu ordenador.}}"
+    "desktopOnly": "{safari, select, live {Se instala en un navegador de escritorio: Chrome, Edge, Firefox o Safari.} other {Se instala en un navegador de escritorio: Chrome, Edge o Firefox.}}"
   },
   "upload": {
     "loading": "Cargando…",
@@ -1098,7 +1098,7 @@
     "faq3q": "¿Están ajustados para la Snapmaker U1?",
     "faq3a": "Cada perfil está marcado como compatible con la Snapmaker U1 para que aparezca en la lista de filamentos. Las temperaturas y el flujo básico sirven como un buen punto de partida; conviene revisar la calibración específica de tu impresora (pressure advance, ratio de flujo).",
     "faq4q": "¿Se sube algo?",
-    "faq4a": "No. Todo se ejecuta en tu navegador: el archivo del perfil se escribe (o se descarga) en tu propio ordenador. No se sube nada y no hace falta cuenta.",
+    "faq4a": "No. Todo se ejecuta en tu navegador: el archivo del perfil se escribe (o se descarga) en tu propio equipo. No se sube nada y no hace falta cuenta.",
     "seeAlso": "Ver también: <conv>el conversor de .3mf</conv>, <cmp>comparativa de impresoras</cmp>.",
     "disclaimer": "Proyecto independiente: sin afiliación ni respaldo de Snapmaker ni del proyecto OrcaSlicer. OrcaSlicer, Snapmaker Orca y todos los nombres de marcas y productos son marcas registradas de sus respectivos propietarios. Los perfiles de filamento derivan del proyecto de código abierto OrcaSlicer y están adaptados a la Snapmaker U1; sirven como punto de partida, así que verifica los ajustes para tu impresora."
   },
@@ -1560,7 +1560,7 @@
     "newsLabel": "Novedades",
     "metaDescription": "Enlaces de referido a Snowpod (impresión 3D en metal real) y Revopoint (escáneres 3D).",
     "descSnowpod": "Impresión 3D en metal en tu escritorio: imprime piezas reales de acero inoxidable.",
-    "descRevopoint": "Escáner 3D autónomo: escanea sin ordenador.",
+    "descRevopoint": "Escáner 3D autónomo: escanea sin depender de otro equipo.",
     "kickstarterTag": "Proyecto de Kickstarter"
   },
   "shareMakerRun": {
