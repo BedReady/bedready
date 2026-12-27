@@ -88,6 +88,8 @@ import ShareBedReady from "@/components/ShareBedReady";
 import ShareOnMakerRun from "@/components/ShareOnMakerRun";
 import VerifiedProfileFinder from "@/components/VerifiedProfileFinder";
 import { failReason, siteVersion } from "@/lib/error-code";
+import { sayPageIsOld } from "@/lib/old-page";
+import PageIsOld from "@/components/PageIsOld";
 import { isChunkLoadError } from "@/lib/chunk-reload";
 import PreviewFailed from "@/components/PreviewFailed";
 import { memoryMayHelp, SERVER_FALLBACK, SERVER_UPLOAD_MAX_BYTES, serverMayTake } from "@/lib/server-fallback";
@@ -129,6 +131,7 @@ const STL_SET_SLOTS = ["#202020", "#C21807", "#1F4FD8", "#F5F5F5"];
 export default function ConvertPage() {
   const t = useTranslations("convert");
   const stale = useTranslations("error")("stale"); // a script of this page is gone: said instead of blaming the file
+  const old = useTranslations("error")("old"); // the page is older than the live site: the same
   const format = useFormatter();
   const locale = useLocale();
   const shown = shownNumber(locale); // numbers people read; never for a value in a file
@@ -695,6 +698,8 @@ export default function ConvertPage() {
       if (replaced()) return;
       console.error(e);
       trackFail("analyze", e);
+      const isOld = await sayPageIsOld(e, () => !replaced());
+      if (replaced()) return;
       setMeshLoading(false); // <- was missing: the spinner ran forever after a failed read
       setAnalysis(null);
       setStatus("error");
@@ -703,7 +708,9 @@ export default function ConvertPage() {
       // someone with a legitimate 228 MB multi-plate model that we "couldn't read" it sends them
       // looking for a problem with their file that isn't there.
       setMessage(
-        isChunkLoadError(e as Error)
+        isOld
+          ? old
+          : isChunkLoadError(e as Error)
           ? stale
           : e instanceof ThreeMFError && e.code === "looks_like_zip_bomb"
           ? t("msgZipBomb")
@@ -1155,12 +1162,14 @@ export default function ConvertPage() {
       if (run !== pickRun.current) return;
       console.error("[clean]", e);
       trackFail("clean", e);
+      const isOld = await sayPageIsOld(e, () => run === pickRun.current);
+      if (run !== pickRun.current) return;
       setStatus("error");
       const lost = e instanceof ThreeMFError && e.code === "lost_parts";
       const noTarget = e instanceof ThreeMFError && e.code === "no_target";
       setMemoryHelps(memoryMayHelp(e));
       setLostParts(lost || noTarget || (e instanceof ThreeMFError && e.code === "unclear_heights")); // the server has no such check and converts for the U1, so it is not offered then
-      setMessage(isChunkLoadError(e as Error) ? stale : noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : e instanceof ThreeMFError && e.code === "unclear_heights" ? t("msgUnclearHeights") : e instanceof ThreeMFError && e.code === "already_sliced" ? t("msgAlreadySliced") : t("msgUnusual"));
+      setMessage(isOld ? old : isChunkLoadError(e as Error) ? stale : noTarget ? t("msgNoTarget") : lost ? t("msgLostParts") : e instanceof ThreeMFError && e.code === "unclear_filaments" ? t("msgUnclearFilaments") : e instanceof ThreeMFError && e.code === "unclear_heights" ? t("msgUnclearHeights") : e instanceof ThreeMFError && e.code === "already_sliced" ? t("msgAlreadySliced") : t("msgUnusual"));
     }
   }
 
@@ -1638,7 +1647,8 @@ export default function ConvertPage() {
   // below" over a "couldn't read" notice, with every option and Clean for U1 still live. Nothing that
   // acts on the file renders while this holds; the notice says why and what to do instead.
   const unopened = !!file && status === "error" && !analysis;
-  const unreadable = unopened && message !== stale; // the file's own fault, as far as we know
+  const pageOld = status === "error" && message === old;
+  const unreadable = unopened && message !== stale && !pageOld; // the file's own fault, as far as we know
   const usable = !!file && !unopened;
 
   return (
@@ -1965,7 +1975,8 @@ export default function ConvertPage() {
       {/* A file that couldn't be READ fails here, right where the spinner was — not 900 lines further
           down. `!analysis` distinguishes it from a later conversion error, which still reports below
           next to the output buttons it belongs to, so the message is never shown twice. */}
-      {status === "error" && !analysis && (
+      {pageOld && <PageIsOld />}
+      {status === "error" && !analysis && !pageOld && (
         <div role="alert" className={`notice mt-4 ${unreadable ? "notice-error" : "notice-warn"}`}>
           <NoticeIcon level={unreadable ? "error" : "warn"} />
           <div className="min-w-0">
@@ -3416,7 +3427,7 @@ export default function ConvertPage() {
       {warn && (
         <p className="notice notice-warn mt-3"><NoticeIcon level="warn" />{warn}</p>
       )}
-      {status === "error" && analysis && (
+      {status === "error" && analysis && !pageOld && (
         <div className="mt-4">
           <p role="alert" className="text-sm text-red-300">{message}</p>
           {serverMayHelp && (
