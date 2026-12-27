@@ -172,7 +172,7 @@ export default async function CompareConvertersPage({ params }: { params: Promis
           sends you to{" "}
           <a href={U1CONVERT} {...ext} className={a}>u1convert.com</a>, a free tool built by community
           members and credited on that page. It handles MakerWorld, Bambu Studio, OrcaSlicer and PrusaSlicer
-          projects and keeps your print settings within the U1&apos;s limits. It has grown a lot this autumn:
+          projects and keeps your print settings within the U1&apos;s limits. It has grown a lot since November:
           it shows every plate on the U1&apos;s bed before you convert, lets you move objects by hand, and
           plans filament swaps for files with more than 4 colors. If that covers your file, it&apos;s the
           obvious first stop.
@@ -218,7 +218,7 @@ export default async function CompareConvertersPage({ params }: { params: Promis
 
       {/* Wider than the measure, so it widens about the same centre rather than moving the page. */}
       <div className="page-breakout page-breakout-wide mt-8 overflow-x-auto">
-        <table className="w-full min-w-[88rem] border-collapse">
+        <table className="w-full min-w-[80rem] border-collapse">
           <thead>
             <tr className="border-b border-line text-left">
               <th className={`${cell} font-medium text-fg-muted`}></th>
@@ -269,8 +269,8 @@ export default async function CompareConvertersPage({ params }: { params: Promis
             also converts for <strong className="text-fg">Flashforge</strong> printers, which BedReady
             doesn&apos;t. It <strong className="text-fg">works offline</strong> once the page has loaded, and
             when it lowers the creator&apos;s speeds to the U1&apos;s stock ones, one click converts again with
-            the original speeds. If something goes wrong, its &ldquo;Report a problem&rdquo; form sends your
-            description and never your file.
+            the original speeds. If something goes wrong, its &ldquo;Report a problem&rdquo; form sends what
+            you type and your browser and system versions, never your file.
           </li>
           <li>
             The <a href={MW_EXT} {...ext} className="font-semibold text-fg hover:underline">MakerWorld to Snapmaker U1</a>{" "}
