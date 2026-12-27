@@ -250,9 +250,11 @@ export default function PaintPreview({
     };
     // Each step waits for the one before without holding up the page (gpu-settled.ts). The page works meanwhile.
     let over = false;
-    const until = performance.now() + PATIENCE_MS; // for all steps together
-    const settled = () => gpuSettled(renderer.getContext() as WebGL2RenderingContext,
-      () => (renderer.info.programs ?? []).every((p) => (p as unknown as { isReady(): boolean }).isReady()), () => over || performance.now() > until);
+    // One clock for all three steps, and it never starts again. Each may use it up to its own third: when the graphics gave
+    // no answer, the first step took it all, and the rest came at once and held up the page for seconds (Dec 2026).
+    const from = performance.now();
+    const settled = (step: 1 | 2 | 3) => gpuSettled(renderer.getContext() as WebGL2RenderingContext,
+      () => (renderer.info.programs ?? []).every((p) => (p as unknown as { isReady(): boolean }).isReady()), () => over || performance.now() - from > (PATIENCE_MS * step) / 3);
     const prepare = async () => {
       const room = new RoomEnvironment();
       // Built for the kind of picture the environment is drawn into; for the screen they'd be other programs.
@@ -261,15 +263,15 @@ export default function PaintPreview({
       renderer.compile(room, camera);
       renderer.setRenderTarget(null);
       into.dispose();
-      await settled();
+      await settled(1);
       if (over) return;
       envTex = pmrem.fromScene(room, 0.04).texture;
       scene.environment = envTex;
       room.dispose();
-      await settled();
+      await settled(2);
       if (over) return;
       renderer.compile(scene, camera);
-      await settled();
+      await settled(3);
     };
     const start = async () => {
       // Without the lighting it is still a picture, so a failure there doesn't stop it.
@@ -281,7 +283,7 @@ export default function PaintPreview({
         console.error("[preview]", e);
         cancelAnimationFrame(raf);
       }
-      await settled().catch(() => {}); // ordered isn't drawn yet
+      await settled(3).catch(() => {}); // ordered isn't drawn yet
       if (over) return;
       renderer.domElement.style.visibility = "";
       setWaiting(false);
