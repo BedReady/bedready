@@ -6,7 +6,7 @@ import Turnstile, { turnstileActive } from "@/components/Turnstile";
 import { convertApi } from "@/lib/convert-api";
 
 // Shown only after a successful conversion (the highest-intent moment): a dismissible, opt-in offer to
-// get notified when we verify new U1-ready multicolor files. It NEVER blocks the download — by the time
+// hear about new files for the U1. It NEVER blocks the download — by the time
 // this renders the file has already saved. Reuses /api/waitlist (Turnstile + rate-limit) with a
 // distinct source so convert-driven signups are measurable. Remembers a dismiss/subscribe in
 // localStorage so repeat converters aren't nagged every time.

@@ -352,7 +352,7 @@ export default async function CompareConvertersPage({ params }: { params: Promis
             Open the converter
           </Link>
           <Link href="/verified" className="rounded-lg border border-white/20 px-5 py-2.5 text-sm font-semibold text-[#eeece6] transition hover:bg-white/10">
-            See files verified on a real U1
+            See verified files on MakerRun
           </Link>
         </div>
       </section>

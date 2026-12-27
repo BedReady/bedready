@@ -36,7 +36,7 @@ test("every message that names the browsers says Safari only when the listing is
   }
   assert.equal(new IntlMessageFormat(get(JSON.parse(readFileSync("messages/en.json", "utf8")), "extension.intro"), "en").format(safariArg)
     .toString()
-    .includes(SAFARI_LIVE ? "and Safari" : "Safari is coming soon"), true);
+    .includes(SAFARI_LIVE ? "and Safari" : "a Safari version is planned"), true);
 });
 
 test("the pages pass the safari argument to every one of those messages", () => {

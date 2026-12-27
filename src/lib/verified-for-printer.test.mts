@@ -9,7 +9,7 @@ const d = (slug: string, model: string | null, over: Partial<VerifiedDesign> = {
   nsfw: false,
   colorCount: 4,
   cover: { url: `https://img/${slug}.png` },
-  verification: { badge: true, printer: model ? { brand: "Snapmaker", model } : null },
+  verification: { badge: true, fileChecked: true, printer: model ? { brand: "Snapmaker", model } : null },
   ...over,
 });
 
@@ -27,7 +27,8 @@ test("no machine, or no match, picks nothing — the strip must not render empty
 test("unbadged, unidentified-printer and NSFW listings are never shown", () => {
   const got = pickVerifiedFor(
     [
-      d("nobadge", "Snapmaker U1", { verification: { badge: false, printer: { brand: null, model: "Snapmaker U1" } } }),
+      d("nobadge", "Snapmaker U1", { verification: { badge: false, fileChecked: true, printer: { brand: null, model: "Snapmaker U1" } } }),
+      d("photo-only", "Snapmaker U1", { verification: { badge: true, fileChecked: false, printer: { brand: null, model: "Snapmaker U1" } } }),
       d("noprinter", null),
       d("nsfw", "Snapmaker U1", { nsfw: true }),
       d("ok", "Snapmaker U1"),

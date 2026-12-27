@@ -71,7 +71,7 @@
     "compareConverters": "Konverter vergleichen",
     "terms": "Bedingungen",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "<bedready>BedReady</bedready> konvertiert die Datei. <makerrun>MakerRun</makerrun> ist die Schwesterseite — dort liegen U1-fertige Modelle mit Druckprofilen, die auf einem echten Gerät geprüft wurden. Gleiche Macher, gleiches Konto.",
+    "sisterIntro": "<bedready>BedReady</bedready> konvertiert die Datei. <makerrun>MakerRun</makerrun> ist die Schwesterseite: eine Bibliothek mit Dateien von Makern. Die Dateiprüfung dort bestätigt, dass eine Datei Einstellungen für den Drucker enthält, den sie nennt. Gleiche Macher, gleiches Konto.",
     "sisterCta": "Zu MakerRun",
     "source": "Quellcode auf GitHub"
   },
@@ -416,16 +416,16 @@
     "reportSendingCap": "Wird gesendet …",
     "sendFileDebugNote": "Nur wenn du klickst – lädt diese eine .3mf hoch, damit wir den Fehler analysieren können.",
     "dropHint": ".3mf oder .stl · läuft in deinem Browser · bis zu 200 MB",
-    "captureTitle": "Neue verifizierte U1-Dateien zuerst erhalten",
-    "captureBody": "Wir testen Multicolor-Modelle auf einer echten Snapmaker U1 und veröffentlichen die, die sauber drucken. Möchtest du die neuen bekommen, sobald wir sie verifizieren?",
+    "captureTitle": "Von neuen Dateien für den U1 erfahren",
+    "captureBody": "MakerRun führt mehrfarbige Dateien, die für den Snapmaker U1 geprüft wurden. Vielleicht schreiben wir dir ab und zu, wenn es Neues gibt.",
     "capturePlaceholder": "du@email.de",
     "captureButton": "Benachrichtige mich",
     "captureLoading": "…",
-    "captureSuccess": "Du bist auf der Liste — wir schicken dir neue verifizierte U1-Dateien.",
+    "captureSuccess": "Du bist auf der Liste. Vielleicht schreiben wir dir, wenn es Neues gibt.",
     "captureError": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
     "captureCaptcha": "Bitte löse das Captcha.",
     "captureDismiss": "Nein danke",
-    "captureNote": "Kein Spam, nur neue verifizierte Dateien. Jederzeit abbestellbar.",
+    "captureNote": "Kein Spam. Jederzeit abbestellbar.",
     "mfTitle": "Meine Filamente",
     "mfSub": "Speichere die Spulen, die du besitzt, und lade deine echten Farben auf die 4 Köpfe — so mischt Full Spectrum aus dem, was du wirklich hast.",
     "mfNamePlaceholder": "Name (z. B. Polymaker Schwarz)",
@@ -708,7 +708,7 @@
   },
   "extension": {
     "title": "BedReady Browser-Erweiterung",
-    "intro": "Wandle mehrfarbige .3mf-Dateien direkt auf der Download-Seite von MakerWorld, Bambu, Printables & Thingiverse für den Snapmaker U1 um — oder wähle einen anderen Drucker oder eine saubere generische 3MF. Du willst selbst festlegen, welche Farbe in welchen Slot kommt? Ein Klick öffnet die Datei im vollen Editor hier. Läuft komplett im Browser — nichts wird hochgeladen. {safari, select, live {Verfügbar für Chrome, Edge, Firefox und Safari.} other {Verfügbar für Chrome, Edge und Firefox; Safari folgt in Kürze.}}",
+    "intro": "Wandle mehrfarbige .3mf-Dateien direkt auf der Download-Seite von MakerWorld, Bambu, Printables & Thingiverse für den Snapmaker U1 um — oder wähle einen anderen Drucker oder eine saubere generische 3MF. Du willst selbst festlegen, welche Farbe in welchen Slot kommt? Ein Klick öffnet die Datei im vollen Editor hier. Läuft komplett im Browser — nichts wird hochgeladen. {safari, select, live {Verfügbar für Chrome, Edge, Firefox und Safari.} other {Verfügbar für Chrome, Edge und Firefox; eine Safari-Version ist geplant.}}",
     "chromeTitle": "Chrome & Edge",
     "firefoxTitle": "Firefox",
     "addChrome": "＋ Zu Chrome hinzufügen",
@@ -738,7 +738,7 @@
     "chromeStoreOnly": "Im Chrome Web Store.",
     "popupCaption": "Das Popup der Erweiterung — Drucker und Düse einmal wählen, und Downloads kommen druckfertig an. Oder eine .3mf hineinziehen, ohne die Seite zu verlassen.",
     "metaTitle": "Browser-Erweiterung — BedReady",
-    "metaDescription": "Wandle .3mf-Downloads von MakerWorld, Bambu, Printables und Thingiverse direkt auf der Download-Seite für den Snapmaker U1 oder deinen eigenen Drucker um – in {safari, select, live {Chrome, Edge, Firefox und Safari} other {Chrome, Edge und Firefox (Safari folgt bald)}}. Kostenlos, im Browser.",
+    "metaDescription": "Wandle .3mf-Downloads von MakerWorld, Bambu, Printables und Thingiverse direkt auf der Download-Seite für den Snapmaker U1 oder deinen eigenen Drucker um – in {safari, select, live {Chrome, Edge, Firefox und Safari} other {Chrome, Edge und Firefox (Safari geplant)}}. Kostenlos, im Browser.",
     "heroAddEdge": "＋ Zu Edge hinzufügen",
     "heroAllBrowsers": "Alle Browser ansehen ↓",
     "desktopOnly": "{safari, select, live {Wird in einem Desktop-Browser installiert: Chrome, Edge, Firefox oder Safari auf deinem Computer.} other {Wird in einem Desktop-Browser installiert: Chrome, Edge oder Firefox auf deinem Computer.}}"
@@ -874,7 +874,7 @@
     "intro": "Lade eine mehrfarbige .3mf hoch und erhalte eine U1-fertige Datei — Farben, Profil und Reinigungsturm erledigt. Kostenlos, im Browser.",
     "ctaConvert": "Datei umwandeln — kostenlos",
     "ctaBrowse": "MakerRun ansehen",
-    "note": "Läuft auf deinem Gerät. Auch als Browser-Erweiterung ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari folgt bald}}) und in 9 Sprachen.",
+    "note": "Läuft auf deinem Gerät. Auch als Browser-Erweiterung ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari geplant}}) und in 9 Sprachen.",
     "groups": {
       "slicers": {
         "title": "Funktioniert mit jedem Slicer",
@@ -935,7 +935,7 @@
           "inBrowser": "Läuft im Browser — deine Datei wird nur hochgeladen, wenn du es willst",
           "freeLangs": "100% kostenlos, in 9 Sprachen",
           "extension": "Browser-Erweiterung wandelt auf der Download-Seite um",
-          "library": "Bibliothek mit Profilen, die auf einem U1 verifiziert drucken"
+          "library": "Bibliothek mit Dateien und Druckeinstellungen von Makern"
         }
       }
     },
@@ -960,7 +960,7 @@
         "swapPauses": "Behebt Pausen für Spulenwechsel",
         "detail": "Erhält Text, Logos und feine bemalte Details",
         "browser": "Im Browser — kein Upload nötig",
-        "library": "Bibliothek mit Dateien, deren Profile auf einem U1 nachweislich drucken"
+        "library": "Bibliothek mit Dateien und Druckeinstellungen von Makern"
       },
       "marks": {
         "rare": "selten",

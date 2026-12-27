@@ -35,7 +35,7 @@
     "stickers": "Pegatinas",
     "alsoTitle": "También en BedReady",
     "extensionDesc": "Convierte en la misma página de descarga",
-    "extensionDescPhone": "Para Chrome y Firefox en tu ordenador",
+    "extensionDescPhone": "Para Chrome y Firefox de escritorio",
     "mixerDesc": "Colores que logran tus 4 filamentos",
     "calibrateDesc": "Una tarjeta de prueba que mide un filamento",
     "filamentsDesc": "Perfiles de OrcaSlicer para la U1",
@@ -71,7 +71,7 @@
     "compareConverters": "Comparar conversores",
     "terms": "Condiciones",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "<bedready>BedReady</bedready> convierte el archivo. <makerrun>MakerRun</makerrun> es su sitio hermano: ahí viven los modelos listos para la U1, con perfiles de impresión comprobados en una máquina real. Mismos autores, misma cuenta.",
+    "sisterIntro": "<bedready>BedReady</bedready> convierte el archivo. <makerrun>MakerRun</makerrun> es su sitio hermano: una biblioteca de archivos de makers. Su comprobación confirma que un archivo contiene ajustes para la impresora que indica. Mismos autores, misma cuenta.",
     "sisterCta": "Ir a MakerRun",
     "source": "Código en GitHub"
   },
@@ -245,10 +245,10 @@
     "viewSelect": "Placa o pieza mostrada",
     "slotForColor": "Ranura para {color}",
     "msgLostParts": "Una parte de este modelo se habría perdido en el archivo convertido, así que nos detuvimos. Tu archivo original no ha cambiado.",
-    "msgTooSlow": "Este archivo tarda demasiado en convertirse en nuestro servidor, así que no se convirtió nada. Prueba en un ordenador con más memoria o divide el proyecto en archivos con menos objetos.",
-    "msgServerTooLarge": "Descomprimido, este archivo es demasiado grande para nuestro servidor, así que no se convirtió nada. Prueba en un ordenador con más memoria o divide el proyecto en archivos con menos objetos.",
+    "msgTooSlow": "Este archivo tarda demasiado en convertirse en nuestro servidor, así que no se convirtió nada. Prueba en un equipo con más memoria o divide el proyecto en archivos con menos objetos.",
+    "msgServerTooLarge": "Descomprimido, este archivo es demasiado grande para nuestro servidor, así que no se convirtió nada. Prueba en un equipo con más memoria o divide el proyecto en archivos con menos objetos.",
     "msgServerBusy": "Nuestro servidor está convirtiendo otro archivo ahora mismo, así que no se convirtió nada. Inténtalo de nuevo en unos instantes.",
-    "msgServerUnavailable": "Nuestro servidor no puede convertir archivos en este momento, así que no se convirtió nada. No es por tu archivo. Inténtalo más tarde o usa un ordenador con más memoria.",
+    "msgServerUnavailable": "Nuestro servidor no puede convertir archivos en este momento, así que no se convirtió nada. No es por tu archivo. Inténtalo más tarde o usa un equipo con más memoria.",
     "msgNoTarget": "BedReady aún no puede convertir para esta impresora. Abre el archivo en Bambu Studio y elige allí tu impresora.",
     "previewGeomFail": "No se pudo leer la geometría de este modelo — la conversión sigue funcionando.",
     "previewByLayer": "Este archivo colorea por altura de capa — la vista previa muestra la forma, pero no los colores por capa.",
@@ -416,16 +416,16 @@
     "reportSendingCap": "Enviando…",
     "sendFileDebugNote": "Solo cuando haces clic: sube este único archivo .3mf para que podamos depurar el fallo.",
     "dropHint": ".3mf o .stl · se ejecuta en tu navegador · hasta 200 MB",
-    "captureTitle": "Recibe antes los nuevos archivos U1 verificados",
-    "captureBody": "Probamos modelos multicolor en una Snapmaker U1 real y publicamos los que imprimen limpios. ¿Quieres recibir los nuevos según los verifiquemos?",
+    "captureTitle": "Entérate de nuevos archivos para la U1",
+    "captureBody": "MakerRun reúne archivos multicolor comprobados para la Snapmaker U1. Puede que te escribamos de vez en cuando si hay novedades.",
     "capturePlaceholder": "tu@email.com",
     "captureButton": "Avísame",
     "captureLoading": "…",
-    "captureSuccess": "Estás en la lista: te enviaremos nuevos archivos U1 verificados.",
+    "captureSuccess": "Estás en la lista. Puede que te escribamos cuando haya novedades.",
     "captureError": "Algo ha fallado. Inténtalo de nuevo.",
     "captureCaptcha": "Completa el captcha.",
     "captureDismiss": "No, gracias",
-    "captureNote": "Sin spam, solo nuevos archivos verificados. Cancela cuando quieras.",
+    "captureNote": "Sin spam. Cancela cuando quieras.",
     "mfTitle": "Mis filamentos",
     "mfSub": "Guarda las bobinas que tienes y carga tus colores reales en los 4 cabezales para que Full Spectrum mezcle a partir de lo que realmente posees.",
     "mfNamePlaceholder": "Nombre (p. ej. Polymaker Negro)",
@@ -708,7 +708,7 @@
   },
   "extension": {
     "title": "Extensión de navegador BedReady",
-    "intro": "Convierte archivos .3mf multicolor para la Snapmaker U1 —o elige otra impresora, o un 3MF genérico limpio— directamente desde la página de descarga de MakerWorld, Bambu, Printables y Thingiverse. ¿Quieres elegir qué color va en cada ranura? Un clic abre el archivo en el editor completo aquí. Funciona por completo en tu navegador — no se sube nada. {safari, select, live {Disponible para Chrome, Edge, Firefox y Safari.} other {Disponible para Chrome, Edge y Firefox; Safari llegará pronto.}}",
+    "intro": "Convierte archivos .3mf multicolor para la Snapmaker U1 —o elige otra impresora, o un 3MF genérico limpio— directamente desde la página de descarga de MakerWorld, Bambu, Printables y Thingiverse. ¿Quieres elegir qué color va en cada ranura? Un clic abre el archivo en el editor completo aquí. Funciona por completo en tu navegador — no se sube nada. {safari, select, live {Disponible para Chrome, Edge, Firefox y Safari.} other {Disponible para Chrome, Edge y Firefox; hay una versión para Safari prevista.}}",
     "chromeTitle": "Chrome y Edge",
     "firefoxTitle": "Firefox",
     "addChrome": "＋ Añadir a Chrome",
@@ -738,10 +738,10 @@
     "chromeStoreOnly": "En Chrome Web Store.",
     "popupCaption": "La ventana de la extensión: elige tu impresora y boquilla una vez y las descargas llegan listas para laminar. O suelta un .3mf sin salir de la página.",
     "metaTitle": "Extensión de navegador — BedReady",
-    "metaDescription": "Convierte las descargas .3mf de MakerWorld, Bambu, Printables y Thingiverse para la Snapmaker U1 o tu propia impresora desde la misma página de descarga, en {safari, select, live {Chrome, Edge, Firefox y Safari} other {Chrome, Edge y Firefox (Safari, muy pronto)}}. Gratis, en tu navegador.",
+    "metaDescription": "Convierte las descargas .3mf de MakerWorld, Bambu, Printables y Thingiverse para la Snapmaker U1 o tu propia impresora desde la misma página de descarga, en {safari, select, live {Chrome, Edge, Firefox y Safari} other {Chrome, Edge y Firefox (Safari, previsto)}}. Gratis, en tu navegador.",
     "heroAddEdge": "＋ Añadir a Edge",
     "heroAllBrowsers": "Ver todos los navegadores ↓",
-    "desktopOnly": "{safari, select, live {Se instala en un navegador de escritorio: Chrome, Edge, Firefox o Safari en tu ordenador.} other {Se instala en un navegador de escritorio: Chrome, Edge o Firefox en tu ordenador.}}"
+    "desktopOnly": "{safari, select, live {Se instala en un navegador de escritorio: Chrome, Edge, Firefox o Safari.} other {Se instala en un navegador de escritorio: Chrome, Edge o Firefox.}}"
   },
   "upload": {
     "loading": "Cargando…",
@@ -874,7 +874,7 @@
     "intro": "Suelta un .3mf multicolor y obtén un archivo listo para la Snapmaker U1 — colores, perfil y torre de purga resueltos. Gratis, en tu navegador.",
     "ctaConvert": "Convertir un archivo — gratis",
     "ctaBrowse": "Explorar MakerRun",
-    "note": "Funciona en tu dispositivo. También como extensión de navegador ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari, muy pronto}}) y en 9 idiomas.",
+    "note": "Funciona en tu dispositivo. También como extensión de navegador ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari, previsto}}) y en 9 idiomas.",
     "groups": {
       "slicers": {
         "title": "Funciona con cualquier laminador",
@@ -935,7 +935,7 @@
           "inBrowser": "Funciona en tu navegador — tu archivo solo se sube si tú lo decides",
           "freeLangs": "100% gratis, en 9 idiomas",
           "extension": "La extensión de navegador convierte en la página de descarga",
-          "library": "Biblioteca con perfiles verificados para imprimir en una U1"
+          "library": "Biblioteca de archivos y ajustes de impresión de makers"
         }
       }
     },
@@ -960,7 +960,7 @@
         "swapPauses": "Corrige las pausas por cambio de bobina",
         "detail": "Conserva texto, logotipos y detalles pintados finos",
         "browser": "En tu navegador: sin necesidad de subir nada",
-        "library": "Biblioteca de archivos con perfiles verificados en una U1"
+        "library": "Biblioteca de archivos y ajustes de impresión de makers"
       },
       "marks": {
         "rare": "poco común",
@@ -1098,7 +1098,7 @@
     "faq3q": "¿Están ajustados para la Snapmaker U1?",
     "faq3a": "Cada perfil está marcado como compatible con la Snapmaker U1 para que aparezca en la lista de filamentos. Las temperaturas y el flujo básico sirven como un buen punto de partida; conviene revisar la calibración específica de tu impresora (pressure advance, ratio de flujo).",
     "faq4q": "¿Se sube algo?",
-    "faq4a": "No. Todo se ejecuta en tu navegador: el archivo del perfil se escribe (o se descarga) en tu propio ordenador. No se sube nada y no hace falta cuenta.",
+    "faq4a": "No. Todo se ejecuta en tu navegador: el archivo del perfil se escribe (o se descarga) en tu propio equipo. No se sube nada y no hace falta cuenta.",
     "seeAlso": "Ver también: <conv>el conversor de .3mf</conv>, <cmp>comparativa de impresoras</cmp>.",
     "disclaimer": "Proyecto independiente: sin afiliación ni respaldo de Snapmaker ni del proyecto OrcaSlicer. OrcaSlicer, Snapmaker Orca y todos los nombres de marcas y productos son marcas registradas de sus respectivos propietarios. Los perfiles de filamento derivan del proyecto de código abierto OrcaSlicer y están adaptados a la Snapmaker U1; sirven como punto de partida, así que verifica los ajustes para tu impresora."
   },
@@ -1560,7 +1560,7 @@
     "newsLabel": "Novedades",
     "metaDescription": "Enlaces de referido a Snowpod (impresión 3D en metal real) y Revopoint (escáneres 3D).",
     "descSnowpod": "Impresión 3D en metal en tu escritorio: imprime piezas reales de acero inoxidable.",
-    "descRevopoint": "Escáner 3D autónomo: escanea sin ordenador.",
+    "descRevopoint": "Escáner 3D autónomo: escanea sin depender de otro equipo.",
     "kickstarterTag": "Proyecto de Kickstarter"
   },
   "shareMakerRun": {

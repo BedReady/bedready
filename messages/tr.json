@@ -71,7 +71,7 @@
     "compareConverters": "Dönüştürücüleri karşılaştır",
     "terms": "Koşullar",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "<bedready>BedReady</bedready> dosyayı dönüştürür. <makerrun>MakerRun</makerrun> ise kardeş sitesidir — U1’e hazır modellerin, gerçek bir makinede kontrol edilmiş baskı profilleriyle bulunduğu yer. Aynı yapımcı, aynı hesap.",
+    "sisterIntro": "<bedready>BedReady</bedready> dosyayı dönüştürür. <makerrun>MakerRun</makerrun> ise kardeş sitesidir: maker’ların dosyalarından oluşan bir kütüphane. Oradaki dosya kontrolü, bir dosyanın belirttiği yazıcı için ayarlar içerdiğini doğrular. Aynı yapımcı, aynı hesap.",
     "sisterCta": "MakerRun’ı ziyaret et",
     "source": "GitHub’da kaynak kodu"
   },
@@ -404,16 +404,16 @@
     "subdivideRecommended": "(önerilir)",
     "subdivideDesc": "<b>Açık:</b> U1, karışık alanlarda her katmanı daha ince alt katmanlara böler, böylece harmanlar daha pürüzsüz görünür — özellikle üste bakan yüzeylerde. <b>Kapalı:</b> daha az filament değişimi → daha hızlı baskılar ve daha az temizleme atığı, ancak biraz daha kaba karışımlar. Gerçek bir test baskısı bununla belirgin şekilde daha iyi göründüğü için açık bırakıyoruz; baskı süresi veya filament atığı sizin için daha önemliyse kapatın.",
     "reportSentImprove": "Teşekkürler — dosya gönderildi. Dönüştürücüyü geliştirmek için kullanacağız.",
-    "captureTitle": "Yeni doğrulanmış U1 dosyalarını ilk siz alın",
-    "captureBody": "Çok renkli modelleri gerçek bir Snapmaker U1 üzerinde test ediyor ve temiz basılanları yayınlıyoruz. Yenilerini biz doğruladıkça almak ister misiniz?",
+    "captureTitle": "U1 için yeni dosyalardan haberdar olun",
+    "captureBody": "MakerRun, Snapmaker U1 için kontrol edilmiş çok renkli dosyalar sunar. Yeni bir şey olduğunda ara sıra yazabiliriz.",
     "capturePlaceholder": "siz@eposta.com",
     "captureButton": "Bana haber ver",
     "captureLoading": "…",
-    "captureSuccess": "Listedesiniz — yeni doğrulanmış U1 dosyalarını göndereceğiz.",
+    "captureSuccess": "Listedesiniz. Yeni bir şey olduğunda yazabiliriz.",
     "captureError": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
     "captureCaptcha": "Lütfen captcha’yı tamamlayın.",
     "captureDismiss": "Hayır, teşekkürler",
-    "captureNote": "Spam yok, yalnızca yeni doğrulanmış dosyalar. İstediğiniz zaman abonelikten çıkın.",
+    "captureNote": "Spam yok. İstediğiniz zaman abonelikten çıkın.",
     "mfTitle": "Filamentlerim",
     "mfSub": "Sahip olduğunuz makaraları kaydedin, ardından Full Spectrum’un gerçekten elinizde olanlardan karıştırması için gerçek renklerinizi 4 kafaya yükleyin.",
     "mfNamePlaceholder": "Ad (ör. Polymaker Black)",
@@ -708,7 +708,7 @@
   },
   "extension": {
     "title": "BedReady tarayıcı eklentisi",
-    "intro": "Çok renkli .3mf dosyalarını Snapmaker U1 için — veya başka bir yazıcı ya da temiz bir genel 3MF için — doğrudan MakerWorld, Bambu, Printables ve Thingiverse’teki indirme sayfasından dönüştürün. Hangi rengin hangi yuvaya gideceğini seçmek mi istiyorsunuz? Tek tıkla dosya burada tam düzenleyicide açılır. Tamamen tarayıcınızda çalışır — hiçbir şey yüklenmez. {safari, select, live {Chrome, Edge, Firefox ve Safari için kullanılabilir.} other {Chrome, Edge ve Firefox için kullanılabilir; Safari yakında geliyor.}}",
+    "intro": "Çok renkli .3mf dosyalarını Snapmaker U1 için — veya başka bir yazıcı ya da temiz bir genel 3MF için — doğrudan MakerWorld, Bambu, Printables ve Thingiverse’teki indirme sayfasından dönüştürün. Hangi rengin hangi yuvaya gideceğini seçmek mi istiyorsunuz? Tek tıkla dosya burada tam düzenleyicide açılır. Tamamen tarayıcınızda çalışır — hiçbir şey yüklenmez. {safari, select, live {Chrome, Edge, Firefox ve Safari için kullanılabilir.} other {Chrome, Edge ve Firefox için kullanılabilir; Safari sürümü planlanıyor.}}",
     "chromeTitle": "Chrome ve Edge",
     "firefoxTitle": "Firefox",
     "safariTitle": "Safari (Mac)",
@@ -738,7 +738,7 @@
     "chromeStoreOnly": "Chrome Web Mağazası’nda.",
     "popupCaption": "Eklentinin açılır penceresi — yazıcınızı ve nozulunuzu bir kez seçin, indirmeler dilimlemeye hazır gelsin. Ya da bulunduğunuz sayfadan ayrılmadan bir .3mf bırakın.",
     "metaTitle": "Tarayıcı eklentisi — BedReady",
-    "metaDescription": "MakerWorld, Bambu, Printables ve Thingiverse .3mf indirmelerini Snapmaker U1 veya kendi yazıcınız için doğrudan indirme sayfasından dönüştürün — {safari, select, live {Chrome, Edge, Firefox ve Safari’de} other {Chrome, Edge ve Firefox’ta (Safari yakında)}}. Ücretsiz, tarayıcınızda.",
+    "metaDescription": "MakerWorld, Bambu, Printables ve Thingiverse .3mf indirmelerini Snapmaker U1 veya kendi yazıcınız için doğrudan indirme sayfasından dönüştürün — {safari, select, live {Chrome, Edge, Firefox ve Safari’de} other {Chrome, Edge ve Firefox’ta (Safari planlanıyor)}}. Ücretsiz, tarayıcınızda.",
     "heroAddEdge": "＋ Edge’e ekle",
     "heroAllBrowsers": "Tüm tarayıcıları gör ↓",
     "desktopOnly": "{safari, select, live {Bir masaüstü tarayıcısına yüklenir: bilgisayarınızdaki Chrome, Edge, Firefox veya Safari.} other {Bir masaüstü tarayıcısına yüklenir: bilgisayarınızdaki Chrome, Edge veya Firefox.}}"
@@ -874,7 +874,7 @@
     "intro": "Çok renkli bir .3mf bırakın, Snapmaker U1’e hazır bir dosya alın — renkler, profil ve prime tower’ın hepsi halledilir. Ücretsiz, tarayıcınızda.",
     "ctaConvert": "Dosya dönüştür — ücretsiz",
     "ctaBrowse": "MakerRun’a göz atın",
-    "note": "Cihazınızda çalışır. Tarayıcı uzantısı olarak da ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari yakında}}) ve 9 dilde kullanılabilir.",
+    "note": "Cihazınızda çalışır. Tarayıcı uzantısı olarak da ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari planlanıyor}}) ve 9 dilde kullanılabilir.",
     "groups": {
       "slicers": {
         "title": "Her dilimleyiciyle çalışır",
@@ -935,7 +935,7 @@
           "inBrowser": "Tarayıcınızda çalışır — dosyanız yalnızca siz seçerseniz yüklenir",
           "freeLangs": "%100 ücretsiz, 9 dilde",
           "extension": "Tarayıcı uzantısı indirme sayfasında dönüştürür",
-          "library": "U1’de basıldığı doğrulanmış profillere sahip dosya kütüphanesi"
+          "library": "Maker’lardan dosya ve baskı ayarları kütüphanesi"
         }
       }
     },
@@ -960,7 +960,7 @@
         "swapPauses": "Makara değiştirme duraklamalarını düzeltir",
         "detail": "Yazıları, logoları ve ince boyama ayrıntılarını korur",
         "browser": "Tarayıcınızda — yükleme gerekmez",
-        "library": "U1’de basıldığı doğrulanmış profillere sahip dosya kütüphanesi"
+        "library": "Maker’lardan dosya ve baskı ayarları kütüphanesi"
       },
       "marks": {
         "rare": "nadir",

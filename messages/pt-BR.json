@@ -71,7 +71,7 @@
     "compareConverters": "Comparar conversores",
     "terms": "Termos",
     "groupMakerRun": "MakerRun",
-    "sisterIntro": "O <bedready>BedReady</bedready> converte o arquivo. O <makerrun>MakerRun</makerrun> é o site irmão — onde ficam os modelos prontos para a U1, com perfis de impressão conferidos em uma máquina real. Mesmo criador, mesma conta.",
+    "sisterIntro": "O <bedready>BedReady</bedready> converte o arquivo. O <makerrun>MakerRun</makerrun> é o site irmão: uma biblioteca de arquivos de makers. A verificação de lá confirma que um arquivo traz configurações para a impressora que ele indica. Mesmo criador, mesma conta.",
     "sisterCta": "Visitar o MakerRun",
     "source": "Código no GitHub"
   },
@@ -404,16 +404,16 @@
     "subdivideRecommended": "(recomendado)",
     "subdivideDesc": "<b>Ativado:</b> a U1 divide cada camada em subcamadas mais finas nas áreas misturadas, para as misturas ficarem mais suaves — principalmente nas superfícies voltadas para cima. <b>Desativado:</b> menos trocas de filamento → impressões mais rápidas e menos desperdício de purga, mas misturas um pouco mais grosseiras. Deixamos ativado porque uma impressão de teste real ficou visivelmente melhor assim; desative se o tempo de impressão ou o desperdício de filamento importar mais para você.",
     "reportSentImprove": "Obrigado — arquivo enviado. Vamos usá-lo para melhorar o conversor.",
-    "captureTitle": "Receba primeiro os novos arquivos verificados para U1",
-    "captureBody": "Testamos modelos multicoloridos em uma Snapmaker U1 real e publicamos os que imprimem bem. Quer receber os novos conforme os verificamos?",
+    "captureTitle": "Fique sabendo de novos arquivos para a U1",
+    "captureBody": "O MakerRun reúne arquivos multicoloridos conferidos para a Snapmaker U1. Podemos escrever de vez em quando, se houver novidades.",
     "capturePlaceholder": "voce@email.com",
     "captureButton": "Me avise",
     "captureLoading": "…",
-    "captureSuccess": "Você está na lista — vamos mandar os novos arquivos verificados para U1.",
+    "captureSuccess": "Você está na lista. Podemos escrever quando houver novidades.",
     "captureError": "Algo deu errado. Tente de novo.",
     "captureCaptcha": "Conclua o captcha.",
     "captureDismiss": "Não, obrigado",
-    "captureNote": "Sem spam, só arquivos verificados novos. Cancele quando quiser.",
+    "captureNote": "Sem spam. Cancele quando quiser.",
     "mfTitle": "Meus filamentos",
     "mfSub": "Salve os carretéis que você tem e carregue suas cores reais nos 4 cabeçotes para o Full Spectrum misturar a partir do que você realmente tem.",
     "mfNamePlaceholder": "Nome (ex.: Polymaker Black)",
@@ -708,7 +708,7 @@
   },
   "extension": {
     "title": "Extensão do BedReady para o navegador",
-    "intro": "Converta arquivos .3mf multicoloridos para a Snapmaker U1 — ou escolha outra impressora, ou um 3MF genérico limpo — direto da página de download do MakerWorld, Bambu, Printables e Thingiverse. Quer escolher qual cor vai em qual slot? Um clique abre o arquivo no editor completo aqui. Roda inteiramente no seu navegador — nada é enviado. {safari, select, live {Disponível para Chrome, Edge, Firefox e Safari.} other {Disponível para Chrome, Edge e Firefox; o Safari chega em breve.}}",
+    "intro": "Converta arquivos .3mf multicoloridos para a Snapmaker U1 — ou escolha outra impressora, ou um 3MF genérico limpo — direto da página de download do MakerWorld, Bambu, Printables e Thingiverse. Quer escolher qual cor vai em qual slot? Um clique abre o arquivo no editor completo aqui. Roda inteiramente no seu navegador — nada é enviado. {safari, select, live {Disponível para Chrome, Edge, Firefox e Safari.} other {Disponível para Chrome, Edge e Firefox; uma versão para Safari está planejada.}}",
     "chromeTitle": "Chrome e Edge",
     "firefoxTitle": "Firefox",
     "safariTitle": "Safari (Mac)",
@@ -738,7 +738,7 @@
     "chromeStoreOnly": "Na Chrome Web Store.",
     "popupCaption": "O pop-up da extensão — escolha sua impressora e seu bico uma vez, e os downloads chegam prontos para fatiar. Ou solte um .3mf nele, sem sair da página em que você está.",
     "metaTitle": "Extensão do navegador — BedReady",
-    "metaDescription": "Converta downloads .3mf do MakerWorld, Bambu, Printables e Thingiverse para a Snapmaker U1 ou para a sua impressora, direto da página de download — no {safari, select, live {Chrome, Edge, Firefox e Safari} other {Chrome, Edge e Firefox (Safari em breve)}}. Grátis, no seu navegador.",
+    "metaDescription": "Converta downloads .3mf do MakerWorld, Bambu, Printables e Thingiverse para a Snapmaker U1 ou para a sua impressora, direto da página de download — no {safari, select, live {Chrome, Edge, Firefox e Safari} other {Chrome, Edge e Firefox (Safari planejado)}}. Grátis, no seu navegador.",
     "heroAddEdge": "＋ Adicionar ao Edge",
     "heroAllBrowsers": "Ver todos os navegadores ↓",
     "desktopOnly": "{safari, select, live {Instala em um navegador de desktop: Chrome, Edge, Firefox ou Safari no seu computador.} other {Instala em um navegador de desktop: Chrome, Edge ou Firefox no seu computador.}}"
@@ -874,7 +874,7 @@
     "intro": "Solte um .3mf multicolorido e receba um arquivo pronto para a Snapmaker U1 — cores, perfil e torre de purga, tudo resolvido. Grátis, no seu navegador.",
     "ctaConvert": "Converter um arquivo — grátis",
     "ctaBrowse": "Explorar o MakerRun",
-    "note": "Roda no seu dispositivo. Também disponível como extensão de navegador ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari em breve}}) e em 9 idiomas.",
+    "note": "Roda no seu dispositivo. Também disponível como extensão de navegador ({safari, select, live {Chrome, Edge, Firefox, Safari} other {Chrome, Edge, Firefox; Safari planejado}}) e em 9 idiomas.",
     "groups": {
       "slicers": {
         "title": "Funciona com qualquer fatiador",
@@ -935,7 +935,7 @@
           "inBrowser": "Roda no seu navegador — seu arquivo só é enviado se você escolher",
           "freeLangs": "100% grátis, em 9 idiomas",
           "extension": "A extensão de navegador converte na página de download",
-          "library": "Biblioteca de arquivos com perfis verificados para imprimir em uma U1"
+          "library": "Biblioteca de arquivos e configurações de impressão de makers"
         }
       }
     },
@@ -960,7 +960,7 @@
         "swapPauses": "Corrige pausas de troca de carretel",
         "detail": "Mantém textos, logos e detalhes finos pintados",
         "browser": "No seu navegador — sem precisar enviar",
-        "library": "Biblioteca de arquivos com perfis verificados para imprimir em uma U1"
+        "library": "Biblioteca de arquivos e configurações de impressão de makers"
       },
       "marks": {
         "rare": "raro",
