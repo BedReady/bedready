@@ -33,7 +33,7 @@ import { encodeSolidPaint, remapPaintCode, normalizeHex } from "./paint";
 import { mixRgb } from "./filament-mixer";
 import { deltaE, hexToRgb, rgbToHex } from "./color-mix";
 import type { Machine } from "./targets";
-import { MAX_TEXT_ENTRY, ThreeMFError } from "./convert";
+import { MAX_TEXT_ENTRY, ThreeMFError, sayTooLarge } from "./convert";
 
 const SLIC3RPE_NS = "http://schemas.slic3r.org/3mf/2017/06";
 
@@ -473,12 +473,7 @@ export function toPrusaProject(
   input: PrusaProjectInput,
 ): { out: Record<string, Uint8Array>; removed: string[]; painted: boolean; untranslated: PrusaUntranslated[]; perHeight: { z: number; toSlot: number; colour: string }[] } {
   const size = { painted: 0 };
-  try {
-    return buildPrusaProject(entries, machine, input, size);
-  } catch (e) {
-    if (e instanceof RangeError && size.painted > MAX_TEXT_ENTRY) throw new ThreeMFError("expands_too_large", Math.round(size.painted / 1048576), Math.round(MAX_TEXT_ENTRY / 1048576));
-    throw e;
-  }
+  return sayTooLarge(() => buildPrusaProject(entries, machine, input, size), () => size.painted);
 }
 
 function buildPrusaProject(

@@ -52,6 +52,23 @@ export function textEntryTooLarge(path: string, byteLength: number): boolean {
   return TEXT_ENTRY.test(path) && byteLength > MAX_TEXT_ENTRY;
 }
 
+/** What the browsers throw when a text would be longer than a string can be: Chrome and Edge, Firefox, Safari. */
+const TEXT_TOO_LONG = /invalid string length|allocation size overflow|^out of memory/i;
+
+/** Runs a step that writes more text than it read. A result too long for a string is refused by name, as too large.
+ *  `sizeOf` is the step's own estimate in characters; it can fall short, so the error's own text counts as well. */
+export function sayTooLarge<T>(work: () => T, sizeOf: () => number = () => 0): T {
+  try {
+    return work();
+  } catch (e) {
+    const size = sizeOf();
+    if (!(e instanceof Error) || e instanceof ThreeMFError) throw e;
+    if (!TEXT_TOO_LONG.test(e.message) && !(e instanceof RangeError && size > MAX_TEXT_ENTRY)) throw e;
+    const cap = Math.round(MAX_TEXT_ENTRY / MB);
+    throw new ThreeMFError("expands_too_large", Math.max(cap + 1, Math.round(size / MB)), cap);
+  }
+}
+
 export function safeUnzip(buf: Uint8Array): Record<string, Uint8Array> {
   if (buf.length > MAX_ZIP_COMPRESSED) {
     throw new ThreeMFError("too_large", Math.round(buf.length / MB), Math.round(MAX_ZIP_COMPRESSED / MB));
@@ -3461,7 +3478,8 @@ function paintedFeatures(entries: Record<string, Uint8Array>): number[] {
 
 export async function analyzeThreeMF(file: File): Promise<Analysis> {
   const buf = new Uint8Array(await file.arrayBuffer());
-  const entries = applyPrusaVolumePaint(readThreeMF(buf));
+  const read = readThreeMF(buf);
+  const entries = sayTooLarge(() => applyPrusaVolumePaint(read));
   let colors: string[] = [];
   let types: string[] = [];
   let painted = false;
@@ -4655,7 +4673,7 @@ export async function cleanThreeMF(file: File, target: CleanTarget, opts?: Clean
     else delete raw[path]; // an empty one is an error to the slicers
   }
   // Prusa multi-volume → paint, then process. Only a U1 project has a place for holes and modifiers.
-  const painted3mf = applyPrusaVolumePaint(raw, target === "u1" ? orcaPartSettings : undefined);
+  const painted3mf = sayTooLarge(() => applyPrusaVolumePaint(raw, target === "u1" ? orcaPartSettings : undefined));
   const thin = chosen ? thinFilaments(painted3mf, chosen) : { entries: painted3mf, thick: false };
   const entries = target === "u1" || chosen?.flavour === "orca" ? orcaWords(thin.entries, chosen) : thin.entries;
 

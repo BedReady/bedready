@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
-import { cleanThreeMF, type CleanTarget } from "./convert.ts";
+import { cleanThreeMF, sayTooLarge, ThreeMFError, type CleanTarget } from "./convert.ts";
 import { MACHINES } from "./targets.ts";
 import { toPrusaProject } from "./prusa-project.ts";
 
@@ -210,4 +210,16 @@ test("a large object of several parts: its old meshes leave as the joined one co
 
 test("an object that is too large once it is joined and painted is refused by name", () => {
   assert.throws(() => toPrusaProject(large(200, 3), MACHINES["prusa-xl-5t"], { map: null, colours: [] }), (e: { code?: string; sizeMB?: number; capMB?: number }) => e.code === "expands_too_large" && e.sizeMB! >= 600 && e.capMB === 512);
+});
+
+test("a text that turns out too long for a string is refused by name, whatever was estimated", () => {
+  const refused = (e: { code?: string; sizeMB?: number; capMB?: number }) => e.code === "expands_too_large" && e.sizeMB! > e.capMB! && e.capMB === 512;
+  // The browser's own error, with no estimate and with one that falls short.
+  assert.throws(() => sayTooLarge(() => "y".repeat(2 ** 29)), refused);
+  assert.throws(() => sayTooLarge(() => "y".repeat(2 ** 29), () => 500 * 1048576), refused);
+  for (const text of ["allocation size overflow", "Out of memory"]) assert.throws(() => sayTooLarge(() => { throw new Error(text); }), refused);
+  assert.throws(() => sayTooLarge(() => { throw new RangeError("another"); }, () => 600 * 1048576), refused);
+  // Every other error stays what it was.
+  for (const e of [new RangeError("Maximum call stack size exceeded"), new TypeError("x is undefined"), new ThreeMFError("lost_parts", 0, 0)]) assert.throws(() => sayTooLarge(() => { throw e; }), (got) => got === e);
+  assert.equal(sayTooLarge(() => 7), 7);
 });
