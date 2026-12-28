@@ -268,9 +268,8 @@ const BROWSERS = [
 /**
  * Keys that are ABOUT one browser, where naming it is the point.
  *
- * `extension.safariPending` sits under the page's "Safari (Mac)" card and says the Safari build is
- * in review; English phrases it as "the Mac App Store" and several locales name Safari outright.
- * Both are correct. Listed by fact rather than silenced by a looser rule, so the next reader sees a
+ * The `extension.safari…` lines sit in the page's "Safari (Mac)" row, and some locales name Safari where
+ * English doesn't need to. Both are correct. Listed by fact rather than silenced by a looser rule, so the next reader sees a
  * decision.
  */
 const ABOUT_ONE_BROWSER = /^extension\.(safari|chrome|firefox)/;

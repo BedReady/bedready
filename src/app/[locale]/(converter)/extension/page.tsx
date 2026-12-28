@@ -150,8 +150,8 @@ export default async function ExtensionPage({ params }: { params: Promise<{ loca
             )
             : null
         }>
-          <p className="text-base text-fg-muted">{t("safariNote")}</p>
-          {!SAFARI_APPSTORE_URL && <p className="mt-1.5 text-sm text-fg-subtle">{t("safariPending")}</p>}
+          {/* How to use it only once it can be installed; until then the row says just that it's planned. */}
+          <p className="text-base text-fg-muted">{t(SAFARI_APPSTORE_URL ? "safariNote" : "safariPending")}</p>
         </InstallRow>
 
         <p className="mt-8 text-base text-fg-muted">
