@@ -114,8 +114,8 @@
     "stlSetUnreadable": "{count} 個のパーツを読み込めなかったため、このファイルには含まれていません：{names}",
     "readingColors": "色とジオメトリを読み込み中…",
     "readingLocal": "(ブラウザ内で処理 — アップロードされません)",
-    "title": "どんな .3mf も U1 対応に",
-    "promise": "どのスライサーの 3MF でもドロップすれば、お使いのプリンター用に準備されて戻ってきます。",
+    "title": "どんな .3mf も、お使いのプリンター用に",
+    "promise": "まずは Snapmaker U1、ほかに {count} 機種のプリンターにも対応。",
     "intro": "MakerWorld、Bambu Studio、PrusaSlicer、Orca、Creality Print の .3mf をドロップすると、U1 対応ファイルが得られます。外部のプロファイルを本物の Snapmaker U1 プロファイルに置き換え、ペイントされた色を U1 の 4 スロットに割り当てます。4 色まではそのまま残ります。それより多い場合は、使用量の少ない色から順に最も近い色へ統合して 4 色にし、どの色が統合されたかをページに表示します。ブラウザ内で実行され、ファイルがアップロードされるのはご自身で選んだときだけです。",
     "introOther": "MakerWorld、Bambu Studio、PrusaSlicer、Orca、Creality Print の .3mf をドロップすると、お使いのプリンター用に準備されて戻ってきます。別のプリンター向けの設定は置き換えるか取り除き、ペイントされた色をプリンターのスロットに割り当てます。スロットより色が多い場合は、使用量の少ない色から順に最も近い色へ統合し、どの色が統合されたかをページに表示します。ブラウザ内で実行され、ファイルがアップロードされるのはご自身で選んだときだけです。",
     "livePreview": "ダウンロード前にカラーのライブプレビュー",
@@ -487,7 +487,7 @@
     "spoolsFarColorMix": "{far} 色に近いスプールがありません。ColorMix なら装填中のフィラメントから混色できます。",
     "spoolsFarPlain": "{far} 色に近いスプールがないため、最も近いスプールで印刷されます。",
     "noWebGL": "このブラウザでは3Dプレビューを表示できません（WebGLが無効か利用できません）。それ以外は通常どおり動作し、ファイルの変換とダウンロードも問題なく行えます。",
-    "metaTitle": "無料の 3MF → U1 コンバーター — BedReady",
+    "metaTitle": "無料の 3MF → Snapmaker U1 コンバーター — BedReady",
     "metaDescription": "ご自身で選ばない限り、ファイルはブラウザの中に残ります。どんな .3mf もクリーンな Snapmaker U1 用ファイルに変換：他社の Bambu/Prusa/Creality プロファイルを取り除き、本物の U1 プロファイルを適用し、ペイントした色を 4 スロットに割り当てます。無料。",
     "slotColorLabel": "スロット {n} のカラーピッカー",
     "slotHexLabel": "スロット {n} の HEX コード",
@@ -944,33 +944,7 @@
     "metaDescription": "BedReady コンバーターでできること：U1 の 4 スロットでのマルチカラー、Full Spectrum 混色、スプール交換の一時停止、U1 向けの安全なプロファイル、ライブプレビュー、マルチパーツ分割、STL ↔ 3MF、他のプリンター（Bambu/Prusa/Creality）向けへの変換やクリーンな汎用 3MF。無料、ブラウザで動作。",
     "compare": {
       "title": "比較",
-      "intro": "多くの .3mf→U1 コンバーターは、プロファイルを差し替えて色を 4 つのスロットに割り当てるだけです。BedReady はそれに加えて、さらに多くのことができます。",
-      "capability": "機能",
-      "typical": "一般的なコンバーター",
-      "note": "2026 年時点の一般的な .3mf→U1 コンバーターとの比較です。機能はツールによって異なります。",
-      "rows": {
-        "profile": "本物の Snapmaker U1 プロファイルに置き換え",
-        "slots": "ペイントされたマルチカラー → U1 の 4 スロット",
-        "settings": "作者の印刷設定を保持(積層ピッチ、壁、速度)",
-        "moreColors": "4 色以上 — Full Spectrum による 2〜3 フィラメントの混色",
-        "ownFilaments": "手持ちのフィラメントで混色(CMYK または任意の 4 色)",
-        "colorMix": "PrusaSlicer / Orca ColorMix の混色フィラメントファイルを読み込み",
-        "retarget": "他のプリンター(Bambu/Prusa/Creality)向けや汎用のクリーンな 3MF に変換",
-        "stl": "STL → 3MF と 3MF → STL の双方向",
-        "colorMatch": "U1 の実際の印刷結果に合わせた色合わせ",
-        "swapPauses": "スプール交換による一時停止を修正",
-        "detail": "文字・ロゴ・細かいペイントを保持",
-        "browser": "ブラウザ内で処理 — アップロード不要",
-        "library": "メイカーによるファイルとプリント設定のライブラリ"
-      },
-      "marks": {
-        "rare": "まれ",
-        "sometimes": "場合による",
-        "someUpload": "一部アップロード",
-        "yes": "対応",
-        "no": "非対応",
-        "partly": "一部対応"
-      }
+      "intro": "Snapmaker U1 用にファイルを変換するツールはいくつかあり、BedReady にできないことができるものもあります。比較ページでは、各ツールにできることを確認用のリンク付きで紹介しています。"
     }
   },
   "stickers": {

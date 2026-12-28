@@ -114,8 +114,8 @@
     "stlSetUnreadable": "{count, plural, one {# part} other {# parts}} couldn't be read and {count, plural, one {is} other {are}} missing from this file: {names}",
     "readingColors": "Reading colors & geometry…",
     "readingLocal": "(in your browser — nothing is uploaded)",
-    "title": "Make any .3mf U1-ready",
-    "promise": "Drop a 3MF from any slicer; get it back ready for your printer.",
+    "title": "Make any .3mf ready for your printer",
+    "promise": "Snapmaker U1 first, and {count, plural, one {# other printer} other {# other printers}}.",
     "intro": "Drop a .3mf from MakerWorld, Bambu Studio, PrusaSlicer, Orca or Creality Print — get back a U1-ready file: the foreign profile swapped for the real Snapmaker U1 profile and painted colors mapped to the U1's 4 slots. Up to four colors stay as they are; with more, the least-used ones are merged into their nearest match until four are left, and the page shows which. Runs in your browser — your file is uploaded only if you choose to.",
     "introOther": "Drop a .3mf from MakerWorld, Bambu Studio, PrusaSlicer, Orca or Creality Print — get it back ready for your printer: settings made for another printer are replaced or removed, and painted colors are mapped to the slots yours has. If the file has more colors than that, the least-used ones are merged into their nearest match, and the page shows which. Runs in your browser — your file is uploaded only if you choose to.",
     "livePreview": "Live colored preview before you download",
@@ -487,7 +487,7 @@
     "spoolsFarColorMix": "{far, plural, one {# color has} other {# colors have}} no close spool among these. ColorMix can blend {far, plural, one {it} other {them}} from what's loaded.",
     "spoolsFarPlain": "{far, plural, one {# color has} other {# colors have}} no close spool among these, so {far, plural, one {it prints} other {they print}} from the nearest one.",
     "noWebGL": "This browser can't show the 3D preview (WebGL is turned off or unavailable). Everything else still works — your file converts and downloads as normal.",
-    "metaTitle": "Free 3MF → U1 converter — BedReady",
+    "metaTitle": "Free 3MF → Snapmaker U1 converter — BedReady",
     "metaDescription": "Your file stays in your browser unless you choose otherwise. Convert any .3mf to a clean Snapmaker U1 file: strips foreign Bambu/Prusa/Creality profiles, sets the real U1 profile and maps painted colors to its 4 slots. Free.",
     "slotColorLabel": "Slot {n} color picker",
     "slotHexLabel": "Slot {n} hex code",
@@ -944,33 +944,7 @@
     "metaDescription": "Everything the BedReady converter does: multicolor on the U1's 4 slots, Full Spectrum mixing, spool-swap pauses, U1-safe profile, live preview, multi-part split, STL ↔ 3MF, and retargeting to other printers (Bambu/Prusa/Creality) or a clean generic 3MF. Free, in your browser.",
     "compare": {
       "title": "How it compares",
-      "intro": "Most .3mf→U1 converters swap the profile and map colors to the 4 slots. BedReady does that too — and keeps going.",
-      "capability": "Capability",
-      "typical": "Typical converter",
-      "note": "Comparison reflects common .3mf→U1 converters as of 2026; capabilities vary by tool.",
-      "rows": {
-        "profile": "Swap to the real Snapmaker U1 profile",
-        "slots": "Painted multicolor → the U1's 4 slots",
-        "settings": "Keeps the creator's print settings (layer height, walls, speeds)",
-        "moreColors": "More than 4 colors — Full Spectrum 2-/3-filament mixing",
-        "ownFilaments": "Mix from your own filaments (CMYK or any 4)",
-        "colorMix": "Reads PrusaSlicer / Orca ColorMix mixed-filament files",
-        "retarget": "Retarget to other printers (Bambu/Prusa/Creality) or a clean generic 3MF",
-        "stl": "STL → 3MF and 3MF → STL, both directions",
-        "colorMatch": "Color match tuned to what the U1 actually prints",
-        "swapPauses": "Fixes spool-swap pauses",
-        "detail": "Keeps text, logos & fine painted detail",
-        "browser": "In your browser — no upload needed",
-        "library": "Library of files and print settings from makers"
-      },
-      "marks": {
-        "rare": "rare",
-        "sometimes": "sometimes",
-        "someUpload": "some upload",
-        "yes": "Yes",
-        "no": "No",
-        "partly": "Partly"
-      }
+      "intro": "Several tools convert files for the Snapmaker U1, and some do things BedReady doesn't. The comparison lists what each one can do, with links so you can check it."
     }
   },
   "stickers": {

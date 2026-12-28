@@ -114,8 +114,8 @@
     "stlSetUnreadable": "{count, plural, one {# peça não pôde ser lida e está} other {# peças não puderam ser lidas e estão}} faltando neste arquivo: {names}",
     "readingColors": "Lendo cores e geometria…",
     "readingLocal": "(no seu navegador — nada é enviado)",
-    "title": "Deixe qualquer .3mf pronto para a U1",
-    "promise": "Solte um 3MF de qualquer fatiador e receba-o pronto para sua impressora.",
+    "title": "Deixe qualquer .3mf pronto para sua impressora",
+    "promise": "Primeiro a Snapmaker U1, e mais {count, plural, one {# impressora} other {# impressoras}}.",
     "intro": "Solte um .3mf do MakerWorld, Bambu Studio, PrusaSlicer, Orca ou Creality Print — e receba um arquivo pronto para a U1: o perfil feito para outra impressora trocado pelo perfil real da Snapmaker U1 e as cores pintadas mapeadas para os 4 slots da U1. Até quatro cores ficam como estão; se houver mais, as menos usadas são mescladas à mais parecida até restarem quatro, e a página mostra quais. Roda no seu navegador — seu arquivo só é enviado se você escolher.",
     "introOther": "Solte um .3mf do MakerWorld, Bambu Studio, PrusaSlicer, Orca ou Creality Print — e receba-o pronto para sua impressora: ajustes feitos para outra impressora são trocados ou removidos, e as cores pintadas são mapeadas para os slots que a sua tem. Se o arquivo tiver mais cores do que slots na sua impressora, as menos usadas são mescladas à mais parecida, e a página mostra quais. Roda no seu navegador — seu arquivo só é enviado se você escolher.",
     "livePreview": "Prévia colorida ao vivo antes de baixar",
@@ -487,7 +487,7 @@
     "spoolsFarColorMix": "{far, plural, one {# cor não tem} other {# cores não têm}} carretel parecido entre estes. O ColorMix pode {far, plural, one {misturá-la} other {misturá-las}} a partir do que está carregado.",
     "spoolsFarPlain": "{far, plural, one {# cor não tem} other {# cores não têm}} carretel parecido entre estes, então {far, plural, one {ela imprime} other {elas imprimem}} com o mais próximo.",
     "noWebGL": "Este navegador não consegue mostrar a prévia 3D (o WebGL está desativado ou indisponível). Todo o resto funciona — seu arquivo é convertido e baixado normalmente.",
-    "metaTitle": "Conversor grátis de 3MF → U1 — BedReady",
+    "metaTitle": "Conversor grátis de 3MF → Snapmaker U1 — BedReady",
     "metaDescription": "Seu arquivo fica no seu navegador, a menos que você escolha o contrário. Converta qualquer .3mf em um arquivo limpo para a Snapmaker U1: remove perfis da Bambu/Prusa/Creality feitos para outras impressoras, aplica o perfil real da U1 e mapeia as cores pintadas para os 4 slots dela. Grátis.",
     "slotColorLabel": "Seletor de cor do slot {n}",
     "slotHexLabel": "Código hex do slot {n}",
@@ -944,33 +944,7 @@
     "metaDescription": "Tudo o que o conversor BedReady faz: multicor nos 4 slots da U1, mistura Full Spectrum, pausas de troca de carretel, perfil seguro para a U1, prévia ao vivo, divisão de várias peças, STL ↔ 3MF e redirecionamento para outras impressoras (Bambu/Prusa/Creality) ou um 3MF genérico limpo. Grátis, no seu navegador.",
     "compare": {
       "title": "Como ele se compara",
-      "intro": "A maioria dos conversores .3mf→U1 troca o perfil e mapeia as cores para os 4 slots. O BedReady também faz isso — e vai além.",
-      "capability": "Recurso",
-      "typical": "Conversor típico",
-      "note": "A comparação reflete conversores .3mf→U1 comuns em 2026; os recursos variam de ferramenta para ferramenta.",
-      "rows": {
-        "profile": "Troca para o perfil real da Snapmaker U1",
-        "slots": "Multicor pintado → os 4 slots da U1",
-        "settings": "Mantém as configurações de impressão do criador (altura de camada, paredes, velocidades)",
-        "moreColors": "Mais de 4 cores — mistura Full Spectrum de 2/3 filamentos",
-        "ownFilaments": "Mistura a partir dos seus próprios filamentos (CMYK ou quaisquer 4)",
-        "colorMix": "Lê arquivos de filamento misturado ColorMix do PrusaSlicer / Orca",
-        "retarget": "Redireciona para outras impressoras (Bambu/Prusa/Creality) ou um 3MF genérico limpo",
-        "stl": "STL → 3MF e 3MF → STL, nas duas direções",
-        "colorMatch": "Correspondência de cores ajustada ao que a U1 realmente imprime",
-        "swapPauses": "Corrige pausas de troca de carretel",
-        "detail": "Mantém textos, logos e detalhes finos pintados",
-        "browser": "No seu navegador — sem precisar enviar",
-        "library": "Biblioteca de arquivos e configurações de impressão de makers"
-      },
-      "marks": {
-        "rare": "raro",
-        "sometimes": "às vezes",
-        "someUpload": "alguns enviam",
-        "yes": "Sim",
-        "no": "Não",
-        "partly": "Em parte"
-      }
+      "intro": "Várias ferramentas convertem arquivos para a Snapmaker U1, e algumas fazem coisas que o BedReady não faz. A comparação mostra o que cada uma faz, com links para você conferir."
     }
   },
   "stickers": {

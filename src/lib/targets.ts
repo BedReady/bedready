@@ -378,6 +378,12 @@ export const canTarget = (m: Machine): boolean => configFamily(m.flavour) !== "b
 /** The non-U1 printers on offer, in menu order. MACHINES also knows the ones that are not. */
 export const RETARGET_MACHINES: Machine[] = RETARGET.filter(canTarget);
 
+/** The printer itself, without what the menu adds to tell its versions apart: "Prusa XL 5T" and "Prusa XL 2T" are one. */
+export const printerModel = (m: Machine): string => m.name.replace(/ \+ MMU3$| \(no AMS\)$| \dT$/, "");
+
+/** How many other printers the headline may name: by model, and only what is on offer. */
+export const OTHER_PRINTER_MODELS = new Set(RETARGET_MACHINES.map(printerModel)).size;
+
 /** Registry of supported target printers, keyed by id (U1 first). */
 export const MACHINES: Record<string, Machine> = {
   [U1.id]: U1,

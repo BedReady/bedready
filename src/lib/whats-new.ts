@@ -39,6 +39,7 @@ export type WhatsNewEntry = {
 };
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  { date: "2026-12-28", area: "converter", text: "The converter now says on its first line that it works for other printers too, not only the Snapmaker U1. The features page links to the full comparison with other tools instead of a short table that wasn't fair to them." },
   { date: "2026-12-28", area: "converter", text: "The converter now says up front that it's free and needs no account. And a correction: the extension page said Apple was reviewing a Safari version. It isn't; that version is planned." },
   {
     date: "2026-12-28",

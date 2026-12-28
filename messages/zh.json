@@ -114,8 +114,8 @@
     "stlSetUnreadable": "有 {count} 个零件无法读取，此文件中不包含它们：{names}",
     "readingColors": "正在读取颜色和几何…",
     "readingLocal": "(在你的浏览器中 — 不会上传任何内容)",
-    "title": "让任意 .3mf 适配 U1",
-    "promise": "拖入任意切片软件的 3MF，得到适合你打印机的文件。",
+    "title": "让任意 .3mf 适配你的打印机",
+    "promise": "首先是 Snapmaker U1，另外还支持 {count} 款打印机。",
     "intro": "拖入来自 MakerWorld、Bambu Studio、PrusaSlicer、Orca 或 Creality Print 的 .3mf — 即可获得适配 U1 的文件：外来配置被替换为真正的 Snapmaker U1 配置，涂色被映射到 U1 的 4 个槽位。不超过四种颜色时保持不变；超过时，用量最少的颜色会依次合并到最接近的颜色，直到剩下四种，页面会显示合并了哪些。在你的浏览器中完成 — 只有你主动选择时才会上传文件。",
     "introOther": "拖入来自 MakerWorld、Bambu Studio、PrusaSlicer、Orca 或 Creality Print 的 .3mf — 即可获得适合你打印机的文件：为其他打印机设置的参数会被替换或移除，涂色被映射到你打印机的槽位。如果文件的颜色多于槽位，用量最少的颜色会合并到最接近的颜色，页面会显示合并了哪些。在你的浏览器中完成 — 只有你主动选择时才会上传文件。",
     "livePreview": "下载前提供彩色实时预览",
@@ -487,7 +487,7 @@
     "spoolsFarColorMix": "有 {far} 种颜色在这里没有相近的耗材。ColorMix 可以用已装载的耗材混出它们。",
     "spoolsFarPlain": "有 {far} 种颜色在这里没有相近的耗材，将使用最接近的耗材打印。",
     "noWebGL": "此浏览器无法显示 3D 预览（WebGL 已关闭或不可用）。其他功能均正常——文件照常转换和下载。",
-    "metaTitle": "免费 3MF → U1 转换器 — BedReady",
+    "metaTitle": "免费 3MF → Snapmaker U1 转换器 — BedReady",
     "metaDescription": "除非你另行选择，文件始终留在你的浏览器中。将任何 .3mf 转换为干净的 Snapmaker U1 文件：移除其他品牌的 Bambu/Prusa/Creality 配置，写入真正的 U1 配置，并将涂色映射到 4 个槽位。免费。",
     "slotColorLabel": "槽位 {n} 取色器",
     "slotHexLabel": "槽位 {n} 十六进制色值",
@@ -944,33 +944,7 @@
     "metaDescription": "BedReady 转换器的全部功能：在 U1 的 4 个槽位上多色打印、Full Spectrum 混色、换料暂停、U1 安全配置、实时预览、多部件拆分、STL ↔ 3MF，以及转换为其他打印机（Bambu/Prusa/Creality）或干净的通用 3MF。免费，在浏览器中运行。",
     "compare": {
       "title": "对比",
-      "intro": "大多数 .3mf→U1 转换器只会替换配置文件并把颜色分配到 4 个槽位。BedReady 也能做到——而且更进一步。",
-      "capability": "功能",
-      "typical": "常见转换器",
-      "note": "对比基于 2026 年常见的 .3mf→U1 转换器;各工具功能不尽相同。",
-      "rows": {
-        "profile": "换成真正的 Snapmaker U1 配置文件",
-        "slots": "涂色多色模型 → U1 的 4 个槽位",
-        "settings": "保留作者的打印设置(层高、墙、速度)",
-        "moreColors": "超过 4 种颜色——Full Spectrum 2/3 耗材混色",
-        "ownFilaments": "用你自己的耗材混色(CMYK 或任意 4 种)",
-        "colorMix": "读取 PrusaSlicer / Orca ColorMix 混色耗材文件",
-        "retarget": "转换到其他打印机(Bambu/Prusa/Creality)或干净的通用 3MF",
-        "stl": "STL → 3MF 与 3MF → STL,双向",
-        "colorMatch": "按 U1 实际打印效果校准的颜色匹配",
-        "swapPauses": "修复换料暂停",
-        "detail": "保留文字、标志和精细涂色细节",
-        "browser": "在浏览器中完成——无需上传",
-        "library": "由创客分享的文件和打印设置库"
-      },
-      "marks": {
-        "rare": "少见",
-        "sometimes": "有时",
-        "someUpload": "部分上传",
-        "yes": "支持",
-        "no": "不支持",
-        "partly": "部分支持"
-      }
+      "intro": "有多款工具可以为 Snapmaker U1 转换文件，其中一些能做到 BedReady 做不到的事。对比页列出了每款工具的功能，并附上链接供你核实。"
     }
   },
   "stickers": {

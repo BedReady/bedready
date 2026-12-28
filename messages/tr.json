@@ -114,8 +114,8 @@
     "stlSetUnreadable": "{count} parça okunamadı ve bu dosyada yok: {names}",
     "readingColors": "Renkler ve geometri okunuyor…",
     "readingLocal": "(tarayıcınızda — hiçbir şey yüklenmez)",
-    "title": "Her .3mf dosyasını U1’e hazır hale getirin",
-    "promise": "Herhangi bir dilimleyiciden bir 3MF bırakın; yazıcınıza hazır hâlde geri alın.",
+    "title": "Her .3mf dosyasını yazıcınıza hazır hale getirin",
+    "promise": "Önce Snapmaker U1, ayrıca {count} yazıcı daha.",
     "intro": "MakerWorld, Bambu Studio, PrusaSlicer, Orca veya Creality Print’ten bir .3mf bırakın — U1’e hazır bir dosya geri alın: yabancı profil gerçek Snapmaker U1 profiliyle değiştirilir, boyanmış renkler U1’in 4 yuvasına eşlenir. Dört renge kadar renkler olduğu gibi kalır; daha fazlaysa en az kullanılanlar, dört renk kalana kadar en yakın renkle birleştirilir ve sayfa hangileri olduğunu gösterir. Tarayıcınızda çalışır — dosyanız yalnızca siz seçerseniz yüklenir.",
     "introOther": "MakerWorld, Bambu Studio, PrusaSlicer, Orca veya Creality Print’ten bir .3mf bırakın — yazıcınıza hazır hâlde geri alın: başka bir yazıcı için yapılmış ayarlar değiştirilir veya kaldırılır, boyanmış renkler yazıcınızın yuvalarına eşlenir. Dosyada yazıcınızın yuvalarından fazla renk varsa en az kullanılanlar en yakın renkle birleştirilir ve sayfa hangileri olduğunu gösterir. Tarayıcınızda çalışır — dosyanız yalnızca siz seçerseniz yüklenir.",
     "livePreview": "İndirmeden önce canlı renkli önizleme",
@@ -487,7 +487,7 @@
     "spoolsFarColorMix": "Bunlar arasında {far, plural, one {# rengin} other {# rengin}} yakın bir makarası yok. ColorMix {far, plural, one {bunu} other {bunları}} yüklü olanlardan harmanlayabilir.",
     "spoolsFarPlain": "Bunlar arasında {far, plural, one {# rengin} other {# rengin}} yakın bir makarası yok, bu yüzden {far, plural, one {bu renk en yakın olandan basılır} other {bu renkler en yakın olandan basılır}}.",
     "noWebGL": "Bu tarayıcı 3D önizlemeyi gösteremiyor (WebGL kapalı veya kullanılamıyor). Diğer her şey yine çalışır — dosyanız normal şekilde dönüştürülür ve indirilir.",
-    "metaTitle": "Ücretsiz 3MF → U1 dönüştürücü — BedReady",
+    "metaTitle": "Ücretsiz 3MF → Snapmaker U1 dönüştürücü — BedReady",
     "metaDescription": "Siz aksini seçmedikçe dosyanız tarayıcınızda kalır. Herhangi bir .3mf dosyasını temiz bir Snapmaker U1 dosyasına dönüştürün: yabancı Bambu/Prusa/Creality profillerini kaldırır, gerçek U1 profilini uygular, boyanmış renkleri 4 yuvasına eşler. Ücretsiz.",
     "slotColorLabel": "Yuva {n} renk seçici",
     "slotHexLabel": "Yuva {n} hex kodu",
@@ -944,33 +944,7 @@
     "metaDescription": "BedReady dönüştürücüsünün yaptığı her şey: U1’in 4 yuvasında çok renk, Full Spectrum karıştırma, makara değiştirme duraklamaları, U1 için güvenli profil, canlı önizleme, çok parçalı bölme, STL ↔ 3MF ve başka yazıcılara (Bambu/Prusa/Creality) ya da temiz, genel bir 3MF’e yeniden hedefleme. Ücretsiz, tarayıcınızda.",
     "compare": {
       "title": "Diğerleriyle karşılaştırma",
-      "intro": "Çoğu .3mf→U1 dönüştürücüsü profili değiştirir ve renkleri 4 yuvaya eşler. BedReady de bunu yapar — ve daha fazlasını.",
-      "capability": "Özellik",
-      "typical": "Tipik dönüştürücü",
-      "note": "Karşılaştırma, 2026 itibarıyla yaygın .3mf→U1 dönüştürücülerini yansıtır; özellikler araca göre değişir.",
-      "rows": {
-        "profile": "Gerçek Snapmaker U1 profiline geçiş",
-        "slots": "Boyanmış çok renk → U1’in 4 yuvası",
-        "settings": "Tasarımcının baskı ayarlarını korur (katman yüksekliği, duvarlar, hızlar)",
-        "moreColors": "4 renkten fazlası — Full Spectrum 2/3 filamentli karıştırma",
-        "ownFilaments": "Kendi filamentlerinizden karıştırma (CMYK veya herhangi 4 renk)",
-        "colorMix": "PrusaSlicer / Orca ColorMix karışık filament dosyalarını okur",
-        "retarget": "Başka yazıcılara (Bambu/Prusa/Creality) veya temiz, genel bir 3MF’e yeniden hedefleme",
-        "stl": "STL → 3MF ve 3MF → STL, iki yönde de",
-        "colorMatch": "U1’in gerçekte bastığına göre ayarlı renk eşleştirme",
-        "swapPauses": "Makara değiştirme duraklamalarını düzeltir",
-        "detail": "Yazıları, logoları ve ince boyama ayrıntılarını korur",
-        "browser": "Tarayıcınızda — yükleme gerekmez",
-        "library": "Maker’lardan dosya ve baskı ayarları kütüphanesi"
-      },
-      "marks": {
-        "rare": "nadir",
-        "sometimes": "bazen",
-        "someUpload": "bazıları yükler",
-        "yes": "Evet",
-        "no": "Hayır",
-        "partly": "Kısmen"
-      }
+      "intro": "Snapmaker U1 için dosya dönüştüren birkaç araç var ve bazıları BedReady’nin yapmadığı şeyleri yapıyor. Karşılaştırma, her birinin neler yapabildiğini, kontrol edebilmeniz için bağlantılarla gösterir."
     }
   },
   "stickers": {

@@ -36,7 +36,7 @@ import { claudeBuildsGuideUrl } from "@/lib/khayt-guide";
 import { bandSpoolsStay, bandStopsPreview, type OwnStops } from "@/lib/swap-pauses";
 import { cleanThreeMFAsync, analyzeThreeMFAsync, subsetThreeMFAsync, extractPlateAsync } from "@/lib/convert-client";
 import { receiveFromExtension } from "@/lib/extension-handoff";
-import { canTarget, MACHINES, RETARGET_MACHINES, configFamily, printedLayers, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
+import { canTarget, MACHINES, OTHER_PRINTER_MODELS, RETARGET_MACHINES, configFamily, printedLayers, prusaPickFirst, u1NozzleVariant, U1_NOZZLES, U1_TESTED_NOZZLE } from "@/lib/targets";
 import { stlTo3MF } from "@/lib/stl";
 import ConvertPresets, { type ConvertSettings } from "@/components/ConvertPresets";
 import { SOURCE_REPO_URL } from "@/lib/links";
@@ -1672,7 +1672,7 @@ export default function ConvertPage() {
             operatingSystem: "Web browser",
             offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
             description:
-              "Free in-browser converter that turns multicolor .3mf files from MakerWorld, Bambu Studio, PrusaSlicer and Creality Print into Snapmaker U1-ready projects, with painted colors mapped to its 4 slots.",
+              `Free in-browser converter that gets multicolor .3mf files from MakerWorld, Bambu Studio, PrusaSlicer and Creality Print ready for the Snapmaker U1, with painted colors mapped to its 4 slots, or for ${OTHER_PRINTER_MODELS} other printers.`,
           }),
         }}
       />
@@ -1691,7 +1691,7 @@ export default function ConvertPage() {
           count moved under the plate, into the reassurance below it, so the whole plate fits on a
           390×844 phone's first screen. */}
       <h1 className="text-[1.75rem] font-bold leading-tight text-fg sm:text-[2rem]">{t("title")}</h1>
-      <p className="mt-1 text-[0.9375rem] text-fg-muted">{t("promise")}</p>
+      <p className="mt-1 text-[0.9375rem] text-fg-muted">{t("promise", { count: OTHER_PRINTER_MODELS })}</p>
       {/* The claim, shown (see BeforeAfter) — now BELOW the plate at every width. It used to sit
           above it from `sm` up; once the drop zone became the build plate, the plate is the picture
           the hero needed, and the figure in front of it only pushed it under the fold (its top edge
