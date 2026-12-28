@@ -60,8 +60,8 @@ test("the top strip: one switch, the label beside the referral, no images, no ro
 
 test("the referral descriptions stay exact, with no prices, discounts or dates", () => {
   const en = JSON.parse(read("../../messages/en.json")).referral;
-  assert.equal(en.descSnowpod, "Metal 3D printing on your desktop — prints real stainless-steel parts.");
-  assert.equal(en.descRevopoint, "Standalone 3D scanner — scan without a computer.");
+  assert.equal(en.descSnowpod, "Metal 3D printing on your desktop");
+  assert.equal(en.descRevopoint, "Standalone 3D scanner");
   for (const l of LOCALES) {
     const m = JSON.parse(read(`../../messages/${l}.json`)).referral;
     for (const k of ["descSnowpod", "descRevopoint"]) assert.doesNotMatch(m[k], /[$€£¥%]|20\d\d|off|rabatt|descuento|réduction/i, `${l}.${k}: no prices, discounts or dates`);

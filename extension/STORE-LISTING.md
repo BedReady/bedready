@@ -4,6 +4,7 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.70** (in this repo, not submitted): French texts say "vous" throughout.
 - **0.6.69** (in this repo, not submitted): a model that becomes too large while its colors are written gets the message for that, not a general error.
 - **0.6.68** (in this repo, not submitted): files for a Prusa printer keep every part's filament: parts whose mesh is in the
   main model file, objects with a height range that changes only other settings, and objects that share a mesh.

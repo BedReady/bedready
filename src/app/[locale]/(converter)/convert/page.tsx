@@ -1747,7 +1747,7 @@ export default function ConvertPage() {
             </span>
           ) : file ? t("dropReady") : stlFile ? t("stlReady") : stlSet ? t("stlSetSub") : t("dropSub")}</p>
           {!file && !stlFile && !stlSet && (
-            <p className="mt-4 text-xs text-[#a9a59b]">{t("dropHint")}</p>
+            <p className="mt-4 text-balance text-xs text-[#a9a59b]">{t("dropHint")}</p>
           )}
         </div>
         <input ref={inputRef} type="file" accept=".3mf,.stl,.zip" multiple className="hidden" onChange={(e) => { void pickMany(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
