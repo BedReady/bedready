@@ -3,7 +3,6 @@ import { use } from "react";
 import { useTranslations } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import Link from "@/components/SiteLink";
-import { PlateCorners } from "@/components/PlateHeads";
 import { alternates } from "@/lib/seo";
 import { safariArg } from "@/lib/extension-stores";
 
@@ -51,67 +50,11 @@ const GROUPS = [
   { key: "free", items: ["inBrowser", "freeLangs", "extension", "library"] },
 ] as const;
 
-/**
- * One encoding per column.
- *
- * The "typical converter" column used to mix ✓, ✗, "rare", "sometimes" and "some upload" — glyphs
- * and prose answering the same question, so the column could not be scanned and the rows could not
- * be compared with each other. A reader had to re-read every cell to work out which axis it was on.
- *
- * Three marks, always; the nuance that used to replace the mark now sits under it as a qualifier,
- * where it adds to the answer instead of standing in for it.
- */
-type Support = true | false | "partial";
-
-// Literal colours, not theme utilities: the table sits on the plate, dark in both themes, and light
-// mode darkens the emerald/amber utilities for white pages (globals.css), which sank them into it.
-// `label` is what a screen reader hears for the symbol: the page's own "Yes" / "No" / "Partly".
-function Mark({ value, note, label }: { value: Support; note?: string; label: string }) {
-  return (
-    <span className="inline-flex flex-col items-center gap-0.5">
-      <span
-        aria-hidden
-        className={
-          value === true
-            ? "text-[#4ade80]"
-            : value === "partial"
-              ? "text-[#c9a86a]"
-              : "text-[#8f8a80]"
-        }
-      >
-        {value === true ? "✓" : value === "partial" ? "◐" : "✗"}
-      </span>
-      <span className="sr-only">{label}</span>
-      {note && <span className="text-xs leading-none text-[#a9a49a]">{note}</span>}
-    </span>
-  );
-}
-
-const MARK: Record<string, "yes" | "no" | "partly"> = { true: "yes", false: "no", partial: "partly" };
-
-// The comparison rows; their wording is in messages under features.compare. It was hard-coded English,
-// which under /ar also ran right-to-left and flipped "100%" to the end of its line.
-const COMPARE: [string, Support, Support, ("rare" | "sometimes" | "someUpload")?][] = [
-  ["profile", true, true],
-  ["slots", true, true],
-  ["settings", true, "partial", "rare"],
-  ["moreColors", true, false],
-  ["ownFilaments", true, false],
-  ["colorMix", true, false],
-  ["retarget", true, false],
-  ["stl", true, "partial", "rare"],
-  ["colorMatch", true, false],
-  ["swapPauses", true, false],
-  ["detail", true, "partial", "sometimes"],
-  ["browser", true, "partial", "someUpload"],
-  ["library", true, false],
-];
-
 export default function FeaturesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = use(params);
   setRequestLocale(locale);
   const t = useTranslations("features");
-
+  const f = useTranslations("footer"); // the link's name, as in the footer
 
   // The /extension grammar (Figma: Extension page — Desktop · Light): a hero, the four-filament rule,
   // then ruled rows with the subject on the start edge. The seven groups were a two-column card-less
@@ -147,41 +90,16 @@ export default function FeaturesPage({ params }: { params: Promise<{ locale: str
         ))}
       </div>
 
-      {/* Honest, capability-based comparison — why BedReady is the most complete U1 converter. */}
-      <h2 className="mt-16 text-2xl font-semibold tracking-tight text-fg" style={{ fontStretch: "112%" }}>{t("compare.title")}</h2>
-      <p className="mt-2 max-w-2xl text-base text-fg-muted">{t("compare.intro")}</p>
-      {/* The plate is dark in both themes, so the table's colours are the plate's own (as on /convert's
-          drop zone), not the theme tokens, which would put dark-mode-light text on it in light mode. */}
-      <div className="page-breakout plate mt-6 px-3 py-8 sm:px-10 sm:py-10">
-        <PlateCorners />
-        <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[30rem] text-start text-sm text-[#d2cec5]">
-            <thead>
-              <tr className="border-b border-white/15">
-                <th className="px-4 py-3 text-start text-xs font-semibold text-[#a9a49a]" style={{ fontStretch: "112%" }}>{t("compare.capability")}</th>
-                {/* The column the page is arguing for is the one the eye should land on: T3's yellow,
-                    the plate's one bright filament. */}
-                <th className="bg-[#ffd200]/10 px-4 py-3 text-center text-xs font-semibold text-[#ffd200]" style={{ fontStretch: "112%" }}>BedReady</th>
-                <th className="px-4 py-3 text-center text-xs font-semibold text-[#a9a49a]" style={{ fontStretch: "112%" }}>{t("compare.typical")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARE.map(([key, us, them, note]) => (
-                <tr key={key} className="border-b border-white/10 last:border-0">
-                  <td className="px-4 py-2.5">{t(`compare.rows.${key}`)}</td>
-                  <td className="bg-[#ffd200]/[0.06] px-4 py-2.5 text-center">
-                    <Mark value={us} label={t(`compare.marks.${MARK[String(us)]}`)} />
-                  </td>
-                  <td className="px-4 py-2.5 text-center">
-                    <Mark value={them} note={note && t(`compare.marks.${note}`)} label={t(`compare.marks.${MARK[String(them)]}`)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <p className="mt-3 text-xs text-fg-subtle">{t("compare.note")}</p>
+      {/* It was a table of BedReady against a "typical converter". For five of its thirteen rows nobody could say what
+          the others do, and on a phone only the first column showed. The comparison page names each tool (Dec 2026). */}
+      <section className="mt-16">
+        <h2 className="text-2xl font-semibold tracking-tight text-fg" style={{ fontStretch: "112%" }}>{t("compare.title")}</h2>
+        <p className="mt-2 max-w-2xl text-base text-fg-muted">{t("compare.intro")}</p>
+        <Link href="/compare-u1-converters" className="btn-secondary btn-md mt-5">
+          {f("compareConverters")}
+          {locale !== "en" && <span className="text-xs text-fg-subtle">({f("inEnglish")})</span>}
+        </Link>
+      </section>
       <p className="mt-10 text-sm text-fg-muted">{t("note", safariArg)}</p>
     </main>
   );

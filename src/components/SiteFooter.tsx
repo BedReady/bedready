@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import CopyrightYear from "@/components/CopyrightYear";
 import Link from "@/components/SiteLink";
 import FeedbackLink from "@/components/FeedbackLink";
@@ -37,6 +37,8 @@ import { REFERRAL_REL, referralUrl } from "@/lib/referrals";
 export default function SiteFooter() {
   const t = useTranslations("footer");
   const r = useTranslations("referral");
+  // The guides and the comparison are written in English only (english-only.ts); say so before the click.
+  const inEnglish = useLocale() === "en" ? null : <span className="text-xs text-fg-subtle"> ({t("inEnglish")})</span>;
   return (
     <footer className="border-t border-line bg-surface-2">
       <div className="page-read py-10 text-sm text-fg-subtle">
@@ -71,7 +73,7 @@ export default function SiteFooter() {
           </div>
           <div>
             {/* Named for the site it goes to, not for the category of thing it holds. */}
-            <p className="eyebrow" dir="ltr">{t("groupMakerRun")}</p>
+            <p className="eyebrow"><bdi>{t("groupMakerRun")}</bdi></p>
             <ul className="mt-2 space-y-0.5">
               <li><Link href="/verified" className="block py-1 hover:text-fg">{t("verified")}</Link></li>
               <li><Link href="/designs" className="block py-1 hover:text-fg">{t("library")}</Link></li>
@@ -81,9 +83,9 @@ export default function SiteFooter() {
           <div>
             <p className="eyebrow">{t("groupResources")}</p>
             <ul className="mt-2 space-y-0.5">
-              <li><Link href="/guides" className="block py-1 hover:text-fg">{t("guides")}</Link></li>
+              <li><Link href="/guides" className="block py-1 hover:text-fg">{t("guides")}{inEnglish}</Link></li>
               <li><Link href="/features" className="block py-1 hover:text-fg">{t("features")}</Link></li>
-              <li><Link href="/compare-u1-converters" className="block py-1 hover:text-fg">{t("compareConverters")}</Link></li>
+              <li><Link href="/compare-u1-converters" className="block py-1 hover:text-fg">{t("compareConverters")}{inEnglish}</Link></li>
               <li><Link href="/changes" className="block py-1 hover:text-fg">{t("changelog")}</Link></li>
               <li><Link href="/help" className="block py-1 hover:text-fg">{t("help")}</Link></li>
               <li><FeedbackLink className="block py-1 hover:text-fg">{t("feedback")}</FeedbackLink></li>
