@@ -33,12 +33,19 @@ export type WhatsNewEntry = {
   /** What changed, for the person using it. English. */
   text: string;
   /** What the reader should do about it, translated: a key of `changes.actions`. */
-  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertServer" | "reconvertServerPauses" | "reconvertBambu" | "reconvertRows" | "reconvertFan";
+  action?: "reconvertMixed" | "reconvertPrusa" | "reconvertPrusaColors" | "reconvertServer" | "reconvertServerPauses" | "reconvertBambu" | "reconvertRows" | "reconvertFan";
   /** The pull request on BedReady/bedready, when there is one. */
   pr?: number;
 };
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  {
+    date: "2026-12-28",
+    area: "converter",
+    text: "Some multicolor files came out in one color, or with the wrong ones, when saved for a Prusa printer. Each part now keeps its own.",
+    action: "reconvertPrusaColors",
+    pr: 292,
+  },
   { date: "2026-12-27", area: "converter", pr: 288, text: "When you send us a file that failed, the report now also says what kind of error it was and which version of the site you had open." },
   { date: "2026-12-27", area: "converter", text: "The 3D preview now shows the whole model in the middle. Tall models sat too high, so their top was cut off until you turned or zoomed them.", pr: 291 },
   { date: "2026-12-27", area: "converter", text: "On a computer without graphics acceleration, the page no longer freezes while the 3D preview of a big model is drawn. The preview is a little simpler there: no soft shadow and no smoothed edges. Your files are the same as before.", pr: 290 },

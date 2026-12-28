@@ -456,7 +456,7 @@
     "customFsSetLabel": "Yüklü 4 filamentinizi ayarlayın — bir renk seçin veya tam bir hex kodu yapıştırın:",
     "blendTip": "<lead>Temiz harmanlar için:</lead> Full Spectrum, renkleri ultra ince katmanları üst üste dizerek taklit eder, bu yüzden <b>yarı saydam</b> filamentler (ışık katmanlar arasında dağılır) opak olanlardan çok daha iyi harmanlanır; opak olanlar ince çizgiler gösterme eğilimindedir — en çok düz üst yüzeylerde ve sığ eğimlerde. Karışım katman yüksekliğini ≤ 0,1 mm tutun, etki kol mesafesinden görünmez kalır.",
     "msgTooLarge": "Bu dosya {size} MB — tarayıcı içi dönüştürme için {cap} MB sınırının üzerinde. Birkaç tabla içeriyorsa, Orca’dan yalnızca ihtiyacınız olan tablayı dışa aktarın ve onu dönüştürün; tek bir tabla genellikle boyutun küçük bir kısmıdır.",
-    "msgExpandsTooLarge": "Bu dosya açıldığında {size} MB oluyor; bu, bir tarayıcı sekmesinin kaldırabileceği {cap} MB sınırının üzerinde. Birkaç tabla içeriyorsa, Orca’dan yalnızca ihtiyacınız olan tablayı dışa aktarın ve onu dönüştürün.",
+    "msgExpandsTooLarge": "Bu dosya açıldığında {size} MB oluyor; bu, bir tarayıcı sekmesinin kaldırabileceği {cap} MB sınırının üzerinde. Birkaç tabla içeriyorsa, Orca’dan yalnızca ihtiyacınız olan tablayı dışa aktarın ve onu dönüştürün. Aksi halde modeli birkaç dosyaya bölün veya önce yüzey sayısını azaltın.",
     "msgZipBomb": "Bu dosya gerçek bir 3D modelin genişleyebileceğinden çok daha fazla genişliyor, bu yüzden açılmadı. Hasarlı veya tarayıcınızı aşırı yüklemek için kasıtlı olarak oluşturulmuş görünüyor. Aldığınız yerden yeniden indirin.",
     "platePickTitle": "Bu projede {count, plural, one {# tabla} other {# tabla}} var — bunları teker teker dönüştürün",
     "platePickBody": "Dosyanın tamamı tarayıcı için tek seferde çok büyük, ancak her tabla küçük. Birini seçin, normal şekilde dönüştürülür; sonraki için geri gelin.",
@@ -1531,6 +1531,7 @@
     "actions": {
       "reconvertMixed": "Yeni bir Bambu Studio sürümünden, farklı malzemeler içeren bir projeyi dönüştürdüyseniz yazdırmadan önce yeniden dönüştürün.",
       "reconvertPrusa": "Bir Prusa yazıcı için dosya dönüştürdüyseniz yazdırmadan önce orijinal dosyayı yeniden dönüştürün. Önceki sonuç soğuk tablayla ve yanlış başlangıç G-code'uyla yazdırılabiliyordu.",
+      "reconvertPrusaColors": "Prusa yazıcı için dönüştürdüğünüz çok renkli bir dosya yanlış renklerle çıktıysa orijinal dosyayı yeniden dönüştürün.",
       "reconvertServer": "Başka bir yazıcı seçiliyken \"Sunucumuzda dönüştür\" seçeneğini kullandıysanız yazdırmadan önce orijinal dosyayı yeniden dönüştürün.",
       "reconvertServerPauses": "“Sunucumuzda dönüştür” seçeneğini filament değiştirme duraklamalarıyla kullandıysanız, yazdırmadan önce orijinal dosyayı yeniden dönüştürün.",
       "reconvertBambu": "Birden çok renkli bir dosyayı Bambu Lab yazıcısı için dönüştürdüyseniz ve Bambu Studio onu başka bir yazıcı için ve ayarları olmadan açıyorsa özgün dosyayı yeniden dönüştürün. Dilimleme önizlemesi her şeyi tek filamentle gösteriyorsa yazdırmayın: özgün projeden yeniden dönüştürün. Bu, 2.4'ten eski Bambu Studio sürümleriyle veya OrcaSlicer ile kaydedilmiş projelerde ve U1 için dönüştürülüp geri dönüştürülen Bambu projelerinde oluyordu.",

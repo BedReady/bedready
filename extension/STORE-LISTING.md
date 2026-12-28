@@ -4,6 +4,8 @@
 shipping an update.
 
 - Live: https://chromewebstore.google.com/detail/empadffogehgmbleajehbplobfajddnh
+- **0.6.68** (in this repo, not submitted): files for a Prusa printer keep every part's filament: parts whose mesh is in the
+  main model file, objects with a height range that changes only other settings, and objects that share a mesh.
 - **0.6.67** (in this repo, not submitted): a file that names no print profile says so when it is converted for a Bambu Lab
   printer, and gets empty names, which Bambu Studio reads like missing ones.
 - **0.6.66** (in this repo, not submitted): a file for a Bambu Lab printer holds that printer's own limits for speed and

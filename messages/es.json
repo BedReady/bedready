@@ -456,7 +456,7 @@
     "customFsSetLabel": "Define los 4 filamentos que tienes cargados — elige un color o pega un hex exacto:",
     "blendTip": "<lead>Para mezclas limpias:</lead> Full Spectrum simula colores apilando capas ultrafinas, así que los filamentos <b>translúcidos</b> (la luz se difunde entre capas) se mezclan mucho mejor que los opacos, que tienden a mostrar rayas finas — sobre todo en superficies superiores planas y pendientes suaves. Mantén la altura de capa de mezcla en ≤ 0,1 mm y el efecto será invisible a un brazo de distancia.",
     "msgTooLarge": "Este archivo pesa {size} MB, más que el límite de {cap} MB para convertir en el navegador. Si contiene varias placas, exporta desde Orca solo la que necesitas y conviértela; una sola placa suele ser una fracción del tamaño.",
-    "msgExpandsTooLarge": "Este archivo se descomprime a {size} MB, por encima del límite de {cap} MB que puede manejar una pestaña del navegador. Si contiene varias placas, exporta desde Orca solo la que necesitas.",
+    "msgExpandsTooLarge": "Este archivo se descomprime a {size} MB, por encima del límite de {cap} MB que puede manejar una pestaña del navegador. Si contiene varias placas, exporta desde Orca solo la que necesitas. Si no, divide el modelo en varios archivos o reduce antes su número de caras.",
     "msgZipBomb": "Este archivo se expande mucho más de lo que lo haría cualquier modelo 3D real, así que no se abrió. Parece dañado o hecho a propósito para sobrecargar tu navegador. Descárgalo de nuevo desde donde lo obtuviste.",
     "platePickTitle": "Este proyecto tiene {count, plural, one {# placa} other {# placas}}: conviértelas de una en una",
     "platePickBody": "El archivo entero es demasiado grande para el navegador de una vez, pero cada placa es pequeña. Elige una y se convertirá con normalidad; vuelve luego por la siguiente.",
@@ -1531,6 +1531,7 @@
     "actions": {
       "reconvertMixed": "Si convertiste un proyecto que mezcla materiales de una versión reciente de Bambu Studio, vuelve a convertirlo antes de imprimirlo.",
       "reconvertPrusa": "Si convertiste un archivo para una impresora Prusa, vuelve a convertir el archivo original antes de imprimir. El resultado anterior podía imprimirse con la cama fría y un G-code de inicio incorrecto.",
+      "reconvertPrusaColors": "Si un archivo multicolor que convertiste para una impresora Prusa salió con los colores equivocados, vuelve a convertir el original.",
       "reconvertServer": "Si usaste «Convertir en nuestro servidor» con otra impresora elegida, vuelve a convertir el archivo original antes de imprimir.",
       "reconvertServerPauses": "Si usaste «Convertir en nuestro servidor» con pausas de cambio de filamento, vuelve a convertir el archivo original antes de imprimirlo.",
       "reconvertBambu": "Si convertiste un archivo con varios colores para una impresora Bambu Lab y Bambu Studio lo abre para otra impresora y sin sus ajustes, vuelve a convertir el original. Si la vista previa del laminado muestra todo en un solo filamento, no lo imprimas: vuelve a convertir desde el proyecto original. Ocurría con proyectos guardados con Bambu Studio anterior a 2.4 o con OrcaSlicer, y con proyectos de Bambu convertidos para la U1 y luego de vuelta.",

@@ -33,6 +33,7 @@ import { encodeSolidPaint, remapPaintCode, normalizeHex } from "./paint";
 import { mixRgb } from "./filament-mixer";
 import { deltaE, hexToRgb, rgbToHex } from "./color-mix";
 import type { Machine } from "./targets";
+import { MAX_TEXT_ENTRY, ThreeMFError } from "./convert";
 
 const SLIC3RPE_NS = "http://schemas.slic3r.org/3mf/2017/06";
 
@@ -218,29 +219,103 @@ function readExtruders(entries: Record<string, Uint8Array>): Extruders {
   return { object, part };
 }
 
+const MODEL_ROOT = "3d/3dmodel.model";
+const noSlash = (p: string) => p.replace(/^\//, "");
+/** The object a `<component …>` names, as "path#id". Without a p:path it is in the same file. */
+const componentKey = (attrs: string, file: string) =>
+  `${noSlash(/p:path="([^"]+)"/.exec(attrs)?.[1] ?? file)}#${/\bobjectid="(\d+)"/.exec(attrs)?.[1] ?? ""}`;
+
+/** How long a model's text gets once every face carries its paint. */
+function paintedLength(xml: string): number {
+  let n = xml.length;
+  for (let i = xml.indexOf("<triangle "); i >= 0; i = xml.indexOf("<triangle ", i + 10)) n += 32; // ` slic3rpe:mmu_segmentation="0C"`
+  return n;
+}
+
 /**
- * Which source filament an unpainted face of `objectId` in `path` prints with. A component file's
- * object is a PART of the root object that references it, so its extruder is looked up as a part
- * first, then as that root object; a root-level mesh is its own object.
+ * Which source filament the unpainted faces of each mesh print with, by "path#id".
+ * A mesh is a part of the placed object that leads to it, through any number of components, in a file of
+ * its own (Bambu Studio's way) or in the main one (Snapmaker Orca's, and older files): its filament is the part's,
+ * else that object's, else 1 (as Bambu Studio has it). Meshes in the
+ * main file used to be taken for objects of their own, and all printed with 1.
+ *
+ * 0 for the objects in `ranged`: they stay unpainted, so that the filament of their height range counts.
+ *
+ * Paint sits on the mesh, so one mesh in objects of different filaments needs a copy for each. Those are made here,
+ * in `texts`, and `parts` learns their numbers.
  */
-function baseFilaments(entries: Record<string, Uint8Array>, ex: Extruders): (path: string, objectId: string) => number {
-  const owner = new Map<string, string>(); // "path#objectid" → root object id
-  const rootPath = Object.keys(entries).find((p) => p.toLowerCase() === "3d/3dmodel.model");
-  if (rootPath) {
-    const root = strFromU8(entries[rootPath]);
-    for (const om of root.matchAll(/<object id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)) {
-      for (const cm of om[2].matchAll(/<component\b([^>]*)\/>/g)) {
-        const path = /p:path="\/?([^"]+)"/.exec(cm[1])?.[1];
-        const oid = /objectid="(\d+)"/.exec(cm[1])?.[1];
-        if (path && oid) owner.set(`${path}#${oid}`, om[1]);
-      }
+function ownFilaments(texts: Record<string, string>, ex: Extruders, parts: Map<string, PartInfo>, ranged: Set<string>): (path: string, id: string) => number {
+  const file = Object.keys(texts).find((p) => noSlash(p).toLowerCase() === MODEL_ROOT);
+  const found = new Map<string, number>();
+  if (!file) return () => 1;
+  const main = noSlash(file), blocks = new Map<string, { text: string; mesh: boolean; to: string[] }>();
+  let next = 1, visits = 0, added = 0;
+  for (const [path, xml] of Object.entries(texts))
+    for (const [text, id, , body] of xml.matchAll(OBJECT_RE)) {
+      next = Math.max(next, parseInt(id, 10) + 1);
+      blocks.set(`${noSlash(path)}#${id}`, { text, mesh: body.includes("<mesh"), to: [...body.matchAll(/<component\b([^>]*)\/>/g)].map((m) => componentKey(m[1], noSlash(path))) });
     }
-  }
-  return (path, objectId) => {
-    const rootId = owner.get(`${path}#${objectId}`);
-    if (rootId) return ex.part.get(`${rootId}/${objectId}`) ?? ex.object.get(rootId) ?? 1;
-    return ex.object.get(objectId) ?? 1;
+  const idOf = (key: string) => key.slice(key.lastIndexOf("#") + 1);
+  /** Every mesh below `key`, with the filament it prints with as part of object `root`. */
+  const meshes = (key: string, root: string, own: number, out: [string, number][], depth = 0): [string, number][] => {
+    const b = blocks.get(key);
+    if (!b || depth > 64 || ++visits > 5_000_000) return out;
+    const f = ranged.has(root) ? 0 : (depth && ex.part.get(`${root}/${idOf(key)}`)) || own;
+    if (b.mesh) out.push([key, f]);
+    for (const k of b.to) meshes(k, root, f, out, depth + 1);
+    return out;
   };
+  const copies = new Map<string, { text: string; filaments: string; id: string }[]>(); // original → its copies
+  /**
+   * The object to use for `key` as a part of `root`: itself while everything below prints alike for all who use it,
+   * else a copy, one for each set of filaments.
+   */
+  const use = (key: string, root: string, own: number, depth: number): string => {
+    const old = idOf(key), b = blocks.get(key), below = meshes(key, root, own, [], 1), mine = new Map<string, number>();
+    if (!b || depth > 64 || below.every(([k, f]) => (found.get(k) ?? mine.get(k) ?? f) === f && mine.set(k, f))) {
+      for (const [k, f] of mine) found.set(k, f);
+      return old;
+    }
+    const list = copies.get(key) ?? [], filaments = below.map(([, f]) => f).join(), part = parts.get(`${root}/${old}`);
+    let copy = list.find((c) => c.filaments === filaments);
+    if (!copy) {
+      const id = String(next++), path = key.slice(0, key.lastIndexOf("#")), f = ex.part.get(`${root}/${old}`) || own;
+      if (b.mesh) found.set(`${path}#${id}`, below[0][1]);
+      const text = b.text.replace(/<object id="\d+"/, `<object id="${id}"`).replace(/\sp:UUID="[^"]*"/g, "");
+      // Too much text for one file, painted, can't be written: say so before it fails.
+      if (!added) added = Object.values(texts).reduce((n, x) => n + paintedLength(x), 0);
+      const size = (added += paintedLength(text));
+      if (size > MAX_TEXT_ENTRY) throw new ThreeMFError("expands_too_large", Math.round(size / 1048576), Math.round(MAX_TEXT_ENTRY / 1048576));
+      copies.set(key, [...list, (copy = { text: point(text, path, root, f, depth + 1), filaments, id })]);
+    }
+    if (part) parts.set(`${root}/${copy.id}`, part);
+    return copy.id;
+  };
+  const point = (block: string, path: string, root: string, own: number, depth: number) =>
+    block.replace(/<component\b([^>]*)\/>/g, (tag, attrs: string) => {
+      const to = use(componentKey(attrs, path), root, own, depth);
+      return tag.replace(/\bobjectid="\d+"/, `objectid="${to}"`);
+    });
+
+  const placed = [...new Set([...texts[file].matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)].map((m) => m[1]))];
+  const pointed = new Map<string, string>(); // placed object → its block, components pointing at the right copies
+  // An object that is a mesh itself can't be pointed at a copy: it comes first and keeps the mesh.
+  const isMesh = (id: string) => !!blocks.get(`${main}#${id}`)?.mesh;
+  for (const root of [...placed.filter(isMesh), ...placed.filter((id) => !isMesh(id))]) {
+    const key = `${main}#${root}`, own = ex.object.get(root) || 1, b = blocks.get(key);
+    if (b?.mesh) found.set(key, ranged.has(root) ? 0 : own);
+    else if (b) pointed.set(key, point(b.text, main, root, own, 1));
+  }
+  // Listed but not placed: never printed, and painted as before.
+  for (const root of ex.object.keys()) for (const [k, f] of meshes(`${main}#${root}`, root, ex.object.get(root) || 1, [])) if (!found.has(k)) found.set(k, f);
+  // Each copy right behind its original: a 3MF object is defined before it is used.
+  if (copies.size)
+    for (const path of Object.keys(texts))
+      texts[path] = texts[path].replace(OBJECT_RE, (block, id: string) => {
+        const key = `${noSlash(path)}#${id}`;
+        return (pointed.get(key) ?? block) + (copies.get(key) ?? []).map((c) => c.text).join("");
+      });
+  return (path, id) => found.get(`${noSlash(path)}#${id}`) ?? ex.object.get(id) ?? 1;
 }
 
 // ── MODIFIERS, NEGATIVE PARTS, SUPPORT BLOCKERS AND ENFORCERS ────────────────────────────────────
@@ -390,12 +465,28 @@ function hasObjectSettings(entries: Record<string, Uint8Array>): boolean {
  * The project's entries. Geometry files are rewritten (explicit, remapped, Prusa-named paint), Bambu
  * metadata is dropped, and no Slic3r_PE.config is written (see the top). Everything else passes through.
  * `untranslated` lists what the source carried that the project could not, so the user can be told.
+ * A project whose painted text is longer than a string can be is refused as too large.
  */
 export function toPrusaProject(
   entries: Record<string, Uint8Array>,
   machine: Machine,
   input: PrusaProjectInput,
 ): { out: Record<string, Uint8Array>; removed: string[]; painted: boolean; untranslated: PrusaUntranslated[]; perHeight: { z: number; toSlot: number; colour: string }[] } {
+  const size = { painted: 0 };
+  try {
+    return buildPrusaProject(entries, machine, input, size);
+  } catch (e) {
+    if (e instanceof RangeError && size.painted > MAX_TEXT_ENTRY) throw new ThreeMFError("expands_too_large", Math.round(size.painted / 1048576), Math.round(MAX_TEXT_ENTRY / 1048576));
+    throw e;
+  }
+}
+
+function buildPrusaProject(
+  entries: Record<string, Uint8Array>,
+  machine: Machine,
+  input: PrusaProjectInput,
+  size: { painted: number },
+): ReturnType<typeof toPrusaProject> {
   const slots = Math.max(1, machine.toolheads);
   const blends = (input.blends ?? []).slice(0, Math.max(0, MAX_PAINT_STATE - slots));
   const toSlot = (filament: number): number => {
@@ -403,7 +494,6 @@ export function toPrusaProject(
     const s = input.map ? (input.map[filament - 1] ?? 0) + 1 : filament;
     return Math.min(Math.max(1, s), slots + blends.length);
   };
-  const baseOf = baseFilaments(entries, readExtruders(entries));
   const parts = readParts(entries);
 
   // What is dropped with Metadata/: say so instead of losing it silently. Per-height colour changes
@@ -435,14 +525,14 @@ export function toPrusaProject(
 
   const texts: Record<string, string> = {};
   for (const [path, data] of Object.entries(entries)) if (path.toLowerCase().endsWith(".model")) texts[path] = strFromU8(data);
+  size.painted = Object.values(texts).reduce((n, x) => n + paintedLength(x), 0);
+  const baseOf = ownFilaments(texts, readExtruders(entries), parts, objectsWithFilamentRanges(texts, entries));
   // Height ranges in PrusaSlicer's own file (prusaHeightRanges): the same format, its own name. The
-  // meshes of an object with ranges keep their unpainted faces unpainted: a face painted with its
+  // meshes of an object whose range names a filament keep their unpainted faces unpainted: a face painted with its
   // part's filament (as every other face is, below) overrides the range's extruder, and the relief
   // printed in one colour.
   const heightRanges = prusaHeightRanges(entries, toSlot);
-  const rangeMeshes = heightRanges ? meshesWithRanges(texts, entries) : new Set<string>();
-  const baseFor = (path: string, oid: string) => (rangeMeshes.has(`${path.replace(/^\//, "")}#${oid}`) ? 0 : baseOf(path, oid));
-  const flat = flattenNonModelParts(texts, parts, baseFor, (f) => (f <= 0 ? 0 : toSlot(f)), paintTriangle);
+  const flat = flattenNonModelParts(texts, parts, baseOf, (f) => (f <= 0 ? 0 : toSlot(f)), paintTriangle, size);
   if (heightRanges && !heightRanges.dropped) untranslated.delete("height_ranges");
   const perHeight = prusaPerHeight(entries, toSlot, slots === 1, input.colours ?? []);
   if (perHeight) untranslated.delete("per_height_colors");
@@ -488,7 +578,7 @@ export function toPrusaProject(
     xml = xml.replace(OBJECT_RE, (block, oid: string) => {
       if (!block.includes("<triangle")) return block; // a component wrapper: nothing to paint
       if (isRoot && flat.ids.has(oid)) return block; // flattened above, already painted part by part
-      const b0 = baseFor(filePath, oid);
+      const b0 = baseOf(filePath, oid);
       const base = b0 <= 0 ? 0 : toSlot(b0);
       return block.replace(/<triangle\b([^>]*)\/>/g, (_t, rawAttrs: string) => {
         painted = true;
@@ -583,27 +673,20 @@ export function prusaPerHeight(
   return { xml: `<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_print_z bed_idx="0">\n${codes.join("\n")}\n<mode value="${mode}"/>\n</custom_gcodes_per_print_z>\n`, changes };
 }
 
-/** "path#objectid" of every mesh belonging to a root object that has height ranges (by position). */
-function meshesWithRanges(texts: Record<string, string>, entries: Record<string, Uint8Array>): Set<string> {
+/**
+ * Placed objects with a height range that names a filament (by position, as the file numbers them). Only their faces
+ * stay unpainted. Bambu Studio writes 0 for a range that leaves the filament alone (Print.cpp: "value is default 0"),
+ * and such a range used to turn every part of the object to filament 1.
+ */
+function objectsWithFilamentRanges(texts: Record<string, string>, entries: Record<string, Uint8Array>): Set<string> {
   const out = new Set<string>();
   const file = Object.keys(entries).find((p) => (p.split("/").pop() ?? "").toLowerCase() === "layer_config_ranges.xml");
-  const root = Object.keys(texts).find((p) => p.toLowerCase() === "3d/3dmodel.model");
+  const root = Object.keys(texts).find((p) => p.toLowerCase() === MODEL_ROOT);
   if (!file || !root) return out;
-  const order: string[] = [];
-  for (const m of texts[root].matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)) if (!order.includes(m[1])) order.push(m[1]);
-  const rootNorm = root.replace(/^\//, "");
-  for (const om of strFromU8(entries[file]).matchAll(/<object\s+id="(\d+)"/g)) {
-    const rid = order[parseInt(om[1], 10) - 1];
-    if (!rid) continue;
-    for (const ob of texts[root].matchAll(OBJECT_RE)) {
-      if (ob[1] !== rid) continue;
-      if (ob[3].includes("<mesh")) out.add(`${rootNorm}#${rid}`);
-      for (const cm of ob[3].matchAll(/<component\b([^>]*)\/>/g)) {
-        const path = (/p:path="([^"]+)"/.exec(cm[1])?.[1] ?? rootNorm).replace(/^\//, "");
-        const oid = /objectid="(\d+)"/.exec(cm[1])?.[1];
-        if (oid) out.add(`${path}#${oid}`);
-      }
-    }
+  const order = [...new Set([...texts[root].matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)].map((m) => m[1]))];
+  for (const [, n, body] of strFromU8(entries[file]).matchAll(/<object\s+id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)) {
+    const id = order[parseInt(n, 10) - 1];
+    if (id && /opt_key="extruder"\s*>\s*0*[1-9]/.test(body)) out.add(id);
   }
   return out;
 }
@@ -635,6 +718,7 @@ function flattenNonModelParts(
   baseOf: (path: string, objectId: string) => number,
   toSlot: (filament: number) => number,
   paintTriangle: (rawAttrs: string, base: number) => string,
+  size: { painted: number },
 ): { ids: Set<string>; config: string; painted: boolean } {
   const ids = new Set<string>();
   const rootPath = Object.keys(texts).find((p) => p.toLowerCase() === "3d/3dmodel.model");
@@ -664,9 +748,10 @@ function flattenNonModelParts(
   const consumed = new Map<string, number>();
   const objectsXml: string[] = [];
   const renamed = new Map<string, number>();
+  const joined = new Map<string, string>(); // root object → the one mesh object it becomes
   let painted = false;
-  texts[rootPath] = texts[rootPath].replace(OBJECT_RE, (block, rid: string, attrs: string, body: string) => {
-    if (!body.includes("<components")) return block;
+  for (const [, rid, attrs, body] of texts[rootPath].matchAll(OBJECT_RE)) {
+    if (!body.includes("<components")) continue;
     const comps = [...body.matchAll(/<component\b([^>]*)\/>/g)].map((cm) => ({
       path: norm(/p:path="([^"]+)"/.exec(cm[1])?.[1] ?? rootPath),
       oid: /objectid="(\d+)"/.exec(cm[1])?.[1] ?? "",
@@ -680,9 +765,10 @@ function flattenNonModelParts(
     // components, PrusaSlicer 2.9 makes each part its own object and drops each to the bed: a HueForge
     // plate's colour layers (base, then red at z 0.8, …) were stacked onto each other at z = 0, and
     // PrusaSlicer stopped on "gcode path conflicts" and crashed (image tools → Prusa XL, 2026-12-03).
-    if (comps.length < 2 && !comps.some((c) => { const p = parts.get(`${rid}/${c.oid}`); return p && special(p); })) return block;
+    if (comps.length < 2 && !comps.some((c) => { const p = parts.get(`${rid}/${c.oid}`); return p && special(p); })) continue;
     const meshes = comps.map((c) => meshOf(c.path, c.oid));
-    if (meshes.some((m) => m === null)) return block;
+    if (meshes.some((m) => m === null)) continue;
+    size.painted = Math.max(size.painted, meshes.reduce((n, m) => n + paintedLength(m!), 0));
 
     const vertices: string[] = [];
     const triangles: string[] = [];
@@ -734,25 +820,27 @@ function flattenNonModelParts(
       const key = `${c.path}#${c.oid}`;
       consumed.set(key, (consumed.get(key) ?? 0) + 1);
     });
-    if (!volumes.length) return block;
+    if (!volumes.length) continue;
     const id = nextId++;
     renamed.set(rid, id);
     ids.add(String(id));
     objectsXml.push(` <object id="${id}" instances_count="1">\n${volumes.join("\n")}\n </object>`);
-    return `<object id="${id}"${attrs}><mesh><vertices>${vertices.join("")}</vertices><triangles>${triangles.join("")}</triangles></mesh></object>`;
-  });
+    joined.set(rid, `<object id="${id}"${attrs}><mesh><vertices>${vertices.join("")}</vertices><triangles>${triangles.join("")}</triangles></mesh></object>`);
+  }
   if (!renamed.size) return { ids, config: "", painted: false };
+  // A part mesh referenced only by flattened objects now lives inside them; left in its file it would
+  // load as an extra object. It goes in the same step as the new object comes in: for a moment both in one
+  // text was more than a string can hold (3 million faces, December 2026).
+  const placed = new Set([...texts[rootPath].matchAll(/<item\b[^>]*\bobjectid="(\d+)"/g)].map((m) => `${norm(rootPath)}#${renamed.get(m[1]) ?? m[1]}`));
+  const gone = new Set([...consumed].filter(([key, n]) => refs.get(key) === n && !placed.has(key)).map(([key]) => key));
+  for (const path of Object.keys(texts)) {
+    const own = norm(path), isRoot = path === rootPath;
+    if (!isRoot && ![...gone].some((key) => key.slice(0, key.lastIndexOf("#")) === own)) continue;
+    texts[path] = texts[path].replace(OBJECT_RE, (block, id: string) => (isRoot ? joined.get(id) : undefined) ?? (gone.has(`${own}#${id}`) ? "" : block));
+  }
   texts[rootPath] = texts[rootPath].replace(/(<item\b[^>]*?\bobjectid=")(\d+)(")/g, (m, a: string, n: string, b: string) =>
     renamed.has(n) ? `${a}${renamed.get(n)}${b}` : m,
   );
-  // A part mesh referenced only by flattened objects now lives inside them; left in its file it would
-  // load as an extra object.
-  for (const [key, n] of consumed) {
-    if (refs.get(key) !== n) continue;
-    const [path, oid] = [key.slice(0, key.lastIndexOf("#")), key.slice(key.lastIndexOf("#") + 1)];
-    const file = Object.keys(texts).find((p) => norm(p) === path);
-    if (file) texts[file] = texts[file].replace(OBJECT_RE, (block, id: string) => (id === oid ? "" : block));
-  }
   const config = `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${objectsXml.join("\n")}\n</config>\n`;
   return { ids, config, painted };
 }
